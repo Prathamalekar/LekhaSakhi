@@ -1,0 +1,22 @@
+name: ci
+on: [push, pull_request]
+
+jobs:
+  fresh-start:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start with no .env and no keys
+        run: |
+          rm -f .env
+          docker compose up --build -d --wait --wait-timeout 180
+      - name: Health check
+        run: curl --fail --silent http://localhost:8080/api/health
+      - name: Main screen is served
+        run: curl --fail --silent http://localhost:8080/ | grep -q 'id="root"'
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs
+      - name: Clean up
+        if: always()
+        run: docker compose down -v

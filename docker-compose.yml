@@ -1,0 +1,28 @@
+services:
+  app:
+    build: .
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    environment:
+      DATA_DIR: /data
+      TZ: ${TZ:-Asia/Kolkata}
+      SEED_ON_START: ${SEED_ON_START:-true}
+      STT_PROVIDER: ${STT_PROVIDER:-browser}
+      TTS_PROVIDER: ${TTS_PROVIDER:-browser}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-none}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      VOSK_URL: ${VOSK_URL:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - bolti-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+
+volumes:
+  bolti-data:

@@ -1,0 +1,81 @@
+{
+  "_about": "Every fixed sentence the app speaks (speak, Devanagari, for the hi-IN voice) and shows (show, Roman Hinglish, for the screen). The single source of wording. {name} is the member's name; amounts in {braces} are filled by speak_numbers.py: Hindi words in speak, ₹ digits in show.",
+
+  "start_meeting": {
+    "speak": "बैठक शुरू। जो दीदी आई हैं, उनके नाम पर टैप करें।",
+    "show": "Baithak shuru. Jo didi aayi hain, unke naam par tap karein."
+  },
+  "ask_amount": {
+    "speak": "{name} जी, आज कितना जमा कर रही हैं?",
+    "show": "{name} ji, aaj kitna jama kar rahi hain?"
+  },
+  "ask_split": {
+    "speak": "इसमें कितना बचत और कितना किस्त?",
+    "show": "Ismein kitna bachat aur kitna kisht?"
+  },
+  "maybe_heard": {
+    "speak": "मैंने शायद {heard} सुना। सही है?",
+    "show": "Maine shayad {heard} suna. Sahi hai?"
+  },
+  "too_noisy": {
+    "speak": "आवाज़ साफ़ नहीं आई, फ़ोन पास लाकर दोबारा बोलिए।",
+    "show": "Awaaz saaf nahi aayi, phone paas laakar dobara boliye."
+  },
+  "unusual": {
+    "speak": "यह रकम आम से अलग है, सही है?",
+    "show": "Yeh rakam aam se alag hai, sahi hai?"
+  },
+  "one_at_a_time": {
+    "speak": "एक-एक करके बोलिए।",
+    "show": "Ek-ek karke boliye."
+  },
+  "saved": {
+    "speak": "दर्ज हो गया।",
+    "show": "Darj ho gaya."
+  },
+  "which_wrong": {
+    "speak": "कौन सी रकम गलत है, बचत या किस्त?",
+    "show": "Kaun si rakam galat hai, bachat ya kisht?"
+  },
+  "say_correct_amount": {
+    "speak": "सही रकम बोलिए।",
+    "show": "Sahi rakam boliye."
+  },
+  "silence": {
+    "speak": "बोलिए, या माइक दोबारा दबाइए।",
+    "show": "Boliye, ya mic dobara dabaiye."
+  },
+  "close_meeting": {
+    "speak": "आज कुल जमा {total} रुपये। खजांची जी, नकद गिनकर बोलिए।",
+    "show": "Aaj kul jama {total}. Khajanchi ji, nakad gin kar boliye."
+  },
+  "cash_matches": {
+    "speak": "हिसाब मिल गया।",
+    "show": "Hisaab mil gaya."
+  },
+  "cash_differs": {
+    "speak": "{expected} होना चाहिए, आपने {counted} बताया। अंतर {difference} रुपये।",
+    "show": "{expected} hona chahiye, aapne {counted} bataya. Antar {difference}."
+  },
+  "interest_shortfall": {
+    "speak": "किस्त ब्याज से {amount} रुपये कम है।",
+    "show": "Kisht byaaj se {amount} kam hai."
+  },
+  "balance_savings": {
+    "speak": "{name} जी, आपकी कुल बचत {amount} रुपये है।",
+    "show": "{name} ji, aapki kul bachat {amount} hai."
+  },
+  "balance_loan": {
+    "speak": "{name} जी, आपका बाकी लोन {amount} रुपये है।",
+    "show": "{name} ji, aapka baaki loan {amount} hai."
+  },
+
+  "_read_back_about": "The read-back is built from these parts by speak_numbers.read_back(): name, then each amount, then the total (only when there are two or more amounts), then the question.",
+  "rb_name": { "speak": "{name} जी", "show": "{name} ji" },
+  "rb_savings": { "speak": "बचत {amount} रुपये", "show": "bachat {amount}" },
+  "rb_repayment": { "speak": "किस्त {amount} रुपये", "show": "kisht {amount}" },
+  "rb_fine": { "speak": "जुर्माना {amount} रुपये", "show": "jurmana {amount}" },
+  "rb_total": { "speak": "कुल {amount} रुपये", "show": "kul {amount}" },
+  "rb_only_total": { "speak": "{amount} रुपये", "show": "{amount}" },
+  "rb_question": { "speak": "सही है?", "show": "Sahi hai?" }
+}

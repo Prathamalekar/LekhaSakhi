@@ -1,0 +1,33 @@
+source,transcript,kind,savings,repayment,fine,total
+chrome_recording,₹150,only_total,,,,150
+chrome_recording,₹150 किश्त,clear,,150,,150
+chrome_recording,₹150 किश्त है और,clear,,150,,150
+chrome_recording,₹150 किश्त है और बजट ₹250,clear,250,150,,400
+typed_said,150 kist aur bachat 250,clear,250,150,,400
+chrome_recording,सुनीता जी,unclear,,,,
+chrome_recording,सुनीता जी से 180 लेने बचे हैं और ₹2000,unclear,,,,
+chrome_recording,और कौन सी कौन सी अच्छी स्कीम में हो सक्ति है इसके लिए,unclear,,,,
+chrome_recording,Or consequency,unclear,,,,
+guide,"Sau bachat, paanch sau kisht",clear,100,500,,600
+guide,"Bachat sau, kisht dedh sau",clear,100,150,,250
+guide,"सौ बचत, पाँच सौ किस्त",clear,100,500,,600
+guide,"बचत सौ, किस्त डेढ़ सौ",clear,100,150,,250
+guide,पाँच सौ,only_total,,,,500
+digits,100 रुपये बचत 500 रुपये किस्त,clear,100,500,,600
+digits,"बचत 100, किस्त 1,500",clear,100,1500,,1600
+digits,₹100 बचत ₹50 जुर्माना,clear,100,,50,150
+english,saving 100 EMI 500,clear,100,500,,600
+english,five hundred kisht,clear,,500,,500
+hinglish,sau rupaye bachat aur dhai sau kisht,clear,100,250,,350
+hinglish,bachat sau jurmana pachaas,clear,100,,50,150
+fraction,साढ़े तीन सौ किस्त,clear,,350,,350
+fraction,सवा सौ बचत,clear,125,,,125
+fraction,पौने दो सौ किस्त,clear,,175,,175
+fraction,साढ़े तीन किस्त,unclear,,,,
+repeat,सौ बचत सौ बचत,clear,100,,,100
+two_speakers,सौ बचत और दो सौ बचत,two_speakers,,,,
+conflict,पाँच सौ किस्त और चार सौ किस्त,unclear,,,,
+noise,,too_noisy,,,,
+noise,।,too_noisy,,,,
+range,साठ हज़ार बचत,unclear,,,,
+untyped_extra,सौ बचत और पाँच सौ,unclear,100,,,

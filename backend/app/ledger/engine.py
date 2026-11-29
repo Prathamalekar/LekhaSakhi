@@ -159,6 +159,24 @@ def apply_confirmed(balance: Balance, newly_confirmed: Iterable[Entry]) -> Balan
     return Balance(savings, loan)
 
 
+def field_totals(entries: Iterable[Entry], status: str | None = None) -> dict[str, int]:
+    """Rows back into what was said: interest + principal = the किस्त she spoke."""
+    totals = {"savings": 0, "repayment": 0, "fine": 0}
+    for e in entries:
+        if status is None or e.status == status:
+            totals[e.field] += e.amount
+    return totals
+
+
+def type_totals(entries: Iterable[Entry], status: str | None = None) -> dict[str, int]:
+    """Sum per stored row type: savings, interest, principal, fine (for the CSV)."""
+    totals = {SAVINGS: 0, INTEREST: 0, PRINCIPAL: 0, FINE: 0}
+    for e in entries:
+        if status is None or e.status == status:
+            totals[e.type] += e.amount
+    return totals
+
+
 def correct(entries: Iterable[Entry], field: str, new_amount: int, balance: Balance,
             rules: GroupRules, member_id: int | None = None) -> list[Entry]:
     """'nahi' -> 'kisht' -> 'chaar sau': mark that field's pending rows corrected, add new pending rows.

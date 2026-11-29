@@ -1,0 +1,101 @@
+"""POST /api/understand: what did she say? Runs only the parser the app is waiting for."""
+
+from fastapi import APIRouter, Depends
+from sqlmodel import Session, select
+
+from ..language import intents
+from ..language.amounts import (CLEAR, ONLY_TOTAL, TOO_NOISY, TWO_SPEAKERS, Alternative,
+                                AmountsResult, parse_best)
+from ..language.speak_numbers import heard_amounts, read_back, say
+from ..ledger.engine import Payment, unusual_reasons
+from ..models import Member
+from ..schemas import ApiError, UnderstandIn, UnderstandOut
+from .common import (aliases_of, balance_line, balance_of, get_session, log_event, name_of, phrase,
+                     rules_of, the_group, the_meeting, the_member)
+
+router = APIRouter()
+
+
+def _alternatives(body: UnderstandIn) -> list[Alternative]:
+    if body.alternatives:
+        return [Alternative(a.text, a.confidence) for a in body.alternatives]
+    if body.transcript.strip():
+        return [Alternative(body.transcript, body.confidence or 0.0)]
+    return []
+
+
+def _amounts(body: UnderstandIn, session: Session, alts: list[Alternative]) -> UnderstandOut:
+    if body.member_id is None:
+        raise ApiError(422, "member_required", "member_id is needed to understand amounts.")
+    member = the_member(session, body.member_id)
+    group = the_group(session)
+    everyone = session.exec(select(Member).where(Member.group_id == group.id)).all()
+    r: AmountsResult = parse_best(alts, members=[aliases_of(m) for m in everyone])
+    out = UnderstandOut(result=r.kind, savings=r.savings, repayment=r.repayment, fine=r.fine,
+                        total=r.total, warnings=r.warnings, transcript=r.transcript)
+
+    if r.kind == TOO_NOISY:
+        out.line = phrase(say("too_noisy"))
+    elif r.kind == TWO_SPEAKERS:
+        out.line = phrase(say("one_at_a_time"))
+    elif r.kind == ONLY_TOTAL:
+        out.line = phrase(say("ask_split"))
+    elif r.kind == CLEAR:
+        payment = Payment(**r.amounts())
+        out.unusual = unusual_reasons(payment, balance_of(member), rules_of(group))
+        if out.unusual:
+            out.result = "unusual"
+            out.line = phrase(say("unusual"))
+        else:
+            out.line = phrase(read_back(name_of(member), r.savings, r.repayment, r.fine))
+    elif r.amounts():   # unclear, but with a guess (e.g. low confidence)
+        out.line = phrase(say("maybe_heard", heard=heard_amounts(r.savings, r.repayment, r.fine)))
+    else:               # unclear, nothing to guess from
+        out.line = phrase(say("too_noisy"))
+    return out
+
+
+def _first_answer(alts: list[Alternative], parse):
+    for alt in alts:
+        answer = parse(alt.text)
+        if answer is not None:
+            return answer, alt.text
+    return None, (alts[0].text if alts else "")
+
+
+@router.post("/understand", response_model=UnderstandOut)
+def understand(body: UnderstandIn, session: Session = Depends(get_session)) -> UnderstandOut:
+    the_meeting(session, body.meeting_id)
+    alts = _alternatives(body)
+
+    if body.expect == "amounts":
+        out = _amounts(body, session, alts)
+    elif body.expect == "yes_no":
+        answer, text = _first_answer(alts, intents.yes_no)
+        out = UnderstandOut(result=answer or "unclear", answer=answer, transcript=text)
+    elif body.expect == "field":
+        answer, text = _first_answer(alts, intents.which_field)
+        line = say("say_correct_amount") if answer else say("which_wrong")
+        out = UnderstandOut(result="ok" if answer else "unclear", answer=answer,
+                            transcript=text, line=phrase(line))
+    elif body.expect in ("one_amount", "cash_count"):
+        parse = intents.one_amount if body.expect == "one_amount" else intents.cash_count
+        answer, text = _first_answer(alts, parse)
+        out = UnderstandOut(result="ok" if answer is not None else "unclear", answer=answer,
+                            transcript=text, line=None if answer is not None else phrase(say("too_noisy")))
+    else:  # balance_question: balances are spoken only when she asks
+        answer, text = _first_answer(alts, intents.balance_question)
+        out = UnderstandOut(result="ok" if answer else "unclear", answer=answer, transcript=text)
+        if answer and body.member_id is not None:
+            amount, line = balance_line(the_member(session, body.member_id), answer)
+            out.line = phrase(line)
+
+    if not alts:
+        out.result, out.line = "too_noisy", phrase(say("too_noisy"))
+    log_event(session, "heard", body.meeting_id, body.member_id, expect=body.expect, source=body.source,
+              alternatives=[a.__dict__ for a in alts])
+    log_event(session, "understood", body.meeting_id, body.member_id, expect=body.expect,
+              result=out.result, answer=out.answer, savings=out.savings, repayment=out.repayment,
+              fine=out.fine, total=out.total, warnings=out.warnings, unusual=out.unusual)
+    session.commit()
+    return out

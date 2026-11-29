@@ -1,0 +1,117 @@
+"""Shared lookups for the route files: they stay thin and call language/ledger for the real work."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from fastapi import Request
+from sqlmodel import Session, select
+
+from ..language.speak_numbers import Line, say
+from ..ledger.engine import PENDING, Balance, Entry, GroupRules, interest_due
+from ..models import Event, Group, Meeting, Member, Transaction
+from ..schemas import ApiError, EntryOut, MemberOut, PhraseOut
+from ..settings import Settings
+
+
+def get_session(request: Request) -> Iterator[Session]:
+    with Session(request.app.state.engine) as session:
+        yield session
+
+
+def get_settings(request: Request) -> Settings:
+    return request.app.state.settings
+
+
+def today(settings: Settings):
+    try:
+        zone = ZoneInfo(settings.tz)
+    except (ZoneInfoNotFoundError, ValueError):
+        zone = timezone(timedelta(hours=5, minutes=30))  # India time if TZ is broken
+    return datetime.now(zone).date()
+
+
+def the_group(session: Session) -> Group:
+    group = session.exec(select(Group)).first()
+    if group is None:
+        raise ApiError(503, "no_group", "No group data. Press Reset demo.")
+    return group
+
+
+def the_member(session: Session, member_id: int) -> Member:
+    member = session.get(Member, member_id)
+    if member is None:
+        raise ApiError(404, "unknown_member", f"No member with id {member_id}.")
+    return member
+
+
+def the_meeting(session: Session, meeting_id: int) -> Meeting:
+    meeting = session.get(Meeting, meeting_id)
+    if meeting is None:
+        raise ApiError(404, "unknown_meeting", f"No meeting with id {meeting_id}.")
+    return meeting
+
+
+def rules_of(group: Group) -> GroupRules:
+    return GroupRules(group.savings_per_meeting, group.interest_rate_percent_per_month)
+
+
+def balance_of(member: Member) -> Balance:
+    return Balance(member.savings_total, member.loan_principal)
+
+
+def name_of(member: Member) -> tuple[str, str]:
+    return member.name_devanagari, member.name_roman
+
+
+def aliases_of(member: Member) -> list[str]:
+    return [member.name_devanagari, member.name_roman, *json.loads(member.aliases or "[]")]
+
+
+def member_out(member: Member, group: Group) -> MemberOut:
+    return MemberOut(id=member.id, name_roman=member.name_roman, name_devanagari=member.name_devanagari,
+                     savings_total=member.savings_total, loan_principal=member.loan_principal,
+                     interest_due=interest_due(member.loan_principal, group.interest_rate_percent_per_month))
+
+
+def phrase(line: Line) -> PhraseOut:
+    return PhraseOut(speak=line.speak, show=line.show)
+
+
+def to_entry(row: Transaction) -> Entry:
+    return Entry(row.type, row.amount, row.status, row.member_id)
+
+
+def entry_out(row: Transaction) -> EntryOut:
+    return EntryOut(id=row.id, type=row.type, amount=row.amount, status=row.status)
+
+
+def meeting_rows(session: Session, meeting_id: int) -> list[Transaction]:
+    return list(session.exec(select(Transaction).where(Transaction.meeting_id == meeting_id)
+                             .order_by(Transaction.id)).all())
+
+
+def pending_rows(session: Session, meeting_id: int, member_id: int) -> list[Transaction]:
+    return list(session.exec(select(Transaction).where(
+        Transaction.meeting_id == meeting_id, Transaction.member_id == member_id,
+        Transaction.status == PENDING).order_by(Transaction.id)).all())
+
+
+def log_event(session: Session, kind: str, meeting_id: int | None, member_id: int | None, **detail) -> None:
+    """Append to the history. Never updated or deleted (SQLite triggers enforce it)."""
+    session.add(Event(meeting_id=meeting_id, member_id=member_id, kind=kind,
+                      detail=json.dumps(detail, ensure_ascii=False, default=str)))
+
+
+def balance_line(member: Member, kind: str) -> tuple[int, Line]:
+    if kind == "loan":
+        return member.loan_principal, say("balance_loan", name=name_of(member), amount=member.loan_principal)
+    return member.savings_total, say("balance_savings", name=name_of(member), amount=member.savings_total)
+
+
+def require_open(meeting: Meeting) -> None:
+    if meeting.status != "open":
+        raise ApiError(409, "meeting_closed", "This meeting is already closed.")

@@ -313,12 +313,12 @@ device.
 | GET /api/config | Nothing | Each provider as ready, key not set or not running, plus the app version. Never a key. | App start and the Settings screen |
 | GET /api/phrases | Nothing | Every fixed sentence by name, in Devanagari (to speak) and Roman (to show) | App start |
 | GET /api/group | Nothing | Group rules and members with balances | Member grid |
-| POST /api/meetings | Optional date | New meeting id, status open | Start meeting |
+| POST /api/meetings | Optional date | New meeting id, status open. If a meeting is already open, returns that one with resumed: true and who is present, so a page reload never loses the meeting | Start meeting, and on app load |
 | PUT /api/meetings/{id}/attendance | Ids of present members | ok | After attendance taps |
 | POST /api/understand | Meeting id, member id, what answer is expected, transcript, alternatives, confidence, source | Result type, amounts, the sentence to speak, the line to show, warnings | Every listening step |
-| POST /api/transactions | Meeting id, member id, amounts, transcript, source | A pending entry, plus a preview of the interest and principal split | After a clear result, before read-back |
-| POST /api/transactions/{id}/confirm | Nothing | Updated balances and "दर्ज हो गया" | After "haan" |
-| POST /api/transactions/{id}/correct | Field and new amount | A new pending entry; the old one marked corrected | After "nahi" |
+| POST /api/transactions | Meeting id, member id, amounts, transcript, source | A pending entry (up to four rows: savings, interest, principal, fine), its id, a preview of the interest and principal split, any unusual reasons, and the read-back sentence. Any earlier pending entry for the same member in this meeting is marked corrected first | After a clear result, before read-back |
+| POST /api/transactions/{id}/confirm | Nothing. {id} is any pending row of the member's entry | Updated balances and "दर्ज हो गया". Confirms all of that member's pending rows in the meeting | After "haan" |
+| POST /api/transactions/{id}/correct | Field and new amount | A new pending entry with a new read-back; the old rows for that field marked corrected | After "nahi" |
 | GET /api/meetings/{id}/summary | Nothing | Expected cash and each member's status | Closing the meeting |
 | POST /api/meetings/{id}/cash-count | Counted amount | Match or the difference, the sentence to speak, members to recheck | After the treasurer speaks |
 | GET /api/members/{id}/balance | Savings or loan | The sentence to speak | Balance question |

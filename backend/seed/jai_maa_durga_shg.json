@@ -1,0 +1,21 @@
+{
+  "_about": "Invented demo data. No real members. Loaded when the database is empty and again on 'Reset demo'. Aliases are other spellings the recogniser produces for the same name.",
+  "group": {
+    "name": "Jai Maa Durga SHG",
+    "savings_per_meeting": 100,
+    "interest_rate_percent_per_month": 1,
+    "meeting_frequency": "monthly"
+  },
+  "members": [
+    { "name_roman": "Sunita",  "name_devanagari": "सुनीता",   "aliases": ["सुनिता", "sunita", "sunitha"],          "savings_total": 2400, "loan_principal": 5000 },
+    { "name_roman": "Rekha",   "name_devanagari": "रेखा",     "aliases": ["rekha", "reka"],                        "savings_total": 2400, "loan_principal": 0 },
+    { "name_roman": "Meena",   "name_devanagari": "मीना",     "aliases": ["मिना", "meena", "mina"],                "savings_total": 2200, "loan_principal": 3000 },
+    { "name_roman": "Kiran",   "name_devanagari": "किरण",     "aliases": ["किरन", "kiran"],                        "savings_total": 2400, "loan_principal": 0 },
+    { "name_roman": "Pushpa",  "name_devanagari": "पुष्पा",    "aliases": ["पुशपा", "पुस्पा", "pushpa"],            "savings_total": 1900, "loan_principal": 8000 },
+    { "name_roman": "Anita",   "name_devanagari": "अनीता",    "aliases": ["अनिता", "anita"],                      "savings_total": 2400, "loan_principal": 0 },
+    { "name_roman": "Savitri", "name_devanagari": "सावित्री",  "aliases": ["सावित्रि", "savitri", "savitry"],       "savings_total": 2300, "loan_principal": 2000 },
+    { "name_roman": "Gita",    "name_devanagari": "गीता",     "aliases": ["गिता", "gita", "geeta"],               "savings_total": 2400, "loan_principal": 0 },
+    { "name_roman": "Lalita",  "name_devanagari": "ललिता",    "aliases": ["ललीता", "lalita"],                     "savings_total": 2100, "loan_principal": 4000 },
+    { "name_roman": "Kamla",   "name_devanagari": "कमला",     "aliases": ["कमल", "kamla", "kamala"],              "savings_total": 2000, "loan_principal": 6000 }
+  ]
+}

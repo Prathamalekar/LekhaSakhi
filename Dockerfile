@@ -13,7 +13,7 @@ WORKDIR /app
 COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/app ./app
-# Later, once the folder exists: COPY backend/seed ./seed
+COPY backend/seed ./seed
 COPY --from=frontend /frontend/dist ./static
 RUN useradd --create-home --uid 10001 bolti \
  && mkdir -p /data && chown bolti:bolti /data

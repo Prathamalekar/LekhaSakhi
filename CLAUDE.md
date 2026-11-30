@@ -5,6 +5,9 @@ Read it before any task, and follow its API table, money rules and file structur
 
 @docs/ARCHITECTURE.md
 
+The meeting-notes feature (Gemini drafts, the group approves by voice) is specified in
+docs/NOTES_ARCHITECTURE.md. Read it before touching backend/app/notes or the notes screens.
+
 ## Rules for every agent
 
 1. Money is whole rupees in integers, calculated only in backend/app/ledger. Never by an AI model.
@@ -17,3 +20,6 @@ Read it before any task, and follow its API table, money rules and file structur
 8. Run the backend and frontend tests before calling a task done.
 9. Never commit .env or any key. Only .env.example (empty values) goes in git.
 10. `docker compose up --build` from a fresh clone, with no .env, must serve the main screen at http://localhost:8080.
+11. Gemini never writes money or attendance. Those come only from the ledger.
+12. Nothing in the notes is approved until the group says "haan" to the read-back.
+13. With no GEMINI_API_KEY, everything still works using template notes.

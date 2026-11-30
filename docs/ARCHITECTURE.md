@@ -331,6 +331,10 @@ device.
 | POST /api/tts | Text | Audio; "key not set" if unavailable | Only when server-side speech is chosen |
 | POST /api/demo/reset | with_demo (default true) | Wipes everything; reloads the demo group, or leaves the app empty when with_demo is false | "Try with demo group" and "Start over" |
 
+Meeting notes add nine more endpoints under /api/meetings/{id}/utterances and
+/api/meetings/{id}/notes; they are listed in docs/NOTES_ARCHITECTURE.md ("Storage and API").
+POST /api/understand also accepts expect: notes_action (remove or correct a notes item).
+
 Errors share one shape: a code, a short Roman message, and a sentence to
 speak when the member should hear it. The keypad fallback uses the same
 transaction endpoints with source set to keypad, so both paths end in
@@ -404,6 +408,10 @@ file is downloaded during the build.
 | ANTHROPIC_API_KEY | empty | Turns on the AI helper for unclear sentences |
 | VOSK_URL | empty | Address of the offline listening service, when that profile runs |
 | LOG_LEVEL | info | How much the server logs |
+| GEMINI_API_KEY | empty | Turns on Gemini drafting of meeting notes. Empty means template notes |
+| GEMINI_MODEL | gemini-3.8-flash | Which model drafts the notes |
+| NOTES_TIMEOUT_SECONDS | 30 | How long to wait for Gemini |
+| NOTES_MAX_UTTERANCES | 2000 | The most transcript lines sent in one request |
 
 The server reads these once at start, and /api/config reports what is
 on. A provider chosen without its key falls back to the browser and

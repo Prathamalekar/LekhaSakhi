@@ -14,6 +14,10 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       VOSK_URL: ${VOSK_URL:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      NOTES_TIMEOUT_SECONDS: ${NOTES_TIMEOUT_SECONDS:-30}
+      NOTES_MAX_UTTERANCES: ${NOTES_MAX_UTTERANCES:-2000}
     volumes:
       - bolti-data:/data
     healthcheck:

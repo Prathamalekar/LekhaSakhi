@@ -2,19 +2,22 @@
 // The server is the source of truth: "Meeting shuru karein" resumes an open meeting after a reload.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, ApiError } from './api/client'
-import type { Group, Line, Meeting, Phrases, Summary } from './api/types'
+import type { CashCount, Group, Line, Meeting, Phrases, Summary } from './api/types'
 import type { Outcome } from './flow/states'
 import { phrase } from './flow/machine'
 import { Attendance } from './screens/Attendance'
 import { Home } from './screens/Home'
+import { Ledger } from './screens/Ledger'
 import { MemberGrid } from './screens/MemberGrid'
+import { Settings } from './screens/Settings'
+import { Summary as SummaryScreen } from './screens/Summary'
 import { Turn } from './screens/Turn'
 import { createBrowserListener } from './voice/browserListener'
 import { canListen, initialCapabilities, problems, requestMic, type Capabilities } from './voice/capabilities'
 import { unlockAudio } from './voice/chime'
 import { createBrowserSpeaker } from './voice/speaker'
 
-type Screen = 'home' | 'attendance' | 'grid' | 'turn'
+type Screen = 'home' | 'attendance' | 'grid' | 'turn' | 'summary' | 'ledger' | 'settings'
 
 const speaker = createBrowserSpeaker()
 const browserListener = createBrowserListener('hi-IN')
@@ -25,6 +28,7 @@ function message(err: unknown): string {
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('home')
+  const [backTo, setBackTo] = useState<Screen>('home')
   const [caps, setCaps] = useState<Capabilities>(initialCapabilities)
   const [phrases, setPhrases] = useState<Phrases>({})
   const [group, setGroup] = useState<Group | null>(null)
@@ -122,6 +126,35 @@ export default function App() {
     if (meeting) void refresh(meeting.id).catch((err) => setError(message(err)))
   }, [memberId, meeting, refresh])
 
+  function open(target: Screen) {
+    setBackTo(screen)
+    setScreen(target)
+  }
+
+  async function closeMeeting() {
+    if (!meeting) return
+    try {
+      await refresh(meeting.id)      // fresh totals before the treasurer counts
+      setScreen('summary')
+    } catch (err) {
+      setError(message(err))
+    }
+  }
+
+  function counted(result: CashCount) {
+    if (!meeting) return
+    if (result.matches) setMeeting({ ...meeting, status: 'closed' })
+    else setRecheck((prev) => new Set([...prev, ...result.recheck_member_ids]))
+    void refresh(meeting.id).catch((err) => setError(message(err)))
+  }
+
+  function goHome() {
+    setMeeting(null)
+    setSummary(null)
+    setRecheck(new Set())
+    setScreen('home')
+  }
+
   const issues = problems(caps)
   const member = group?.members.find((m) => m.id === memberId) ?? null
 
@@ -136,8 +169,21 @@ export default function App() {
       <MemberGrid group={group} summary={summary} recheck={recheck} problems={issues}
         demoHelper={demoHelper} onToggleDemoHelper={() => setDemoHelper((d) => !d)}
         onPick={(id) => { setMemberId(id); setScreen('turn') }}
-        onAttendance={() => { setBanner(phrase(phrases, 'start_meeting')); setScreen('attendance') }} />
+        onAttendance={() => { setBanner(phrase(phrases, 'start_meeting')); setScreen('attendance') }}
+        onClose={closeMeeting} onLedger={() => open('ledger')} onSettings={() => open('settings')} />
     )
+  }
+  if (screen === 'summary' && group && summary) {
+    return (
+      <SummaryScreen summary={summary} group={group} listener={listener} speaker={speaker} demoHelper={demoHelper}
+        onCounted={counted} onBack={() => setScreen('grid')} onLedger={() => open('ledger')} onHome={goHome} />
+    )
+  }
+  if (screen === 'ledger' && group) {
+    return <Ledger group={group} summary={summary} onBack={() => setScreen(backTo)} />
+  }
+  if (screen === 'settings') {
+    return <Settings caps={caps} onBack={() => setScreen(backTo)} onReset={reset} />
   }
   if (screen === 'turn' && meeting && member && group) {
     return (
@@ -147,6 +193,6 @@ export default function App() {
   }
   return (
     <Home groupName={group?.name ?? ''} problems={issues} busy={busy || !group} error={error}
-      onStart={start} onReset={reset} />
+      onStart={start} onReset={reset} onSettings={() => open('settings')} />
   )
 }

@@ -4,7 +4,8 @@ import { StatusBanner } from '../components/StatusBanner'
 import { Button, rupees } from '../components/ui'
 
 /** Tap a member to start her turn. Green = saved, yellow = needs a recheck. */
-export function MemberGrid({ group, summary, recheck, problems, demoHelper, onToggleDemoHelper, onPick, onAttendance }: {
+export function MemberGrid({ group, summary, recheck, problems, demoHelper, onToggleDemoHelper, onPick, onAttendance,
+  onClose, onLedger, onSettings }: {
   group: Group
   summary: Summary | null
   recheck: Set<number>
@@ -13,6 +14,9 @@ export function MemberGrid({ group, summary, recheck, problems, demoHelper, onTo
   onToggleDemoHelper: () => void
   onPick: (memberId: number) => void
   onAttendance: () => void
+  onClose: () => void
+  onLedger: () => void
+  onSettings: () => void
 }) {
   const statusOf = (id: number): MemberStatus => {
     const s = summary?.members.find((m) => m.member_id === id)?.status ?? 'waiting'
@@ -21,6 +25,11 @@ export function MemberGrid({ group, summary, recheck, problems, demoHelper, onTo
   const present = group.members.filter((m) => statusOf(m.id) !== 'absent')
   const absent = group.members.filter((m) => statusOf(m.id) === 'absent')
   const done = present.filter((m) => statusOf(m.id) === 'confirmed').length
+  // A member with a confirmed entry today can't start a second turn: that would count her money twice.
+  const saved = (id: number) => {
+    const s = summary?.members.find((m) => m.member_id === id)
+    return Boolean(s && s.savings + s.repayment + s.fine > 0)
+  }
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5 p-6">
@@ -39,7 +48,7 @@ export function MemberGrid({ group, summary, recheck, problems, demoHelper, onTo
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {present.map((m) => (
           <MemberTile key={m.id} member={m} status={statusOf(m.id)}
-            onClick={statusOf(m.id) === 'confirmed' ? undefined : () => onPick(m.id)} />
+            onClick={saved(m.id) ? undefined : () => onPick(m.id)} />
         ))}
       </div>
       {absent.length > 0 && (
@@ -50,8 +59,11 @@ export function MemberGrid({ group, summary, recheck, problems, demoHelper, onTo
           </div>
         </details>
       )}
+      <Button className="py-5 text-2xl" onClick={onClose}>Meeting band karein · nakad giniye</Button>
       <div className="flex flex-wrap gap-3">
         <Button kind="secondary" onClick={onAttendance}>Haazri badlein</Button>
+        <Button kind="secondary" onClick={onLedger}>📒 Ledger</Button>
+        <Button kind="secondary" onClick={onSettings}>⚙️ Settings</Button>
         <Button kind="ghost" onClick={onToggleDemoHelper}>
           {demoHelper ? 'Demo helper band karein' : 'Bina mic ke try karein (demo)'}
         </Button>

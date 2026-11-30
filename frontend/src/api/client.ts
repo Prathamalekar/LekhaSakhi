@@ -1,6 +1,6 @@
 // Typed calls to every endpoint the screens use. Errors come back in one shape.
 import type {
-  Alternative, Amounts, Config, Confirmed, Expect, Field, Group, Line, Meeting, Phrases,
+  Alternative, Amounts, CashCount, Config, Confirmed, Expect, Field, Group, Line, Meeting, Phrases,
   Source, Summary, Transaction, Understood,
 } from './types'
 
@@ -68,5 +68,8 @@ export const api = {
   correct: (id: number, field: Field, amount: number) =>
     call<Transaction>('POST', `/transactions/${id}/correct`, { field, amount }),
   summary: (meetingId: number) => call<Summary>('GET', `/meetings/${meetingId}/summary`),
+  cashCount: (meetingId: number, counted: number) =>
+    call<CashCount>('POST', `/meetings/${meetingId}/cash-count`, { counted }),
+  exportUrl: (meetingId: number) => `/api/meetings/${meetingId}/export.csv`,
   resetDemo: () => call<Group>('POST', '/demo/reset'),
 }

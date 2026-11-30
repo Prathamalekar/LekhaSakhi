@@ -117,6 +117,15 @@ export interface Summary {
   line: Line
 }
 
+export interface CashCount {
+  matches: boolean
+  expected: number
+  counted: number
+  difference: number // expected - counted: positive = cash short
+  recheck_member_ids: number[]
+  line: Line
+}
+
 export interface ProviderInfo {
   chosen: string
   active: string

@@ -6,6 +6,7 @@ const SAMPLES: Record<string, string[]> = {
   yes_no: ['हाँ', 'नहीं'],
   field: ['किस्त', 'बचत'],
   one_amount: ['चार सौ', 'डेढ़ सौ'],
+  cash_count: ['नौ सौ पचास', 'aath sau pachaas'],
 }
 
 /** A clearly labelled demo helper: type or pick a sentence and it drives the same flow as speech. */

@@ -9,6 +9,7 @@ export const LISTEN_MS: Record<Expect, number> = {
   yes_no: 5000,
   field: 5000,
   balance_question: 5000,
+  notes_action: 5000,
 }
 
 /** After this many failed tries the tile turns yellow ("needs recheck") and the bookkeeper moves on. */

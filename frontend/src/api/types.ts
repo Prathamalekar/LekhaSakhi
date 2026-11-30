@@ -6,7 +6,7 @@ export interface Line {
 }
 
 export type Field = 'savings' | 'repayment' | 'fine'
-export type Expect = 'amounts' | 'yes_no' | 'field' | 'one_amount' | 'cash_count' | 'balance_question'
+export type Expect = 'amounts' | 'yes_no' | 'field' | 'one_amount' | 'cash_count' | 'balance_question' | 'notes_action'
 export type Source = 'browser' | 'sarvam' | 'vosk' | 'keypad'
 
 export interface Alternative {
@@ -158,7 +158,80 @@ export interface ProviderInfo {
 
 export interface Config {
   version: string
-  providers: { stt: ProviderInfo; tts: ProviderInfo; llm_helper: ProviderInfo }
+  providers: { stt: ProviderInfo; tts: ProviderInfo; llm_helper: ProviderInfo; notes?: ProviderInfo & { model?: string } }
 }
 
 export type Phrases = Record<string, Line>
+
+// ---- Meeting notes (docs/NOTES_ARCHITECTURE.md) ----
+
+export type UtteranceKind = 'payment_turn' | 'discussion' | 'closing_question'
+
+export interface Utterance {
+  id: string // u17
+  seq: number
+  kind: UtteranceKind
+  member_id: number | null
+  text: string
+  confidence: number | null
+  spoken_at: string
+  source: Source
+}
+
+export interface NotesMoney {
+  savings: number
+  repayment: number
+  interest: number
+  principal: number
+  fine: number
+  expected_cash: number
+  counted_cash: number | null
+  difference: number | null
+  corrections: number
+}
+
+export interface MeetingNotes {
+  meeting_id: number
+  group_name: string
+  date: string
+  attendance: { present: string[]; absent: string[] }
+  money_summary: NotesMoney
+  summary_en: string
+  section_status: Record<string, 'pending' | 'approved'>
+  meta: { drafted_by: string; prompt_version: string; warnings: string[] }
+}
+
+export interface NotesOut {
+  version: number
+  status: 'draft' | 'approved' | 'superseded'
+  drafted_by: string
+  warnings: string[]
+  notes: MeetingNotes
+  line: Line | null
+}
+
+export interface ReadbackItem {
+  id: string
+  number: number
+  speak: string
+  show: string
+}
+
+export interface ReadbackSection {
+  key: string
+  kind: 'approve' | 'uncertain'
+  status: 'pending' | 'approved'
+  speak: string
+  show: string
+  items: ReadbackItem[]
+}
+
+export interface Readback {
+  version: number
+  status: 'draft' | 'approved' | 'superseded'
+  drafted_by: string
+  intro: Line
+  money: Line
+  sections: ReadbackSection[]
+  final: Line
+}

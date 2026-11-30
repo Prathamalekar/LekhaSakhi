@@ -1,7 +1,7 @@
 // Typed calls to every endpoint the screens use. Errors come back in one shape.
 import type {
   Alternative, Amounts, CashCount, Config, Confirmed, Expect, Field, Group, GroupIn, Line, Meeting,
-  MeetingListItem, Member, MemberIn, Phrases,
+  MeetingListItem, Member, MemberIn, NotesOut, Phrases, Readback, Utterance, UtteranceKind,
   Source, Summary, Transaction, Understood,
 } from './types'
 
@@ -76,5 +76,22 @@ export const api = {
   cashCount: (meetingId: number, counted: number) =>
     call<CashCount>('POST', `/meetings/${meetingId}/cash-count`, { counted }),
   exportUrl: (meetingId: number) => `/api/meetings/${meetingId}/export.csv`,
+  addUtterance: (meetingId: number, body: {
+    kind: UtteranceKind
+    text: string
+    member_id?: number | null
+    alternatives?: Alternative[]
+    confidence?: number | null
+    source?: Source
+  }) => call<Utterance>('POST', `/meetings/${meetingId}/utterances`, body),
+  draftNotes: (meetingId: number, force = false) => call<NotesOut>('POST', `/meetings/${meetingId}/notes/draft`, { force }),
+  notes: (meetingId: number) => call<NotesOut>('GET', `/meetings/${meetingId}/notes`),
+  readback: (meetingId: number) => call<Readback>('GET', `/meetings/${meetingId}/notes/readback`),
+  approveSection: (meetingId: number, key: string) =>
+    call<NotesOut>('POST', `/meetings/${meetingId}/notes/sections/${key}/approve`),
+  correctItem: (meetingId: number, itemId: string, action: 'remove' | 'replace', text = '') =>
+    call<{ section_key: string }>('POST', `/meetings/${meetingId}/notes/items/${itemId}/correct`, { action, text_hi: text }),
+  approveNotes: (meetingId: number) => call<NotesOut>('POST', `/meetings/${meetingId}/notes/approve`),
+  notesExportUrl: (meetingId: number, format: 'md' | 'json') => `/api/meetings/${meetingId}/notes/export?format=${format}`,
   reset: (withDemo: boolean) => call<Group | null>('POST', '/demo/reset', { with_demo: withDemo }),
 }

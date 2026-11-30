@@ -1,72 +1,113 @@
+import { KeyRound, MonitorSmartphone, RotateCcw, Save, Sparkles, Trash2, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
-import type { Config } from '../api/types'
-import { Button } from '../components/ui'
+import type { Config, Group, GroupIn } from '../api/types'
+import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
+import { Badge, Button, Card, ErrorNote, Field, inputClass } from '../components/ui'
 import type { Capabilities } from '../voice/capabilities'
 
 const NAMES: Record<string, string> = {
-  browser: 'Browser (Chrome / Edge)', sarvam: 'Sarvam', vosk: 'Vosk (offline)', anthropic: 'AI helper (Anthropic)',
+  browser: 'Browser (Chrome / Edge)', sarvam: 'Sarvam', vosk: 'Vosk (offline)', anthropic: 'AI helper',
 }
 
-function Badge({ value }: { value: string }) {
-  const ok = value === 'ready'
-  return (
-    <span className={`rounded-full px-3 py-1 text-sm font-semibold ${ok ? 'bg-emerald-100 text-emerald-900' : 'bg-stone-200 text-stone-700'}`}>
-      {value}
-    </span>
-  )
+function Status({ value }: { value: string }) {
+  return <Badge tone={value === 'ready' ? 'green' : 'stone'}>{value}</Badge>
 }
 
-/** Which engines are on. A missing key shows "key not set", never an error page. Keys are never shown. */
-export function Settings({ caps, onBack, onReset }: { caps: Capabilities; onBack: () => void; onReset: () => void }) {
+/** Group rules, which engines are on ("key not set", never an error page), and start over. Keys are never shown. */
+export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav }: {
+  group: Group | null
+  caps: Capabilities
+  busy: boolean
+  onSaveGroup: (g: GroupIn) => Promise<void>
+  onReset: (withDemo: boolean) => void
+  onNav: (target: NavTarget) => void
+}) {
   const [config, setConfig] = useState<Config | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
+  const [form, setForm] = useState({
+    name: group?.name ?? '', savings: String(group?.savings_per_meeting ?? 100), rate: String(group?.interest_rate_percent_per_month ?? 1),
+  })
   useEffect(() => { api.config().then(setConfig).catch(() => setError('Server se config nahi mili.')) }, [])
+  const valid = form.name.trim() && /^\d+$/.test(form.savings) && /^\d+$/.test(form.rate) && Number(form.rate) <= 10
 
-  const groups: Array<[string, keyof Config['providers']]> = [
-    ['Sunna (speech-to-text)', 'stt'], ['Bolna (text-to-speech)', 'tts'], ['Ulajhe vaakya ke liye AI helper', 'llm_helper'],
+  async function save() {
+    if (!valid || !group) return
+    setSaved(false)
+    try {
+      await onSaveGroup({ name: form.name.trim(), savings_per_meeting: Number(form.savings),
+        interest_rate_percent_per_month: Number(form.rate), meeting_frequency: group.meeting_frequency as GroupIn['meeting_frequency'] })
+      setSaved(true)
+    } catch {
+      setError('Samooh save nahi hua.')
+    }
+  }
+
+  const checks: Array<[string, string]> = [
+    ['Awaaz pehchaan (Chrome/Edge)', caps.recognition ? 'ready' : 'not available'],
+    ['Surakshit page (localhost/https)', caps.secure ? 'ready' : 'mic blocked'],
+    ['Mic ki ijaazat', caps.mic === 'unknown' ? 'meeting shuru karne par' : caps.mic === 'granted' ? 'ready' : 'denied'],
+    ['Hindi awaaz', caps.hindiVoice ?? (caps.mic === 'unknown' ? 'meeting shuru karne par' : 'nahi mili: line screen par')],
   ]
-  const checks: Array<[string, boolean | null, string]> = [
-    ['Awaaz pehchaan (Chrome/Edge)', caps.recognition, caps.recognition ? 'ready' : 'not available'],
-    ['Surakshit page (localhost/https)', caps.secure, caps.secure ? 'ready' : 'mic blocked'],
-    ['Mic ki ijaazat', caps.mic === 'granted', caps.mic === 'unknown' ? 'abhi nahi poocha' : caps.mic === 'granted' ? 'ready' : 'denied'],
-    ['Hindi awaaz', caps.hindiVoice !== null, caps.hindiVoice ?? (caps.mic === 'unknown' ? 'meeting shuru karne par' : 'nahi mili: line screen par')],
+  const engines: Array<[string, keyof Config['providers']]> = [
+    ['Sunna (speech-to-text)', 'stt'], ['Bolna (text-to-speech)', 'tts'], ['Ulajhe vaakya ke liye AI helper', 'llm_helper'],
   ]
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-5 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Settings</h1>
-        <Button kind="ghost" onClick={onBack}>← Wapas</Button>
-      </header>
-      {error && <p className="rounded-2xl bg-rose-100 p-4 text-rose-900">{error}</p>}
-      <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-stone-200">
-        <h2 className="mb-3 text-xl font-semibold">Is browser mein</h2>
-        <ul className="space-y-2">
-          {checks.map(([label, , value]) => (
-            <li key={label} className="flex items-center justify-between gap-3"><span>{label}</span><Badge value={value} /></li>
-          ))}
-        </ul>
-      </section>
-      {config && groups.map(([title, key]) => {
-        const p = config.providers[key]
-        return (
-          <section key={key} className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-stone-200">
-            <h2 className="text-xl font-semibold">{title}</h2>
-            <p className="mb-3 text-stone-500">Abhi chal raha hai: <b>{NAMES[p.active] ?? p.active}</b></p>
-            <ul className="space-y-2">
-              {Object.entries(p.options).map(([name, value]) => (
-                <li key={name} className="flex items-center justify-between gap-3"><span>{NAMES[name] ?? name}</span><Badge value={value} /></li>
-              ))}
-            </ul>
-          </section>
-        )
-      })}
-      <p className="text-stone-500">
-        Keys sirf server ke .env mein rehti hain, kabhi browser mein nahi. Paisa hamesha hamara apna code ginta hai, AI nahi.
-        {config && ` Version ${config.version}.`}
-      </p>
-      <Button kind="secondary" className="self-start" onClick={onReset}>Reset demo</Button>
-    </div>
+    <AppShell groupName={group?.name} active="settings" onNav={group ? onNav : undefined}>
+      <PageTitle title="Settings" subtitle={config ? `Version ${config.version}` : undefined} />
+      <ErrorNote>{error}</ErrorNote>
+      <div className="grid gap-5 lg:grid-cols-2">
+        {group && (
+          <Card className="space-y-4">
+            <h2 className="flex items-center gap-2 text-xl font-bold"><Users className="size-5 text-emerald-700" aria-hidden /> Samooh</h2>
+            <Field label="Naam"><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputClass} /></Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Har meeting ki bachat (₹)"><input inputMode="numeric" value={form.savings} onChange={(e) => setForm({ ...form, savings: e.target.value })} className={inputClass} /></Field>
+              <Field label="Byaaj (% mahina)"><input inputMode="numeric" value={form.rate} onChange={(e) => setForm({ ...form, rate: e.target.value })} className={inputClass} /></Field>
+            </div>
+            <div className="flex items-center gap-3">
+              <Button icon={Save} disabled={!valid || busy} onClick={() => void save()}>Save</Button>
+              {saved && <Badge tone="green">Save ho gaya</Badge>}
+            </div>
+          </Card>
+        )}
+
+        <Card className="space-y-3">
+          <h2 className="flex items-center gap-2 text-xl font-bold"><MonitorSmartphone className="size-5 text-emerald-700" aria-hidden /> Is browser mein</h2>
+          <ul className="space-y-2.5">
+            {checks.map(([label, value]) => (
+              <li key={label} className="flex items-center justify-between gap-3"><span>{label}</span><Status value={value} /></li>
+            ))}
+          </ul>
+        </Card>
+
+        {config && engines.map(([title, key]) => {
+          const p = config.providers[key]
+          return (
+            <Card key={key} className="space-y-3">
+              <h2 className="flex items-center gap-2 text-xl font-bold"><KeyRound className="size-5 text-emerald-700" aria-hidden /> {title}</h2>
+              <p className="text-stone-500">Abhi chal raha hai: <b className="text-stone-800">{NAMES[p.active] ?? p.active}</b></p>
+              <ul className="space-y-2.5">
+                {Object.entries(p.options).map(([name, value]) => (
+                  <li key={name} className="flex items-center justify-between gap-3"><span>{NAMES[name] ?? name}</span><Status value={value} /></li>
+                ))}
+              </ul>
+            </Card>
+          )
+        })}
+
+        <Card className="space-y-3 ring-rose-200">
+          <h2 className="flex items-center gap-2 text-xl font-bold"><RotateCcw className="size-5 text-rose-600" aria-hidden /> Shuru se</h2>
+          <p className="text-stone-600">Sab mita dega: samooh, sadasya, meetings aur itihaas. Yeh wapas nahi aayega.</p>
+          <div className="flex flex-wrap gap-3">
+            <Button kind="danger" icon={Trash2} disabled={busy} onClick={() => onReset(false)}>Sab mitaakar shuru karein</Button>
+            <Button kind="secondary" icon={Sparkles} disabled={busy} onClick={() => onReset(true)}>Demo samooh load karein</Button>
+          </div>
+        </Card>
+      </div>
+      <p className="text-stone-500">Keys sirf server ke .env mein rehti hain, kabhi browser mein nahi. Paisa hamesha hamara apna code ginta hai, AI nahi.</p>
+    </AppShell>
   )
 }

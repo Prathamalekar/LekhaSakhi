@@ -1,0 +1,113 @@
+import { Trash2, UserPlus, Users } from 'lucide-react'
+import { useState } from 'react'
+import { ApiError } from '../api/client'
+import type { Group, MemberIn } from '../api/types'
+import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
+import { Avatar } from '../components/Avatar'
+import { Button, Card, ErrorNote, Field, inputClass, rupees } from '../components/ui'
+
+const EMPTY = { name_roman: '', name_devanagari: '', savings_total: '', loan_principal: '' }
+
+/** Add the group's members with their opening savings and loan; remove one added by mistake. */
+export function Members({ group, onAdd, onRemove, onNav }: {
+  group: Group
+  onAdd: (member: MemberIn) => Promise<void>
+  onRemove: (id: number) => Promise<void>
+  onNav: (target: NavTarget) => void
+}) {
+  const [form, setForm] = useState(EMPTY)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const whole = (v: string) => v.trim() === '' || /^\d+$/.test(v.trim())
+  const valid = form.name_roman.trim() && whole(form.savings_total) && whole(form.loan_principal)
+
+  async function add() {
+    if (!valid) return
+    setBusy(true)
+    setError(null)
+    try {
+      await onAdd({
+        name_roman: form.name_roman.trim(), name_devanagari: form.name_devanagari.trim(),
+        savings_total: Number(form.savings_total || 0), loan_principal: Number(form.loan_principal || 0),
+      })
+      setForm(EMPTY)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.show : 'Sadasya nahi jud paaya.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function remove(id: number, name: string) {
+    if (!window.confirm(`${name} ko samooh se hataayein?`)) return
+    setError(null)
+    try {
+      await onRemove(id)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.show : 'Hata nahi paaye.')
+    }
+  }
+
+  return (
+    <AppShell groupName={group.name} active="members" onNav={onNav}>
+      <PageTitle title="Sadasya" subtitle={`${group.members.length} didi is samooh mein`} />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+        <Card className="h-fit space-y-4 animate-pop lg:sticky lg:top-24">
+          <h2 className="flex items-center gap-2 text-xl font-bold"><UserPlus className="size-5 text-emerald-700" aria-hidden /> Naya sadasya jodiye</h2>
+          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void add() }}>
+            <Field label="Naam (English mein)">
+              <input value={form.name_roman} onChange={(e) => setForm({ ...form, name_roman: e.target.value })}
+                placeholder="Jaise: Sunita" className={inputClass} />
+            </Field>
+            <Field label="Naam (हिंदी में)" hint="App isi naam se bulayegi. Khaali chhodne par English naam bola jaayega.">
+              <input lang="hi" value={form.name_devanagari} onChange={(e) => setForm({ ...form, name_devanagari: e.target.value })}
+                placeholder="जैसे: सुनीता" className={inputClass} />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Ab tak ki bachat (₹)">
+                <input inputMode="numeric" value={form.savings_total} placeholder="0"
+                  onChange={(e) => setForm({ ...form, savings_total: e.target.value })} className={`${inputClass} tabular-nums`} />
+              </Field>
+              <Field label="Baaki loan (₹)">
+                <input inputMode="numeric" value={form.loan_principal} placeholder="0"
+                  onChange={(e) => setForm({ ...form, loan_principal: e.target.value })} className={`${inputClass} tabular-nums`} />
+              </Field>
+            </div>
+            {(!whole(form.savings_total) || !whole(form.loan_principal)) && <p className="text-rose-700">Sirf poore rupaye likhiye.</p>}
+            <ErrorNote>{error}</ErrorNote>
+            <Button type="submit" icon={UserPlus} className="w-full" disabled={!valid || busy}>{busy ? 'Jod rahe hain…' : 'Jodiye'}</Button>
+          </form>
+        </Card>
+
+        <div className="space-y-3">
+          {group.members.length === 0 ? (
+            <Card className="flex flex-col items-center gap-3 py-12 text-center text-stone-500">
+              <Users className="size-10" aria-hidden />
+              <p className="text-lg">Abhi koi sadasya nahi. Baayein form se pehli didi ko jodiye.</p>
+            </Card>
+          ) : group.members.map((m) => (
+            <Card key={m.id} className="flex animate-fade-up items-center gap-4">
+              <Avatar name={m.name_roman} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xl font-semibold">{m.name_roman}
+                  {m.name_devanagari !== m.name_roman && <span lang="hi" className="ml-2 text-lg font-normal text-stone-500">{m.name_devanagari}</span>}
+                </p>
+                <p className="text-stone-500">
+                  Bachat <b className="tabular-nums text-stone-800">{rupees(m.savings_total)}</b>
+                  {' · '}Loan <b className="tabular-nums text-stone-800">{rupees(m.loan_principal)}</b>
+                  {m.interest_due > 0 && <> · agla byaaj {rupees(m.interest_due)}</>}
+                </p>
+              </div>
+              <Button kind="ghost" icon={Trash2} className="px-3 text-rose-600" onClick={() => void remove(m.id, m.name_roman)}>
+                <span className="sr-only">Hataiye</span>
+              </Button>
+            </Card>
+          ))}
+          {group.members.length > 0 && (
+            <Button kind="secondary" className="w-full" onClick={() => onNav('home')}>Ho gaya · Home par jaaiye</Button>
+          )}
+        </div>
+      </div>
+    </AppShell>
+  )
+}

@@ -1,55 +1,63 @@
+import { Download, Landmark, PiggyBank, Users } from 'lucide-react'
 import { api } from '../api/client'
 import type { Group, Summary } from '../api/types'
-import { Button, rupees } from '../components/ui'
+import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
+import { Avatar } from '../components/Avatar'
+import { Card, rupees, Stat } from '../components/ui'
 
-/** Each member's balances after today, today's confirmed amounts, and the LokOS-style CSV. */
-export function Ledger({ group, summary, onBack }: { group: Group; summary: Summary | null; onBack: () => void }) {
+/** Each member's balances, the latest meeting's confirmed amounts, and the LokOS-style CSV. */
+export function Ledger({ group, summary, onNav }: { group: Group; summary: Summary | null; onNav: (target: NavTarget) => void }) {
   const today = new Map(summary?.members.map((m) => [m.member_id, m]) ?? [])
+  const savings = group.members.reduce((t, m) => t + m.savings_total, 0)
+  const loans = group.members.reduce((t, m) => t + m.loan_principal, 0)
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-5 p-6">
-      <header className="flex items-center justify-between">
-        <div>
-          <p className="text-stone-500">{group.name}{summary ? ` · ${summary.meeting.date}` : ''}</p>
-          <h1 className="text-3xl font-bold">Ledger</h1>
-        </div>
-        <Button kind="ghost" onClick={onBack}>← Wapas</Button>
-      </header>
-      <div className="overflow-x-auto rounded-3xl bg-white p-5 shadow-sm ring-1 ring-stone-200">
-        <table className="w-full text-left text-lg">
-          <thead className="text-sm uppercase text-stone-500">
+    <AppShell groupName={group.name} active="ledger" onNav={onNav} wide>
+      <PageTitle title="Ledger" subtitle={summary ? `Meeting ${summary.meeting.date} ki entries aur sabka hisaab` : 'Sabka hisaab'}
+        actions={summary && (
+          <a href={api.exportUrl(summary.meeting.id)} download
+            className="inline-flex items-center gap-2 rounded-2xl bg-emerald-700 px-5 py-3 text-lg font-semibold text-white shadow-lg shadow-emerald-900/20 hover:bg-emerald-800">
+            <Download className="size-5" aria-hidden /> CSV (LokOS-style)
+          </a>
+        )} />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <Stat label="Sadasya" value={group.members.length} icon={Users} />
+        <Stat label="Kul bachat" value={rupees(savings)} icon={PiggyBank} tone="amber" />
+        <Stat label="Baaki loan" value={rupees(loans)} icon={Landmark} tone="sky" />
+      </div>
+      <Card className="overflow-x-auto p-0">
+        <table className="w-full min-w-[720px] text-left">
+          <thead className="bg-stone-50 text-sm uppercase tracking-wide text-stone-500">
             <tr>
-              <th className="py-1">Didi</th><th>Aaj bachat</th><th>Aaj kisht</th><th>Aaj jurmana</th>
-              <th>Kul bachat</th><th>Baaki loan</th><th>Agla byaaj</th>
+              <th className="px-5 py-3">Didi</th>
+              <th className="px-3 py-3 text-right">Is meeting: bachat</th><th className="px-3 py-3 text-right">kisht</th><th className="px-3 py-3 text-right">jurmana</th>
+              <th className="px-3 py-3 text-right">Kul bachat</th><th className="px-3 py-3 text-right">Baaki loan</th><th className="px-5 py-3 text-right">Agla byaaj</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="text-lg">
             {group.members.map((m) => {
               const t = today.get(m.id)
               return (
-                <tr key={m.id} className="border-t border-stone-100">
-                  <td className="py-2">
-                    <span className="font-semibold">{m.name_roman}</span>{' '}
-                    <span lang="hi" className="text-stone-500">{m.name_devanagari}</span>
+                <tr key={m.id} className="border-t border-stone-100 hover:bg-emerald-50/40">
+                  <td className="px-5 py-3">
+                    <span className="flex items-center gap-3"><Avatar name={m.name_roman} size="sm" />
+                      <span><span className="font-semibold">{m.name_roman}</span>
+                        {m.name_devanagari !== m.name_roman && <span lang="hi" className="ml-2 text-stone-500">{m.name_devanagari}</span>}</span>
+                    </span>
                   </td>
-                  <td className="tabular-nums">{rupees(t?.savings)}</td>
-                  <td className="tabular-nums">{rupees(t?.repayment)}</td>
-                  <td className="tabular-nums">{rupees(t?.fine)}</td>
-                  <td className="tabular-nums font-semibold">{rupees(m.savings_total)}</td>
-                  <td className="tabular-nums font-semibold">{rupees(m.loan_principal)}</td>
-                  <td className="tabular-nums text-stone-500">{rupees(m.interest_due)}</td>
+                  <td className="px-3 text-right tabular-nums">{rupees(t?.savings)}</td>
+                  <td className="px-3 text-right tabular-nums">{rupees(t?.repayment)}</td>
+                  <td className="px-3 text-right tabular-nums">{rupees(t?.fine)}</td>
+                  <td className="px-3 text-right font-semibold tabular-nums">{rupees(m.savings_total)}</td>
+                  <td className="px-3 text-right font-semibold tabular-nums">{rupees(m.loan_principal)}</td>
+                  <td className="px-5 text-right tabular-nums text-stone-500">{rupees(m.interest_due)}</td>
                 </tr>
               )
             })}
           </tbody>
         </table>
-      </div>
+        {group.members.length === 0 && <p className="p-6 text-center text-stone-500">Abhi koi sadasya nahi.</p>}
+      </Card>
       <p className="text-stone-500">Sirf "haan" se pakki hui entries gini jaati hain. Har sudhaar purani entry ko itihaas mein rakhta hai.</p>
-      {summary && (
-        <a href={api.exportUrl(summary.meeting.id)} download
-          className="self-start rounded-2xl bg-emerald-700 px-5 py-3 text-lg font-semibold text-white hover:bg-emerald-800">
-          ⬇️ CSV download (LokOS-style)
-        </a>
-      )}
-    </div>
+    </AppShell>
   )
 }

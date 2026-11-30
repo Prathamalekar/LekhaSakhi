@@ -48,6 +48,30 @@ export interface Meeting {
   present_member_ids: number[]
 }
 
+export interface MeetingListItem {
+  id: number
+  date: string
+  status: 'open' | 'closed'
+  expected_cash: number | null
+  counted_cash: number | null
+  confirmed_total: number
+  members_paid: number
+}
+
+export interface GroupIn {
+  name: string
+  savings_per_meeting: number
+  interest_rate_percent_per_month: number
+  meeting_frequency: 'weekly' | 'fortnightly' | 'monthly'
+}
+
+export interface MemberIn {
+  name_roman: string
+  name_devanagari: string
+  savings_total: number
+  loan_principal: number
+}
+
 export interface Understood {
   result: string // clear | only_total | unclear | unusual | too_noisy | two_speakers | yes | no | ok
   savings: number | null

@@ -1,6 +1,7 @@
 // Typed calls to every endpoint the screens use. Errors come back in one shape.
 import type {
-  Alternative, Amounts, CashCount, Config, Confirmed, Expect, Field, Group, Line, Meeting, Phrases,
+  Alternative, Amounts, CashCount, Config, Confirmed, Expect, Field, Group, GroupIn, Line, Meeting,
+  MeetingListItem, Member, MemberIn, Phrases,
   Source, Summary, Transaction, Understood,
 } from './types'
 
@@ -47,7 +48,11 @@ export const api = {
   config: () => call<Config>('GET', '/config'),
   phrases: () => call<Phrases>('GET', '/phrases'),
   group: () => call<Group>('GET', '/group'),
-  startMeeting: () => call<Meeting>('POST', '/meetings', {}),
+  saveGroup: (body: GroupIn) => call<Group>('POST', '/group', body),
+  addMember: (body: MemberIn) => call<Member>('POST', '/members', body),
+  removeMember: (id: number) => call<{ ok: boolean }>('DELETE', `/members/${id}`),
+  meetings: () => call<MeetingListItem[]>('GET', '/meetings'),
+  startMeeting: (startNew = false) => call<Meeting>('POST', '/meetings', { start_new: startNew }),
   setAttendance: (meetingId: number, presentIds: number[]) =>
     call<{ ok: boolean }>('PUT', `/meetings/${meetingId}/attendance`, { present_member_ids: presentIds }),
   understand: (body: {
@@ -71,5 +76,5 @@ export const api = {
   cashCount: (meetingId: number, counted: number) =>
     call<CashCount>('POST', `/meetings/${meetingId}/cash-count`, { counted }),
   exportUrl: (meetingId: number) => `/api/meetings/${meetingId}/export.csv`,
-  resetDemo: () => call<Group>('POST', '/demo/reset'),
+  reset: (withDemo: boolean) => call<Group | null>('POST', '/demo/reset', { with_demo: withDemo }),
 }

@@ -3,16 +3,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type { Alternative, CashCount, Group, Source, Summary as SummaryData } from '../api/types'
+import { ArrowLeft, BookOpen, CircleCheck, House, Scale, TriangleAlert } from 'lucide-react'
+import { AppShell, PageTitle } from '../components/AppShell'
 import { MicButton } from '../components/MicButton'
 import { SpokenLine } from '../components/SpokenLine'
 import { TryWithoutMic } from '../components/TryWithoutMic'
-import { Button, rupees } from '../components/ui'
+import { Badge, Button, Card, ErrorNote, inputClass, rupees } from '../components/ui'
 import { LISTEN_MS, MIC_DELAY_MS, type Status } from '../flow/states'
 import { chime } from '../voice/chime'
 import type { Listener, Speaker } from '../voice/types'
 
-const STATUS_LABEL: Record<string, string> = {
-  confirmed: 'Ho gaya ✓', pending: 'Adhoora', waiting: 'Baaki', recheck: 'Dobara dekhein', absent: 'Nahi aayi',
+const STATUS: Record<string, [string, 'green' | 'sky' | 'stone' | 'amber']> = {
+  confirmed: ['Ho gaya ✓', 'green'], pending: ['Adhoora', 'sky'], waiting: ['Baaki', 'stone'],
+  recheck: ['Dobara dekhein', 'amber'], absent: ['Nahi aayi', 'stone'],
 }
 
 export function Summary({ summary, group, listener, speaker, demoHelper, onCounted, onBack, onLedger, onHome }: {
@@ -103,89 +106,90 @@ export function Summary({ summary, group, listener, speaker, demoHelper, onCount
   const typedOk = /^\d+$/.test(typed.trim())
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5 p-6">
-      <header className="flex items-center justify-between">
-        <div>
-          <p className="text-stone-500">{group.name} · {summary.meeting.date}</p>
-          <h1 className="text-3xl font-bold">Meeting band · nakad ginti</h1>
-        </div>
-        {!closed && <Button kind="ghost" onClick={onBack}>← Wapas</Button>}
-      </header>
+    <AppShell groupName={group.name}>
+      <PageTitle title="Nakad ka milaan" subtitle={`Meeting · ${summary.meeting.date}`}
+        actions={!closed ? <Button kind="ghost" icon={ArrowLeft} onClick={onBack}>Wapas</Button> : undefined} />
 
       <SpokenLine line={line} speaking={status === 'speaking'} />
 
       {pending.length > 0 && !closed && (
-        <p className="rounded-2xl bg-amber-100 p-4 text-amber-950">
-          ⚠️ {pending.map((m) => m.name_roman).join(', ')}: entry pakki nahi hui, isliye ginti mein nahi hai.
+        <p className="flex items-start gap-2 rounded-2xl bg-amber-50 p-4 text-amber-950 ring-1 ring-amber-200">
+          <TriangleAlert className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden />
+          {pending.map((m) => m.name_roman).join(', ')}: entry pakki nahi hui, isliye ginti mein nahi hai.
         </p>
       )}
 
-      <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-stone-200">
-        <table className="w-full text-left text-lg">
-          <thead className="text-sm uppercase text-stone-500">
-            <tr><th className="py-1">Didi</th><th>Bachat</th><th>Kisht</th><th>Jurmana</th><th>Sthiti</th></tr>
-          </thead>
-          <tbody>
-            {present.map((m) => (
-              <tr key={m.member_id} className={`border-t border-stone-100 ${result?.recheck_member_ids.includes(m.member_id) ? 'bg-amber-50' : ''}`}>
-                <td className="py-2 font-semibold">{m.name_roman}</td>
-                <td className="tabular-nums">{rupees(m.savings)}</td>
-                <td className="tabular-nums">{rupees(m.repayment)}</td>
-                <td className="tabular-nums">{rupees(m.fine)}</td>
-                <td className="text-sm">{STATUS_LABEL[m.status] ?? m.status}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="border-t-2 border-stone-300">
-              <td className="py-2 text-xl font-bold">Hona chahiye</td>
-              <td colSpan={4} className="text-right text-3xl font-bold tabular-nums">{rupees(summary.expected_cash)}</td>
-            </tr>
-          </tfoot>
-        </table>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <Card className="overflow-x-auto">
+          <table className="w-full text-left text-lg">
+            <thead className="text-sm uppercase tracking-wide text-stone-500">
+              <tr><th className="pb-2">Didi</th><th className="pb-2 text-right">Bachat</th><th className="pb-2 text-right">Kisht</th><th className="pb-2 text-right">Jurmana</th><th className="pb-2 pl-3">Sthiti</th></tr>
+            </thead>
+            <tbody>
+              {present.map((m) => {
+                const [label, tone] = STATUS[m.status] ?? [m.status, 'stone']
+                const flagged = result?.recheck_member_ids.includes(m.member_id)
+                return (
+                  <tr key={m.member_id} className={`border-t border-stone-100 ${flagged ? 'bg-amber-50' : ''}`}>
+                    <td className="py-2.5 font-semibold">{m.name_roman}</td>
+                    <td className="text-right tabular-nums">{rupees(m.savings)}</td>
+                    <td className="text-right tabular-nums">{rupees(m.repayment)}</td>
+                    <td className="text-right tabular-nums">{rupees(m.fine)}</td>
+                    <td className="pl-3"><Badge tone={flagged ? 'amber' : tone}>{flagged ? 'Dobara dekhein' : label}</Badge></td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </Card>
+
+        <div className="space-y-4">
+          <div className="rounded-3xl bg-gradient-to-br from-emerald-700 to-teal-900 p-6 text-white shadow-xl">
+            <p className="text-emerald-100">Hona chahiye</p>
+            <p className="text-5xl font-black tabular-nums">{rupees(summary.expected_cash)}</p>
+          </div>
+
+          {result && (result.matches ? (
+            <div className="animate-pop rounded-3xl bg-emerald-50 p-6 text-emerald-950 ring-2 ring-emerald-400">
+              <p className="flex items-center gap-2 text-3xl font-bold"><CircleCheck className="size-8 text-emerald-600" aria-hidden /> Hisaab mil gaya</p>
+              <p className="mt-1 text-lg">Gina: {rupees(result.counted)}. Meeting band ho gayi.</p>
+            </div>
+          ) : (
+            <div className="animate-pop rounded-3xl bg-amber-50 p-6 text-amber-950 ring-2 ring-amber-400">
+              <p className="flex items-center gap-2 text-2xl font-bold"><Scale className="size-7 text-amber-600" aria-hidden />
+                Antar {rupees(Math.abs(result.difference))} {result.difference > 0 ? 'kam' : 'zyada'}</p>
+              <p className="mt-1 text-lg">Hona chahiye {rupees(result.expected)}, gina {rupees(result.counted)}.</p>
+              {result.recheck_member_ids.length > 0 && (
+                <p className="mt-1 text-lg">Dobara dekhein: <b>{result.recheck_member_ids.map((id) => names.get(id)).join(', ')}</b> (inki entry badli gayi thi)</p>
+              )}
+            </div>
+          ))}
+
+          <ErrorNote>{note}</ErrorNote>
+
+          {!closed && (
+            <Card className="space-y-4">
+              <MicButton status={status} disabled={!listener} onClick={() => void listen()} />
+              {heard && <p className="text-center text-xl text-stone-700">Suna: <span lang="hi" className="font-semibold">“{heard}”</span></p>}
+              <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (typedOk) void count(Number(typed.trim())) }}>
+                <input inputMode="numeric" pattern="[0-9]*" value={typed} onChange={(e) => setTyped(e.target.value)} disabled={busy}
+                  placeholder="Gini hui rakam (₹)" className={`${inputClass} min-w-0 flex-1 text-2xl tabular-nums`} />
+                <Button type="submit" disabled={busy || !typedOk}>Milaaiye</Button>
+              </form>
+            </Card>
+          )}
+        </div>
       </div>
 
-      {result && (
-        result.matches ? (
-          <div className="rounded-3xl bg-emerald-100 p-5 text-emerald-950">
-            <p className="text-3xl font-bold">Hisaab mil gaya ✓</p>
-            <p className="mt-1 text-lg">Gina: {rupees(result.counted)}. Meeting band ho gayi.</p>
-          </div>
-        ) : (
-          <div className="rounded-3xl bg-amber-100 p-5 text-amber-950">
-            <p className="text-2xl font-bold">Antar {rupees(Math.abs(result.difference))} {result.difference > 0 ? 'kam' : 'zyada'}</p>
-            <p className="mt-1 text-lg">Hona chahiye {rupees(result.expected)}, gina {rupees(result.counted)}.</p>
-            {result.recheck_member_ids.length > 0 && (
-              <p className="mt-1 text-lg">Dobara dekhein: <b>{result.recheck_member_ids.map((id) => names.get(id)).join(', ')}</b> (inki entry badli gayi thi)</p>
-            )}
-          </div>
-        )
-      )}
-
-      {note && <p className="rounded-2xl bg-rose-100 p-4 text-lg text-rose-900">{note}</p>}
-
-      {!closed && (
-        <>
-          <div className="flex flex-col items-center gap-2">
-            <MicButton status={status} disabled={!listener} onClick={() => void listen()} />
-            {heard && <p className="text-xl text-stone-700">Suna: <span lang="hi" className="font-semibold">“{heard}”</span></p>}
-          </div>
-          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (typedOk) void count(Number(typed.trim())) }}>
-            <input inputMode="numeric" pattern="[0-9]*" value={typed} onChange={(e) => setTyped(e.target.value)} disabled={busy}
-              placeholder="Gini hui rakam (poore rupaye)" className="min-w-0 flex-1 rounded-xl border border-stone-300 px-3 py-3 text-2xl tabular-nums" />
-            <Button disabled={busy || !typedOk} onClick={() => typedOk && void count(Number(typed.trim()))}>Milaaiye</Button>
-          </form>
-          {(demoHelper || !listener) && (
-            <TryWithoutMic expect="cash_count" disabled={busy} onSend={(t) => void understand([{ text: t, confidence: 0 }], 'keypad')} />
-          )}
-        </>
+      {!closed && (demoHelper || !listener) && (
+        <TryWithoutMic expect="cash_count" disabled={busy} onSend={(t) => void understand([{ text: t, confidence: 0 }], 'keypad')} />
       )}
 
       <div className="flex flex-wrap gap-3">
-        <Button kind="secondary" onClick={onLedger}>📒 Ledger aur CSV</Button>
-        {!closed && result && !result.matches && <Button kind="secondary" onClick={onBack}>Member list par wapas</Button>}
-        {closed && <Button onClick={onHome}>Home</Button>}
+        <Button kind="secondary" icon={BookOpen} onClick={onLedger}>Ledger aur CSV</Button>
+        {!closed && result && !result.matches && <Button kind="secondary" icon={ArrowLeft} onClick={onBack}>Member list par wapas</Button>}
+        {closed && <Button icon={House} onClick={onHome}>Home</Button>}
       </div>
-    </div>
+    </AppShell>
   )
 }

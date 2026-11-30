@@ -1,15 +1,20 @@
-// Shows the screen for where the meeting is: Home -> Attendance -> Member grid -> Turn -> back to grid.
-// The server is the source of truth: "Meeting shuru karein" resumes an open meeting after a reload.
+// Shows the screen for where the app is. First run: Setup (create a group or load the demo).
+// Then Home -> Attendance -> Member grid -> Turn -> back to grid -> Summary (cash count).
+// The server is the source of truth: "Meeting jaari rakhein" resumes an open meeting after a reload.
+import { LoaderCircle } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, ApiError } from './api/client'
-import type { CashCount, Group, Line, Meeting, Phrases, Summary } from './api/types'
-import type { Outcome } from './flow/states'
+import type { CashCount, Group, GroupIn, Line, Meeting, MeetingListItem, MemberIn, Phrases, Summary } from './api/types'
+import type { NavTarget } from './components/AppShell'
 import { phrase } from './flow/machine'
+import type { Outcome } from './flow/states'
 import { Attendance } from './screens/Attendance'
 import { Home } from './screens/Home'
 import { Ledger } from './screens/Ledger'
 import { MemberGrid } from './screens/MemberGrid'
+import { Members } from './screens/Members'
 import { Settings } from './screens/Settings'
+import { Setup } from './screens/Setup'
 import { Summary as SummaryScreen } from './screens/Summary'
 import { Turn } from './screens/Turn'
 import { createBrowserListener } from './voice/browserListener'
@@ -17,7 +22,7 @@ import { canListen, initialCapabilities, problems, requestMic, type Capabilities
 import { unlockAudio } from './voice/chime'
 import { createBrowserSpeaker } from './voice/speaker'
 
-type Screen = 'home' | 'attendance' | 'grid' | 'turn' | 'summary' | 'ledger' | 'settings'
+type Screen = 'loading' | 'setup' | NavTarget | 'attendance' | 'grid' | 'turn' | 'summary'
 
 const speaker = createBrowserSpeaker()
 const browserListener = createBrowserListener('hi-IN')
@@ -27,11 +32,11 @@ function message(err: unknown): string {
 }
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('home')
-  const [backTo, setBackTo] = useState<Screen>('home')
+  const [screen, setScreen] = useState<Screen>('loading')
   const [caps, setCaps] = useState<Capabilities>(initialCapabilities)
   const [phrases, setPhrases] = useState<Phrases>({})
   const [group, setGroup] = useState<Group | null>(null)
+  const [meetings, setMeetings] = useState<MeetingListItem[]>([])
   const [meeting, setMeeting] = useState<Meeting | null>(null)
   const [summary, setSummary] = useState<Summary | null>(null)
   const [memberId, setMemberId] = useState<number | null>(null)
@@ -41,31 +46,66 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const [banner, setBanner] = useState<Line | null>(null)
 
-  useEffect(() => {
-    Promise.all([api.phrases(), api.group()])
-      .then(([p, g]) => { setPhrases(p); setGroup(g) })
-      .catch((err) => setError(message(err)))
-  }, [])
-
   const listener = useMemo(() => (canListen(caps) ? browserListener : null), [caps])
 
-  const refresh = useCallback(async (meetingId: number) => {
+  /** Load the group (or learn there is none yet) and the meeting list. */
+  const loadAll = useCallback(async (): Promise<Group | null> => {
+    try {
+      const g = await api.group()
+      setGroup(g)
+      setMeetings(await api.meetings())
+      return g
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'no_group') {
+        setGroup(null)
+        setMeetings([])
+        return null
+      }
+      throw err
+    }
+  }, [])
+
+  useEffect(() => {
+    Promise.all([api.phrases(), loadAll()])
+      .then(([p, g]) => { setPhrases(p); setScreen(g ? 'home' : 'setup') })
+      .catch((err) => { setError(message(err)); setScreen('setup') })
+  }, [loadAll])
+
+  const refreshMeeting = useCallback(async (meetingId: number) => {
     const [g, s] = await Promise.all([api.group(), api.summary(meetingId)])
     setGroup(g)
     setSummary(s)
   }, [])
 
-  async function start() {
+  async function run(task: () => Promise<void>) {
     setBusy(true)
     setError(null)
-    unlockAudio()                       // this tap allows sound for the rest of the meeting
-    try {
+    try { await task() } catch (err) { setError(message(err)) } finally { setBusy(false) }
+  }
+
+  function nav(target: NavTarget) {
+    speaker.cancel()
+    setError(null)
+    if (target === 'home') void run(async () => { await loadAll() })
+    if (target === 'ledger') {
+      const id = meeting?.id ?? meetings[0]?.id
+      if (id) void api.summary(id).then(setSummary).catch(() => setSummary(null))
+      else setSummary(null)
+    }
+    setScreen(target)
+  }
+
+  /** Start (or resume) a meeting. This tap also unlocks sound and asks for the mic, once. */
+  function start(startNew: boolean) {
+    unlockAudio()
+    void run(async () => {
       const mic = caps.recognition && caps.secure ? await requestMic() : 'denied'
       await speaker.init()
       setCaps((c) => ({ ...c, mic, hindiVoice: speaker.voiceName() }))
-      const m = await api.startMeeting()
+      const m = await api.startMeeting(startNew)
       setMeeting(m)
-      await refresh(m.id)
+      setRecheck(new Set())
+      await refreshMeeting(m.id)
       if (m.resumed && m.present_member_ids.length) {
         setScreen('grid')
       } else {
@@ -74,43 +114,63 @@ export default function App() {
         setScreen('attendance')
         void speaker.speak(line)        // nothing is listening on this screen: taps only
       }
-    } catch (err) {
-      setError(message(err))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
-  async function saveAttendance(ids: number[]) {
+  function saveAttendance(ids: number[]) {
     if (!meeting) return
-    setBusy(true)
     speaker.cancel()
-    try {
+    void run(async () => {
       await api.setAttendance(meeting.id, ids)
       setMeeting({ ...meeting, present_member_ids: ids })
-      await refresh(meeting.id)
+      await refreshMeeting(meeting.id)
       setScreen('grid')
-    } catch (err) {
-      setError(message(err))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
-  async function reset() {
-    if (!window.confirm('Saara demo data mita kar shuru se? (Reset demo)')) return
-    setBusy(true)
-    try {
-      setGroup(await api.resetDemo())
+  function createGroup(body: GroupIn) {
+    void run(async () => {
+      setGroup(await api.saveGroup(body))
+      setMeetings([])
+      setScreen('members')
+    })
+  }
+
+  async function saveGroup(body: GroupIn) {
+    setGroup(await api.saveGroup(body))
+  }
+
+  async function addMember(body: MemberIn) {
+    await api.addMember(body)
+    setGroup(await api.group())
+  }
+
+  async function removeMember(id: number) {
+    await api.removeMember(id)
+    setGroup(await api.group())
+  }
+
+  function reset(withDemo: boolean) {
+    const question = withDemo
+      ? 'Sab mitaakar demo samooh (10 didi) load karein?'
+      : 'Sab kuch mita kar bilkul shuru se? Samooh, sadasya aur saari meetings mit jaayengi.'
+    if (!window.confirm(question)) return
+    void run(async () => {
+      await api.reset(withDemo)
       setMeeting(null)
       setSummary(null)
       setRecheck(new Set())
+      const g = await loadAll()
+      setScreen(g ? 'home' : 'setup')
+    })
+  }
+
+  function loadDemo() {
+    void run(async () => {
+      await api.reset(true)
+      await loadAll()
       setScreen('home')
-    } catch (err) {
-      setError(message(err))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   const finishTurn = useCallback((outcome: Outcome) => {
@@ -123,76 +183,78 @@ export default function App() {
     })
     setScreen('grid')
     setMemberId(null)
-    if (meeting) void refresh(meeting.id).catch((err) => setError(message(err)))
-  }, [memberId, meeting, refresh])
+    if (meeting) void refreshMeeting(meeting.id).catch((err) => setError(message(err)))
+  }, [memberId, meeting, refreshMeeting])
 
-  function open(target: Screen) {
-    setBackTo(screen)
-    setScreen(target)
-  }
-
-  async function closeMeeting() {
+  function closeMeeting() {
     if (!meeting) return
-    try {
-      await refresh(meeting.id)      // fresh totals before the treasurer counts
+    void run(async () => {
+      await refreshMeeting(meeting.id)   // fresh totals before the treasurer counts
       setScreen('summary')
-    } catch (err) {
-      setError(message(err))
-    }
+    })
   }
 
   function counted(result: CashCount) {
     if (!meeting) return
     if (result.matches) setMeeting({ ...meeting, status: 'closed' })
     else setRecheck((prev) => new Set([...prev, ...result.recheck_member_ids]))
-    void refresh(meeting.id).catch((err) => setError(message(err)))
+    void refreshMeeting(meeting.id).catch((err) => setError(message(err)))
   }
 
   function goHome() {
     setMeeting(null)
-    setSummary(null)
     setRecheck(new Set())
-    setScreen('home')
+    nav('home')
   }
 
   const issues = problems(caps)
   const member = group?.members.find((m) => m.id === memberId) ?? null
 
-  if (screen === 'attendance' && group && meeting) {
+  if (screen === 'loading') {
     return (
-      <Attendance members={group.members} initial={meeting.present_member_ids} line={banner}
-        busy={busy} onDone={saveAttendance} />
+      <div className="flex min-h-screen items-center justify-center text-emerald-700">
+        <LoaderCircle className="size-10 animate-spin" aria-label="Loading" />
+      </div>
     )
   }
-  if (screen === 'grid' && group && meeting) {
+  if (screen === 'setup' || !group) {
+    return <Setup busy={busy} error={error} onCreate={createGroup} onDemo={loadDemo} />
+  }
+  if (screen === 'members') {
+    return <Members group={group} onAdd={addMember} onRemove={removeMember} onNav={nav} />
+  }
+  if (screen === 'ledger') {
+    return <Ledger group={group} summary={summary} onNav={nav} />
+  }
+  if (screen === 'settings') {
+    return <Settings group={group} caps={caps} busy={busy} onSaveGroup={saveGroup} onReset={reset} onNav={nav} />
+  }
+  if (screen === 'attendance' && meeting) {
+    return (
+      <Attendance groupName={group.name} members={group.members} initial={meeting.present_member_ids} line={banner}
+        busy={busy} onDone={saveAttendance} onBack={() => { speaker.cancel(); nav('home') }} />
+    )
+  }
+  if (screen === 'grid' && meeting) {
     return (
       <MemberGrid group={group} summary={summary} recheck={recheck} problems={issues}
         demoHelper={demoHelper} onToggleDemoHelper={() => setDemoHelper((d) => !d)}
         onPick={(id) => { setMemberId(id); setScreen('turn') }}
         onAttendance={() => { setBanner(phrase(phrases, 'start_meeting')); setScreen('attendance') }}
-        onClose={closeMeeting} onLedger={() => open('ledger')} onSettings={() => open('settings')} />
+        onClose={closeMeeting} onNav={nav} />
     )
   }
-  if (screen === 'summary' && group && summary) {
+  if (screen === 'turn' && meeting && member) {
+    return (
+      <Turn key={member.id} groupName={group.name} meetingId={meeting.id} member={member} phrases={phrases}
+        listener={listener} speaker={speaker} usualSavings={group.savings_per_meeting} demoHelper={demoHelper} onFinish={finishTurn} />
+    )
+  }
+  if (screen === 'summary' && summary) {
     return (
       <SummaryScreen summary={summary} group={group} listener={listener} speaker={speaker} demoHelper={demoHelper}
-        onCounted={counted} onBack={() => setScreen('grid')} onLedger={() => open('ledger')} onHome={goHome} />
+        onCounted={counted} onBack={() => setScreen('grid')} onLedger={() => setScreen('ledger')} onHome={goHome} />
     )
   }
-  if (screen === 'ledger' && group) {
-    return <Ledger group={group} summary={summary} onBack={() => setScreen(backTo)} />
-  }
-  if (screen === 'settings') {
-    return <Settings caps={caps} onBack={() => setScreen(backTo)} onReset={reset} />
-  }
-  if (screen === 'turn' && meeting && member && group) {
-    return (
-      <Turn key={member.id} meetingId={meeting.id} member={member} phrases={phrases} listener={listener}
-        speaker={speaker} usualSavings={group.savings_per_meeting} demoHelper={demoHelper} onFinish={finishTurn} />
-    )
-  }
-  return (
-    <Home groupName={group?.name ?? ''} problems={issues} busy={busy || !group} error={error}
-      onStart={start} onReset={reset} onSettings={() => open('settings')} />
-  )
+  return <Home group={group} meetings={meetings} problems={issues} busy={busy} error={error} onStart={start} onNav={nav} />
 }

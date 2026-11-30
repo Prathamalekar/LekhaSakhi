@@ -6,12 +6,17 @@ with a cash check against what the treasurer counted.
 
 ## Run it (one command, no keys)
 
+You need **[Docker Desktop](https://www.docker.com/products/docker-desktop/)** (running),
+**[Git](https://git-scm.com/downloads)** and **Google Chrome**. Then:
+
 ```bash
+git clone https://github.com/Prathamalekar/LekhaSakhi.git
+cd LekhaSakhi
 docker compose up --build
 ```
 
-Open **http://localhost:8080** in **Google Chrome or Microsoft Edge**. Nothing else is needed:
-no `.env`, no API keys, no downloads.
+The first build takes a few minutes. Then open **http://localhost:8080** in **Google Chrome or
+Microsoft Edge**. Nothing else is needed: no `.env`, no API keys, no downloads.
 
 The app starts empty: create your group (name, savings per meeting, interest rate), add its
 members with their opening savings and loan, and start a meeting. To look around first, tap

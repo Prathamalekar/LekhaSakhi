@@ -69,6 +69,8 @@ def test_meeting_questions(make):
     c = make()
     meeting = c.post("/api/meetings", json={}).json()["id"]
     c.put(f"/api/meetings/{meeting}/attendance", json={"present_member_ids": [1, 2, 3]})
+
+    assert ask(c, "आज कितना जमा हुआ?", meeting_id=meeting)["answer"]["speak"] == "इस बैठक में अभी किसी ने जमा नहीं किया।"
     tx = c.post("/api/transactions", json={"meeting_id": meeting, "member_id": 1, "savings": 100, "repayment": 500}).json()
     c.post(f"/api/transactions/{tx['id']}/confirm")
 

@@ -111,6 +111,8 @@ def meeting_totals(ctx: Ctx) -> Answer:
     paid = len({r.member_id for r in rows})
     total = sum(r.amount for r in rows)
     data = {"meeting_id": ctx.meeting.id, "date": ctx.meeting.date.isoformat(), "members_paid": paid, **totals, "total": total}
+    if not rows:
+        return Answer(say("assistant_totals_none"), "meeting_totals", {}, data)
     line = say("assistant_totals", count=_count(paid), savings=totals["savings"], repayment=totals["repayment"], total=total)
     return Answer(line, "meeting_totals", {}, data)
 

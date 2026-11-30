@@ -21,6 +21,7 @@ import { Turn } from './screens/Turn'
 import { createBrowserListener } from './voice/browserListener'
 import { canListen, initialCapabilities, problems, requestMic, type Capabilities } from './voice/capabilities'
 import { unlockAudio } from './voice/chime'
+import { setAssistant } from './voice/assistantStore'
 import { createDiscussionRecorder, type RecorderState } from './voice/discussionRecorder'
 import { createBrowserSpeaker } from './voice/speaker'
 
@@ -61,19 +62,36 @@ export default function App() {
   meetingRef.current = meeting?.id ?? null
   tagRef.current = speakerTag
 
+  // Chrome finalises a phrase at every short pause. Collect the pieces and save one line per sentence:
+  // flushed after 2.2 s with nothing new, at about 300 characters, or when recording stops.
+  const pending = useRef<{ texts: string[]; confidence: number }>({ texts: [], confidence: 1 })
+  const flushTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const flushRef = useRef<() => void>(() => {})
+  flushRef.current = () => {
+    clearTimeout(flushTimer.current)
+    const meetingId = meetingRef.current
+    const { texts, confidence } = pending.current
+    pending.current = { texts: [], confidence: 1 }
+    if (!meetingId || !texts.length) return
+    const text = texts.join(' ')
+    const kind = kindRef.current
+    void api.addUtterance(meetingId, { kind, text, member_id: kind === 'discussion' ? tagRef.current : null,
+      confidence, source: 'browser' })
+      .then(() => {
+        setRec((r) => ({ ...r, lastSaved: text }))
+        if (kind === 'closing_question') setClosing((c) => ({ ...c, saved: [...c.saved, text] }))
+      })
+      .catch(() => setRec((r) => ({ ...r, error: 'save failed' })))
+  }
+
   const recorder = useMemo(() => createDiscussionRecorder({
     onFinal: (alternatives: Alternative[]) => {
-      const meetingId = meetingRef.current
-      if (!meetingId) return
-      const [top, ...rest] = alternatives
-      const kind = kindRef.current
-      void api.addUtterance(meetingId, { kind, text: top.text, member_id: kind === 'discussion' ? tagRef.current : null,
-        alternatives: rest, confidence: top.confidence, source: 'browser' })
-        .then(() => {
-          setRec((r) => ({ ...r, lastSaved: top.text }))
-          if (kind === 'closing_question') setClosing((c) => ({ ...c, saved: [...c.saved, top.text] }))
-        })
-        .catch(() => setRec((r) => ({ ...r, error: 'save failed' })))
+      const top = alternatives[0]
+      pending.current.texts.push(top.text)
+      pending.current.confidence = Math.min(pending.current.confidence, top.confidence || 1)
+      clearTimeout(flushTimer.current)
+      if (pending.current.texts.join(' ').length > 300) flushRef.current()
+      else flushTimer.current = setTimeout(() => flushRef.current(), 2200)
     },
     onInterim: (interim) => setRec((r) => ({ ...r, interim })),
     onState: (state, error) => setRec((r) => ({ ...r, state, error })),
@@ -105,12 +123,29 @@ export default function App() {
   }, [loadAll])
 
   useEffect(() => {
-    if (screen !== 'grid' && !(screen === 'summary' && closing.active)) recorder.stop()
+    if (screen !== 'grid' && !(screen === 'summary' && closing.active)) {
+      recorder.stop()
+      flushRef.current()
+    }
   }, [screen, closing.active, recorder])
+
+  // The LekhaSakhi dock: shown where it can't clash with a turn, the cash count or the notes read-back.
+  useEffect(() => {
+    setAssistant({
+      enabled: Boolean(group) && ['home', 'members', 'ledger', 'settings', 'grid', 'attendance'].includes(screen),
+      micBusy: rec.state !== 'off' || closing.active,
+      meetingId: meeting?.id ?? meetings[0]?.id ?? null,
+      listener,
+      speaker,
+      sampleName: group?.members[0]?.name_devanagari && group.members[0].name_devanagari !== group.members[0].name_roman
+        ? group.members[0].name_devanagari : group?.members[0]?.name_roman ?? null,
+    })
+  }, [group, screen, rec.state, closing.active, meeting, meetings, listener])
 
   function toggleRecording() {
     if (rec.state !== 'off') {
       recorder.stop()
+      flushRef.current()
       setSpeakerTag(null)
       return
     }
@@ -137,6 +172,7 @@ export default function App() {
   function stopClosing() {
     clearTimeout(closingTimer.current)
     recorder.stop()
+    flushRef.current()
     kindRef.current = 'discussion'
     setClosing((c) => ({ ...c, active: false }))
   }

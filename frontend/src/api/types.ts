@@ -235,3 +235,17 @@ export interface Readback {
   sections: ReadbackSection[]
   final: Line
 }
+
+// ---- LekhaSakhi assistant ----
+
+export interface AskOut {
+  question: string
+  answer: Line
+  tool: string
+  args: Record<string, unknown>
+  via: 'rules' | 'gemini' | 'fallback'
+  model: string | null
+  member_id: number | null
+  data: Record<string, unknown>
+  notes: string[]
+}

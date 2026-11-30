@@ -290,5 +290,9 @@
   "assistant_no_group": {
     "speak": "पहले समूह बनाइए।",
     "show": "Pehle samooh banaiye."
+  },
+  "assistant_totals_none": {
+    "speak": "इस बैठक में अभी किसी ने जमा नहीं किया।",
+    "show": "Is baithak mein abhi kisi ne jama nahi kiya."
   }
 }

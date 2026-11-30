@@ -73,6 +73,25 @@ content to improve its products; real SHG meetings need a paid-tier key. Only di
 member names, the group name and the date are sent, never audio, balances or payments.
 Full design: [docs/NOTES_ARCHITECTURE.md](docs/NOTES_ARCHITECTURE.md).
 
+## Ask LekhaSakhi (voice assistant)
+
+The violet **LekhaSakhi** button (bottom right) answers spoken or typed questions in Hindi:
+"सुनीता का कितना जमा है?", "मीना का लोन कितना बाकी है?", "आज कितना जमा हुआ?",
+"किसने अभी नहीं दिया?", "अगली बैठक कब है?", "आज क्या फ़ैसले हुए?", and follow-ups like
+"और उसका लोन?". Names work across scripts and spellings: a member typed as "anita" is found from
+spoken "अनिता", and a misheard "संगीतइता" still means Sangeeta.
+
+It is a standard cascaded voice agent, built to spend as few tokens as possible:
+
+1. **Browser speech-to-text** (free) → the question and Chrome's alternative guesses.
+2. **Rules first (0 tokens):** common questions are answered by our own code instantly, with no key.
+3. **Gemini only for the rest:** one forced function call. Gemini sees just the question and the
+   member names, and returns a tool name plus a member name (a few output tokens). It never sees a
+   balance. An overloaded model is skipped for two minutes, so the fallback answers in about a second.
+4. **Our code runs the tool** (read-only: ledger, attendance, notes) and writes the Hindi answer from
+   `phrases_hi.json`, so **every rupee in an answer comes from the ledger, not the model**.
+5. **Browser text-to-speech** reads it aloud. Each answer shows "Rules · 0 tokens" or "Gemini · model".
+
 ## How it works
 
 The browser listens and speaks (Web Speech API, `hi-IN`). The server understands the sentence

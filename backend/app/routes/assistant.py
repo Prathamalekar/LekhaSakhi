@@ -6,7 +6,7 @@ from sqlmodel import Session
 import json
 from datetime import datetime, timezone
 
-from ..assistant.service import ask, default_router_factory
+from ..assistant.service import ask, default_router_factory, default_summarizer_factory
 from ..assistant.tools import apply_action, build_ctx
 from ..language.intents import yes_no
 from ..language.speak_numbers import say
@@ -22,7 +22,8 @@ router = APIRouter()
 def ask_route(body: AskIn, request: Request, session: Session = Depends(get_session),
               settings: Settings = Depends(get_settings)) -> AskOut:
     factory = getattr(request.app.state, "assistant_router_factory", default_router_factory)
-    r = ask(session, settings, body.question, body.alternatives, body.meeting_id, body.context_member_id, factory)
+    summarizer = getattr(request.app.state, "assistant_summarizer_factory", default_summarizer_factory)
+    r = ask(session, settings, body.question, body.alternatives, body.meeting_id, body.context_member_id, factory, summarizer)
     return AskOut(question=r.question, answer=phrase(r.answer.line), tool=r.answer.tool, args=r.answer.args,
                   via=r.via, model=r.model, member_id=r.answer.member_id, data=r.answer.data, notes=r.notes,
                   pending_action=r.answer.pending_action)

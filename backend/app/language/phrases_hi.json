@@ -359,5 +359,13 @@
   "explain_extra_kisht_to_bachat": {
     "speak": "किस्त लोन से ज़्यादा है, इसलिए बाकी रकम बचत में जाएगी।",
     "show": "Kisht loan se zyada hai, isliye baaki rakam bachat mein jayegi."
+  },
+  "assistant_summary_intro": {
+    "speak": "{date} की बैठक में {count} दीदी आईं।",
+    "show": "{date} ki baithak mein {count} didi aayin."
+  },
+  "assistant_summary_nothing_more": {
+    "speak": "इसके अलावा कोई ख़ास बात दर्ज नहीं हुई।",
+    "show": "Iske alawa koi khaas baat darj nahi hui."
   }
 }

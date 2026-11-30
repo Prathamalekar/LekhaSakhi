@@ -13,7 +13,7 @@ type Status = 'idle' | 'listening' | 'thinking' | 'speaking'
 const TOOL_LABEL: Record<string, string> = {
   member_balance: 'Sadasya ka hisaab', meeting_totals: 'Aaj ka jama', member_paid_today: 'Aaj ka bhugtaan',
   who_has_not_paid: 'Kiska baaki', group_overview: 'Samooh', meeting_notes: 'Baithak ke notes', cannot_answer: 'Madad',
-  group_fund: 'Samooh ka khaata', propose_loan: 'Loan dena', propose_withdrawal: 'Bachat wapas', propose_deposit: 'Bachat jodna',
+  group_fund: 'Samooh ka khaata', meeting_summary: 'Baithak ka saar', propose_loan: 'Loan dena', propose_withdrawal: 'Bachat wapas', propose_deposit: 'Bachat jodna',
 }
 
 const ACTION_LOOK = {
@@ -37,7 +37,7 @@ export function AssistantDock() {
   const busy = status !== 'idle'
   const name = env.sampleName ?? 'Sunita'
   const chips = [`${name} का कितना जमा है?`, 'आज कितना जमा हुआ?', 'किसने अभी नहीं दिया?', 'समूह के खाते में कितने पैसे हैं?',
-    `${name} को 200 का लोन दो सबके पैसे से`, 'अगली बैठक कब है?']
+    `${name} को 200 का लोन दो सबके पैसे से`, 'आज की बैठक का सारांश बताओ']
 
   function push(message: Omit<ChatMessage, 'id'>) {
     const messages = getAssistant().messages

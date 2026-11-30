@@ -33,6 +33,8 @@ class Ctx:
     meeting: Meeting | None           # the meeting in focus: the one given, else the open one, else the latest
     index: NameIndex
     context_member_id: int | None = None
+    summarizer: Any = None            # assistant.summarizer.Summarizer, or None (no key): template summary
+    notes_used: list[str] = field(default_factory=list)
 
     def khata(self):
         from ..routes.common import group_khata
@@ -247,6 +249,56 @@ def apply_action(ctx: Ctx, action: Action) -> tuple[Line, bool]:
     return say(f"action_{action.kind}_done", name=name, amount=action.amount, savings=m.savings_total, fund=max(plan.fund_after, 0)), True
 
 
+def meeting_summary(ctx: Ctx, question: str | None = None) -> Answer:
+    """A summary, or any open question about the meeting. Our code says attendance and money exactly;
+    Gemini (if there's a key) answers from the notes JSON without the ledger figures."""
+    from ..models import MeetingNotes as NotesRow
+    from ..notes.checker import Checker
+    from ..notes.readback import MONTHS_HI, MONTHS_EN
+    from datetime import date as Date
+    from .summarizer import cached_answer
+    from ..notes.gemini_client import DraftError
+
+    args = {"question": question}
+    row = notes_builder.latest(ctx.session, ctx.meeting.id) if ctx.meeting else None
+    row = row or ctx.session.exec(select(NotesRow).order_by(NotesRow.id.desc())).first()
+    if row is None:
+        return Answer(say("assistant_no_notes"), "meeting_summary", args)
+    notes = MeetingNotes.model_validate_json(row.notes_json)
+    names = {m.name_roman: ctx.person(m) for m in ctx.members}
+    d = Date.fromisoformat(notes.date)
+    when = Line(f"{to_hindi_words(d.day)} {MONTHS_HI[d.month - 1]}", f"{d.day} {MONTHS_EN[d.month - 1]}")
+    intro = say("assistant_summary_intro", date=when, count=_count(len(notes.attendance.present)))
+    from ..notes.readback import script
+    money = script(notes, names)["money"]                      # exact figures from the ledger part
+    lead = Line(f"{intro.speak} {money['speak']}", f"{intro.show} {money['show']}")
+
+    body: Line | None = None
+    data: dict[str, Any] = {"notes_version": row.version, "status": row.status, "date": notes.date}
+    if ctx.summarizer is not None:
+        try:
+            hi, roman, model = cached_answer(ctx.summarizer, (row.meeting_id, row.version, (question or "").strip().lower()),
+                                             notes.model_dump(), question or "इस बैठक का सारांश बताइए")
+            checker = Checker([], d, {})
+            # Never let a model's sentence state a payment: drop any that does, keep readable Hindi only.
+            kept_hi = [s for s in hi.replace("|", "।").split("।") if s.strip() and not checker.money_fact(s)]
+            kept_ro = [s for s in roman.split(".") if s.strip() and not checker.money_fact(s)]
+            text_hi = checker.readable_hi("। ".join(x.strip() for x in kept_hi))
+            if text_hi:
+                body = Line(text_hi.rstrip("।") + "।", ". ".join(x.strip() for x in kept_ro).rstrip(".") + ".")
+                data["model"] = model
+            if len(kept_hi) < len([s for s in hi.split("।") if s.strip()]):
+                ctx.notes_used.append("summary_money_sentence_removed")
+        except DraftError as exc:
+            ctx.notes_used.append(f"gemini_{exc.kind}")
+    if body is None:                                           # no key, or Gemini failed: our own summary
+        parts = [_numbered(say(f"notes_heading_{k}"), [it for _, it in items], question=False)
+                 for k in ORDER if k != "discussion" and (items := _items(notes, k, names))][:3]
+        body = (Line(" ".join(p.speak for p in parts), " ".join(p.show for p in parts)) if parts
+                else say("assistant_summary_nothing_more"))
+    return Answer(Line(f"{lead.speak} {body.speak}", f"{lead.show} {body.show}"), "meeting_summary", args, data)
+
+
 def cannot_answer(ctx: Ctx, reason: str | None = None) -> Answer:
     return Answer(say("assistant_cannot"), "cannot_answer", {"reason": reason})
 
@@ -259,6 +311,7 @@ TOOLS: dict[str, Callable[..., Answer]] = {
     "group_overview": group_overview,
     "meeting_notes": meeting_notes,
     "group_fund": group_fund,
+    "meeting_summary": meeting_summary,
     "cannot_answer": cannot_answer,
 }
 
@@ -281,6 +334,9 @@ DECLARATIONS: list[dict[str, Any]] = [
     {"name": "meeting_notes", "description": "Decisions, loan requests, issues, action items or next meeting from the meeting notes",
      "parameters": {"type": "object", "properties": {
          "section": {"type": "string", "enum": list(SECTIONS)}}, "required": ["section"]}},
+    {"name": "meeting_summary", "description": "Summarise the meeting, or answer an open question about what was discussed or decided",
+     "parameters": {"type": "object", "properties": {
+         "question": {"type": "string", "description": "The question, as asked"}}, "required": ["question"]}},
     {"name": "group_fund", "description": "How much money is in the group fund (samooh ka khaata)",
      "parameters": {"type": "object", "properties": {}}},
     {"name": "propose_loan", "description": "Give a member a loan from the group fund (the amount is read from the words by the app)",
@@ -300,7 +356,7 @@ DECLARATIONS: list[dict[str, Any]] = [
 def execute(ctx: Ctx, tool: str, args: dict[str, Any]) -> Answer:
     """Run a tool with only the arguments it accepts. Unknown tools become cannot_answer."""
     fn = TOOLS.get(tool, cannot_answer)
-    allowed = {"member", "kind", "section", "reason"}
+    allowed = {"member", "kind", "section", "reason", "question"}
     clean = {k: v for k, v in (args or {}).items() if k in allowed and (isinstance(v, str) or v is None)}
     if tool == "member_balance" and clean.get("kind") not in ("savings", "loan", "both"):
         clean["kind"] = "both"

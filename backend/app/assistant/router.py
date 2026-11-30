@@ -28,6 +28,8 @@ _REQUEST = word_set("माँग|मांग|माँगा|मांगा|�
 _ISSUE = word_set("समस्या|समस्याएं|समस्याएँ|दिक्कत|परेशानी|samasya|dikkat|problem|problems|issue|issues")
 _ACTION = word_set("काम|जिम्मेदारी|kaam|task|tasks|action")
 _NOTES = word_set("नोट्स|नोट|notes|minutes|बातचीत|baatcheet")
+_SUMMARY = word_set("सारांश|सार|निचोड़|summary|summarise|summarize|saransh|saar|recap|overview")
+_WHAT_HAPPENED = word_set("चर्चा|बातें|हुआ|हुई|charcha|baatein|hua|hui|discussed|discuss|happened")
 _GROUP = word_set("समूह|ग्रुप|samooh|samuh|group")
 _PRONOUN = word_set("उसका|उसकी|उसके|इसका|इसकी|इनका|इनकी|मेरा|मेरी|uska|uski|iska|inka|mera|meri|her|my")
 
@@ -90,6 +92,10 @@ def route(question: str, index: NameIndex, has_context: bool) -> Plan | None:
     # The group fund
     if has(_FUND) or (has(_ALL) and has(_MONEY) and not index.mentions(question) and not has(_TODAY)):
         return "group_fund", {}
+
+    # A summary, or "what happened / was discussed in the meeting"
+    if has(_SUMMARY) or (has(_MEETING) and has(_WHAT_HAPPENED) and not has(_HOW_MUCH)):
+        return "meeting_summary", {"question": question}
 
     # Meeting notes
     if has(_NEXT) and has(_MEETING):

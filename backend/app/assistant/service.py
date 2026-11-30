@@ -14,10 +14,23 @@ from ..models import Event
 from ..notes.gemini_client import DraftError
 from ..settings import Settings
 from .agent import GeminiRouter, ToolRouter
+from .summarizer import GeminiSummarizer
 from .router import command_amount, route
 from .tools import KIND_OF_TOOL, Answer, build_ctx, execute, propose_action
 
 RouterFactory = Callable[[Settings], ToolRouter | None]
+SummarizerFactory = Callable[[Settings], Any]
+_summarizers: dict[tuple, GeminiSummarizer] = {}
+
+
+def default_summarizer_factory(settings: Settings):
+    if not settings.gemini_api_key:
+        return None
+    key = (settings.gemini_api_key, settings.gemini_model, settings.gemini_fallback_model)
+    if key not in _summarizers:
+        _summarizers[key] = GeminiSummarizer(settings.gemini_api_key, settings.gemini_model,
+                                             min(settings.notes_timeout_seconds, 20), settings.gemini_fallback_model)
+    return _summarizers[key]
 
 
 _routers: dict[tuple, GeminiRouter] = {}
@@ -44,10 +57,12 @@ class Result:
 
 
 def ask(session: Session, settings: Settings, question: str, alternatives: list[str], meeting_id: int | None,
-        context_member_id: int | None, factory: RouterFactory = default_router_factory) -> Result:
+        context_member_id: int | None, factory: RouterFactory = default_router_factory,
+        summarizer_factory: SummarizerFactory = default_summarizer_factory) -> Result:
     ctx = build_ctx(session, meeting_id, context_member_id)
     if ctx is None:
         return Result(question, Answer(say("assistant_no_group"), "cannot_answer", {}), "rules")
+    ctx.summarizer = summarizer_factory(settings)
 
     texts = [t for t in dict.fromkeys([question, *alternatives]) if t and t.strip()]
     plan = None
@@ -76,7 +91,12 @@ def ask(session: Session, settings: Settings, question: str, alternatives: list[
         member = args.get("member") if isinstance(args.get("member"), str) else None
         answer = propose_action(ctx, tool, member, amount, texts[0] if texts else question)
     else:
+        if tool == "meeting_summary" and not args.get("question"):
+            args = {**args, "question": texts[0] if texts else question}
         answer = execute(ctx, tool, args)
+        if tool == "meeting_summary" and answer.data.get("model"):
+            via, model = "gemini", answer.data["model"]
+    notes += ctx.notes_used
     return _log(session, ctx, Result(question, answer, via, model, notes))
 
 

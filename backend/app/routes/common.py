@@ -11,7 +11,7 @@ from fastapi import Request
 from sqlmodel import Session, select
 
 from ..language.speak_numbers import Line, say
-from ..ledger.engine import PENDING, Balance, Entry, GroupRules, interest_due
+from ..ledger.engine import MEETINGS_PER_MONTH, PENDING, Balance, Entry, GroupRules, Khata, interest_due, khata
 from ..models import Event, Group, Meeting, Member, Transaction
 from ..schemas import ApiError, EntryOut, MemberOut, PhraseOut
 from ..settings import Settings
@@ -56,7 +56,16 @@ def the_meeting(session: Session, meeting_id: int) -> Meeting:
 
 
 def rules_of(group: Group) -> GroupRules:
-    return GroupRules(group.savings_per_meeting, group.interest_rate_percent_per_month)
+    return GroupRules(group.savings_per_meeting, group.interest_rate_percent_per_month,
+                      MEETINGS_PER_MONTH.get(group.meeting_frequency, 1))
+
+
+def group_khata(session: Session, group: Group) -> Khata:
+    """Total bachat + earnings - loans out, from the members and every confirmed interest and fine."""
+    members = session.exec(select(Member).where(Member.group_id == group.id)).all()
+    ids = [m.id for m in members]
+    rows = session.exec(select(Transaction).where(Transaction.member_id.in_(ids))).all() if ids else []
+    return khata([balance_of(m) for m in members], group.opening_earnings, [to_entry(r) for r in rows])
 
 
 def balance_of(member: Member) -> Balance:
@@ -80,7 +89,8 @@ def member_out(member: Member, group: Group) -> MemberOut:
     devanagari = person_from_row(member).name_devanagari      # members added in English get a Hindi spelling
     return MemberOut(id=member.id, name_roman=member.name_roman, name_devanagari=devanagari,
                      savings_total=member.savings_total, loan_principal=member.loan_principal,
-                     interest_due=interest_due(member.loan_principal, group.interest_rate_percent_per_month))
+                     interest_due=interest_due(member.loan_principal, group.interest_rate_percent_per_month,
+                                               MEETINGS_PER_MONTH.get(group.meeting_frequency, 1)))
 
 
 def phrase(line: Line) -> PhraseOut:

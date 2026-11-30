@@ -1,11 +1,11 @@
 {
-  "_about": "Invented demo data. No real members. Loaded when the database is empty and again on 'Reset demo'. Aliases are other spellings the recogniser produces for the same name.",
+  "_about": "Invented demo data. No real members. Loaded when the database is empty and again on 'Reset demo'. Aliases are other spellings the recogniser produces for the same name. Loans (₹19,000) stay within savings (₹22,500) plus earnings (₹4,500): khata available ₹8,000.",
   "group": {
     "name": "Jai Maa Durga SHG",
     "savings_per_meeting": 100,
     "interest_rate_percent_per_month": 1,
     "meeting_frequency": "monthly",
-    "fund_balance": 15000
+    "opening_earnings": 4500
   },
   "members": [
     {
@@ -59,7 +59,7 @@
         "pushpa"
       ],
       "savings_total": 1900,
-      "loan_principal": 8000
+      "loan_principal": 4000
     },
     {
       "name_roman": "Anita",
@@ -101,7 +101,7 @@
         "lalita"
       ],
       "savings_total": 2100,
-      "loan_principal": 4000
+      "loan_principal": 2000
     },
     {
       "name_roman": "Kamla",
@@ -112,7 +112,7 @@
         "kamala"
       ],
       "savings_total": 2000,
-      "loan_principal": 6000
+      "loan_principal": 3000
     }
   ]
 }

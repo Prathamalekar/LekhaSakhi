@@ -36,7 +36,7 @@ def database_url(data_dir: str | os.PathLike[str] | None = None) -> str:
 # Columns added after the first release: (table, column, ALTER statement). create_all() makes new
 # tables but never changes existing ones, so older databases get these columns here.
 _MIGRATIONS = (
-    ("group", "fund_balance", 'ALTER TABLE "group" ADD COLUMN fund_balance INTEGER NOT NULL DEFAULT 0'),
+    ("group", "opening_earnings", 'ALTER TABLE "group" ADD COLUMN opening_earnings INTEGER NOT NULL DEFAULT 0'),
 )
 
 

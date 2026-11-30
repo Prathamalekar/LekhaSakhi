@@ -34,6 +34,10 @@ class Ctx:
     index: NameIndex
     context_member_id: int | None = None
 
+    def khata(self):
+        from ..routes.common import group_khata
+        return group_khata(self.session, self.group)
+
     def person(self, member: Member) -> tuple[str, str]:
         return person_from_row(member).name_devanagari, member.name_roman
 
@@ -179,7 +183,10 @@ def meeting_notes(ctx: Ctx, section: str = "all") -> Answer:
 
 
 def group_fund(ctx: Ctx) -> Answer:
-    return Answer(say("assistant_fund", fund=ctx.group.fund_balance), "group_fund", {}, {"fund_balance": ctx.group.fund_balance})
+    k = ctx.khata()
+    line = say("assistant_fund", savings=k.savings, earnings=k.earnings, loans=k.loans_out, fund=max(k.available, 0))
+    return Answer(line, "group_fund", {}, {"savings": k.savings, "earnings": k.earnings, "loans_out": k.loans_out,
+                                            "available": k.available})
 
 
 # ---- Fund actions: proposed here, applied only after "haan" (apply_action) --------------------
@@ -192,7 +199,7 @@ def _refusal(plan, name, member) -> Line:
         return say("action_too_big") if "above_max" in plan.problems else say("action_need_amount")
     if "not_enough_savings" in plan.problems:
         return say("action_not_enough_savings", name=name, savings=member.savings_total)
-    return say("action_not_enough_fund", fund=plan.fund_before, amount=plan.amount)
+    return say("action_not_enough_fund", fund=max(plan.fund_before, 0), amount=plan.amount)
 
 
 def propose_action(ctx: Ctx, tool: str, member: str | None, amount: int | None, question: str) -> Answer:
@@ -204,15 +211,15 @@ def propose_action(ctx: Ctx, tool: str, member: str | None, amount: int | None, 
     if amount is None:
         return Answer(say("action_need_amount"), tool, args, member_id=m.id)
     kind = KIND_OF_TOOL[tool]
-    plan = plan_fund_action(kind, amount, Balance(m.savings_total, m.loan_principal), ctx.group.fund_balance)
+    plan = plan_fund_action(kind, amount, Balance(m.savings_total, m.loan_principal), ctx.khata().available)
     name = ctx.person(m)
     if plan.problems:
         return Answer(_refusal(plan, name, m), tool, args, {"problems": plan.problems}, m.id)
     after = plan.balance_after.loan_principal if kind == LOAN else plan.balance_after.savings_total
     if kind == LOAN:
-        line = say("action_loan_confirm", name=name, amount=amount, fund=plan.fund_before, after=plan.fund_after)
+        line = say("action_loan_confirm", name=name, amount=amount, fund=max(plan.fund_before, 0), after=max(plan.fund_after, 0))
     else:
-        line = say(f"action_{kind}_confirm", name=name, amount=amount, after=after, fund_after=plan.fund_after)
+        line = say(f"action_{kind}_confirm", name=name, amount=amount, after=after, fund_after=max(plan.fund_after, 0))
     action = Action(meeting_id=ctx.meeting.id if ctx.meeting and ctx.meeting.status == "open" else None,
                     member_id=m.id, kind=kind, amount=amount, question=question[:500])
     ctx.session.add(action)
@@ -228,17 +235,16 @@ def apply_action(ctx: Ctx, action: Action) -> tuple[Line, bool]:
     """After "haan": check again with today's balances, then move the money. The ledger does the maths.
     Returns (sentence to speak, whether the money moved)."""
     m = ctx.session.get(Member, action.member_id)
-    plan = plan_fund_action(action.kind, action.amount, Balance(m.savings_total, m.loan_principal), ctx.group.fund_balance)
+    plan = plan_fund_action(action.kind, action.amount, Balance(m.savings_total, m.loan_principal), ctx.khata().available)
     name = ctx.person(m)
     if plan.problems:
         return _refusal(plan, name, m), False
+    # Only her balance changes; the khata is computed from everyone's balances, so it follows.
     m.savings_total, m.loan_principal = plan.balance_after.savings_total, plan.balance_after.loan_principal
-    ctx.group.fund_balance = plan.fund_after
     ctx.session.add(m)
-    ctx.session.add(ctx.group)
     if action.kind == LOAN:
-        return say("action_loan_done", name=name, amount=action.amount, loan=m.loan_principal, fund=plan.fund_after), True
-    return say(f"action_{action.kind}_done", name=name, amount=action.amount, savings=m.savings_total, fund=plan.fund_after), True
+        return say("action_loan_done", name=name, amount=action.amount, loan=m.loan_principal, fund=max(plan.fund_after, 0)), True
+    return say(f"action_{action.kind}_done", name=name, amount=action.amount, savings=m.savings_total, fund=max(plan.fund_after, 0)), True
 
 
 def cannot_answer(ctx: Ctx, reason: str | None = None) -> Answer:

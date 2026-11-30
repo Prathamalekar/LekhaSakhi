@@ -28,14 +28,14 @@ def _now() -> datetime:
 
 class Group(SQLModel, table=True):
     __tablename__ = "group"  # type: ignore[assignment]
-    __table_args__ = (_whole_rupees("savings_per_meeting"), _whole_rupees("fund_balance"))
+    __table_args__ = (_whole_rupees("savings_per_meeting"), _whole_rupees("opening_earnings"))
 
     id: int | None = Field(default=None, primary_key=True)
     name: str
     savings_per_meeting: int
     interest_rate_percent_per_month: int
     meeting_frequency: str
-    fund_balance: int = 0  # the group fund (samooh ka khaata), whole rupees
+    opening_earnings: int = 0  # interest + fines earned before using the app; the khata itself is computed
 
 
 class Member(SQLModel, table=True):

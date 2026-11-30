@@ -53,10 +53,10 @@ def answer_action(action_id: int, body: ActionAnswerIn, session: Session = Depen
             session.add(action)
             session.add(Event(meeting_id=action.meeting_id, member_id=action.member_id, kind=f"fund_action_{action.status}",
                               detail=json.dumps({"action": action.id, "kind": action.kind, "amount": action.amount,
-                                                 "fund_after": ctx.group.fund_balance, "said": body.text or body.decision},
+                                                 "khata_after": ctx.khata().available, "said": body.text or body.decision},
                                                 ensure_ascii=False)))
     session.commit()
     member = session.get(Member, action.member_id)
     return ActionAnswerOut(result=result, answer=phrase(line), action_id=action.id, member_id=member.id,
-                           fund_balance=ctx.group.fund_balance, savings_total=member.savings_total,
+                           fund_balance=ctx.khata().available, savings_total=member.savings_total,
                            loan_principal=member.loan_principal)

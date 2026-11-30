@@ -47,8 +47,18 @@ class GroupOut(BaseModel):
     savings_per_meeting: int
     interest_rate_percent_per_month: int
     meeting_frequency: str
-    fund_balance: int = 0
+    opening_earnings: int = 0
+    khata: "KhataOut"
     members: list[MemberOut]
+
+
+class KhataOut(BaseModel):
+    """The group's money, computed: total bachat + earnings - loans out = available."""
+    savings: int
+    earnings: int
+    loans_out: int
+    corpus: int
+    available: int
 
 
 class MeetingCreate(BaseModel):
@@ -71,7 +81,7 @@ class GroupIn(BaseModel):
     savings_per_meeting: Rupees = 100
     interest_rate_percent_per_month: Annotated[int, Field(ge=0, le=10, strict=True)] = 1
     meeting_frequency: Literal["weekly", "fortnightly", "monthly"] = "monthly"
-    fund_balance: CashRupees | None = None    # opening balance of the group fund; None keeps it
+    opening_earnings: CashRupees | None = None   # interest + fines earned before the app; None keeps it
 
 
 class MemberIn(BaseModel):
@@ -300,6 +310,6 @@ class ActionAnswerOut(BaseModel):
     answer: PhraseOut
     action_id: int
     member_id: int
-    fund_balance: int
+    fund_balance: int          # khata available after the answer
     savings_total: int
     loan_principal: int

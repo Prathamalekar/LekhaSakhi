@@ -25,7 +25,7 @@ def test_seed_loads_the_demo_group_once(engine):
     members = _members(engine)
     assert len(members) == 10
     assert (members["Sunita"].savings_total, members["Sunita"].loan_principal) == (2400, 5000)
-    assert (members["Kamla"].savings_total, members["Kamla"].loan_principal) == (2000, 6000)
+    assert (members["Kamla"].savings_total, members["Kamla"].loan_principal) == (2000, 3000)
     with Session(engine) as s:
         group = s.exec(select(Group)).one()
     assert (group.name, group.savings_per_meeting, group.interest_rate_percent_per_month) == (

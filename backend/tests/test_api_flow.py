@@ -139,9 +139,18 @@ def test_reload_resumes_the_open_meeting(client):
 def test_understand_failure_paths(client):
     meeting_id, ids = _start(client)
     rekha, sunita = ids["Rekha"]["id"], ids["Sunita"]["id"]
-    assert _understand(client, meeting_id, rekha, "amounts", "पाँच सौ")["result"] == "only_total"
-    unusual = _understand(client, meeting_id, rekha, "amounts", "सौ बचत पाँच सौ किस्त")
-    assert unusual["result"] == "unusual" and "repayment_above_loan_plus_interest" in unusual["unusual"]
+    # A total is split by definition: Sunita has a loan, so bachat 100 then kisht 500, straight to the read-back.
+    split = _understand(client, meeting_id, sunita, "amounts", "छह सौ")
+    assert (split["result"], split["savings"], split["repayment"]) == ("clear", 100, 500)
+    assert split["line"]["speak"] == "सुनीता जी, बचत सौ रुपये, किस्त पाँच सौ रुपये, कुल छह सौ रुपये। सही है?"
+    # Rekha has no loan, so there's no kisht: the whole amount is her bachat, explained first.
+    rekha_kisht = _understand(client, meeting_id, rekha, "amounts", "सौ बचत पाँच सौ किस्त")
+    assert (rekha_kisht["savings"], rekha_kisht["repayment"]) == (600, None)
+    assert "no_loan_kisht_to_bachat" in rekha_kisht["unusual"] and rekha_kisht["result"] == "unusual"
+    assert rekha_kisht["line"]["speak"].startswith("रेखा जी का कोई लोन नहीं है, इसलिए पूरी रकम बचत में जाएगी।")
+    # And the same rule holds if the keypad sends a kisht for her: nothing is lost.
+    tx = client.post("/api/transactions", json={"meeting_id": meeting_id, "member_id": rekha, "savings": 100, "repayment": 500}).json()
+    assert (tx["savings"], tx["repayment"]) == (600, 0) and "no_loan_kisht_to_bachat" in tx["unusual"]
     two = _understand(client, meeting_id, rekha, "amounts", "सुनीता सौ बचत रेखा सौ बचत")
     assert two["result"] == "two_speakers" and two["line"]["speak"] == "एक-एक करके बोलिए।"
     empty = client.post("/api/understand", json={"meeting_id": meeting_id, "member_id": rekha,

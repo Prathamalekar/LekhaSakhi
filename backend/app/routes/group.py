@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
 
 from ..models import Group, Member
-from ..schemas import GroupIn, GroupOut
-from .common import get_session, member_out, the_group
+from ..schemas import GroupIn, GroupOut, KhataOut
+from .common import get_session, group_khata, member_out, the_group
 
 router = APIRouter()
 
@@ -13,8 +13,13 @@ def group_out(session: Session) -> GroupOut:
     members = session.exec(select(Member).where(Member.group_id == group.id).order_by(Member.id)).all()
     return GroupOut(id=group.id, name=group.name, savings_per_meeting=group.savings_per_meeting,
                     interest_rate_percent_per_month=group.interest_rate_percent_per_month,
-                    meeting_frequency=group.meeting_frequency, fund_balance=group.fund_balance,
-                    members=[member_out(m, group) for m in members])
+                    meeting_frequency=group.meeting_frequency, opening_earnings=group.opening_earnings,
+                    khata=_khata_out(session, group), members=[member_out(m, group) for m in members])
+
+
+def _khata_out(session: Session, group) -> KhataOut:
+    k = group_khata(session, group)
+    return KhataOut(savings=k.savings, earnings=k.earnings, loans_out=k.loans_out, corpus=k.corpus, available=k.available)
 
 
 @router.get("/group", response_model=GroupOut)

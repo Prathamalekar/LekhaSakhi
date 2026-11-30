@@ -1,4 +1,6 @@
-"""LekhaSakhi moves money only after "haan": loans from the group fund, withdrawals, deposits."""
+"""LekhaSakhi moves money only after "haan": loans from the khata, withdrawals, deposits.
+
+Demo khata = bachat 22,500 + earnings 4,500 - loans 19,000 = 8,000 available (computed, never stored)."""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,7 +16,7 @@ def make(tmp_path):
     clients = []
 
     def build(router=None):
-        app = create_app(Settings(data_dir=str(tmp_path), seed_on_start=True))   # demo fund: ₹15,000
+        app = create_app(Settings(data_dir=str(tmp_path), seed_on_start=True))   # demo khata: ₹8,000
         app.state.assistant_router_factory = lambda _s: router
         c = TestClient(app)
         c.__enter__()
@@ -46,20 +48,22 @@ def test_loan_from_the_group_fund_waits_for_haan(make):
     c = make()
     out = ask(c, "अनिता को 200 का लोन दो सबके पैसे से")
     assert (out["tool"], out["via"]) == ("propose_loan", "rules")
-    assert out["answer"]["speak"] == ("अनीता जी को समूह के पैसे से दो सौ रुपये का लोन दें? समूह के पास अभी पंद्रह हज़ार रुपये हैं, "
-                                     "लोन के बाद चौदह हज़ार आठ सौ रुपये बचेंगे। सही है?")
+    assert out["answer"]["speak"] == ("अनीता जी को समूह के पैसे से दो सौ रुपये का लोन दें? समूह के पास अभी आठ हज़ार रुपये हैं, "
+                                     "लोन के बाद सात हज़ार आठ सौ रुपये बचेंगे। सही है?")
     pending = out["pending_action"]
-    assert (pending["amount"], pending["fund_after"], pending["loan_after"]) == (200, 14800, 200)
+    assert (pending["amount"], pending["fund_after"], pending["loan_after"]) == (200, 7800, 200)
     # Nothing has moved yet.
-    assert anita(c)["loan_principal"] == 0 and c.get("/api/group").json()["fund_balance"] == 15000
+    assert anita(c)["loan_principal"] == 0 and c.get("/api/group").json()["khata"]["available"] == 8000
 
     done = answer(c, pending["id"], text="हाँ")
-    assert done["result"] == "confirmed" and (done["loan_principal"], done["fund_balance"]) == (200, 14800)
+    assert done["result"] == "confirmed" and (done["loan_principal"], done["fund_balance"]) == (200, 7800)
+    khata = c.get("/api/group").json()["khata"]
+    assert (khata["loans_out"], khata["available"]) == (19200, 7800)      # the khata follows her loan
     assert done["answer"]["speak"].startswith("अनीता जी को दो सौ रुपये का लोन दे दिया गया।")
     assert anita(c)["loan_principal"] == 200
     # Saying haan again doesn't give the loan twice.
     again = answer(c, pending["id"], text="हाँ")
-    assert again["result"] == "refused" and again["fund_balance"] == 14800
+    assert again["result"] == "refused" and again["fund_balance"] == 7800
 
 
 def test_nahi_cancels_and_nothing_changes(make):
@@ -68,7 +72,7 @@ def test_nahi_cancels_and_nothing_changes(make):
     assert pending["amount"] == 200                      # "दो सौ" is 200, the last "दो" means give
     out = answer(c, pending["id"], decision="no")
     assert out["result"] == "cancelled" and out["answer"]["speak"] == "ठीक है, कुछ नहीं बदला।"
-    assert anita(c)["loan_principal"] == 0 and out["fund_balance"] == 15000
+    assert anita(c)["loan_principal"] == 0 and out["fund_balance"] == 8000
 
 
 def test_unclear_reply_asks_again(make):
@@ -81,8 +85,8 @@ def test_unclear_reply_asks_again(make):
 
 def test_loan_bigger_than_the_fund_is_refused_before_asking(make):
     c = make()
-    out = ask(c, "अनिता को बीस हज़ार का लोन दो")
-    assert out["pending_action"] is None and "पंद्रह हज़ार" in out["answer"]["speak"]
+    out = ask(c, "अनिता को दस हज़ार का लोन दो")
+    assert out["pending_action"] is None and "आठ हज़ार" in out["answer"]["speak"]
 
 
 def test_withdrawal_and_deposit(make):
@@ -90,12 +94,12 @@ def test_withdrawal_and_deposit(make):
     w = ask(c, "सुनीता की बचत से तीन सौ वापस दो")
     assert w["tool"] == "propose_withdrawal" and w["pending_action"]["savings_after"] == 2100
     done = answer(c, w["pending_action"]["id"], text="haan")
-    assert (done["savings_total"], done["fund_balance"]) == (2100, 14700)
+    assert (done["savings_total"], done["fund_balance"]) == (2100, 7700)
 
     d = ask(c, "रेखा की बचत में सौ रुपये जोड़ो")
     assert d["tool"] == "propose_deposit"
     done = answer(c, d["pending_action"]["id"], decision="yes")
-    assert (done["savings_total"], done["fund_balance"]) == (2500, 14800)
+    assert (done["savings_total"], done["fund_balance"]) == (2500, 7800)
 
     too_much = ask(c, "सुनीता की बचत से पाँच हज़ार वापस दो")
     assert too_much["pending_action"] is None and "बचत सिर्फ़ दो हज़ार एक सौ" in too_much["answer"]["speak"]
@@ -114,17 +118,21 @@ def test_gemini_picks_the_action_but_the_amount_comes_from_our_parser(make):
     assert out["via"] == "gemini" and out["pending_action"]["amount"] == 300
 
 
-def test_confirmed_payments_fill_the_fund_and_fund_question(make):
+def test_a_confirmed_payment_grows_the_khata_by_what_was_paid(make):
     c = make()
     meeting = c.post("/api/meetings", json={}).json()["id"]
     tx = c.post("/api/transactions", json={"meeting_id": meeting, "member_id": 1, "savings": 100, "repayment": 500}).json()
     c.post(f"/api/transactions/{tx['id']}/confirm")
-    assert c.get("/api/group").json()["fund_balance"] == 15600
+    khata = c.get("/api/group").json()["khata"]
+    # bachat +100, interest earned +50, loan down 450: available grows by exactly 600, counted once
+    assert (khata["savings"], khata["earnings"], khata["loans_out"], khata["available"]) == (22600, 4550, 18550, 8600)
     out = ask(c, "समूह के खाते में कितने पैसे हैं")
-    assert out["tool"] == "group_fund" and out["answer"]["speak"] == "समूह के खाते में अभी पंद्रह हज़ार छह सौ रुपये हैं।"
+    assert out["tool"] == "group_fund"
+    assert out["answer"]["speak"] == ("समूह की कुल बचत बाईस हज़ार छह सौ रुपये और कमाई चार हज़ार पाँच सौ पचास रुपये है। "
+                                     "अठारह हज़ार पाँच सौ पचास रुपये लोन में दिए हुए हैं, इसलिए अभी देने के लिए आठ हज़ार छह सौ रुपये हैं।")
 
 
-def test_old_databases_get_the_fund_column(tmp_path):
+def test_old_databases_get_the_new_column(tmp_path):
     import sqlite3
     db = tmp_path / "bolti.db"
     con = sqlite3.connect(db)
@@ -135,4 +143,4 @@ def test_old_databases_get_the_fund_column(tmp_path):
     con.close()
     with TestClient(create_app(Settings(data_dir=str(tmp_path)))) as c:
         g = c.get("/api/group").json()
-    assert (g["name"], g["fund_balance"]) == ("Old SHG", 0)
+    assert (g["name"], g["opening_earnings"], g["khata"]["available"]) == ("Old SHG", 0, 0)

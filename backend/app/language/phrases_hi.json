@@ -349,7 +349,15 @@
     "show": "Yeh kaam pehle hi tay ho chuka hai."
   },
   "assistant_fund": {
-    "speak": "समूह के खाते में अभी {fund} रुपये हैं।",
-    "show": "Samooh ke khaate mein abhi {fund} hain."
+    "speak": "समूह की कुल बचत {savings} रुपये और कमाई {earnings} रुपये है। {loans} रुपये लोन में दिए हुए हैं, इसलिए अभी देने के लिए {fund} रुपये हैं।",
+    "show": "Kul bachat {savings} + kamaai {earnings} − loan mein {loans} = abhi dene ke liye {fund}."
+  },
+  "explain_no_loan_kisht_to_bachat": {
+    "speak": "{name} जी का कोई लोन नहीं है, इसलिए पूरी रकम बचत में जाएगी।",
+    "show": "{name} ji ka koi loan nahi hai, isliye poori rakam bachat mein jayegi."
+  },
+  "explain_extra_kisht_to_bachat": {
+    "speak": "किस्त लोन से ज़्यादा है, इसलिए बाकी रकम बचत में जाएगी।",
+    "show": "Kisht loan se zyada hai, isliye baaki rakam bachat mein jayegi."
   }
 }

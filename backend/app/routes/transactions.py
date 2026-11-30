@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
 
 from ..language.speak_numbers import read_back, say
-from ..ledger.engine import (CONFIRMED, CORRECTED, PENDING, Payment, apply_confirmed, confirm, fund_after_payment,
+from ..ledger.engine import (CONFIRMED, CORRECTED, PENDING, Payment, apply_confirmed, confirm, normalise_payment,
                              field_totals, plan_entries, split_repayment, unusual_reasons)
 from ..models import Attendance, Member, Transaction
 from ..schemas import (ApiError, ConfirmOut, CorrectIn, SplitOut, TransactionCreate,
@@ -30,7 +30,8 @@ def _payment_out(session: Session, meeting_id: int, member: Member) -> Transacti
     split = None
     shortfall_line = None
     if payment.repayment:
-        s = split_repayment(payment.repayment, balance.loan_principal, rules.interest_rate_percent_per_month)
+        s = split_repayment(payment.repayment, balance.loan_principal, rules.interest_rate_percent_per_month,
+                            rules.meetings_per_month)
         split = SplitOut(**s.__dict__)
         if s.shortfall:
             shortfall_line = phrase(say("interest_shortfall", amount=s.shortfall))
@@ -76,6 +77,8 @@ def create(body: TransactionCreate, session: Session = Depends(get_session)) -> 
                        speak=None, show=f"{member.name_roman} is marked absent.")
 
     payment = Payment(savings=body.savings, repayment=body.repayment, fine=body.fine)
+    # By definition: kisht can't exceed her loan + interest (no loan: no kisht). The rest is her bachat.
+    payment, moved = normalise_payment(payment, balance_of(member), rules_of(group))
     entries = plan_entries(payment, balance_of(member), rules_of(group), member_id=member.id)
     if not entries:
         raise ApiError(422, "nothing_to_save", "All amounts are zero.")
@@ -89,6 +92,7 @@ def create(body: TransactionCreate, session: Session = Depends(get_session)) -> 
     _add_rows(session, entries, meeting.id, member.id, extra)
     session.flush()
     out = _payment_out(session, meeting.id, member)
+    out.unusual = moved + out.unusual
     log_event(session, "read_back", meeting.id, member.id, savings=out.savings,
               repayment=out.repayment, fine=out.fine, unusual=out.unusual, source=body.source)
     session.commit()
@@ -111,8 +115,6 @@ def confirm_entry(transaction_id: int, session: Session = Depends(get_session)) 
         session.add(r)
     member.savings_total, member.loan_principal = new_balance.savings_total, new_balance.loan_principal
     session.add(member)
-    group.fund_balance = fund_after_payment(group.fund_balance, confirmed)   # payments go into the group fund
-    session.add(group)
     log_event(session, "confirmed", meeting.id, member.id, rows=[r.id for r in rows],
               savings_total=member.savings_total, loan_principal=member.loan_principal)
     session.commit()

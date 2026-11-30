@@ -6,8 +6,8 @@ from sqlmodel import Session, select
 from ..language import intents
 from ..language.amounts import (CLEAR, ONLY_TOTAL, TOO_NOISY, TWO_SPEAKERS, Alternative,
                                 AmountsResult, parse_best)
-from ..language.speak_numbers import heard_amounts, read_back, say
-from ..ledger.engine import Payment, unusual_reasons
+from ..language.speak_numbers import Line, heard_amounts, read_back, say
+from ..ledger.engine import Payment, normalise_payment, payment_from_total, unusual_reasons
 from ..models import Member
 from ..schemas import ApiError, UnderstandIn, UnderstandOut
 from .utterances import add_utterance
@@ -39,16 +39,27 @@ def _amounts(body: UnderstandIn, session: Session, alts: list[Alternative]) -> U
         out.line = phrase(say("too_noisy"))
     elif r.kind == TWO_SPEAKERS:
         out.line = phrase(say("one_at_a_time"))
-    elif r.kind == ONLY_TOTAL:
-        out.line = phrase(say("ask_split"))
-    elif r.kind == CLEAR:
-        payment = Payment(**r.amounts())
-        out.unusual = unusual_reasons(payment, balance_of(member), rules_of(group))
-        if out.unusual:
-            out.result = "unusual"
-            out.line = phrase(say("unusual"))
+    elif r.kind in (ONLY_TOTAL, CLEAR):
+        balance, rules = balance_of(member), rules_of(group)
+        if r.kind == ONLY_TOTAL:
+            # By definition: bachat first (the group's amount), the rest is kisht if she has a loan.
+            payment, moved = payment_from_total(r.total, balance, rules), []
+            out.warnings.append("split_by_rule")
         else:
-            out.line = phrase(read_back(name_of(member), r.savings, r.repayment, r.fine))
+            payment, moved = normalise_payment(Payment(**r.amounts()), balance, rules)
+        out.result = CLEAR
+        out.savings = payment.savings or None
+        out.repayment = payment.repayment or None
+        out.fine = payment.fine or None
+        out.total = payment.total
+        out.unusual = moved + unusual_reasons(payment, balance, rules)
+        explain = [say(f"explain_{m}", name=name_of(member)) for m in moved]
+        rb = read_back(name_of(member), out.savings, out.repayment, out.fine)
+        if [u for u in out.unusual if u not in moved]:
+            out.result = "unusual"
+            heard, unusual = heard_amounts(out.savings, out.repayment, out.fine), say("unusual")
+            rb = Line(f"{heard.speak}। {unusual.speak}", f"{heard.show}. {unusual.show}")
+        out.line = phrase(Line(" ".join([*(e.speak for e in explain), rb.speak]), " ".join([*(e.show for e in explain), rb.show])))
     elif r.amounts():   # unclear, but with a guess (e.g. low confidence)
         out.line = phrase(say("maybe_heard", heard=heard_amounts(r.savings, r.repayment, r.fine)))
     else:               # unclear, nothing to guess from

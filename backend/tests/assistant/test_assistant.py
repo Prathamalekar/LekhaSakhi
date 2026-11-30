@@ -62,7 +62,7 @@ def test_follow_up_uses_the_member_from_the_last_answer(make):
     first = ask(c, "पुष्पा का हिसाब बताओ")
     assert first["args"]["kind"] == "both" and first["member_id"]
     follow = ask(c, "और उसका लोन?", context_member_id=first["member_id"])
-    assert follow["tool"] == "member_balance" and "आठ हज़ार" in follow["answer"]["speak"]
+    assert follow["tool"] == "member_balance" and "चार हज़ार" in follow["answer"]["speak"]
 
 
 def test_meeting_questions(make):

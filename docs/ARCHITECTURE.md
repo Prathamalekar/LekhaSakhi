@@ -105,7 +105,7 @@ Hinglish.
 | Start meeting | "बैठक शुरू। जो दीदी आई हैं, उनके नाम पर टैप करें।" Then measures 2 seconds of room noise. | Taps only | None | Bookkeeper taps present members, then "Aage". |
 | Select member | "सुनीता जी, आज कितना जमा कर रही हैं?" | A sentence with amounts | 8 seconds | Transcript and alternatives go to the server to be understood. |
 | Understood | Nothing yet | None | None | The server returns one result: clear, only a total, unclear, unusual, too noisy or two speakers. |
-| Only a total | "इसमें कितना बचत और कितना किस्त?" | Amounts | 8 seconds | Back to the server. |
+| Only a total | Nothing extra: the server splits it by definition (bachat first, then kisht if she has a loan) and goes straight to the read-back | None | None | Read-back. |
 | Unclear or low confidence | "मैंने शायद \_\_\_ सुना। सही है?" | Yes or no | 5 seconds | Yes goes to read-back. No asks again. |
 | Too noisy or empty | "आवाज़ साफ़ नहीं आई, फ़ोन पास लाकर दोबारा बोलिए।" | Amounts | 8 seconds | Second failure opens the number keypad. |
 | Unusual amount | "यह रकम आम से अलग है, सही है?" | Yes or no | 5 seconds | Yes goes to read-back. No asks again. |
@@ -242,16 +242,34 @@ correction never erases what was heard.
 | transaction | id, meeting_id, member_id, type (savings, interest, principal, fine), amount, status (pending, confirmed, corrected), transcript, alternatives, confidence, source (browser, sarvam, vosk, keypad), created_at | One spoken payment can create up to four rows |
 | event | id, meeting_id, member_id, kind (heard, understood, read_back, confirmed, rejected, corrected, cash_counted), detail, created_at | Append-only: never updated or deleted |
 
+### Definitions
+
+- **Bachat (savings):** each member's own fixed deposit at every meeting (the group's
+  "savings per meeting"). It is her money: it grows her savings balance, forms the
+  group's money that is lent out, and is returned to her if she leaves.
+- **Kisht (instalment):** repayment of a loan she took from the group. It pays the
+  interest due first (group earnings) and then reduces her loan principal. A member
+  with no loan has no kisht.
+- **Jurmana (fine):** a penalty paid to the group. Group earnings.
+- **Why both are asked:** bachat and kisht go to different places (her savings vs her
+  loan and the group's earnings), so a payment must be split before it is recorded.
+- **Khata (group fund):** the money the group has available to lend. It is not a
+  separate balance: khata = everyone's total bachat + group earnings (opening earnings,
+  plus all confirmed interest and fines) − loans currently out with members.
+
 ### Money rules
 
 1.  Whole rupees as integers. No floating-point numbers anywhere in the
     money path.
 
-2.  Interest due at a meeting is 1% of the outstanding principal,
-    rounded to the nearest rupee.
+2.  Interest due at a meeting is the monthly rate on the outstanding
+    principal, divided by meetings per month (monthly 1, fortnightly 2,
+    weekly 4), rounded to the nearest rupee.
 
 3.  A repayment pays the interest first. The rest reduces the principal,
-    which never goes below zero. Anything extra is "unusual".
+    which never goes below zero. Anything above principal plus interest
+    can't be kisht, so it is moved to her bachat and read back first
+    (a member with no loan: the whole amount is bachat).
 
 4.  A repayment smaller than the interest due counts entirely as
     interest, and the screen shows the shortfall. Carrying unpaid
@@ -266,17 +284,22 @@ correction never erases what was heard.
 7.  A correction marks the old entry "corrected" and adds a new one.
     Nothing is overwritten.
 
-8.  The group fund (samooh ka khaata) is the group's money outside today's
-    cash count. It starts at the opening balance set for the group.
-    Confirmed payments (savings, interest, principal, fines) add to it.
+8.  The khata is computed, never stored: total bachat + earnings − loans
+    out. A confirmed payment changes it through her savings, her loan and
+    the earnings, so nothing is counted twice.
 
-9.  LekhaSakhi can propose three fund actions by voice: give a loan from
-    the fund (fund down, her loan up), return savings (fund down, her
-    savings down) and add savings (fund up, her savings up). Each is
-    pending until "haan", and is checked again on confirmation: never more
-    than the fund holds, never more than her savings. The amount always
-    comes from our own number parser, never from a model. The meeting cash
-    check is unchanged: fund actions are not part of today's collection.
+9.  LekhaSakhi can propose three khata actions by voice: give a loan from
+    the khata (her loan up, so the khata goes down), return savings (her
+    savings down) and add savings (her savings up). Each is pending until
+    "haan" and is checked again on confirmation: never more than the khata
+    holds, never more than her savings. The amount always comes from our
+    own number parser, never from a model. The meeting cash check is
+    unchanged: khata actions are not part of today's collection.
+
+10. A total with no split ("छह सौ") is split by definition: bachat first,
+    up to the group's savings per meeting, and the rest is kisht if she has
+    a loan (otherwise all bachat). The read-back says both amounts, so she
+    can still say "nahi" and correct either.
 
 ### Worked examples (these become tests)
 
@@ -299,12 +322,12 @@ again when "Reset demo" is pressed.
 | Rekha          | रेखा                 | 2,400       | 0        |
 | Meena          | मीना                | 2,200       | 3,000    |
 | Kiran          | किरण                | 2,400       | 0        |
-| Pushpa         | पुष्पा                | 1,900       | 8,000    |
+| Pushpa         | पुष्पा                | 1,900       | 4,000    |
 | Anita          | अनीता               | 2,400       | 0        |
 | Savitri        | सावित्री             | 2,300       | 2,000    |
 | Gita           | गीता                | 2,400       | 0        |
-| Lalita         | ललिता               | 2,100       | 4,000    |
-| Kamla          | कमला                | 2,000       | 6,000    |
+| Lalita         | ललिता               | 2,100       | 2,000    |
+| Kamla          | कमला                | 2,000       | 3,000    |
 
 ### Export
 
@@ -324,8 +347,8 @@ device.
 | GET /api/health | Nothing | ok | Docker health check and the CI start-up test |
 | GET /api/config | Nothing | Each provider as ready, key not set or not running, plus the app version. Never a key. | App start and the Settings screen |
 | GET /api/phrases | Nothing | Every fixed sentence by name, in Devanagari (to speak) and Roman (to show) | App start |
-| GET /api/group | Nothing | Group rules, the group fund balance, and members with balances; error no_group (404) until a group is created | Member grid, app start |
-| POST /api/group | Name, savings per meeting, interest % per month, optional opening fund balance | Creates the group, or updates its name and rules | First-run setup, group settings |
+| GET /api/group | Nothing | Group rules, the khata (total bachat, earnings, loans out, available), and members with balances; error no_group (404) until a group is created | Member grid, app start |
+| POST /api/group | Name, savings per meeting, interest % per month, meeting frequency, optional opening earnings | Creates the group, or updates its name and rules | First-run setup, group settings |
 | POST /api/members | Roman name, optional Devanagari name, opening savings and loan | The new member | Members screen |
 | DELETE /api/members/{id} | Nothing | ok; refused (has_history) once she has any entry or event | Members screen |
 | GET /api/meetings | Nothing | Recent meetings, newest first, with status, expected and counted cash | Home screen |

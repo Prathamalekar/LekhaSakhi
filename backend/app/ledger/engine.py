@@ -33,10 +33,14 @@ def rupees(value: object, what: str = "amount") -> int:
     return value
 
 
+MEETINGS_PER_MONTH = {"monthly": 1, "fortnightly": 2, "weekly": 4}
+
+
 @dataclass(frozen=True)
 class GroupRules:
     savings_per_meeting: int = 100
     interest_rate_percent_per_month: int = 1
+    meetings_per_month: int = 1           # monthly 1, fortnightly 2, weekly 4
 
 
 @dataclass(frozen=True)
@@ -86,16 +90,18 @@ class Entry:
         return FIELD_OF_TYPE[self.type]
 
 
-def interest_due(principal: int, rate_percent: int) -> int:
-    """1% of 5,000 = 50. Rounded to the nearest rupee, halves up (2,550 at 1% = 26)."""
+def interest_due(principal: int, rate_percent: int, meetings_per_month: int = 1) -> int:
+    """The monthly rate, shared over the month's meetings. 1% of 5,000 monthly = 50; weekly = 12.50 -> 13.
+    Rounded to the nearest rupee, halves up (2,550 at 1% monthly = 26). Integer maths only."""
     rupees(principal, "principal")
     rupees(rate_percent, "rate")
-    return (principal * rate_percent + 50) // 100
+    k = max(1, meetings_per_month)
+    return (2 * principal * rate_percent + 100 * k) // (200 * k)
 
 
-def split_repayment(repayment: int, principal: int, rate_percent: int) -> RepaymentSplit:
+def split_repayment(repayment: int, principal: int, rate_percent: int, meetings_per_month: int = 1) -> RepaymentSplit:
     rupees(repayment, "repayment")
-    due = interest_due(principal, rate_percent)
+    due = interest_due(principal, rate_percent, meetings_per_month)
     if repayment <= due:
         return RepaymentSplit(due, repayment, 0, due - repayment, 0)
     to_principal = min(repayment - due, principal)
@@ -110,7 +116,7 @@ def plan_entries(payment: Payment, balance: Balance, rules: GroupRules,
         entries.append(Entry(SAVINGS, payment.savings, member_id=member_id))
     if payment.repayment:
         split = split_repayment(payment.repayment, balance.loan_principal,
-                                rules.interest_rate_percent_per_month)
+                                rules.interest_rate_percent_per_month, rules.meetings_per_month)
         if split.interest:
             entries.append(Entry(INTEREST, split.interest, member_id=member_id))
         if split.principal:
@@ -120,12 +126,34 @@ def plan_entries(payment: Payment, balance: Balance, rules: GroupRules,
     return entries
 
 
+def payment_from_total(total: int, balance: Balance, rules: GroupRules) -> Payment:
+    """A total with no split, by definition: bachat first (up to the group's savings per meeting),
+    the rest is kisht if she has a loan. No loan: it is all bachat."""
+    rupees(total, "total")
+    if balance.loan_principal == 0:
+        return Payment(savings=total)
+    savings = min(total, rules.savings_per_meeting)
+    return Payment(savings=savings, repayment=total - savings)
+
+
+def normalise_payment(payment: Payment, balance: Balance, rules: GroupRules) -> tuple[Payment, list[str]]:
+    """Kisht can't be more than her loan plus the interest due (no loan: no kisht at all).
+    Anything above that is her money all the same, so it is moved to her bachat and read back first."""
+    due = interest_due(balance.loan_principal, rules.interest_rate_percent_per_month, rules.meetings_per_month)
+    most = balance.loan_principal + due
+    if payment.repayment <= most:
+        return payment, []
+    extra = payment.repayment - most
+    note = "no_loan_kisht_to_bachat" if most == 0 else "extra_kisht_to_bachat"
+    return Payment(savings=payment.savings + extra, repayment=most, fine=payment.fine), [note]
+
+
 def unusual_reasons(payment: Payment, balance: Balance, rules: GroupRules) -> list[str]:
     """Why an amount looks off. Unusual means ask the member, never reject."""
     reasons: list[str] = []
     if payment.savings != rules.savings_per_meeting:
         reasons.append("savings_not_usual")
-    due = interest_due(balance.loan_principal, rules.interest_rate_percent_per_month)
+    due = interest_due(balance.loan_principal, rules.interest_rate_percent_per_month, rules.meetings_per_month)
     if payment.repayment > balance.loan_principal + due:
         reasons.append("repayment_above_loan_plus_interest")
     if any(v % 10 for v in (payment.savings, payment.repayment, payment.fine)):
@@ -193,28 +221,53 @@ def correct(entries: Iterable[Entry], field: str, new_amount: int, balance: Bala
     return out
 
 
-# ---- The group fund (docs/ARCHITECTURE.md, money rules 8 and 9) -------------------------------
+# ---- The khata (docs/ARCHITECTURE.md, definitions and money rules 8 and 9) ----------------------
 
 LOAN, WITHDRAWAL, DEPOSIT = "loan", "withdrawal", "deposit"
 
 
 @dataclass(frozen=True)
+class Khata:
+    """The group's money, computed from the members' balances: never a separate running number."""
+    savings: int        # everyone's total bachat
+    earnings: int       # opening earnings + every confirmed interest and fine
+    loans_out: int      # loan principal currently with members
+
+    @property
+    def corpus(self) -> int:
+        return self.savings + self.earnings
+
+    @property
+    def available(self) -> int:
+        """What the group can lend or pay out now. Can be below zero if loans came from outside (a bank)."""
+        return self.corpus - self.loans_out
+
+
+def khata(balances: Iterable[Balance], opening_earnings: int, confirmed: Iterable[Entry]) -> Khata:
+    rupees(opening_earnings, "opening earnings")
+    balances = list(balances)
+    earned = sum(e.amount for e in confirmed if e.status == CONFIRMED and e.type in (INTEREST, FINE))
+    return Khata(savings=sum(b.savings_total for b in balances), earnings=opening_earnings + earned,
+                 loans_out=sum(b.loan_principal for b in balances))
+
+
+@dataclass(frozen=True)
 class FundPlan:
-    """What a fund action would do. Nothing changes until it is confirmed."""
+    """What a khata action would do. Nothing changes until it is confirmed."""
     kind: str
     amount: int
     balance_before: Balance
     balance_after: Balance
-    fund_before: int
-    fund_after: int
+    fund_before: int           # khata available before
+    fund_after: int            # khata available after
     problems: list[str]        # blocking: the action can't be done
     warnings: list[str]        # unusual: ask, don't refuse
 
 
-def plan_fund_action(kind: str, amount: int, balance: Balance, fund: int) -> FundPlan:
-    """Loan from the fund (fund down, loan up), return savings (fund down, savings down), add savings (both up)."""
+def plan_fund_action(kind: str, amount: int, balance: Balance, available: int) -> FundPlan:
+    """Loan from the khata (her loan up), return savings (her savings down), add savings (her savings up).
+    The khata moves only because her balance moves: it is computed from everyone's balances."""
     rupees(amount, "amount")
-    rupees(fund, "fund")
     problems: list[str] = []
     warnings: list[str] = []
     if amount == 0:
@@ -224,25 +277,19 @@ def plan_fund_action(kind: str, amount: int, balance: Balance, fund: int) -> Fun
     if amount % 10:
         warnings.append("not_multiple_of_10")
     if kind == LOAN:
-        if amount > fund:
+        if amount > available:
             problems.append("not_enough_in_fund")
-        after, fund_after = Balance(balance.savings_total, balance.loan_principal + amount), fund - amount
+        after, fund_after = Balance(balance.savings_total, balance.loan_principal + amount), available - amount
     elif kind == WITHDRAWAL:
         if amount > balance.savings_total:
             problems.append("not_enough_savings")
-        if amount > fund:
+        if amount > available:
             problems.append("not_enough_in_fund")
-        after, fund_after = Balance(balance.savings_total - amount, balance.loan_principal), fund - amount
+        after, fund_after = Balance(balance.savings_total - amount, balance.loan_principal), available - amount
     elif kind == DEPOSIT:
-        after, fund_after = Balance(balance.savings_total + amount, balance.loan_principal), fund + amount
+        after, fund_after = Balance(balance.savings_total + amount, balance.loan_principal), available + amount
     else:
-        raise ValueError(f"unknown fund action: {kind}")
-    if problems:   # never show a negative balance, even in a refused plan
-        after, fund_after = balance, fund
-    return FundPlan(kind, amount, balance, after, fund, fund_after, problems, warnings)
-
-
-def fund_after_payment(fund: int, newly_confirmed: Iterable[Entry]) -> int:
-    """Confirmed savings, interest, principal and fines go into the group fund."""
-    rupees(fund, "fund")
-    return fund + sum(e.amount for e in newly_confirmed if e.status == CONFIRMED)
+        raise ValueError(f"unknown khata action: {kind}")
+    if problems:   # a refused plan changes nothing
+        after, fund_after = balance, available
+    return FundPlan(kind, amount, balance, after, available, fund_after, problems, warnings)

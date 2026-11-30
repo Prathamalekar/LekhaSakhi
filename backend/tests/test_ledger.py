@@ -145,36 +145,68 @@ def test_only_confirmed_entries_change_balances():
         apply_confirmed(SUNITA, plan_entries(Payment(savings=100), SUNITA, RULES))
 
 
-# ---- Group fund (money rules 8 and 9) ----------------------------------------------------------
+# ---- Definitions: bachat, kisht, khata (docs/ARCHITECTURE.md) ----------------------------------
 
-from app.ledger.engine import DEPOSIT, LOAN, WITHDRAWAL, fund_after_payment, plan_fund_action  # noqa: E402
+from app.ledger.engine import (DEPOSIT, LOAN, WITHDRAWAL, khata, normalise_payment,  # noqa: E402
+                               payment_from_total, plan_fund_action)
 
 
-def test_loan_from_the_fund_moves_money_both_ways():
-    plan = plan_fund_action(LOAN, 200, Balance(savings_total=700, loan_principal=0), fund=5000)
+def test_interest_is_the_monthly_rate_shared_over_the_months_meetings():
+    assert interest_due(5000, 1, meetings_per_month=1) == 50     # monthly
+    assert interest_due(5000, 1, meetings_per_month=2) == 25     # fortnightly
+    assert interest_due(5000, 1, meetings_per_month=4) == 13     # weekly: 12.50 rounds half up
+    weekly = GroupRules(100, 1, meetings_per_month=4)
+    assert _by_type(plan_entries(Payment(repayment=500), SUNITA, weekly)) == {INTEREST: 13, PRINCIPAL: 487}
+
+
+def test_a_total_is_split_by_definition_bachat_first_then_kisht():
+    assert payment_from_total(600, SUNITA, RULES) == Payment(savings=100, repayment=500)   # she has a loan
+    assert payment_from_total(600, REKHA, RULES) == Payment(savings=600)                 # no loan: all bachat
+    assert payment_from_total(60, SUNITA, RULES) == Payment(savings=60)                  # less than the bachat
+
+
+def test_no_loan_means_no_kisht_the_money_is_her_bachat():
+    payment, notes = normalise_payment(Payment(savings=100, repayment=500), REKHA, RULES)
+    assert payment == Payment(savings=600) and notes == ["no_loan_kisht_to_bachat"]
+
+
+def test_kisht_above_loan_plus_interest_moves_the_extra_to_bachat():
+    small = Balance(savings_total=1000, loan_principal=300)          # interest due 3
+    payment, notes = normalise_payment(Payment(repayment=500), small, RULES)
+    assert payment == Payment(savings=197, repayment=303) and notes == ["extra_kisht_to_bachat"]
+    assert normalise_payment(Payment(savings=100, repayment=500), SUNITA, RULES) == (Payment(savings=100, repayment=500), [])
+
+
+def test_khata_is_computed_from_everyones_balances_not_stored():
+    k = khata([SUNITA, REKHA, MEENA], opening_earnings=500, confirmed=[])
+    assert (k.savings, k.earnings, k.loans_out, k.corpus, k.available) == (7000, 500, 8000, 7500, -500)
+
+
+def test_a_payment_changes_the_khata_through_her_balances_only_once():
+    before = khata([SUNITA], 0, [])
+    entries = confirm(plan_entries(Payment(savings=100, repayment=500), SUNITA, RULES))
+    after = khata([apply_confirmed(SUNITA, entries)], 0, entries)
+    # bachat +100, interest earned +50, loan down 450: the khata grows by exactly the 600 paid
+    assert after.available - before.available == 600
+
+
+def test_loan_from_the_khata():
+    plan = plan_fund_action(LOAN, 200, Balance(savings_total=700, loan_principal=0), available=5000)
     assert (plan.balance_after, plan.fund_after, plan.problems) == (Balance(700, 200), 4800, [])
+    refused = plan_fund_action(LOAN, 6000, Balance(700, 0), available=5000)
+    assert refused.problems == ["not_enough_in_fund"] and refused.balance_after == Balance(700, 0)
 
 
-def test_loan_bigger_than_the_fund_is_refused():
-    plan = plan_fund_action(LOAN, 6000, Balance(700, 0), fund=5000)
-    assert plan.problems == ["not_enough_in_fund"] and plan.fund_after == 5000 and plan.balance_after == Balance(700, 0)
+def test_withdrawal_needs_her_savings_and_the_khata():
+    assert plan_fund_action(WITHDRAWAL, 300, Balance(2400, 0), available=5000).balance_after == Balance(2100, 0)
+    assert plan_fund_action(WITHDRAWAL, 3000, Balance(2400, 0), available=5000).problems == ["not_enough_savings"]
 
 
-def test_withdrawal_needs_her_savings_and_the_fund():
-    assert plan_fund_action(WITHDRAWAL, 300, Balance(2400, 0), fund=5000).balance_after == Balance(2100, 0)
-    assert plan_fund_action(WITHDRAWAL, 3000, Balance(2400, 0), fund=5000).problems == ["not_enough_savings"]
-
-
-def test_deposit_adds_to_her_savings_and_the_fund():
-    plan = plan_fund_action(DEPOSIT, 100, Balance(2400, 0), fund=0)
+def test_deposit_adds_to_her_savings():
+    plan = plan_fund_action(DEPOSIT, 100, Balance(2400, 0), available=0)
     assert (plan.balance_after, plan.fund_after) == (Balance(2500, 0), 100)
 
 
-def test_fund_actions_take_whole_rupees_only():
+def test_khata_actions_take_whole_rupees_only():
     with pytest.raises(TypeError):
-        plan_fund_action(LOAN, 200.5, Balance(0, 0), fund=1000)
-
-
-def test_confirmed_payments_go_into_the_fund():
-    entries = confirm(plan_entries(Payment(savings=100, repayment=500), SUNITA, RULES))
-    assert fund_after_payment(1000, entries) == 1600
+        plan_fund_action(LOAN, 200.5, Balance(0, 0), available=1000)

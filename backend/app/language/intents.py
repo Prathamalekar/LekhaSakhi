@@ -25,6 +25,9 @@ def _words(key: str) -> frozenset[str]:
 def yes_no(text: str) -> str | None:
     """'haan', 'हाँ जी', 'theek hai' -> yes. 'nahi', 'जी नहीं', 'सही नहीं है' -> no. Both or neither -> None."""
     tokens = tokenize(text)
+    # "पता नहीं" / "pata nahi" means "I don't know", not "no": ask again.
+    if any(t in ("पता", "pata") and i + 1 < len(tokens) and tokens[i + 1] in _words("no") for i, t in enumerate(tokens)):
+        return None
     honorific = _words("honorific")
     if len(tokens) > 1:
         tokens = [t for t in tokens if t not in honorific] or tokens[:1]  # जी counts only on its own

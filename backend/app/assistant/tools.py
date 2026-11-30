@@ -15,8 +15,8 @@ from sqlmodel import Session, select
 
 from ..language.names import NameIndex, person_from_row
 from ..language.speak_numbers import Line, say, to_hindi_words
-from ..ledger.engine import CONFIRMED, field_totals
-from ..models import Attendance, Group, Meeting, Member, Transaction
+from ..ledger.engine import CONFIRMED, DEPOSIT, LOAN, WITHDRAWAL, Balance, field_totals, plan_fund_action
+from ..models import Action, Attendance, Group, Meeting, Member, Transaction
 from ..ledger.engine import Entry
 from ..notes import builder as notes_builder
 from ..notes.readback import ORDER, _items, _numbered
@@ -52,6 +52,7 @@ class Answer:
     args: dict[str, Any]
     data: dict[str, Any] = field(default_factory=dict)
     member_id: int | None = None
+    pending_action: dict[str, Any] | None = None    # a loan/withdrawal/deposit waiting for "haan"
 
 
 def build_ctx(session: Session, meeting_id: int | None, context_member_id: int | None) -> Ctx | None:
@@ -177,6 +178,69 @@ def meeting_notes(ctx: Ctx, section: str = "all") -> Answer:
     return Answer(line, "meeting_notes", args, {"notes_version": row.version, "status": row.status, "date": notes.date})
 
 
+def group_fund(ctx: Ctx) -> Answer:
+    return Answer(say("assistant_fund", fund=ctx.group.fund_balance), "group_fund", {}, {"fund_balance": ctx.group.fund_balance})
+
+
+# ---- Fund actions: proposed here, applied only after "haan" (apply_action) --------------------
+
+KIND_OF_TOOL = {"propose_loan": LOAN, "propose_withdrawal": WITHDRAWAL, "propose_deposit": DEPOSIT}
+
+
+def _refusal(plan, name, member) -> Line:
+    if "above_max" in plan.problems or "zero_amount" in plan.problems:
+        return say("action_too_big") if "above_max" in plan.problems else say("action_need_amount")
+    if "not_enough_savings" in plan.problems:
+        return say("action_not_enough_savings", name=name, savings=member.savings_total)
+    return say("action_not_enough_fund", fund=plan.fund_before, amount=plan.amount)
+
+
+def propose_action(ctx: Ctx, tool: str, member: str | None, amount: int | None, question: str) -> Answer:
+    """Read the action back and park it as pending. Nothing changes until "haan"."""
+    args = {"member": member, "amount": amount}
+    m = _member_or_ask(ctx, member, tool, args)
+    if isinstance(m, Answer):
+        return m
+    if amount is None:
+        return Answer(say("action_need_amount"), tool, args, member_id=m.id)
+    kind = KIND_OF_TOOL[tool]
+    plan = plan_fund_action(kind, amount, Balance(m.savings_total, m.loan_principal), ctx.group.fund_balance)
+    name = ctx.person(m)
+    if plan.problems:
+        return Answer(_refusal(plan, name, m), tool, args, {"problems": plan.problems}, m.id)
+    after = plan.balance_after.loan_principal if kind == LOAN else plan.balance_after.savings_total
+    if kind == LOAN:
+        line = say("action_loan_confirm", name=name, amount=amount, fund=plan.fund_before, after=plan.fund_after)
+    else:
+        line = say(f"action_{kind}_confirm", name=name, amount=amount, after=after, fund_after=plan.fund_after)
+    action = Action(meeting_id=ctx.meeting.id if ctx.meeting and ctx.meeting.status == "open" else None,
+                    member_id=m.id, kind=kind, amount=amount, question=question[:500])
+    ctx.session.add(action)
+    ctx.session.flush()
+    pending = {"id": action.id, "kind": kind, "member_id": m.id, "member": m.name_roman, "amount": amount,
+               "fund_before": plan.fund_before, "fund_after": plan.fund_after,
+               "savings_after": plan.balance_after.savings_total, "loan_after": plan.balance_after.loan_principal,
+               "warnings": plan.warnings}
+    return Answer(line, tool, args, {"warnings": plan.warnings}, m.id, pending)
+
+
+def apply_action(ctx: Ctx, action: Action) -> tuple[Line, bool]:
+    """After "haan": check again with today's balances, then move the money. The ledger does the maths.
+    Returns (sentence to speak, whether the money moved)."""
+    m = ctx.session.get(Member, action.member_id)
+    plan = plan_fund_action(action.kind, action.amount, Balance(m.savings_total, m.loan_principal), ctx.group.fund_balance)
+    name = ctx.person(m)
+    if plan.problems:
+        return _refusal(plan, name, m), False
+    m.savings_total, m.loan_principal = plan.balance_after.savings_total, plan.balance_after.loan_principal
+    ctx.group.fund_balance = plan.fund_after
+    ctx.session.add(m)
+    ctx.session.add(ctx.group)
+    if action.kind == LOAN:
+        return say("action_loan_done", name=name, amount=action.amount, loan=m.loan_principal, fund=plan.fund_after), True
+    return say(f"action_{action.kind}_done", name=name, amount=action.amount, savings=m.savings_total, fund=plan.fund_after), True
+
+
 def cannot_answer(ctx: Ctx, reason: str | None = None) -> Answer:
     return Answer(say("assistant_cannot"), "cannot_answer", {"reason": reason})
 
@@ -188,6 +252,7 @@ TOOLS: dict[str, Callable[..., Answer]] = {
     "who_has_not_paid": who_has_not_paid,
     "group_overview": group_overview,
     "meeting_notes": meeting_notes,
+    "group_fund": group_fund,
     "cannot_answer": cannot_answer,
 }
 
@@ -210,6 +275,17 @@ DECLARATIONS: list[dict[str, Any]] = [
     {"name": "meeting_notes", "description": "Decisions, loan requests, issues, action items or next meeting from the meeting notes",
      "parameters": {"type": "object", "properties": {
          "section": {"type": "string", "enum": list(SECTIONS)}}, "required": ["section"]}},
+    {"name": "group_fund", "description": "How much money is in the group fund (samooh ka khaata)",
+     "parameters": {"type": "object", "properties": {}}},
+    {"name": "propose_loan", "description": "Give a member a loan from the group fund (the amount is read from the words by the app)",
+     "parameters": {"type": "object", "properties": {
+         "member": {"type": "string", "description": "Member name exactly as in the member list"}}, "required": ["member"]}},
+    {"name": "propose_withdrawal", "description": "Give a member back some of her savings",
+     "parameters": {"type": "object", "properties": {
+         "member": {"type": "string", "description": "Member name exactly as in the member list"}}, "required": ["member"]}},
+    {"name": "propose_deposit", "description": "Add money to a member's savings",
+     "parameters": {"type": "object", "properties": {
+         "member": {"type": "string", "description": "Member name exactly as in the member list"}}, "required": ["member"]}},
     {"name": "cannot_answer", "description": "The question is not about this group's money, members or meeting notes",
      "parameters": {"type": "object", "properties": {"reason": {"type": "string"}}}},
 ]

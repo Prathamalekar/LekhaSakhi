@@ -266,6 +266,18 @@ correction never erases what was heard.
 7.  A correction marks the old entry "corrected" and adds a new one.
     Nothing is overwritten.
 
+8.  The group fund (samooh ka khaata) is the group's money outside today's
+    cash count. It starts at the opening balance set for the group.
+    Confirmed payments (savings, interest, principal, fines) add to it.
+
+9.  LekhaSakhi can propose three fund actions by voice: give a loan from
+    the fund (fund down, her loan up), return savings (fund down, her
+    savings down) and add savings (fund up, her savings up). Each is
+    pending until "haan", and is checked again on confirmation: never more
+    than the fund holds, never more than her savings. The amount always
+    comes from our own number parser, never from a model. The meeting cash
+    check is unchanged: fund actions are not part of today's collection.
+
 ### Worked examples (these become tests)
 
 | Case | What is said | Expected result |
@@ -312,8 +324,8 @@ device.
 | GET /api/health | Nothing | ok | Docker health check and the CI start-up test |
 | GET /api/config | Nothing | Each provider as ready, key not set or not running, plus the app version. Never a key. | App start and the Settings screen |
 | GET /api/phrases | Nothing | Every fixed sentence by name, in Devanagari (to speak) and Roman (to show) | App start |
-| GET /api/group | Nothing | Group rules and members with balances; error no_group (404) until a group is created | Member grid, app start |
-| POST /api/group | Name, savings per meeting, interest % per month | Creates the group, or updates its name and rules | First-run setup, group settings |
+| GET /api/group | Nothing | Group rules, the group fund balance, and members with balances; error no_group (404) until a group is created | Member grid, app start |
+| POST /api/group | Name, savings per meeting, interest % per month, optional opening fund balance | Creates the group, or updates its name and rules | First-run setup, group settings |
 | POST /api/members | Roman name, optional Devanagari name, opening savings and loan | The new member | Members screen |
 | DELETE /api/members/{id} | Nothing | ok; refused (has_history) once she has any entry or event | Members screen |
 | GET /api/meetings | Nothing | Recent meetings, newest first, with status, expected and counted cash | Home screen |
@@ -329,7 +341,8 @@ device.
 | GET /api/meetings/{id}/export.csv | Nothing | The CSV file | Ledger screen |
 | POST /api/stt | 16 kHz WAV and a provider name | Transcript, alternatives, confidence; "key not set" or "not running" if unavailable | Only when a server-side engine is chosen |
 | POST /api/tts | Text | Audio; "key not set" if unavailable | Only when server-side speech is chosen |
-| POST /api/assistant/ask | Question text and Chrome's alternatives; optional meeting id and the member the last answer was about | The answer to speak (Devanagari) and show (Roman), which tool answered (balance, today's totals, who hasn't paid, a member's payment today, group overview, meeting notes), and how: rules (no tokens) or Gemini (one function call). Every amount comes from the ledger, never from the model | The "LekhaSakhi se poochhiye" button |
+| POST /api/assistant/ask | Question or command text and Chrome's alternatives; optional meeting id and the member the last answer was about | The answer to speak (Devanagari) and show (Roman), which tool answered (balance, today's totals, who hasn't paid, a member's payment today, group overview, group fund, meeting notes, or a proposed loan, withdrawal or deposit waiting for haan), and how: rules (no tokens) or Gemini (one function call). Every amount comes from the ledger or our parser, never from the model | The "LekhaSakhi se poochhiye" button |
+| POST /api/assistant/actions/{id}/answer | The spoken or tapped reply (haan or nahi) | Confirmed (balances and fund updated, the sentence to speak), cancelled, or unclear (ask again) | After LekhaSakhi reads back a loan, withdrawal or deposit |
 | POST /api/demo/reset | with_demo (default true) | Wipes everything; reloads the demo group, or leaves the app empty when with_demo is false | "Try with demo group" and "Start over" |
 
 Meeting notes add nine more endpoints under /api/meetings/{id}/utterances and

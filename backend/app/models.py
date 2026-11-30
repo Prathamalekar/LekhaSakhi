@@ -28,13 +28,14 @@ def _now() -> datetime:
 
 class Group(SQLModel, table=True):
     __tablename__ = "group"  # type: ignore[assignment]
-    __table_args__ = (_whole_rupees("savings_per_meeting"),)
+    __table_args__ = (_whole_rupees("savings_per_meeting"), _whole_rupees("fund_balance"))
 
     id: int | None = Field(default=None, primary_key=True)
     name: str
     savings_per_meeting: int
     interest_rate_percent_per_month: int
     meeting_frequency: str
+    fund_balance: int = 0  # the group fund (samooh ka khaata), whole rupees
 
 
 class Member(SQLModel, table=True):
@@ -129,3 +130,19 @@ class MeetingNotes(SQLModel, table=True):
     notes_json: str  # the full MeetingNotes
     created_at: datetime = Field(default_factory=_now)
     approved_at: datetime | None = None
+
+
+class Action(SQLModel, table=True):
+    """A fund action LekhaSakhi proposed by voice: loan, withdrawal or deposit. Applied only after "haan"."""
+    __tablename__ = "action"  # type: ignore[assignment]
+    __table_args__ = (_whole_rupees("amount"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    meeting_id: int | None = Field(default=None, foreign_key="meeting.id", index=True)
+    member_id: int = Field(foreign_key="member.id", index=True)
+    kind: str            # loan | withdrawal | deposit
+    amount: int
+    status: str = "pending"   # pending | confirmed | cancelled
+    question: str = ""        # what was said
+    created_at: datetime = Field(default_factory=_now)
+    decided_at: datetime | None = None

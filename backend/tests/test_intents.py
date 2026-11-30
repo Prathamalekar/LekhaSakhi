@@ -13,6 +13,7 @@ from app.language.intents import balance_question, cash_count, one_amount, which
     ("nahin", "no"), ("galat", "no"), ("no", "no"),
     ("जी नहीं", "no"), ("सही नहीं है", "no"), ("ठीक नहीं", "no"),
     ("हाँ नहीं", None),    # both: ask again
+    ("पता नहीं", None), ("pata nahi", None),   # "I don't know" is not a no
     ("", None), ("पाँच सौ", None),   # neither: ask again
 ])
 def test_yes_no(text, expected):

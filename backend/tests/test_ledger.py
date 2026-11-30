@@ -143,3 +143,38 @@ def test_negative_money_is_refused():
 def test_only_confirmed_entries_change_balances():
     with pytest.raises(ValueError):
         apply_confirmed(SUNITA, plan_entries(Payment(savings=100), SUNITA, RULES))
+
+
+# ---- Group fund (money rules 8 and 9) ----------------------------------------------------------
+
+from app.ledger.engine import DEPOSIT, LOAN, WITHDRAWAL, fund_after_payment, plan_fund_action  # noqa: E402
+
+
+def test_loan_from_the_fund_moves_money_both_ways():
+    plan = plan_fund_action(LOAN, 200, Balance(savings_total=700, loan_principal=0), fund=5000)
+    assert (plan.balance_after, plan.fund_after, plan.problems) == (Balance(700, 200), 4800, [])
+
+
+def test_loan_bigger_than_the_fund_is_refused():
+    plan = plan_fund_action(LOAN, 6000, Balance(700, 0), fund=5000)
+    assert plan.problems == ["not_enough_in_fund"] and plan.fund_after == 5000 and plan.balance_after == Balance(700, 0)
+
+
+def test_withdrawal_needs_her_savings_and_the_fund():
+    assert plan_fund_action(WITHDRAWAL, 300, Balance(2400, 0), fund=5000).balance_after == Balance(2100, 0)
+    assert plan_fund_action(WITHDRAWAL, 3000, Balance(2400, 0), fund=5000).problems == ["not_enough_savings"]
+
+
+def test_deposit_adds_to_her_savings_and_the_fund():
+    plan = plan_fund_action(DEPOSIT, 100, Balance(2400, 0), fund=0)
+    assert (plan.balance_after, plan.fund_after) == (Balance(2500, 0), 100)
+
+
+def test_fund_actions_take_whole_rupees_only():
+    with pytest.raises(TypeError):
+        plan_fund_action(LOAN, 200.5, Balance(0, 0), fund=1000)
+
+
+def test_confirmed_payments_go_into_the_fund():
+    entries = confirm(plan_entries(Payment(savings=100, repayment=500), SUNITA, RULES))
+    assert fund_after_payment(1000, entries) == 1600

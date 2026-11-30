@@ -47,6 +47,7 @@ class GroupOut(BaseModel):
     savings_per_meeting: int
     interest_rate_percent_per_month: int
     meeting_frequency: str
+    fund_balance: int = 0
     members: list[MemberOut]
 
 
@@ -70,6 +71,7 @@ class GroupIn(BaseModel):
     savings_per_meeting: Rupees = 100
     interest_rate_percent_per_month: Annotated[int, Field(ge=0, le=10, strict=True)] = 1
     meeting_frequency: Literal["weekly", "fortnightly", "monthly"] = "monthly"
+    fund_balance: CashRupees | None = None    # opening balance of the group fund; None keeps it
 
 
 class MemberIn(BaseModel):
@@ -284,3 +286,20 @@ class AskOut(BaseModel):
     member_id: int | None = None
     data: dict = {}
     notes: list[str] = []
+    pending_action: dict | None = None    # waiting for "haan": POST /api/assistant/actions/{id}/answer
+
+
+class ActionAnswerIn(BaseModel):
+    text: str = ""                          # what was said ("haan", "nahi", ...)
+    alternatives: list[str] = []
+    decision: Literal["yes", "no"] | None = None   # a tap on Haan / Nahi
+
+
+class ActionAnswerOut(BaseModel):
+    result: Literal["confirmed", "cancelled", "unclear", "refused"]
+    answer: PhraseOut
+    action_id: int
+    member_id: int
+    fund_balance: int
+    savings_total: int
+    loan_principal: int

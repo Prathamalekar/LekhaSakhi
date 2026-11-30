@@ -294,5 +294,62 @@
   "assistant_totals_none": {
     "speak": "इस बैठक में अभी किसी ने जमा नहीं किया।",
     "show": "Is baithak mein abhi kisi ne jama nahi kiya."
+  },
+  "_actions_about": "Fund actions proposed by LekhaSakhi. Nothing changes until haan. Amounts from the ledger and our parser.",
+  "action_loan_confirm": {
+    "speak": "{name} जी को समूह के पैसे से {amount} रुपये का लोन दें? समूह के पास अभी {fund} रुपये हैं, लोन के बाद {after} रुपये बचेंगे। सही है?",
+    "show": "{name} ji ko samooh ke paise se {amount} ka loan dein? Samooh ke paas abhi {fund}, loan ke baad {after} bachenge. Sahi hai?"
+  },
+  "action_withdrawal_confirm": {
+    "speak": "{name} जी की बचत से {amount} रुपये वापस दें? उनकी बचत {after} रुपये रह जाएगी, और समूह के पास {fund_after} रुपये बचेंगे। सही है?",
+    "show": "{name} ji ki bachat se {amount} wapas dein? Unki bachat {after} reh jayegi, samooh ke paas {fund_after} bachenge. Sahi hai?"
+  },
+  "action_deposit_confirm": {
+    "speak": "{name} जी की बचत में {amount} रुपये जोड़ें? उनकी बचत {after} रुपये हो जाएगी, और समूह के पास {fund_after} रुपये होंगे। सही है?",
+    "show": "{name} ji ki bachat mein {amount} jodein? Unki bachat {after} ho jayegi, samooh ke paas {fund_after} honge. Sahi hai?"
+  },
+  "action_loan_done": {
+    "speak": "{name} जी को {amount} रुपये का लोन दे दिया गया। उनका बाकी लोन अब {loan} रुपये है, और समूह के पास {fund} रुपये हैं।",
+    "show": "{name} ji ko {amount} ka loan de diya gaya. Baaki loan ab {loan}, samooh ke paas {fund}."
+  },
+  "action_withdrawal_done": {
+    "speak": "{name} जी को {amount} रुपये वापस दिए गए। उनकी बचत अब {savings} रुपये है, और समूह के पास {fund} रुपये हैं।",
+    "show": "{name} ji ko {amount} wapas diye gaye. Bachat ab {savings}, samooh ke paas {fund}."
+  },
+  "action_deposit_done": {
+    "speak": "{name} जी की बचत में {amount} रुपये जुड़ गए। उनकी बचत अब {savings} रुपये है, और समूह के पास {fund} रुपये हैं।",
+    "show": "{name} ji ki bachat mein {amount} jud gaye. Bachat ab {savings}, samooh ke paas {fund}."
+  },
+  "action_cancelled": {
+    "speak": "ठीक है, कुछ नहीं बदला।",
+    "show": "Theek hai, kuch nahi badla."
+  },
+  "action_say_yes_no": {
+    "speak": "हाँ या नहीं बोलिए।",
+    "show": "Haan ya nahi boliye."
+  },
+  "action_not_enough_fund": {
+    "speak": "समूह के पास अभी सिर्फ़ {fund} रुपये हैं, इसलिए {amount} रुपये नहीं दे सकते।",
+    "show": "Samooh ke paas abhi sirf {fund} hain, isliye {amount} nahi de sakte."
+  },
+  "action_not_enough_savings": {
+    "speak": "{name} जी की बचत सिर्फ़ {savings} रुपये है, इससे ज़्यादा वापस नहीं दे सकते।",
+    "show": "{name} ji ki bachat sirf {savings} hai, isse zyada wapas nahi de sakte."
+  },
+  "action_too_big": {
+    "speak": "यह रकम बहुत बड़ी है। पचास हज़ार रुपये तक बोलिए।",
+    "show": "Yeh rakam bahut badi hai. ₹50,000 tak boliye."
+  },
+  "action_need_amount": {
+    "speak": "कितने रुपये? रकम के साथ दोबारा बोलिए।",
+    "show": "Kitne rupaye? Rakam ke saath dobara boliye."
+  },
+  "action_already_decided": {
+    "speak": "यह काम पहले ही तय हो चुका है।",
+    "show": "Yeh kaam pehle hi tay ho chuka hai."
+  },
+  "assistant_fund": {
+    "speak": "समूह के खाते में अभी {fund} रुपये हैं।",
+    "show": "Samooh ke khaate mein abhi {fund} hain."
   }
 }

@@ -13,7 +13,7 @@ def group_out(session: Session) -> GroupOut:
     members = session.exec(select(Member).where(Member.group_id == group.id).order_by(Member.id)).all()
     return GroupOut(id=group.id, name=group.name, savings_per_meeting=group.savings_per_meeting,
                     interest_rate_percent_per_month=group.interest_rate_percent_per_month,
-                    meeting_frequency=group.meeting_frequency,
+                    meeting_frequency=group.meeting_frequency, fund_balance=group.fund_balance,
                     members=[member_out(m, group) for m in members])
 
 
@@ -27,10 +27,11 @@ def get_group(session: Session = Depends(get_session)) -> GroupOut:
 def save_group(body: GroupIn, session: Session = Depends(get_session)) -> GroupOut:
     """First-run setup creates the group; later calls update its name and rules."""
     group = session.exec(select(Group)).first()
+    values = body.model_dump(exclude_none=True)
     if group is None:
-        group = Group(**body.model_dump())
+        group = Group(**values)
     else:
-        for key, value in body.model_dump().items():
+        for key, value in values.items():
             setattr(group, key, value)
     session.add(group)
     session.commit()

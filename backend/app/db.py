@@ -33,9 +33,20 @@ def database_url(data_dir: str | os.PathLike[str] | None = None) -> str:
     return f"sqlite:///{directory / DB_FILENAME}"
 
 
+# Columns added after the first release: (table, column, ALTER statement). create_all() makes new
+# tables but never changes existing ones, so older databases get these columns here.
+_MIGRATIONS = (
+    ("group", "fund_balance", 'ALTER TABLE "group" ADD COLUMN fund_balance INTEGER NOT NULL DEFAULT 0'),
+)
+
+
 def create_tables(engine: Engine) -> None:
     SQLModel.metadata.create_all(engine)
     with engine.begin() as conn:
+        for table, column, statement in _MIGRATIONS:
+            columns = {row[1] for row in conn.execute(text(f'PRAGMA table_info("{table}")'))}
+            if column not in columns:
+                conn.execute(text(statement))
         for statement in _APPEND_ONLY_TRIGGERS:
             conn.execute(text(statement))
 

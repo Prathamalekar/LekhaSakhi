@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
 
 from ..language.speak_numbers import read_back, say
-from ..ledger.engine import (CONFIRMED, CORRECTED, PENDING, Payment, apply_confirmed, confirm,
+from ..ledger.engine import (CONFIRMED, CORRECTED, PENDING, Payment, apply_confirmed, confirm, fund_after_payment,
                              field_totals, plan_entries, split_repayment, unusual_reasons)
 from ..models import Attendance, Member, Transaction
 from ..schemas import (ApiError, ConfirmOut, CorrectIn, SplitOut, TransactionCreate,
@@ -111,6 +111,8 @@ def confirm_entry(transaction_id: int, session: Session = Depends(get_session)) 
         session.add(r)
     member.savings_total, member.loan_principal = new_balance.savings_total, new_balance.loan_principal
     session.add(member)
+    group.fund_balance = fund_after_payment(group.fund_balance, confirmed)   # payments go into the group fund
+    session.add(group)
     log_event(session, "confirmed", meeting.id, member.id, rows=[r.id for r in rows],
               savings_total=member.savings_total, loan_principal=member.loan_principal)
     session.commit()

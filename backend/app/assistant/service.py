@@ -14,8 +14,8 @@ from ..models import Event
 from ..notes.gemini_client import DraftError
 from ..settings import Settings
 from .agent import GeminiRouter, ToolRouter
-from .router import route
-from .tools import Answer, build_ctx, execute
+from .router import command_amount, route
+from .tools import KIND_OF_TOOL, Answer, build_ctx, execute, propose_action
 
 RouterFactory = Callable[[Settings], ToolRouter | None]
 
@@ -63,7 +63,13 @@ def ask(session: Session, settings: Settings, question: str, alternatives: list[
                 return _log(session, ctx, Result(question, Answer(say("assistant_busy"), "cannot_answer", {}), "fallback",
                                                  notes=notes))
 
-    answer = execute(ctx, plan[0], plan[1])
+    tool, args = plan
+    if tool in KIND_OF_TOOL:
+        amount = next((a for a in (command_amount(t) for t in texts) if a is not None), None)
+        member = args.get("member") if isinstance(args.get("member"), str) else None
+        answer = propose_action(ctx, tool, member, amount, texts[0] if texts else question)
+    else:
+        answer = execute(ctx, tool, args)
     return _log(session, ctx, Result(question, answer, via, model, notes))
 
 

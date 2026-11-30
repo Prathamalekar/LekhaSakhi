@@ -191,3 +191,58 @@ def correct(entries: Iterable[Entry], field: str, new_amount: int, balance: Bala
     new_payment = Payment(**{field: new_amount})
     out += plan_entries(new_payment, balance, rules, member_id=member_id)
     return out
+
+
+# ---- The group fund (docs/ARCHITECTURE.md, money rules 8 and 9) -------------------------------
+
+LOAN, WITHDRAWAL, DEPOSIT = "loan", "withdrawal", "deposit"
+
+
+@dataclass(frozen=True)
+class FundPlan:
+    """What a fund action would do. Nothing changes until it is confirmed."""
+    kind: str
+    amount: int
+    balance_before: Balance
+    balance_after: Balance
+    fund_before: int
+    fund_after: int
+    problems: list[str]        # blocking: the action can't be done
+    warnings: list[str]        # unusual: ask, don't refuse
+
+
+def plan_fund_action(kind: str, amount: int, balance: Balance, fund: int) -> FundPlan:
+    """Loan from the fund (fund down, loan up), return savings (fund down, savings down), add savings (both up)."""
+    rupees(amount, "amount")
+    rupees(fund, "fund")
+    problems: list[str] = []
+    warnings: list[str] = []
+    if amount == 0:
+        problems.append("zero_amount")
+    if amount > MAX_AMOUNT:
+        problems.append("above_max")
+    if amount % 10:
+        warnings.append("not_multiple_of_10")
+    if kind == LOAN:
+        if amount > fund:
+            problems.append("not_enough_in_fund")
+        after, fund_after = Balance(balance.savings_total, balance.loan_principal + amount), fund - amount
+    elif kind == WITHDRAWAL:
+        if amount > balance.savings_total:
+            problems.append("not_enough_savings")
+        if amount > fund:
+            problems.append("not_enough_in_fund")
+        after, fund_after = Balance(balance.savings_total - amount, balance.loan_principal), fund - amount
+    elif kind == DEPOSIT:
+        after, fund_after = Balance(balance.savings_total + amount, balance.loan_principal), fund + amount
+    else:
+        raise ValueError(f"unknown fund action: {kind}")
+    if problems:   # never show a negative balance, even in a refused plan
+        after, fund_after = balance, fund
+    return FundPlan(kind, amount, balance, after, fund, fund_after, problems, warnings)
+
+
+def fund_after_payment(fund: int, newly_confirmed: Iterable[Entry]) -> int:
+    """Confirmed savings, interest, principal and fines go into the group fund."""
+    rupees(fund, "fund")
+    return fund + sum(e.amount for e in newly_confirmed if e.status == CONFIRMED)

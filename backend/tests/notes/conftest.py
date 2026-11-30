@@ -1,0 +1,74 @@
+"""Shared helpers for the notes tests. Gemini is replaced by a fake that returns stored replies."""
+
+import json
+from datetime import date
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import create_app
+from app.notes.checker import Checker
+from app.notes.prompt import MemberFact
+from app.settings import Settings
+
+MEETINGS = Path(__file__).parent / "fixtures" / "meetings"
+
+
+def golden(name: str) -> dict:
+    return json.loads((MEETINGS / f"{name}.json").read_text(encoding="utf-8"))
+
+
+class FakeModel:
+    """Stands in for GeminiClient: returns stored replies (or raises stored errors), in order."""
+
+    model_id = "fake-gemini"
+
+    def __init__(self, replies):
+        self.replies = list(replies)
+        self.calls: list[str] = []
+
+    def draft(self, system_instruction: str, contents: str) -> str:
+        self.calls.append(contents)
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply if isinstance(reply, str) else json.dumps(reply, ensure_ascii=False)
+
+
+MEMBERS = [
+    MemberFact(1, "Sunita", "सुनीता", ["सुनिता", "sunita"], True),
+    MemberFact(2, "Rekha", "रेखा", ["rekha"], True),
+    MemberFact(3, "Meena", "मीना", ["मिना", "meena"], True),
+]
+
+
+def make_checker(lines: list[str], meeting_date: date = date(2026, 11, 30)) -> Checker:
+    return Checker(MEMBERS, meeting_date, {f"u{i + 1}": t for i, t in enumerate(lines)})
+
+
+@pytest.fixture
+def app_with(tmp_path):
+    """A demo-group app whose notes model is the given fake (or no model at all)."""
+    clients = []
+
+    def build(fake: FakeModel | None, **settings):
+        app = create_app(Settings(data_dir=str(tmp_path), seed_on_start=True, **settings))
+        app.state.notes_model_factory = lambda _settings: fake
+        app.state.notes_sleep = lambda _seconds: None
+        client = TestClient(app)
+        client.__enter__()
+        clients.append(client)
+        return client
+
+    yield build
+    for c in clients:
+        c.__exit__(None, None, None)
+
+
+def start_meeting(client, utterances: list[str], meeting_date: str = "2026-11-30") -> int:
+    meeting = client.post("/api/meetings", json={"date": meeting_date}).json()
+    for text in utterances:
+        r = client.post(f"/api/meetings/{meeting['id']}/utterances", json={"kind": "discussion", "text": text})
+        assert r.status_code == 200, r.text
+    return meeting["id"]

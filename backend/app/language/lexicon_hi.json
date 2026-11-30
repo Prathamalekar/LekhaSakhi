@@ -68,6 +68,10 @@
   "negatable": "सही|ठीक|sahi|theek|thik",
   "_negatable_note": "Words that a following नहीं turns into a no: 'सही नहीं' = not right. 'हाँ नहीं' stays ambiguous and is asked again.",
 
+  "notes_remove": "हटाओ|हटा|हटाइए|हटाएँ|निकालो|निकाल|hatao|hata|hataiye|nikalo|remove|delete",
+  "notes_correct": "करो|करें|करिए|बदलो|बदलें|सुधारो|badlo|badal|sudharo|karo|correct|change",
+  "_notes_action_note": "'सही करो' (correct): सही alone means yes, so the notes_action parser looks for the correct-words above, which need करो/बदलो.",
+
   "balance_savings": "जमा|बचत|सेविंग|jama|bachat|savings|saving",
   "balance_loan": "बाकी|बकाया|उधार|कर्ज|लोन|baaki|baki|bakaya|udhaar|karz|loan",
 

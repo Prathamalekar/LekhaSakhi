@@ -11,7 +11,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .db import database_url, make_engine
-from .routes import config, demo, group, health, meetings, members, speech, transactions, understand
+from .routes import (config, demo, group, health, meetings, members, notes, speech, transactions,
+                     understand, utterances)
 from .schemas import ApiError
 from .seed import seed_if_empty
 from .settings import APP_VERSION, Settings
@@ -59,7 +60,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return _error(exc.status_code, "not_found" if exc.status_code == 404 else "http_error",
                       str(exc.detail))
 
-    for module in (health, config, group, meetings, understand, transactions, members, speech, demo):
+    for module in (health, config, group, meetings, understand, transactions, members, speech, demo,
+                   utterances, notes):
         app.include_router(module.router, prefix="/api")
 
     # Keep this route LAST: it serves the screens and falls back to index.html.

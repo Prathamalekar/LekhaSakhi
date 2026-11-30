@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 Rupees = Annotated[int, Field(ge=0, le=50_000, strict=True)]
 CashRupees = Annotated[int, Field(ge=0, le=10_00_000, strict=True)]
-Expect = Literal["amounts", "yes_no", "field", "one_amount", "cash_count", "balance_question"]
+Expect = Literal["amounts", "yes_no", "field", "one_amount", "cash_count", "balance_question", "notes_action"]
 Source = Literal["browser", "sarvam", "vosk", "keypad"]
 FieldName = Literal["savings", "repayment", "fine"]
 
@@ -220,3 +220,46 @@ class BalanceOut(BaseModel):
 class TtsIn(BaseModel):
     text: str
     provider: str = "sarvam"
+
+
+# ---- Meeting notes (docs/NOTES_ARCHITECTURE.md) -------------------------------------------
+
+UtteranceKind = Literal["payment_turn", "discussion", "closing_question"]
+
+
+class UtteranceIn(BaseModel):
+    kind: UtteranceKind = "discussion"
+    member_id: int | None = None
+    text: Annotated[str, Field(min_length=1, max_length=1000)]
+    alternatives: list[AlternativeIn] = []
+    confidence: float | None = None
+    source: Source = "browser"
+
+
+class UtteranceOut(BaseModel):
+    id: str               # u17
+    seq: int
+    kind: str
+    member_id: int | None
+    text: str
+    confidence: float | None
+    spoken_at: str
+    source: str
+
+
+class DraftIn(BaseModel):
+    force: bool = False
+
+
+class NotesOut(BaseModel):
+    version: int
+    status: str           # draft | approved | superseded
+    drafted_by: str       # model id or "template"
+    warnings: list[str]
+    notes: dict           # the full MeetingNotes
+    line: PhraseOut | None = None   # e.g. "नोट्स साधारण तरीके से बनाए गए" when Gemini failed
+
+
+class NoteCorrectIn(BaseModel):
+    action: Literal["remove", "replace"]
+    text_hi: Annotated[str, Field(max_length=200)] = ""

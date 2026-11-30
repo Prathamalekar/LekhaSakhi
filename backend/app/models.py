@@ -97,3 +97,35 @@ class Event(SQLModel, table=True):
     kind: str  # heard | understood | read_back | confirmed | rejected | corrected | cash_counted
     detail: str = "{}"  # JSON
     created_at: datetime = Field(default_factory=_now)
+
+
+class Utterance(SQLModel, table=True):
+    """Every transcript from the meeting: payment turns, discussion, the closing question. Never audio."""
+    __tablename__ = "utterance"  # type: ignore[assignment]
+
+    id: int | None = Field(default=None, primary_key=True)
+    meeting_id: int = Field(foreign_key="meeting.id", index=True)
+    seq: int  # the u-number within the meeting: u1, u2, ...
+    kind: str  # payment_turn | discussion | closing_question
+    member_id: int | None = Field(default=None, foreign_key="member.id")
+    text: str
+    alternatives: str = "[]"  # JSON list of the other guesses; kept for checking, not sent to Gemini
+    confidence: float | None = None
+    spoken_at: datetime = Field(default_factory=_now)
+    source: str = "browser"
+
+
+class MeetingNotes(SQLModel, table=True):
+    """One version of a meeting's notes. An approved version is never edited; a change makes a new version."""
+    __tablename__ = "meeting_notes"  # type: ignore[assignment]
+
+    id: int | None = Field(default=None, primary_key=True)
+    meeting_id: int = Field(foreign_key="meeting.id", index=True)
+    version: int
+    status: str = "draft"  # draft | approved | superseded
+    drafted_by: str  # the Gemini model id, or "template"
+    prompt_version: str
+    schema_version: str
+    notes_json: str  # the full MeetingNotes
+    created_at: datetime = Field(default_factory=_now)
+    approved_at: datetime | None = None

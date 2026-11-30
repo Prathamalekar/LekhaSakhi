@@ -10,6 +10,7 @@ from ..language.speak_numbers import heard_amounts, read_back, say
 from ..ledger.engine import Payment, unusual_reasons
 from ..models import Member
 from ..schemas import ApiError, UnderstandIn, UnderstandOut
+from .utterances import add_utterance
 from .common import (aliases_of, balance_line, balance_of, get_session, log_event, name_of, phrase,
                      rules_of, the_group, the_meeting, the_member)
 
@@ -83,6 +84,10 @@ def understand(body: UnderstandIn, session: Session = Depends(get_session)) -> U
         answer, text = _first_answer(alts, parse)
         out = UnderstandOut(result="ok" if answer is not None else "unclear", answer=answer,
                             transcript=text, line=None if answer is not None else phrase(say("too_noisy")))
+    elif body.expect == "notes_action":
+        answer, text = _first_answer(alts, intents.notes_action)
+        out = UnderstandOut(result="ok" if answer else "unclear", answer=answer, transcript=text,
+                            line=None if answer else phrase(say("notes_remove_or_correct")))
     else:  # balance_question: balances are spoken only when she asks
         answer, text = _first_answer(alts, intents.balance_question)
         out = UnderstandOut(result="ok" if answer else "unclear", answer=answer, transcript=text)
@@ -92,6 +97,11 @@ def understand(body: UnderstandIn, session: Session = Depends(get_session)) -> U
 
     if not alts:
         out.result, out.line = "too_noisy", phrase(say("too_noisy"))
+    elif body.expect == "amounts" and body.member_id is not None:
+        # Payment turns go into the meeting transcript too (the notes never send them to Gemini).
+        top = alts[0]
+        add_utterance(session, body.meeting_id, "payment_turn", top.text, body.member_id,
+                      [a.__dict__ for a in alts[1:]], top.confidence, body.source)
     log_event(session, "heard", body.meeting_id, body.member_id, expect=body.expect, source=body.source,
               alternatives=[a.__dict__ for a in alts])
     log_event(session, "understood", body.meeting_id, body.member_id, expect=body.expect,

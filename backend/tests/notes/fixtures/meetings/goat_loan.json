@@ -1,0 +1,26 @@
+{
+  "_about": "Golden meeting from docs/NOTES_ARCHITECTURE.md. Compare key fields (names, amounts, dates, statuses, source ids), not exact Hindi wording.",
+  "date": "2026-11-30",
+  "utterances": [
+    "मीना को अगले महीने दो हज़ार का लोन चाहिए बकरी के लिए",
+    "हाँ सब सहमत हैं, मीना को लोन दे देंगे",
+    "अगली बैठक पाँच तारीख को पंचायत भवन में",
+    "हैंडपंप खराब है, सरपंच जी से बात करनी है",
+    "रेखा सरपंच जी से बात करेगी"
+  ],
+  "gemini_reply": {
+    "decisions": [{"text_hi": "मीना को लोन देने पर सब सहमत हैं।", "text_en": "The group agreed to give Meena the loan.", "source_ids": ["u2"]}],
+    "loan_requests": [{"member_name": "Meena", "amount_requested": 2000, "purpose_hi": "बकरी के लिए", "status": "approved_by_group", "source_ids": ["u1", "u2"]}],
+    "issues": [{"text_hi": "हैंडपंप खराब है।", "raised_by": null, "source_ids": ["u4"]}],
+    "action_items": [{"who": "Rekha", "what_hi": "रेखा सरपंच जी से बात करेगी।", "due_date": null, "source_ids": ["u4", "u5"]}],
+    "next_meeting": {"date": "2026-12-05", "place_hi": "पंचायत भवन", "source_ids": ["u3"]},
+    "summary_en": "The group agreed to Meena's loan request for a goat. The hand pump is broken and Rekha will talk to the sarpanch. The next meeting is on 5 December at the panchayat bhawan.",
+    "uncertain": []
+  },
+  "expected": {
+    "loan_request": {"member_name": "Meena", "amount_requested": 2000, "status": "approved_by_group", "source_ids": ["u1", "u2"]},
+    "next_meeting": {"date": "2026-12-05", "source_ids": ["u3"]},
+    "issue": {"source_ids": ["u4"]},
+    "action_item": {"who": "Rekha", "source_ids": ["u4", "u5"]}
+  }
+}

@@ -1,6 +1,5 @@
 {
   "_about": "Every fixed sentence the app speaks (speak, Devanagari, for the hi-IN voice) and shows (show, Roman Hinglish, for the screen). The single source of wording. {name} is the member's name; amounts in {braces} are filled by speak_numbers.py: Hindi words in speak, ₹ digits in show.",
-
   "start_meeting": {
     "speak": "बैठक शुरू। जो दीदी आई हैं, उनके नाम पर टैप करें।",
     "show": "Baithak shuru. Jo didi aayi hain, unke naam par tap karein."
@@ -69,13 +68,162 @@
     "speak": "{name} जी, आपका बाकी लोन {amount} रुपये है।",
     "show": "{name} ji, aapka baaki loan {amount} hai."
   },
-
   "_read_back_about": "The read-back is built from these parts by speak_numbers.read_back(): name, then each amount, then the total (only when there are two or more amounts), then the question.",
-  "rb_name": { "speak": "{name} जी", "show": "{name} ji" },
-  "rb_savings": { "speak": "बचत {amount} रुपये", "show": "bachat {amount}" },
-  "rb_repayment": { "speak": "किस्त {amount} रुपये", "show": "kisht {amount}" },
-  "rb_fine": { "speak": "जुर्माना {amount} रुपये", "show": "jurmana {amount}" },
-  "rb_total": { "speak": "कुल {amount} रुपये", "show": "kul {amount}" },
-  "rb_only_total": { "speak": "{amount} रुपये", "show": "{amount}" },
-  "rb_question": { "speak": "सही है?", "show": "Sahi hai?" }
+  "rb_name": {
+    "speak": "{name} जी",
+    "show": "{name} ji"
+  },
+  "rb_savings": {
+    "speak": "बचत {amount} रुपये",
+    "show": "bachat {amount}"
+  },
+  "rb_repayment": {
+    "speak": "किस्त {amount} रुपये",
+    "show": "kisht {amount}"
+  },
+  "rb_fine": {
+    "speak": "जुर्माना {amount} रुपये",
+    "show": "jurmana {amount}"
+  },
+  "rb_total": {
+    "speak": "कुल {amount} रुपये",
+    "show": "kul {amount}"
+  },
+  "rb_only_total": {
+    "speak": "{amount} रुपये",
+    "show": "{amount}"
+  },
+  "rb_question": {
+    "speak": "सही है?",
+    "show": "Sahi hai?"
+  },
+  "_notes_about": "Meeting-notes sentences (docs/NOTES_ARCHITECTURE.md, 'Reading the notes back').",
+  "recording_notice": {
+    "speak": "बैठक की बातचीत टेक्स्ट के रूप में सेव हो सकती है, आवाज़ सेव नहीं होती।",
+    "show": "Baithak ki baatcheet text ke roop mein save ho sakti hai, awaaz save nahi hoti."
+  },
+  "closing_question": {
+    "speak": "आज की कोई और बात? जैसे फ़ैसले, नए लोन की माँग, या कोई समस्या?",
+    "show": "Aaj ki koi aur baat? Jaise faisle, naye loan ki maang, ya koi samasya?"
+  },
+  "notes_preparing": {
+    "speak": "नोट्स तैयार हो रहे हैं।",
+    "show": "Notes taiyaar ho rahe hain…"
+  },
+  "notes_simple": {
+    "speak": "नोट्स साधारण तरीके से बनाए गए।",
+    "show": "Notes saadharan tareeke se banaye gaye."
+  },
+  "notes_start": {
+    "speak": "आज की बैठक के नोट्स सुनिए। हर हिस्से के बाद हाँ या नहीं बोलिए।",
+    "show": "Aaj ki baithak ke notes suniye. Har hisse ke baad haan ya nahi boliye."
+  },
+  "notes_money": {
+    "speak": "आज कुल बचत {savings} रुपये, किस्त {repayment} रुपये, जुर्माना {fine} रुपये।",
+    "show": "Aaj kul bachat {savings}, kisht {repayment}, jurmana {fine}."
+  },
+  "notes_cash_matched": {
+    "speak": "नकद का हिसाब मिल गया।",
+    "show": "Nakad ka hisaab mil gaya."
+  },
+  "notes_cash_differs": {
+    "speak": "नकद में {difference} रुपये का अंतर है।",
+    "show": "Nakad mein {difference} ka antar hai."
+  },
+  "notes_cash_not_counted": {
+    "speak": "नकद की गिनती नहीं हुई।",
+    "show": "Nakad ki ginti nahi hui."
+  },
+  "notes_section_question": {
+    "speak": "सही है?",
+    "show": "Sahi hai?"
+  },
+  "notes_heading_decisions": {
+    "speak": "फ़ैसले",
+    "show": "Faisle"
+  },
+  "notes_heading_loan_requests": {
+    "speak": "लोन की माँग",
+    "show": "Loan ki maang"
+  },
+  "notes_heading_issues": {
+    "speak": "समस्याएँ",
+    "show": "Samasyaayein"
+  },
+  "notes_heading_action_items": {
+    "speak": "किसे क्या करना है",
+    "show": "Kise kya karna hai"
+  },
+  "notes_heading_next_meeting": {
+    "speak": "अगली बैठक",
+    "show": "Agli baithak"
+  },
+  "notes_heading_discussion": {
+    "speak": "बातचीत",
+    "show": "Baatcheet"
+  },
+  "notes_loan_item": {
+    "speak": "{name}, {amount} रुपये का लोन, {purpose}",
+    "show": "{name}, {amount} ka loan, {purpose}"
+  },
+  "notes_loan_item_no_amount": {
+    "speak": "{name}, लोन की माँग, {purpose}",
+    "show": "{name}, loan ki maang, {purpose}"
+  },
+  "notes_status_approved_by_group": {
+    "speak": "समूह ने मंज़ूरी दी",
+    "show": "samooh ne manzoori di"
+  },
+  "notes_status_deferred": {
+    "speak": "बाद में तय होगा",
+    "show": "baad mein tay hoga"
+  },
+  "notes_status_rejected": {
+    "speak": "मंज़ूर नहीं हुआ",
+    "show": "manzoor nahi hua"
+  },
+  "notes_status_requested": {
+    "speak": "माँग की गई",
+    "show": "maang ki gayi"
+  },
+  "notes_group": {
+    "speak": "समूह",
+    "show": "Samooh"
+  },
+  "notes_someone": {
+    "speak": "कोई",
+    "show": "Koi"
+  },
+  "notes_which_item": {
+    "speak": "कौन सी बात गलत है? नंबर बोलिए।",
+    "show": "Kaun si baat galat hai? Number boliye."
+  },
+  "notes_remove_or_correct": {
+    "speak": "हटा दें या सही करें?",
+    "show": "Hata dein ya sahi karein?"
+  },
+  "notes_say_correct": {
+    "speak": "सही बात बोलिए।",
+    "show": "Sahi baat boliye."
+  },
+  "notes_uncertain": {
+    "speak": "ये बातें साफ़ नहीं थीं: {items} इन्हें नोट्स में रखें?",
+    "show": "Ye baatein saaf nahi thi: {items} Inhe notes mein rakhein?"
+  },
+  "notes_final": {
+    "speak": "पूरे नोट्स सेव करें?",
+    "show": "Poore notes save karein?"
+  },
+  "notes_saved": {
+    "speak": "नोट्स सेव हो गए।",
+    "show": "Notes save ho gaye."
+  },
+  "notes_kept_draft": {
+    "speak": "नोट्स ड्राफ़्ट में रखे गए।",
+    "show": "Notes draft mein rakhe gaye."
+  },
+  "notes_no_discussion": {
+    "speak": "कोई बातचीत रिकॉर्ड नहीं हुई।",
+    "show": "Koi baatcheet record nahi hui."
+  }
 }

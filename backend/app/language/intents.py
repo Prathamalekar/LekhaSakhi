@@ -71,3 +71,15 @@ def one_amount(text: str, maximum: int = MAX_AMOUNT) -> int | None:
 
 def cash_count(text: str) -> int | None:
     return one_amount(text, maximum=MAX_CASH)
+
+
+def notes_action(text: str) -> str | None:
+    """Notes read-back: 'हटा दो' -> remove, 'सही करो' / 'बदलो' -> correct. Both or neither -> None."""
+    tokens = set(tokenize(text))
+    remove = bool(tokens & _words("notes_remove"))
+    correct = bool(tokens & _words("notes_correct"))
+    if remove and not correct:
+        return "remove"
+    if correct and not remove:
+        return "correct"
+    return None

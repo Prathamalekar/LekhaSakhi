@@ -48,6 +48,31 @@ sends a typed or sample sentence through the same flow.
 8. Back on **Home**, past meetings show whether the cash matched. **Nayi meeting** closes an open
    meeting and starts a fresh one.
 
+## Meeting notes (Gemini drafts, the group approves by voice)
+
+Many members can't read the register, so the meeting also ends with **minutes read aloud in Hindi**.
+
+1. During the meeting, **"बातचीत रिकॉर्ड करें"** on the member grid records open discussion as text
+   (a red banner shows whenever it is listening; tap a tile to tag who is speaking). Payment turns
+   are kept as text too. Audio is never stored.
+2. After the cash check the app asks **"आज की कोई और बात?"** and listens for up to a minute.
+3. **"Baithak ke notes banaiye"**: Gemini turns the discussion into decisions, loan requests,
+   issues, action items and the next meeting, each pointing to the lines it came from.
+   Our code checks every item (real names, amounts actually said, sensible dates, no payments)
+   and fills in attendance and money **from the ledger only**: Gemini never writes a rupee.
+4. The app reads each section aloud; the group says **"हाँ"**, or "नहीं" → item number →
+   "हटा दो" / "सही करो" and says the right words. Nothing is approved until the final "हाँ".
+   Approved notes export as Markdown or JSON (Home → past meeting → Notes).
+
+**No key needed:** without `GEMINI_API_KEY` (or if Gemini fails or times out) the app builds
+template notes from the ledger, attendance and every discussion line, and they go through the same
+read-back. To use Gemini, put `GEMINI_API_KEY=...` in a `.env` file next to `docker-compose.yml`
+(never commit it) and restart. `GEMINI_MODEL` defaults to `gemini-3.8-flash`.
+**Privacy:** use a free-tier Gemini key only with invented demo data. Google may use free-tier
+content to improve its products; real SHG meetings need a paid-tier key. Only discussion lines,
+member names, the group name and the date are sent, never audio, balances or payments.
+Full design: [docs/NOTES_ARCHITECTURE.md](docs/NOTES_ARCHITECTURE.md).
+
 ## How it works
 
 The browser listens and speaks (Web Speech API, `hi-IN`). The server understands the sentence
@@ -78,6 +103,7 @@ than ₹100, a repayment above loan + interest, not a multiple of ₹10) are ask
 | Sarvam speech-to-text / text-to-speech | `SARVAM_API_KEY` | Slot ready, adapter not built; Settings shows "key not set" |
 | Vosk offline (`--profile offline`) | None | Slot ready, not built; Settings shows "not running" |
 | AI helper for unclear sentences | `ANTHROPIC_API_KEY` | Slot ready, not built; it would only suggest amounts, still read back for "haan" |
+| Gemini meeting-notes drafting | `GEMINI_API_KEY` | **Working**; without a key, template notes. Settings shows "key not set" / "key rejected" |
 
 All variables are optional; see [.env.example](.env.example). Keys stay on the server and are
 never sent to the browser or returned by `/api/config`.
@@ -87,6 +113,7 @@ never sent to the browser or returned by `/api/config`.
 - **Audio is not stored**, only transcripts. Note that browser speech recognition may send audio
   to the browser maker's speech service (Google for Chrome, Microsoft for Edge).
 - **The demo data is invented.** "Jai Maa Durga SHG" and its ten members are not real people.
+- Discussion is saved as text only, after a spoken notice at the start of each meeting.
 - Data lives in a SQLite file in the `bolti-data` Docker volume.
 
 ## Tests

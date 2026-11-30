@@ -29,7 +29,7 @@ def _env(name: str, default: str) -> str:
 class Settings:
     data_dir: str = ""                      # empty: db.py picks backend/data locally, /data in Docker
     tz: str = "Asia/Kolkata"
-    seed_on_start: bool = True
+    seed_on_start: bool = False             # the app starts empty; the demo group is one tap away
     stt_provider: str = "browser"
     tts_provider: str = "browser"
     sarvam_api_key: str = field(default="", repr=False)
@@ -43,7 +43,7 @@ class Settings:
         return cls(
             data_dir=_env("DATA_DIR", ""),
             tz=_env("TZ", "Asia/Kolkata"),
-            seed_on_start=_flag(os.getenv("SEED_ON_START"), True),
+            seed_on_start=_flag(os.getenv("SEED_ON_START"), False),
             stt_provider=_env("STT_PROVIDER", "browser").lower(),
             tts_provider=_env("TTS_PROVIDER", "browser").lower(),
             sarvam_api_key=_env("SARVAM_API_KEY", ""),

@@ -1,10 +1,12 @@
+import json
 from typing import Literal
 
 from fastapi import APIRouter, Depends
-from sqlmodel import Session
+from sqlmodel import Session, delete, select
 
-from ..schemas import BalanceOut
-from .common import balance_line, get_session, phrase, the_member
+from ..models import Attendance, Event, Member, Transaction
+from ..schemas import ApiError, BalanceOut, MemberIn, MemberOut
+from .common import balance_line, get_session, member_out, phrase, the_group, the_member
 
 router = APIRouter()
 
@@ -15,3 +17,36 @@ def balance(member_id: int, kind: Literal["savings", "loan"] = "savings",
     """The sentence to speak when she asks "मेरा कितना जमा है?" or "मेरा बाकी बताओ"."""
     amount, line = balance_line(the_member(session, member_id), kind)
     return BalanceOut(member_id=member_id, kind=kind, amount=amount, line=phrase(line))
+
+
+@router.post("/members", response_model=MemberOut)
+def add_member(body: MemberIn, session: Session = Depends(get_session)) -> MemberOut:
+    """Add a member with her opening savings and loan (whole rupees)."""
+    group = the_group(session)
+    roman = " ".join(body.name_roman.split())
+    devanagari = " ".join(body.name_devanagari.split()) or roman  # spoken name; Roman if none given
+    existing = session.exec(select(Member).where(Member.group_id == group.id)).all()
+    if any(m.name_roman.lower() == roman.lower() for m in existing):
+        raise ApiError(409, "duplicate_member", f"{roman} pehle se samooh mein hai.")
+    aliases = sorted({a.strip() for a in [*body.aliases, roman.lower()] if a.strip()})
+    member = Member(group_id=group.id, name_roman=roman, name_devanagari=devanagari,
+                    aliases=json.dumps(aliases, ensure_ascii=False),
+                    savings_total=body.savings_total, loan_principal=body.loan_principal)
+    session.add(member)
+    session.commit()
+    session.refresh(member)
+    return member_out(member, group)
+
+
+@router.delete("/members/{member_id}")
+def remove_member(member_id: int, session: Session = Depends(get_session)) -> dict:
+    """Remove a member added by mistake. Refused once she has any entry: history is never erased."""
+    member = the_member(session, member_id)
+    has_entries = session.exec(select(Transaction).where(Transaction.member_id == member_id)).first()
+    has_events = session.exec(select(Event).where(Event.member_id == member_id)).first()
+    if has_entries or has_events:
+        raise ApiError(409, "has_history", f"{member.name_roman} ka hisaab ban chuka hai, isliye hata nahi sakte.")
+    session.exec(delete(Attendance).where(Attendance.member_id == member_id))
+    session.delete(member)
+    session.commit()
+    return {"ok": True}

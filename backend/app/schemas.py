@@ -52,6 +52,36 @@ class GroupOut(BaseModel):
 
 class MeetingCreate(BaseModel):
     date: Date | None = None
+    start_new: bool = False   # close the open meeting first and start a fresh one
+
+
+class MeetingListItem(BaseModel):
+    id: int
+    date: Date
+    status: str
+    expected_cash: int | None
+    counted_cash: int | None
+    confirmed_total: int
+    members_paid: int
+
+
+class GroupIn(BaseModel):
+    name: Annotated[str, Field(min_length=1, max_length=80)]
+    savings_per_meeting: Rupees = 100
+    interest_rate_percent_per_month: Annotated[int, Field(ge=0, le=10, strict=True)] = 1
+    meeting_frequency: Literal["weekly", "fortnightly", "monthly"] = "monthly"
+
+
+class MemberIn(BaseModel):
+    name_roman: Annotated[str, Field(min_length=1, max_length=60)]
+    name_devanagari: Annotated[str, Field(max_length=60)] = ""
+    savings_total: CashRupees = 0      # opening balances, whole rupees
+    loan_principal: CashRupees = 0
+    aliases: list[Annotated[str, Field(max_length=60)]] = []
+
+
+class ResetIn(BaseModel):
+    with_demo: bool = True
 
 
 class MeetingOut(BaseModel):

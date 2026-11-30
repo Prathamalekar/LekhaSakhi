@@ -37,7 +37,7 @@ def today(settings: Settings):
 def the_group(session: Session) -> Group:
     group = session.exec(select(Group)).first()
     if group is None:
-        raise ApiError(503, "no_group", "No group data. Press Reset demo.")
+        raise ApiError(404, "no_group", "Abhi koi samooh nahi bana. Pehle samooh banaiye.")
     return group
 
 

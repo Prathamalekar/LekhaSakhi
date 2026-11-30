@@ -312,8 +312,12 @@ device.
 | GET /api/health | Nothing | ok | Docker health check and the CI start-up test |
 | GET /api/config | Nothing | Each provider as ready, key not set or not running, plus the app version. Never a key. | App start and the Settings screen |
 | GET /api/phrases | Nothing | Every fixed sentence by name, in Devanagari (to speak) and Roman (to show) | App start |
-| GET /api/group | Nothing | Group rules and members with balances | Member grid |
-| POST /api/meetings | Optional date | New meeting id, status open. If a meeting is already open, returns that one with resumed: true and who is present, so a page reload never loses the meeting | Start meeting, and on app load |
+| GET /api/group | Nothing | Group rules and members with balances; error no_group (404) until a group is created | Member grid, app start |
+| POST /api/group | Name, savings per meeting, interest % per month | Creates the group, or updates its name and rules | First-run setup, group settings |
+| POST /api/members | Roman name, optional Devanagari name, opening savings and loan | The new member | Members screen |
+| DELETE /api/members/{id} | Nothing | ok; refused (has_history) once she has any entry or event | Members screen |
+| GET /api/meetings | Nothing | Recent meetings, newest first, with status, expected and counted cash | Home screen |
+| POST /api/meetings | Optional date; start_new | New meeting id, status open. If a meeting is already open, returns that one with resumed: true and who is present, so a page reload never loses the meeting. With start_new: true, the open meeting is closed first (its pending entries never count) and a new one starts | Start meeting, resume, and the "Nayi meeting" button |
 | PUT /api/meetings/{id}/attendance | Ids of present members | ok | After attendance taps |
 | POST /api/understand | Meeting id, member id, what answer is expected, transcript, alternatives, confidence, source | Result type, amounts, the sentence to speak, the line to show, warnings | Every listening step |
 | POST /api/transactions | Meeting id, member id, amounts, transcript, source | A pending entry (up to four rows: savings, interest, principal, fine), its id, a preview of the interest and principal split, any unusual reasons, and the read-back sentence. Any earlier pending entry for the same member in this meeting is marked corrected first | After a clear result, before read-back |
@@ -325,7 +329,7 @@ device.
 | GET /api/meetings/{id}/export.csv | Nothing | The CSV file | Ledger screen |
 | POST /api/stt | 16 kHz WAV and a provider name | Transcript, alternatives, confidence; "key not set" or "not running" if unavailable | Only when a server-side engine is chosen |
 | POST /api/tts | Text | Audio; "key not set" if unavailable | Only when server-side speech is chosen |
-| POST /api/demo/reset | Nothing | Fresh demo data | The "Reset demo" button |
+| POST /api/demo/reset | with_demo (default true) | Wipes everything; reloads the demo group, or leaves the app empty when with_demo is false | "Try with demo group" and "Start over" |
 
 Errors share one shape: a code, a short Roman message, and a sentence to
 speak when the member should hear it. The keypad fallback uses the same
@@ -392,7 +396,7 @@ file is downloaded during the build.
 | APP_PORT | 8080 | Host port |
 | DATA_DIR | /data | Where the SQLite file lives |
 | TZ | Asia/Kolkata | Meeting dates in India time |
-| SEED_ON_START | true | Load demo data when the database is empty |
+| SEED_ON_START | false | Load the demo group when the database is empty. Off by default: the app starts empty and the user creates their own group, with the demo group one tap away |
 | STT_PROVIDER | browser | browser, sarvam or vosk |
 | TTS_PROVIDER | browser | browser or sarvam |
 | SARVAM_API_KEY | empty | Turns on Sarvam listening and speaking |

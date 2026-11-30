@@ -41,10 +41,12 @@ def seed_if_empty(engine: Engine, path: Path = SEED_FILE) -> bool:
     return True
 
 
-def reset_demo(engine: Engine, path: Path = SEED_FILE) -> None:
-    """'Reset demo': drop every table (history included) and reload the seed."""
+def reset_demo(engine: Engine, path: Path = SEED_FILE, with_demo: bool = True) -> None:
+    """Drop every table (history included); reload the demo group, or leave the app empty."""
     drop_tables(engine)
     create_tables(engine)
+    if not with_demo:
+        return
     with Session(engine) as session:
         _insert(session, load_seed_data(path))
         session.commit()

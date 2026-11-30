@@ -8,7 +8,7 @@ from ..ledger.engine import CONFIRMED, CORRECTED, PENDING, field_totals
 from ..ledger.reconcile import check_cash, expected_cash
 from ..models import Attendance, Meeting, Member
 from ..schemas import (ApiError, AttendanceIn, CashCountIn, CashCountOut, MeetingCreate,
-                       MeetingOut, MemberSummary, SummaryOut)
+                       MeetingListItem, MeetingOut, MemberSummary, SummaryOut)
 from ..settings import Settings
 from .common import (get_session, get_settings, log_event, meeting_rows, phrase, require_open,
                      the_group, the_meeting, to_entry, today)
@@ -31,10 +31,19 @@ def meeting_out(session: Session, meeting: Meeting, resumed: bool = False) -> Me
 @router.post("/meetings", response_model=MeetingOut)
 def start_meeting(body: MeetingCreate | None = None, session: Session = Depends(get_session),
                   settings: Settings = Depends(get_settings)) -> MeetingOut:
-    """New meeting, or the one already open (so a page reload resumes it)."""
+    """New meeting, or the one already open (so a page reload resumes it).
+
+    start_new closes the open meeting first: its pending entries never count, its confirmed ones stay.
+    """
     group = the_group(session)
     open_meeting = session.exec(select(Meeting).where(Meeting.group_id == group.id,
                                                       Meeting.status == "open")).first()
+    if open_meeting is not None and body and body.start_new:
+        open_meeting.expected_cash = expected_cash(to_entry(r) for r in meeting_rows(session, open_meeting.id))
+        open_meeting.status = "closed"
+        session.add(open_meeting)
+        session.commit()
+        open_meeting = None
     if open_meeting is not None:
         return meeting_out(session, open_meeting, resumed=True)
     meeting = Meeting(group_id=group.id, date=(body.date if body and body.date else today(settings)))
@@ -42,6 +51,21 @@ def start_meeting(body: MeetingCreate | None = None, session: Session = Depends(
     session.commit()
     session.refresh(meeting)
     return meeting_out(session, meeting)
+
+
+@router.get("/meetings", response_model=list[MeetingListItem])
+def list_meetings(session: Session = Depends(get_session)) -> list[MeetingListItem]:
+    """Recent meetings, newest first, for the home screen."""
+    group = the_group(session)
+    meetings = session.exec(select(Meeting).where(Meeting.group_id == group.id)
+                            .order_by(Meeting.id.desc()).limit(20)).all()
+    out = []
+    for m in meetings:
+        rows = [r for r in meeting_rows(session, m.id) if r.status == CONFIRMED]
+        out.append(MeetingListItem(id=m.id, date=m.date, status=m.status, expected_cash=m.expected_cash,
+                                   counted_cash=m.counted_cash, confirmed_total=sum(r.amount for r in rows),
+                                   members_paid=len({r.member_id for r in rows})))
+    return out
 
 
 @router.put("/meetings/{meeting_id}/attendance")

@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
 
-from ..models import Member
-from ..schemas import GroupOut
+from ..models import Group, Member
+from ..schemas import GroupIn, GroupOut
 from .common import get_session, member_out, the_group
 
 router = APIRouter()
@@ -19,5 +19,19 @@ def group_out(session: Session) -> GroupOut:
 
 @router.get("/group", response_model=GroupOut)
 def get_group(session: Session = Depends(get_session)) -> GroupOut:
-    """Group rules and members with balances, for the member grid."""
+    """Group rules and members with balances. 404 no_group until the first group is created."""
+    return group_out(session)
+
+
+@router.post("/group", response_model=GroupOut)
+def save_group(body: GroupIn, session: Session = Depends(get_session)) -> GroupOut:
+    """First-run setup creates the group; later calls update its name and rules."""
+    group = session.exec(select(Group)).first()
+    if group is None:
+        group = Group(**body.model_dump())
+    else:
+        for key, value in body.model_dump().items():
+            setattr(group, key, value)
+    session.add(group)
+    session.commit()
     return group_out(session)

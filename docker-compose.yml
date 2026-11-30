@@ -6,7 +6,7 @@ services:
     environment:
       DATA_DIR: /data
       TZ: ${TZ:-Asia/Kolkata}
-      SEED_ON_START: ${SEED_ON_START:-true}
+      SEED_ON_START: ${SEED_ON_START:-false}
       STT_PROVIDER: ${STT_PROVIDER:-browser}
       TTS_PROVIDER: ${TTS_PROVIDER:-browser}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}

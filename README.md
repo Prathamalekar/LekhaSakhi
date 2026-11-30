@@ -1,0 +1,114 @@
+# LekhaSakhi · Bolti Bahi
+
+A voice ledger for self-help group (SHG) meetings. Each member says her payment in Hindi or
+Hinglish, the app reads it back, she says "haan", and only then is it saved. The meeting ends
+with a cash check against what the treasurer counted.
+
+## Run it (one command, no keys)
+
+```bash
+docker compose up --build
+```
+
+Open **http://localhost:8080** in **Google Chrome or Microsoft Edge**. Nothing else is needed:
+no `.env`, no API keys, no downloads. Demo data loads on first start.
+
+| Need | How |
+|---|---|
+| Port 8080 is busy | `APP_PORT=8090 docker compose up --build` and open http://localhost:8090 |
+| Start fresh | `docker compose down -v`, then run it again (the demo group reloads) |
+| Stop | `docker compose down` |
+
+**Browser and mic:** voice works in Chrome and Edge. The mic only works on a secure page:
+`http://localhost` is fine, but `http://<laptop-ip>:8080` on a phone is not (use an HTTPS tunnel
+for phone tests). **No mic, or another browser?** Every step also works by tapping: Haan/Nahi
+buttons, a number keypad, and a clearly labelled "Bina mic ke try karein (demo)" helper that
+sends a typed or sample sentence through the same flow.
+
+## 60-second demo
+
+1. Tap **Meeting shuru karein** and allow the mic. Tap a few members, then **Aage**.
+2. Tap **Sunita**. When the mic turns red, say **"सौ बचत, पाँच सौ किस्त"**.
+3. The app reads back: *"सुनीता जी, बचत सौ रुपये, किस्त पाँच सौ रुपये, कुल छह सौ रुपये। सही है?"*
+   The amounts appear on a card marked "not saved yet".
+4. Say **"हाँ"**. You hear *"दर्ज हो गया"* and her tile turns green. Her loan drops from ₹5,000
+   to ₹4,550 (₹50 interest first, ₹450 principal).
+5. Tap **Meena**, say **"बचत सौ, किस्त डेढ़ सौ"**, then **"नहीं"** → **"किस्त"** → **"सौ"**: the
+   corrected amount is read back, and the old one stays in history as corrected.
+6. Tap **Meeting band karein**. The app says the expected total; say the counted cash
+   (for example **"आठ सौ पचास"**). It says *"हिसाब मिल गया"* or tells you the difference.
+7. **Ledger** shows balances and downloads a LokOS-style CSV. **Settings** shows which engines are on.
+
+## How it works
+
+The browser listens and speaks (Web Speech API, `hi-IN`). The server understands the sentence
+and does the money. They talk over a small JSON API under `/api` (interactive docs at
+http://localhost:8080/docs).
+
+- **Starts with no keys.** The default path uses only free browser speech and our own
+  rule-based understanding.
+- **AI never touches money.** Speech becomes text; our own Python code turns text into amounts
+  (Devanagari, Roman Hinglish, digits, English, and डेढ़/ढाई/साढ़े/सवा/पौने) and does every
+  calculation in whole rupees. The database itself refuses fractional rupees.
+- **Nothing is saved until she says "haan".** Every entry is pending first. A correction keeps
+  the old value in an append-only history (the database refuses edits to it).
+- **Listen or speak, never both.** The mic is closed while the app talks, so it never hears itself.
+- **A turn never blocks the meeting.** Silence or noise asks again; two noisy tries open the
+  keypad; after three failed tries the tile turns yellow and the bookkeeper moves on.
+
+Money rules: interest is 1% a month of the outstanding loan, rounded to the nearest rupee; a
+repayment pays interest first, then principal (never below zero); unusual amounts (savings other
+than ₹100, a repayment above loan + interest, not a multiple of ₹10) are asked about, never rejected.
+
+## Speech engines
+
+| Engine | Key | Status in this build |
+|---|---|---|
+| Browser speech recognition and voice (Chrome/Edge, `hi-IN`) | None | **Default, working** |
+| Number keypad and Haan/Nahi buttons | None | **Working fallback** |
+| Sarvam speech-to-text / text-to-speech | `SARVAM_API_KEY` | Slot ready, adapter not built; Settings shows "key not set" |
+| Vosk offline (`--profile offline`) | None | Slot ready, not built; Settings shows "not running" |
+| AI helper for unclear sentences | `ANTHROPIC_API_KEY` | Slot ready, not built; it would only suggest amounts, still read back for "haan" |
+
+All variables are optional; see [.env.example](.env.example). Keys stay on the server and are
+never sent to the browser or returned by `/api/config`.
+
+## Privacy and data
+
+- **Audio is not stored**, only transcripts. Note that browser speech recognition may send audio
+  to the browser maker's speech service (Google for Chrome, Microsoft for Edge).
+- **The demo data is invented.** "Jai Maa Durga SHG" and its ten members are not real people.
+- Data lives in a SQLite file in the `bolti-data` Docker volume.
+
+## Tests
+
+```bash
+cd backend && pip install -r requirements.txt -r requirements-dev.txt && python -m pytest -q   # parser, ledger, API flow
+cd frontend && npm ci && npm test                                                              # turn flow state machine
+```
+
+CI runs both on every push, then builds the image, starts it with no keys and checks the health
+endpoint and main screen: the fresh-clone test, automated.
+
+## Known limits
+
+- Voice needs Chrome or Edge; their Hindi recognition usually needs internet.
+- One group, one device, no logins. Hindi and Hinglish only.
+- A repayment above loan + interest is flagged; if confirmed anyway, the extra is not recorded
+  and will show up as a difference in the cash check.
+- The CSV is "LokOS-style": LokOS's real import format is not confirmed.
+- Balance questions ("मेरा कितना जमा है?") are in the API but not yet on screen.
+
+## Project layout
+
+```
+backend/   FastAPI + SQLite: language/ (understanding), ledger/ (money), routes/ (API), tests/
+frontend/  React + Vite + TypeScript + Tailwind: flow/ (turn state machine), voice/, screens/
+docs/      ARCHITECTURE.md (full design), DEMO_SCRIPT.md, DECK_NOTES.md
+```
+
+Built during the hackathon with Claude Code.
+
+## License
+
+[MIT](LICENSE)

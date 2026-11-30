@@ -1,0 +1,76 @@
+"""Answer one question: rules first (0 tokens), Gemini only if needed (one tiny call), our code answers."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any
+
+from sqlmodel import Session
+
+from ..language.speak_numbers import say
+from ..models import Event
+from ..notes.gemini_client import DraftError
+from ..settings import Settings
+from .agent import GeminiRouter, ToolRouter
+from .router import route
+from .tools import Answer, build_ctx, execute
+
+RouterFactory = Callable[[Settings], ToolRouter | None]
+
+
+def default_router_factory(settings: Settings) -> ToolRouter | None:
+    if not settings.gemini_api_key:
+        return None
+    return GeminiRouter(settings.gemini_api_key, settings.gemini_model, min(settings.notes_timeout_seconds, 15),
+                        settings.gemini_fallback_model)
+
+
+@dataclass
+class Result:
+    question: str
+    answer: Answer
+    via: str                     # rules | gemini | fallback
+    model: str | None = None
+    notes: list[str] = field(default_factory=list)
+
+
+def ask(session: Session, settings: Settings, question: str, alternatives: list[str], meeting_id: int | None,
+        context_member_id: int | None, factory: RouterFactory = default_router_factory) -> Result:
+    ctx = build_ctx(session, meeting_id, context_member_id)
+    if ctx is None:
+        return Result(question, Answer(say("assistant_no_group"), "cannot_answer", {}), "rules")
+
+    texts = [t for t in dict.fromkeys([question, *alternatives]) if t and t.strip()]
+    plan = None
+    for text in texts:                                   # Chrome's other guesses can rescue a misheard word
+        plan = route(text, ctx.index, context_member_id is not None)
+        if plan:
+            break
+    via, model, notes = "rules", None, []
+    if plan is None:
+        router = factory(settings)
+        if router is None:
+            plan = ("cannot_answer", {"reason": "no rule matched and no Gemini key"})
+        else:
+            context = next((m.name_roman for m in ctx.members if m.id == context_member_id), None)
+            try:
+                plan = router.route(texts[0] if texts else question, [m.name_roman for m in ctx.members], context)
+                via, model = "gemini", router.model_id
+            except DraftError as exc:
+                notes.append(f"gemini_{exc.kind}")
+                return _log(session, ctx, Result(question, Answer(say("assistant_busy"), "cannot_answer", {}), "fallback",
+                                                 notes=notes))
+
+    answer = execute(ctx, plan[0], plan[1])
+    return _log(session, ctx, Result(question, answer, via, model, notes))
+
+
+def _log(session: Session, ctx, result: Result) -> Result:
+    detail: dict[str, Any] = {"question": result.question, "tool": result.answer.tool, "args": result.answer.args,
+                              "via": result.via, "model": result.model}
+    session.add(Event(meeting_id=ctx.meeting.id if ctx and ctx.meeting else None, member_id=result.answer.member_id,
+                      kind="assistant_asked", detail=json.dumps(detail, ensure_ascii=False, default=str)))
+    session.commit()
+    return result

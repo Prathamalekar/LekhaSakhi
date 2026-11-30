@@ -263,3 +263,24 @@ class NotesOut(BaseModel):
 class NoteCorrectIn(BaseModel):
     action: Literal["remove", "replace"]
     text_hi: Annotated[str, Field(max_length=200)] = ""
+
+
+# ---- LekhaSakhi assistant ----------------------------------------------------------------
+
+class AskIn(BaseModel):
+    question: Annotated[str, Field(min_length=1, max_length=500)]
+    alternatives: list[Annotated[str, Field(max_length=500)]] = []
+    meeting_id: int | None = None
+    context_member_id: int | None = None     # the member the last answer was about ("और उसका लोन?")
+
+
+class AskOut(BaseModel):
+    question: str
+    answer: PhraseOut
+    tool: str
+    args: dict
+    via: str                  # rules (no tokens) | gemini (one function call) | fallback
+    model: str | None = None
+    member_id: int | None = None
+    data: dict = {}
+    notes: list[str] = []

@@ -329,6 +329,7 @@ device.
 | GET /api/meetings/{id}/export.csv | Nothing | The CSV file | Ledger screen |
 | POST /api/stt | 16 kHz WAV and a provider name | Transcript, alternatives, confidence; "key not set" or "not running" if unavailable | Only when a server-side engine is chosen |
 | POST /api/tts | Text | Audio; "key not set" if unavailable | Only when server-side speech is chosen |
+| POST /api/assistant/ask | Question text and Chrome's alternatives; optional meeting id and the member the last answer was about | The answer to speak (Devanagari) and show (Roman), which tool answered (balance, today's totals, who hasn't paid, a member's payment today, group overview, meeting notes), and how: rules (no tokens) or Gemini (one function call). Every amount comes from the ledger, never from the model | The "LekhaSakhi se poochhiye" button |
 | POST /api/demo/reset | with_demo (default true) | Wipes everything; reloads the demo group, or leaves the app empty when with_demo is false | "Try with demo group" and "Start over" |
 
 Meeting notes add nine more endpoints under /api/meetings/{id}/utterances and

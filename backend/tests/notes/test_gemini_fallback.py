@@ -11,6 +11,8 @@ class Reply:
 
 
 def _client(monkeypatch, outcomes: dict, fallback="gemini-3.5-flash-lite") -> tuple[GeminiClient, list[str]]:
+    from app.notes import gemini_client
+    monkeypatch.setattr(gemini_client, "_cooling", {})
     client = GeminiClient("fake-key", "gemini-3.8-flash", 30, fallback)
     called: list[str] = []
 
@@ -57,3 +59,10 @@ def test_fallback_can_be_turned_off(monkeypatch):
     with pytest.raises(DraftError):
         client.draft("system", "contents")
     assert called == ["gemini-3.8-flash"]
+
+
+def test_an_overloaded_model_is_skipped_for_a_while(monkeypatch):
+    client, called = _client(monkeypatch, {"gemini-3.8-flash": overloaded(), "gemini-3.5-flash-lite": Reply()})
+    client.draft("system", "contents")
+    client.draft("system", "contents")
+    assert called == ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.5-flash-lite"]   # no second wait

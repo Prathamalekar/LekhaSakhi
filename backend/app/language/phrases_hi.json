@@ -229,5 +229,66 @@
   "notes_money_no_fine": {
     "speak": "आज कुल बचत {savings} रुपये, किस्त {repayment} रुपये।",
     "show": "Aaj kul bachat {savings}, kisht {repayment}."
+  },
+  "_assistant_about": "LekhaSakhi assistant answers. Every amount is filled from the ledger by our code, never by Gemini.",
+  "assistant_balance_both": {
+    "speak": "{name} जी की कुल बचत {savings} रुपये है, और बाकी लोन {loan} रुपये है।",
+    "show": "{name} ji: kul bachat {savings}, baaki loan {loan}."
+  },
+  "assistant_no_loan": {
+    "speak": "{name} जी का कोई लोन बाकी नहीं है।",
+    "show": "{name} ji ka koi loan baaki nahi hai."
+  },
+  "assistant_totals": {
+    "speak": "इस बैठक में अब तक {count} दीदी ने जमा किया। बचत {savings} रुपये, किस्त {repayment} रुपये, कुल {total} रुपये।",
+    "show": "Is baithak mein ab tak {count} didi ne jama kiya. Bachat {savings}, kisht {repayment}, kul {total}."
+  },
+  "assistant_no_meeting": {
+    "speak": "अभी कोई बैठक नहीं हुई है।",
+    "show": "Abhi koi baithak nahi hui hai."
+  },
+  "assistant_paid_today": {
+    "speak": "इस बैठक में {name} जी ने बचत {savings} रुपये और किस्त {repayment} रुपये जमा किए।",
+    "show": "Is baithak mein {name} ji ne bachat {savings} aur kisht {repayment} jama kiye."
+  },
+  "assistant_not_paid_today": {
+    "speak": "इस बैठक में {name} जी का अभी कोई जमा दर्ज नहीं हुआ।",
+    "show": "Is baithak mein {name} ji ka abhi koi jama darj nahi hua."
+  },
+  "assistant_unpaid": {
+    "speak": "अभी इनका जमा बाकी है: {names}।",
+    "show": "Abhi inka jama baaki hai: {names}."
+  },
+  "assistant_all_paid": {
+    "speak": "सबका जमा हो गया है।",
+    "show": "Sabka jama ho gaya hai."
+  },
+  "assistant_group": {
+    "speak": "समूह में {count} सदस्य हैं। कुल बचत {savings} रुपये, और कुल बाकी लोन {loan} रुपये।",
+    "show": "Samooh mein {count} sadasya hain. Kul bachat {savings}, kul baaki loan {loan}."
+  },
+  "assistant_no_notes": {
+    "speak": "इस बैठक के नोट्स अभी नहीं बने।",
+    "show": "Is baithak ke notes abhi nahi bane."
+  },
+  "assistant_notes_empty": {
+    "speak": "नोट्स में इस बारे में कुछ नहीं है।",
+    "show": "Notes mein is baare mein kuch nahi hai."
+  },
+  "assistant_unknown_member": {
+    "speak": "यह नाम समूह में नहीं मिला। सदस्य का नाम बोलिए।",
+    "show": "Yeh naam samooh mein nahi mila. Sadasya ka naam boliye."
+  },
+  "assistant_cannot": {
+    "speak": "मैं बचत, लोन, आज का जमा, किसका जमा बाकी है, और बैठक के नोट्स के बारे में बता सकती हूँ।",
+    "show": "Main bachat, loan, aaj ka jama, kiska jama baaki hai, aur baithak ke notes ke baare mein bata sakti hoon."
+  },
+  "assistant_busy": {
+    "speak": "अभी जवाब नहीं मिल पाया, थोड़ी देर में दोबारा पूछिए।",
+    "show": "Abhi jawaab nahi mil paaya, thodi der mein dobara poochhiye."
+  },
+  "assistant_no_group": {
+    "speak": "पहले समूह बनाइए।",
+    "show": "Pehle samooh banaiye."
   }
 }

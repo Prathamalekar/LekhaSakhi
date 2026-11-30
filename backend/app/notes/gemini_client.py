@@ -38,6 +38,49 @@ def runtime_status() -> str | None:
     return _runtime_status.get("gemini")
 
 
+def classify(exc: Exception, model: str) -> DraftError:
+    """Any exception from a Gemini call -> one DraftError kind. Shared by notes and the assistant."""
+    from google.genai import errors
+
+    if isinstance(exc, errors.ClientError):
+        if exc.code in (401, 403) or (exc.code == 400 and "API key" in str(exc)):
+            _runtime_status["gemini"] = "key rejected"
+            return DraftError("rejected", "Gemini rejected the API key")
+        if exc.code == 429:
+            return DraftError("rate_limit", f"Gemini rate limit ({model})")
+        if exc.code == 404:
+            return DraftError("unavailable", f"Gemini model not found: {model}")
+        return DraftError("invalid", f"Gemini refused the request ({exc.code}): {str(exc)[:160]}")
+    if isinstance(exc, errors.ServerError):
+        # 503 "high demand" is Google being overloaded, not a problem with the key or the request.
+        return DraftError("server", f"Gemini server error ({exc.code}, {model})")
+    kind = "timeout" if "timeout" in type(exc).__name__.lower() else "server"
+    return DraftError(kind, f"Gemini call failed: {type(exc).__name__}")
+
+
+def mark_ready() -> None:
+    _runtime_status["gemini"] = "ready"
+
+
+# Circuit breaker: a model that just said "overloaded" (503/429) is skipped for a while, so the next
+# request goes straight to the fallback instead of waiting for the same refusal again.
+COOL_DOWN_SECONDS = 120
+_cooling: dict[str, float] = {}
+
+
+def usable(models: list[str]) -> list[str]:
+    import time
+    now = time.monotonic()
+    ready = [m for m in models if _cooling.get(m, 0) <= now]
+    return ready or models[-1:]          # everything cooling: still try the last one
+
+
+def cool(model: str, err: "DraftError") -> None:
+    import time
+    if err.kind in ("server", "rate_limit"):
+        _cooling[model] = time.monotonic() + COOL_DOWN_SECONDS
+
+
 class GeminiClient:
     """Tries the main model; if Google says it is overloaded, rate-limited or erroring, tries the fallback model."""
 
@@ -53,12 +96,13 @@ class GeminiClient:
 
     def draft(self, system_instruction: str, contents: str) -> str:
         last: DraftError | None = None
-        for model in self._models:
+        for model in usable(self._models):
             try:
                 text = self._draft_once(model, system_instruction, contents)
                 self.model_id = model
                 return text
             except DraftError as exc:
+                cool(model, exc)
                 last = exc
                 if exc.kind not in ("server", "rate_limit", "unavailable"):
                     raise                         # bad key, timeout, blocked, invalid: another model won't help
@@ -66,8 +110,6 @@ class GeminiClient:
         raise last
 
     def _draft_once(self, model: str, system_instruction: str, contents: str) -> str:
-        from google.genai import errors
-
         config = self._types.GenerateContentConfig(
             system_instruction=system_instruction,
             response_mime_type="application/json",
@@ -75,24 +117,10 @@ class GeminiClient:
         )
         try:
             response = self._client.models.generate_content(model=model, contents=contents, config=config)
-        except errors.ClientError as exc:
-            if exc.code in (401, 403) or (exc.code == 400 and "API key" in str(exc)):
-                _runtime_status["gemini"] = "key rejected"
-                raise DraftError("rejected", "Gemini rejected the API key") from exc
-            if exc.code == 429:
-                raise DraftError("rate_limit", f"Gemini rate limit ({model})") from exc
-            if exc.code == 404:
-                raise DraftError("unavailable", f"Gemini model not found: {model}") from exc
-            raise DraftError("invalid", f"Gemini refused the request ({exc.code})") from exc
-        except errors.ServerError as exc:
-            # 503 "high demand" is Google being overloaded, not a problem with the key or the request.
-            raise DraftError("server", f"Gemini server error ({exc.code}, {model})") from exc
-        except Exception as exc:  # network errors and timeouts come from the HTTP library
-            name = type(exc).__name__.lower()
-            kind = "timeout" if "timeout" in name else "server"
-            raise DraftError(kind, f"Gemini call failed: {type(exc).__name__}") from exc
+        except Exception as exc:  # API errors, network errors and timeouts
+            raise classify(exc, model) from exc
 
-        _runtime_status["gemini"] = "ready"
+        mark_ready()
         text = getattr(response, "text", None)
         if not text:
             feedback = getattr(response, "prompt_feedback", None)

@@ -225,5 +225,9 @@
   "notes_no_discussion": {
     "speak": "कोई बातचीत रिकॉर्ड नहीं हुई।",
     "show": "Koi baatcheet record nahi hui."
+  },
+  "notes_money_no_fine": {
+    "speak": "आज कुल बचत {savings} रुपये, किस्त {repayment} रुपये।",
+    "show": "Aaj kul bachat {savings}, kisht {repayment}."
   }
 }

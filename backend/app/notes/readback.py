@@ -78,7 +78,8 @@ def _items(notes: MeetingNotes, key: str, names: dict[str, tuple[str, str]]) -> 
 def script(notes: MeetingNotes, names: dict[str, tuple[str, str]]) -> dict:
     """names: Roman member name -> (Devanagari, Roman), so names are spoken in Devanagari."""
     m = notes.money_summary
-    money = say("notes_money", savings=m.savings, repayment=m.repayment, fine=m.fine)
+    money = (say("notes_money", savings=m.savings, repayment=m.repayment, fine=m.fine) if m.fine
+             else say("notes_money_no_fine", savings=m.savings, repayment=m.repayment))
     if m.counted_cash is None:
         cash = say("notes_cash_not_counted")
     elif m.difference == 0:

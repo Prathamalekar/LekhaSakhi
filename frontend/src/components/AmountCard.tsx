@@ -1,3 +1,4 @@
+import { Hourglass, TriangleAlert } from 'lucide-react'
 import type { Transaction } from '../api/types'
 import { rupees } from './ui'
 
@@ -18,26 +19,28 @@ export function AmountCard({ tx }: { tx: Transaction }) {
   }
   if (tx.fine) rows.push(['Jurmana', tx.fine, null])
   return (
-    <div className="rounded-3xl border-2 border-dashed border-sky-300 bg-sky-50 p-5">
-      <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-sky-800">Abhi save nahi hua · "haan" ke baad hoga</p>
-      <dl className="space-y-2">
+    <div className="animate-pop rounded-3xl border-2 border-dashed border-sky-300 bg-sky-50/80 p-5">
+      <p className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-sky-800">
+        <Hourglass className="size-4" aria-hidden /> Abhi save nahi hua · "haan" ke baad hoga
+      </p>
+      <dl className="space-y-3">
         {rows.map(([label, amount, note]) => (
           <div key={label} className="flex items-baseline justify-between gap-4">
             <dt className="text-xl text-stone-700">{label}{note && <span className="block text-sm text-stone-500">{note}</span>}</dt>
-            <dd className="text-3xl font-bold tabular-nums text-stone-900">{rupees(amount)}</dd>
+            <dd className="text-4xl font-bold tabular-nums text-stone-900">{rupees(amount)}</dd>
           </div>
         ))}
         {rows.length > 1 && (
-          <div className="flex justify-between border-t border-sky-200 pt-2">
+          <div className="flex items-baseline justify-between border-t border-sky-200 pt-3">
             <dt className="text-xl font-semibold">Kul</dt>
-            <dd className="text-3xl font-bold tabular-nums">{rupees(tx.total)}</dd>
+            <dd className="text-4xl font-black tabular-nums text-emerald-800">{rupees(tx.total)}</dd>
           </div>
         )}
       </dl>
-      {tx.split?.shortfall ? (
-        <p className="mt-3 text-amber-800">Kisht byaaj se {rupees(tx.split.shortfall)} kam hai.</p>
-      ) : null}
-      {tx.unusual.map((u) => <p key={u} className="mt-1 text-amber-800">⚠️ {UNUSUAL[u] ?? u}</p>)}
+      {tx.split?.shortfall ? <p className="mt-3 text-amber-800">Kisht byaaj se {rupees(tx.split.shortfall)} kam hai.</p> : null}
+      {tx.unusual.map((u) => (
+        <p key={u} className="mt-2 flex items-center gap-2 text-amber-800"><TriangleAlert className="size-4" aria-hidden /> {UNUSUAL[u] ?? u}</p>
+      ))}
     </div>
   )
 }

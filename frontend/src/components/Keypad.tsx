@@ -1,6 +1,7 @@
+import { Keyboard } from 'lucide-react'
 import { useState } from 'react'
 import type { Amounts } from '../api/types'
-import { Button } from './ui'
+import { Button, Card, inputClass } from './ui'
 
 const FIELDS: Array<[keyof Amounts, string]> = [['savings', 'Bachat'], ['repayment', 'Kisht'], ['fine', 'Jurmana']]
 
@@ -22,20 +23,18 @@ export function Keypad({ usualSavings, onSubmit, disabled }: {
   const anything = Object.values(parsed).some((v) => (v ?? 0) > 0)
 
   return (
-    <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-stone-200">
-      <p className="mb-3 text-lg font-semibold text-stone-700">Keypad se likhiye (poore rupaye)</p>
+    <Card className="animate-fade-up">
+      <p className="mb-4 flex items-center gap-2 text-lg font-semibold text-stone-800"><Keyboard className="size-5 text-emerald-700" aria-hidden /> Keypad se likhiye (poore rupaye)</p>
       <div className="grid gap-3 sm:grid-cols-3">
         {FIELDS.map(([key, label]) => (
-          <label key={key} className="flex flex-col gap-1 text-stone-700">
+          <label key={key} className="flex flex-col gap-1 font-medium text-stone-700">
             {label}
-            <input
-              inputMode="numeric"
-              pattern="[0-9]*"
-              value={values[key]}
-              onChange={(e) => setValues({ ...values, [key]: e.target.value })}
-              className="rounded-xl border border-stone-300 px-3 py-3 text-2xl tabular-nums"
-              placeholder="0"
-            />
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xl text-stone-400">₹</span>
+              <input inputMode="numeric" pattern="[0-9]*" value={values[key]} placeholder="0"
+                onChange={(e) => setValues({ ...values, [key]: e.target.value })}
+                className={`${inputClass} pl-8 text-2xl tabular-nums`} />
+            </div>
           </label>
         ))}
       </div>
@@ -43,6 +42,6 @@ export function Keypad({ usualSavings, onSubmit, disabled }: {
       <Button className="mt-4 w-full" disabled={disabled || !valid || !anything} onClick={() => onSubmit(parsed)}>
         Aage · padh kar sunaiye
       </Button>
-    </div>
+    </Card>
   )
 }

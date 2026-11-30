@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../api/client'
 import type { Alternative, CashCount, Group, Source, Summary as SummaryData } from '../api/types'
-import { ArrowLeft, BookOpen, CircleCheck, House, Scale, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, BookOpen, Bot, CircleCheck, CircleStop, House, MessageSquareText, Scale, TriangleAlert } from 'lucide-react'
 import { AppShell, PageTitle } from '../components/AppShell'
 import { MicButton } from '../components/MicButton'
 import { SpokenLine } from '../components/SpokenLine'
@@ -18,7 +18,8 @@ const STATUS: Record<string, [string, 'green' | 'sky' | 'stone' | 'amber']> = {
   recheck: ['Dobara dekhein', 'amber'], absent: ['Nahi aayi', 'stone'],
 }
 
-export function Summary({ summary, group, listener, speaker, demoHelper, onCounted, onBack, onLedger, onHome }: {
+export function Summary({ summary, group, listener, speaker, demoHelper, onCounted, onBack, onLedger, onHome,
+  closing, onClosingQuestion, onStopClosing, onTypeClosing, onNotes }: {
   summary: SummaryData
   group: Group
   listener: Listener | null
@@ -28,7 +29,14 @@ export function Summary({ summary, group, listener, speaker, demoHelper, onCount
   onBack: () => void
   onLedger: () => void
   onHome: () => void
+  closing: { active: boolean; interim: string; saved: string[] }
+  onClosingQuestion: () => Promise<void>
+  onStopClosing: () => void
+  onTypeClosing: (text: string) => Promise<void>
+  onNotes: () => void
 }) {
+  const asked = useRef(false)
+  const [closingTyped, setClosingTyped] = useState('')
   const meetingId = summary.meeting.id
   const [status, setStatus] = useState<Status>('waiting')
   const [line, setLine] = useState(summary.line)
@@ -92,6 +100,11 @@ export function Summary({ summary, group, listener, speaker, demoHelper, onCount
       onCounted(res)
       chime(res.matches ? 'ok' : 'error')
       await say(res.line, false)
+      // Always ask once after the cash check: "आज की कोई और बात?" and listen for up to 60 seconds.
+      if (alive.current && !asked.current) {
+        asked.current = true
+        await onClosingQuestion()
+      }
     } catch (err) {
       setStatus('waiting')
       setNote(err instanceof ApiError ? err.show : 'Server se baat nahi ho paayi.')
@@ -183,6 +196,32 @@ export function Summary({ summary, group, listener, speaker, demoHelper, onCount
 
       {!closed && (demoHelper || !listener) && (
         <TryWithoutMic expect="cash_count" disabled={busy} onSend={(t) => void understand([{ text: t, confidence: 0 }], 'keypad')} />
+      )}
+
+      {result && (
+        <Card className="space-y-3 ring-violet-200">
+          <h2 className="flex items-center gap-2 text-xl font-bold"><MessageSquareText className="size-5 text-violet-700" aria-hidden /> Aaj ki koi aur baat?</h2>
+          <p className="text-stone-600">Faisle, naye loan ki maang, ya koi samasya. Yeh baithak ke notes mein jaayegi.</p>
+          {closing.active && (
+            <div className="flex items-center gap-3 rounded-2xl bg-rose-50 p-3 text-rose-900 ring-1 ring-rose-200">
+              <span className="size-3 animate-pulse rounded-full bg-rose-600" />
+              <p className="flex-1" lang="hi">{closing.interim ? `“${closing.interim}”` : 'Sun rahi hoon… (60 second tak)'}</p>
+              <Button kind="secondary" icon={CircleStop} onClick={onStopClosing}>Bas, ho gaya</Button>
+            </div>
+          )}
+          {closing.saved.length > 0 && (
+            <ul className="space-y-1 text-stone-700">{closing.saved.map((t, i) => <li key={i} lang="hi">• {t}</li>)}</ul>
+          )}
+          <form className="flex gap-2" onSubmit={(e) => {
+            e.preventDefault()
+            if (closingTyped.trim()) { void onTypeClosing(closingTyped.trim()); setClosingTyped('') }
+          }}>
+            <input lang="hi" value={closingTyped} onChange={(e) => setClosingTyped(e.target.value)}
+              placeholder="Ya yahan likhiye" className={`${inputClass} min-w-0 flex-1`} />
+            <Button kind="secondary" type="submit" disabled={!closingTyped.trim()}>Jodiye</Button>
+          </form>
+          <Button kind="accent" icon={Bot} className="w-full py-4 text-xl" onClick={onNotes}>Baithak ke notes banaiye aur suniye</Button>
+        </Card>
       )}
 
       <div className="flex flex-wrap gap-3">

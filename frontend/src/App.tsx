@@ -2,9 +2,9 @@
 // Then Home -> Attendance -> Member grid -> Turn -> back to grid -> Summary (cash count).
 // The server is the source of truth: "Meeting jaari rakhein" resumes an open meeting after a reload.
 import { LoaderCircle } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, ApiError } from './api/client'
-import type { CashCount, Group, GroupIn, Line, Meeting, MeetingListItem, MemberIn, Phrases, Summary } from './api/types'
+import type { Alternative, CashCount, Group, GroupIn, Line, Meeting, MeetingListItem, MemberIn, Phrases, Summary, UtteranceKind } from './api/types'
 import type { NavTarget } from './components/AppShell'
 import { phrase } from './flow/machine'
 import type { Outcome } from './flow/states'
@@ -13,6 +13,7 @@ import { Home } from './screens/Home'
 import { Ledger } from './screens/Ledger'
 import { MemberGrid } from './screens/MemberGrid'
 import { Members } from './screens/Members'
+import { NotesScreen } from './screens/NotesScreen'
 import { Settings } from './screens/Settings'
 import { Setup } from './screens/Setup'
 import { Summary as SummaryScreen } from './screens/Summary'
@@ -20,9 +21,10 @@ import { Turn } from './screens/Turn'
 import { createBrowserListener } from './voice/browserListener'
 import { canListen, initialCapabilities, problems, requestMic, type Capabilities } from './voice/capabilities'
 import { unlockAudio } from './voice/chime'
+import { createDiscussionRecorder, type RecorderState } from './voice/discussionRecorder'
 import { createBrowserSpeaker } from './voice/speaker'
 
-type Screen = 'loading' | 'setup' | NavTarget | 'attendance' | 'grid' | 'turn' | 'summary'
+type Screen = 'loading' | 'setup' | NavTarget | 'attendance' | 'grid' | 'turn' | 'summary' | 'notes'
 
 const speaker = createBrowserSpeaker()
 const browserListener = createBrowserListener('hi-IN')
@@ -45,6 +47,37 @@ export default function App() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [banner, setBanner] = useState<Line | null>(null)
+  const [notesFor, setNotesFor] = useState<{ id: number; fresh: boolean } | null>(null)
+
+  // ---- Discussion recording (docs/NOTES_ARCHITECTURE.md): text only, never audio ----
+  const [rec, setRec] = useState<{ state: RecorderState; interim: string; lastSaved: string | null; error?: string }>(
+    { state: 'off', interim: '', lastSaved: null })
+  const [speakerTag, setSpeakerTag] = useState<number | null>(null)
+  const [closing, setClosing] = useState<{ active: boolean; saved: string[] }>({ active: false, saved: [] })
+  const meetingRef = useRef<number | null>(null)
+  const tagRef = useRef<number | null>(null)
+  const kindRef = useRef<UtteranceKind>('discussion')
+  const closingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  meetingRef.current = meeting?.id ?? null
+  tagRef.current = speakerTag
+
+  const recorder = useMemo(() => createDiscussionRecorder({
+    onFinal: (alternatives: Alternative[]) => {
+      const meetingId = meetingRef.current
+      if (!meetingId) return
+      const [top, ...rest] = alternatives
+      const kind = kindRef.current
+      void api.addUtterance(meetingId, { kind, text: top.text, member_id: kind === 'discussion' ? tagRef.current : null,
+        alternatives: rest, confidence: top.confidence, source: 'browser' })
+        .then(() => {
+          setRec((r) => ({ ...r, lastSaved: top.text }))
+          if (kind === 'closing_question') setClosing((c) => ({ ...c, saved: [...c.saved, top.text] }))
+        })
+        .catch(() => setRec((r) => ({ ...r, error: 'save failed' })))
+    },
+    onInterim: (interim) => setRec((r) => ({ ...r, interim })),
+    onState: (state, error) => setRec((r) => ({ ...r, state, error })),
+  }), [])
 
   const listener = useMemo(() => (canListen(caps) ? browserListener : null), [caps])
 
@@ -70,6 +103,55 @@ export default function App() {
       .then(([p, g]) => { setPhrases(p); setScreen(g ? 'home' : 'setup') })
       .catch((err) => { setError(message(err)); setScreen('setup') })
   }, [loadAll])
+
+  useEffect(() => {
+    if (screen !== 'grid' && !(screen === 'summary' && closing.active)) recorder.stop()
+  }, [screen, closing.active, recorder])
+
+  function toggleRecording() {
+    if (rec.state !== 'off') {
+      recorder.stop()
+      setSpeakerTag(null)
+      return
+    }
+    speaker.cancel()
+    browserListener.abort()
+    kindRef.current = 'discussion'
+    recorder.start()
+  }
+
+  /** After the cash check: ask "आज की कोई और बात?" and listen for up to 60 seconds. */
+  async function closingQuestion() {
+    if (!meeting) return
+    recorder.stop()
+    browserListener.abort()
+    await speaker.speak(phrase(phrases, 'closing_question'))
+    if (!listener) return            // no mic: the summary screen offers a text box instead
+    kindRef.current = 'closing_question'
+    setClosing((c) => ({ ...c, active: true }))
+    recorder.start()
+    clearTimeout(closingTimer.current)
+    closingTimer.current = setTimeout(stopClosing, 60_000)
+  }
+
+  function stopClosing() {
+    clearTimeout(closingTimer.current)
+    recorder.stop()
+    kindRef.current = 'discussion'
+    setClosing((c) => ({ ...c, active: false }))
+  }
+
+  async function typeClosing(text: string) {
+    if (!meeting) return
+    await api.addUtterance(meeting.id, { kind: 'closing_question', text, source: 'keypad' })
+    setClosing((c) => ({ ...c, saved: [...c.saved, text] }))
+  }
+
+  function openNotes(id: number, fresh: boolean) {
+    stopClosing()
+    setNotesFor({ id, fresh })
+    setScreen('notes')
+  }
 
   const refreshMeeting = useCallback(async (meetingId: number) => {
     const [g, s] = await Promise.all([api.group(), api.summary(meetingId)])
@@ -109,8 +191,11 @@ export default function App() {
       if (m.resumed && m.present_member_ids.length) {
         setScreen('grid')
       } else {
-        const line = phrase(phrases, 'start_meeting')
+        const start = phrase(phrases, 'start_meeting')
+        const notice = phrase(phrases, 'recording_notice')
+        const line = { speak: `${start.speak} ${notice.speak}`, show: `${start.show} ${notice.show}` }
         setBanner(line)
+        setClosing({ active: false, saved: [] })
         setScreen('attendance')
         void speaker.speak(line)        // nothing is listening on this screen: taps only
       }
@@ -220,6 +305,12 @@ export default function App() {
   if (screen === 'setup' || !group) {
     return <Setup busy={busy} error={error} onCreate={createGroup} onDemo={loadDemo} />
   }
+  if (screen === 'notes' && notesFor) {
+    return (
+      <NotesScreen key={`${notesFor.id}-${notesFor.fresh}`} meetingId={notesFor.id} groupName={group.name} phrases={phrases}
+        listener={listener} speaker={speaker} fresh={notesFor.fresh} onBack={() => { setNotesFor(null); goHome() }} />
+    )
+  }
   if (screen === 'members') {
     return <Members group={group} onAdd={addMember} onRemove={removeMember} onNav={nav} />
   }
@@ -241,7 +332,9 @@ export default function App() {
         demoHelper={demoHelper} onToggleDemoHelper={() => setDemoHelper((d) => !d)}
         onPick={(id) => { setMemberId(id); setScreen('turn') }}
         onAttendance={() => { setBanner(phrase(phrases, 'start_meeting')); setScreen('attendance') }}
-        onClose={closeMeeting} onNav={nav} />
+        onClose={closeMeeting} onNav={nav}
+        recording={{ ...rec, speaker: group.members.find((m) => m.id === speakerTag)?.name_roman ?? null }}
+        canRecord={Boolean(listener)} onToggleRecording={toggleRecording} onTagSpeaker={setSpeakerTag} />
     )
   }
   if (screen === 'turn' && meeting && member) {
@@ -253,8 +346,11 @@ export default function App() {
   if (screen === 'summary' && summary) {
     return (
       <SummaryScreen summary={summary} group={group} listener={listener} speaker={speaker} demoHelper={demoHelper}
-        onCounted={counted} onBack={() => setScreen('grid')} onLedger={() => setScreen('ledger')} onHome={goHome} />
+        onCounted={counted} onBack={() => setScreen('grid')} onLedger={() => setScreen('ledger')} onHome={goHome}
+        closing={{ ...closing, interim: closing.active ? rec.interim : '' }} onClosingQuestion={closingQuestion}
+        onStopClosing={stopClosing} onTypeClosing={typeClosing} onNotes={() => meeting && openNotes(meeting.id, true)} />
     )
   }
-  return <Home group={group} meetings={meetings} problems={issues} busy={busy} error={error} onStart={start} onNav={nav} />
+  return <Home group={group} meetings={meetings} problems={issues} busy={busy} error={error} onStart={start} onNav={nav}
+    onNotes={(id) => openNotes(id, false)} />
 }

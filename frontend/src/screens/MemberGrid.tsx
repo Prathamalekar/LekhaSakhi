@@ -1,4 +1,5 @@
-import { Calculator, Sparkles, UserCheck } from 'lucide-react'
+import { Calculator, Mic, Sparkles, UserCheck } from 'lucide-react'
+import { RecordingBanner } from '../components/RecordingBanner'
 import type { Group, MemberStatus, Summary } from '../api/types'
 import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
 import { MemberTile } from '../components/MemberTile'
@@ -6,7 +7,8 @@ import { StatusBanner } from '../components/StatusBanner'
 import { Button, Card, rupees } from '../components/ui'
 
 /** Tap a member to start her turn. Green = saved, yellow = needs a recheck. */
-export function MemberGrid({ group, summary, recheck, problems, demoHelper, onToggleDemoHelper, onPick, onAttendance, onClose, onNav }: {
+export function MemberGrid({ group, summary, recheck, problems, demoHelper, onToggleDemoHelper, onPick, onAttendance, onClose, onNav,
+  recording, canRecord, onToggleRecording, onTagSpeaker }: {
   group: Group
   summary: Summary | null
   recheck: Set<number>
@@ -17,7 +19,12 @@ export function MemberGrid({ group, summary, recheck, problems, demoHelper, onTo
   onAttendance: () => void
   onClose: () => void
   onNav: (target: NavTarget) => void
+  recording: { state: 'off' | 'listening' | 'paused' | 'error'; interim: string; lastSaved: string | null; speaker: string | null; error?: string }
+  canRecord: boolean
+  onToggleRecording: () => void
+  onTagSpeaker: (memberId: number) => void
 }) {
+  const isRecording = recording.state !== 'off'
   const statusOf = (id: number): MemberStatus => {
     const s = summary?.members.find((m) => m.member_id === id)?.status ?? 'waiting'
     return recheck.has(id) && s !== 'confirmed' ? 'recheck' : s
@@ -54,10 +61,16 @@ export function MemberGrid({ group, summary, recheck, problems, demoHelper, onTo
       </Card>
 
       <StatusBanner messages={problems} />
+      {isRecording && (
+        <RecordingBanner state={recording.state as 'listening' | 'paused' | 'error'} interim={recording.interim}
+          lastSaved={recording.lastSaved} speaker={recording.speaker} error={recording.error} onStop={onToggleRecording} />
+      )}
+      {isRecording && <p className="text-stone-500">Recording ke dauraan tile dabane se pata chalta hai kaun bol rahi hai. Kisi ki baari shuru karne ke liye pehle recording band kijiye.</p>}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {present.map((m) => (
-          <MemberTile key={m.id} member={m} status={statusOf(m.id)} onClick={saved(m.id) ? undefined : () => onPick(m.id)} />
+          <MemberTile key={m.id} member={m} status={statusOf(m.id)}
+            onClick={isRecording ? () => onTagSpeaker(m.id) : saved(m.id) ? undefined : () => onPick(m.id)} />
         ))}
       </div>
 
@@ -72,6 +85,9 @@ export function MemberGrid({ group, summary, recheck, problems, demoHelper, onTo
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button kind="accent" icon={Calculator} className="flex-1 py-5 text-xl" onClick={onClose}>Meeting band karein · nakad giniye</Button>
+        <Button kind={isRecording ? 'no' : 'secondary'} icon={Mic} disabled={!canRecord && !isRecording} onClick={onToggleRecording}>
+          <span lang="hi">{isRecording ? 'रिकॉर्डिंग बंद करें' : 'बातचीत रिकॉर्ड करें'}</span>
+        </Button>
         <Button kind={demoHelper ? 'primary' : 'secondary'} icon={Sparkles} onClick={onToggleDemoHelper}>
           {demoHelper ? 'Demo helper: on' : 'Bina mic ke (demo)'}
         </Button>

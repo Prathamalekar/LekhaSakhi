@@ -1,4 +1,4 @@
-import { CalendarDays, CircleCheck, History, Landmark, Mic, PiggyBank, Play, Plus, TriangleAlert, UserPlus, Users } from 'lucide-react'
+import { CalendarDays, CircleCheck, FileText, History, Landmark, Mic, PiggyBank, Play, Plus, TriangleAlert, UserPlus, Users } from 'lucide-react'
 import type { Group, MeetingListItem } from '../api/types'
 import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
 import { StatusBanner } from '../components/StatusBanner'
@@ -9,7 +9,7 @@ function prettyDate(iso: string): string {
 }
 
 /** The dashboard: group totals, the open meeting (resume or start a new one), and past meetings. */
-export function Home({ group, meetings, problems, busy, error, onStart, onNav }: {
+export function Home({ group, meetings, problems, busy, error, onStart, onNav, onNotes }: {
   group: Group
   meetings: MeetingListItem[]
   problems: string[]
@@ -17,6 +17,7 @@ export function Home({ group, meetings, problems, busy, error, onStart, onNav }:
   error: string | null
   onStart: (startNew: boolean) => void
   onNav: (target: NavTarget) => void
+  onNotes: (meetingId: number) => void
 }) {
   const open = meetings.find((m) => m.status === 'open')
   const past = meetings.filter((m) => m.status === 'closed')
@@ -95,9 +96,12 @@ export function Home({ group, meetings, problems, busy, error, onStart, onNav }:
                     <p className="font-semibold text-stone-900">{prettyDate(m.date)}</p>
                     <p className="text-sm text-stone-500">{m.members_paid} didi · {rupees(m.confirmed_total)} jama</p>
                   </div>
+                  <div className="flex flex-col items-end gap-2">
                   {matched ? <Badge tone="green"><CircleCheck className="size-4" aria-hidden /> Hisaab mila</Badge>
                     : counted ? <Badge tone="amber"><TriangleAlert className="size-4" aria-hidden /> Antar {rupees(Math.abs((m.expected_cash ?? 0) - (m.counted_cash ?? 0)))}</Badge>
                     : <Badge>Ginti nahi hui</Badge>}
+                  <Button kind="ghost" icon={FileText} className="px-3 py-1.5 text-base" onClick={() => onNotes(m.id)}>Notes</Button>
+                  </div>
                 </Card>
               )
             })}

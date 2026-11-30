@@ -8,6 +8,7 @@ import type { Capabilities } from '../voice/capabilities'
 
 const NAMES: Record<string, string> = {
   browser: 'Browser (Chrome / Edge)', sarvam: 'Sarvam', vosk: 'Vosk (offline)', anthropic: 'AI helper',
+  gemini: 'Gemini', template: 'Template (bina AI)',
 }
 
 function Status({ value }: { value: string }) {
@@ -52,6 +53,7 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav }: {
   ]
   const engines: Array<[string, keyof Config['providers']]> = [
     ['Sunna (speech-to-text)', 'stt'], ['Bolna (text-to-speech)', 'tts'], ['Ulajhe vaakya ke liye AI helper', 'llm_helper'],
+    ['Baithak ke notes (Gemini)', 'notes'],
   ]
 
   return (
@@ -85,6 +87,7 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav }: {
 
         {config && engines.map(([title, key]) => {
           const p = config.providers[key]
+          if (!p) return null
           return (
             <Card key={key} className="space-y-3">
               <h2 className="flex items-center gap-2 text-xl font-bold"><KeyRound className="size-5 text-emerald-700" aria-hidden /> {title}</h2>

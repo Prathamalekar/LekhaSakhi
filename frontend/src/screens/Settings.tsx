@@ -35,7 +35,7 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speak
   const [saved, setSaved] = useState(false)
   const [form, setForm] = useState({
     name: group?.name ?? '', savings: String(group?.savings_per_meeting ?? 100), rate: String(group?.interest_rate_percent_per_month ?? 1),
-    fund: String(group?.fund_balance ?? 0),
+    fund: String(group?.opening_earnings ?? 0),
   })
   useEffect(() => { api.config().then(setConfig).catch(() => setError('Server se config nahi mili.')) }, [])
   const valid = form.name.trim() && /^\d+$/.test(form.savings) && /^\d+$/.test(form.rate) && Number(form.rate) <= 10 && /^\d+$/.test(form.fund)
@@ -46,7 +46,7 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speak
     try {
       await onSaveGroup({ name: form.name.trim(), savings_per_meeting: Number(form.savings),
         interest_rate_percent_per_month: Number(form.rate), meeting_frequency: group.meeting_frequency as GroupIn['meeting_frequency'],
-        fund_balance: Number(form.fund) })
+        opening_earnings: Number(form.fund) })
       setSaved(true)
     } catch {
       setError('Samooh save nahi hua.')
@@ -77,7 +77,7 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speak
               <Field label="Har meeting ki bachat (₹)"><input inputMode="numeric" value={form.savings} onChange={(e) => setForm({ ...form, savings: e.target.value })} className={inputClass} /></Field>
               <Field label="Byaaj (% mahina)"><input inputMode="numeric" value={form.rate} onChange={(e) => setForm({ ...form, rate: e.target.value })} className={inputClass} /></Field>
             </div>
-            <Field label="Samooh ka khaata (₹)" hint="Samooh ke paas abhi kitne paise hain. Jama hone par badhta hai, LekhaSakhi se loan dene par ghatta hai.">
+            <Field label="Pehle ki kamaai: byaaj + jurmana (₹)" hint="App se pehle samooh ne byaaj aur jurmane se jo kamaaya. Khaata = kul bachat + kamaai − baaki loan; yeh apne aap ginta hai.">
               <input inputMode="numeric" value={form.fund} onChange={(e) => setForm({ ...form, fund: e.target.value })} className={`${inputClass} tabular-nums`} />
             </Field>
             <div className="flex items-center gap-3">

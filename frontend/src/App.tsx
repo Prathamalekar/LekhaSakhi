@@ -312,6 +312,25 @@ export default function App() {
     if (meeting) void refreshMeeting(meeting.id).catch((err) => setError(message(err)))
   }, [memberId, meeting, refreshMeeting])
 
+  /** Start her turn. If she was marked absent, she arrived late: mark her present first. */
+  async function pickMember(id: number) {
+    if (!meeting) return
+    const absent = summary?.members.find((m) => m.member_id === id)?.status === 'absent'
+    if (absent) {
+      const present = [...new Set([...meeting.present_member_ids, id])]
+      try {
+        await api.setAttendance(meeting.id, present)
+        setMeeting({ ...meeting, present_member_ids: present })
+        await refreshMeeting(meeting.id)
+      } catch (err) {
+        setError(message(err))
+        return
+      }
+    }
+    setMemberId(id)
+    setScreen('turn')
+  }
+
   function closeMeeting() {
     if (!meeting) return
     void run(async () => {
@@ -373,7 +392,7 @@ export default function App() {
     return (
       <MemberGrid group={group} summary={summary} recheck={recheck} problems={issues}
         demoHelper={demoHelper} onToggleDemoHelper={() => setDemoHelper((d) => !d)}
-        onPick={(id) => { setMemberId(id); setScreen('turn') }}
+        onPick={(id) => void pickMember(id)}
         onAttendance={() => { setBanner(phrase(phrases, 'start_meeting')); setScreen('attendance') }}
         onClose={closeMeeting} onNav={nav}
         recording={{ ...rec, speaker: group.members.find((m) => m.id === speakerTag)?.name_roman ?? null }}
@@ -383,7 +402,8 @@ export default function App() {
   if (screen === 'turn' && meeting && member) {
     return (
       <Turn key={member.id} groupName={group.name} meetingId={meeting.id} member={member} phrases={phrases}
-        listener={listener} speaker={speaker} usualSavings={group.savings_per_meeting} demoHelper={demoHelper} onFinish={finishTurn} />
+        listener={listener} speaker={speaker} usualSavings={group.savings_per_meeting} demoHelper={demoHelper} onFinish={finishTurn}
+        today={summary?.members.find((m) => m.member_id === member.id)} />
     )
   }
   if (screen === 'summary' && summary) {

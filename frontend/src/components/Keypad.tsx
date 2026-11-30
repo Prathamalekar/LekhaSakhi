@@ -6,8 +6,9 @@ import { Button, Card, inputClass } from './ui'
 const FIELDS: Array<[keyof Amounts, string]> = [['savings', 'Bachat'], ['repayment', 'Kisht'], ['fine', 'Jurmana']]
 
 /** Number keypad fallback: the same transaction endpoints, with source "keypad", then the same read-back. */
-export function Keypad({ usualSavings, onSubmit, disabled }: {
+export function Keypad({ usualSavings, hasLoan = true, onSubmit, disabled }: {
   usualSavings: number
+  hasLoan?: boolean           // no loan: no kisht, by definition
   onSubmit: (amounts: Amounts) => void
   disabled?: boolean
 }) {
@@ -25,8 +26,9 @@ export function Keypad({ usualSavings, onSubmit, disabled }: {
   return (
     <Card className="animate-fade-up">
       <p className="mb-4 flex items-center gap-2 text-lg font-semibold text-stone-800"><Keyboard className="size-5 text-emerald-700" aria-hidden /> Keypad se likhiye (poore rupaye)</p>
+      {!hasLoan && <p className="mb-3 text-stone-500">Inka koi loan nahi hai, isliye kisht nahi.</p>}
       <div className="grid gap-3 sm:grid-cols-3">
-        {FIELDS.map(([key, label]) => (
+        {FIELDS.filter(([key]) => hasLoan || key !== 'repayment').map(([key, label]) => (
           <label key={key} className="flex flex-col gap-1 font-medium text-stone-700">
             {label}
             <div className="relative">

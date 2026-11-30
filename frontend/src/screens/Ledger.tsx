@@ -1,4 +1,4 @@
-import { Download, Landmark, PiggyBank, Users } from 'lucide-react'
+import { Download, Landmark, PiggyBank, Users, Vault } from 'lucide-react'
 import { api } from '../api/client'
 import type { Group, Summary } from '../api/types'
 import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
@@ -24,6 +24,17 @@ export function Ledger({ group, summary, onNav }: { group: Group; summary: Summa
         <Stat label="Kul bachat" value={rupees(savings)} icon={PiggyBank} tone="amber" />
         <Stat label="Baaki loan" value={rupees(loans)} icon={Landmark} tone="sky" />
       </div>
+      <Card className="flex flex-wrap items-center gap-x-3 gap-y-2 text-lg">
+        <Vault className="size-6 text-violet-700" aria-hidden />
+        <span className="font-semibold">Khaata:</span>
+        <span>Kul bachat <b className="tabular-nums">{rupees(group.khata.savings)}</b></span>
+        <span className="text-stone-400">+</span>
+        <span>kamaai (byaaj + jurmana) <b className="tabular-nums">{rupees(group.khata.earnings)}</b></span>
+        <span className="text-stone-400">−</span>
+        <span>loan mein <b className="tabular-nums">{rupees(group.khata.loans_out)}</b></span>
+        <span className="text-stone-400">=</span>
+        <span className="rounded-full bg-violet-100 px-3 py-0.5 font-black tabular-nums text-violet-900">{rupees(group.khata.available)} dene ke liye</span>
+      </Card>
       <Card className="overflow-x-auto p-0">
         <table className="w-full min-w-[720px] text-left">
           <thead className="bg-stone-50 text-sm uppercase tracking-wide text-stone-500">

@@ -38,7 +38,7 @@ export function Home({ group, meetings, problems, busy, error, onStart, onNav, o
         <Stat label="Sadasya" value={group.members.length} icon={Users} />
         <Stat label="Kul bachat" value={rupees(savings)} icon={PiggyBank} tone="amber" />
         <Stat label="Baaki loan" value={rupees(loans)} icon={Landmark} tone="sky" />
-        <Stat label="Samooh ka khaata" value={rupees(group.fund_balance)} icon={Vault} tone="violet" />
+        <Stat label="Khaata (dene ke liye)" value={rupees(group.khata.available)} icon={Vault} tone="violet" />
       </div>
 
       <StatusBanner messages={problems} />

@@ -29,11 +29,6 @@ export function MemberGrid({ group, summary, recheck, problems, demoHelper, onTo
     const s = summary?.members.find((m) => m.member_id === id)?.status ?? 'waiting'
     return recheck.has(id) && s !== 'confirmed' ? 'recheck' : s
   }
-  // A member with a confirmed entry today can't start a second turn: that would count her money twice.
-  const saved = (id: number) => {
-    const s = summary?.members.find((m) => m.member_id === id)
-    return Boolean(s && s.savings + s.repayment + s.fine > 0)
-  }
   const present = group.members.filter((m) => statusOf(m.id) !== 'absent')
   const absent = group.members.filter((m) => statusOf(m.id) === 'absent')
   const done = present.filter((m) => statusOf(m.id) === 'confirmed').length
@@ -70,15 +65,16 @@ export function MemberGrid({ group, summary, recheck, problems, demoHelper, onTo
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {present.map((m) => (
           <MemberTile key={m.id} member={m} status={statusOf(m.id)}
-            onClick={isRecording ? () => onTagSpeaker(m.id) : saved(m.id) ? undefined : () => onPick(m.id)} />
+            onClick={isRecording ? () => onTagSpeaker(m.id) : () => onPick(m.id)} />
         ))}
       </div>
 
       {absent.length > 0 && (
         <details className="rounded-2xl bg-white/60 p-3 text-stone-500 ring-1 ring-stone-200">
-          <summary className="cursor-pointer font-medium">Nahi aayi ({absent.length})</summary>
+          <summary className="cursor-pointer font-medium">Nahi aayi ({absent.length}): der se aayi ho to naam dabaiye</summary>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {absent.map((m) => <MemberTile key={m.id} member={m} status="absent" showBalances={false} />)}
+            {absent.map((m) => <MemberTile key={m.id} member={m} status="absent" showBalances={false}
+              onClick={isRecording ? undefined : () => onPick(m.id)} />)}
           </div>
         </details>
       )}

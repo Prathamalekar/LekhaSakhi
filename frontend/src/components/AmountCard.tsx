@@ -7,6 +7,8 @@ const UNUSUAL: Record<string, string> = {
   repayment_above_loan_plus_interest: 'Kisht loan + byaaj se zyada hai',
   not_multiple_of_10: 'Rakam 10 ka guna nahi hai',
   above_max: 'Rakam ₹50,000 se zyada hai',
+  no_loan_kisht_to_bachat: 'Inka loan nahi hai, isliye poori rakam bachat mein',
+  extra_kisht_to_bachat: 'Kisht loan se zyada thi, baaki rakam bachat mein',
 }
 
 /** The pending entry being read back: each amount large, the split under the kisht. */

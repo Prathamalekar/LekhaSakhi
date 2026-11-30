@@ -42,7 +42,7 @@ export function Setup({ busy, error, onCreate, onDemo }: {
           <h2 className="text-2xl font-bold">Apna samooh banaiye</h2>
           <form className="space-y-4" onSubmit={(e) => {
             e.preventDefault()
-            if (valid) onCreate({ name: name.trim(), savings_per_meeting: Number(savings), interest_rate_percent_per_month: Number(rate), meeting_frequency: frequency, fund_balance: Number(fund) })
+            if (valid) onCreate({ name: name.trim(), savings_per_meeting: Number(savings), interest_rate_percent_per_month: Number(rate), meeting_frequency: frequency, opening_earnings: Number(fund) })
           }}>
             <Field label="Samooh ka naam">
               <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Jaise: Lakshmi Mahila SHG" className={inputClass} />
@@ -55,7 +55,7 @@ export function Setup({ busy, error, onCreate, onDemo }: {
                 <input inputMode="numeric" value={rate} onChange={(e) => setRate(e.target.value)} className={`${inputClass} tabular-nums`} />
               </Field>
             </div>
-            <Field label="Samooh ke paas abhi kitne paise hain (₹)" hint="Samooh ka khaata. Baad mein Settings mein badal sakte hain.">
+            <Field label="Pehle ki kamaai: byaaj + jurmana (₹)" hint="Khaata apne aap ginta hai: kul bachat + kamaai − baaki loan. Naya samooh ho to 0 rakhiye.">
               <input inputMode="numeric" value={fund} onChange={(e) => setFund(e.target.value)} className={`${inputClass} tabular-nums`} />
             </Field>
             <Field label="Meeting kab hoti hai">

@@ -14,7 +14,7 @@ import { useTurn } from '../flow/useMeetingFlow'
 import type { Listener, Speaker } from '../voice/types'
 
 /** One member's turn: ask, listen, read back, "haan", saved. */
-export function Turn({ groupName, meetingId, member, phrases, listener, speaker, usualSavings, demoHelper, onFinish }: {
+export function Turn({ groupName, meetingId, member, phrases, listener, speaker, usualSavings, demoHelper, onFinish, today }: {
   groupName: string
   meetingId: number
   member: Member
@@ -24,7 +24,9 @@ export function Turn({ groupName, meetingId, member, phrases, listener, speaker,
   usualSavings: number
   demoHelper: boolean
   onFinish: (outcome: Outcome) => void
+  today?: { savings: number; repayment: number; fine: number }   // already confirmed in this meeting
 }) {
+  const paidToday = today && today.savings + today.repayment + today.fine > 0
   const { state, dispatch, interim } = useTurn({ meetingId, member, phrases, listener, speaker, onFinish })
   const busy = state.status === 'speaking' || state.status === 'thinking'
   const yesNo = state.expect === 'yes_no' && state.mode !== 'keypad'
@@ -44,6 +46,12 @@ export function Turn({ groupName, meetingId, member, phrases, listener, speaker,
         <Button kind="ghost" icon={ArrowLeft} onClick={() => dispatch({ type: 'CANCEL' })}>Wapas</Button>
       </div>
 
+      {paidToday && (
+        <p className="rounded-2xl bg-emerald-50 p-3 text-emerald-900 ring-1 ring-emerald-200">
+          Aaj pehle se jama: bachat {rupees(today!.savings)}{today!.repayment ? `, kisht ${rupees(today!.repayment)}` : ''}{today!.fine ? `, jurmana ${rupees(today!.fine)}` : ''}.
+          Yeh nayi rakam usme judegi.
+        </p>
+      )}
       <StepTracker mode={state.mode} hasPending={Boolean(state.pending)} />
 
       <SpokenLine line={state.line} speaking={state.status === 'speaking'} />
@@ -89,7 +97,7 @@ export function Turn({ groupName, meetingId, member, phrases, listener, speaker,
       )}
 
       {state.mode === 'keypad' && (
-        <Keypad usualSavings={usualSavings} disabled={state.status === 'thinking'}
+        <Keypad usualSavings={usualSavings} hasLoan={member.loan_principal > 0} disabled={state.status === 'thinking'}
           onSubmit={(amounts) => dispatch({ type: 'KEYPAD_SUBMIT', amounts })} />
       )}
 

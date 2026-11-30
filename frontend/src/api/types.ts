@@ -35,8 +35,18 @@ export interface Group {
   savings_per_meeting: number
   interest_rate_percent_per_month: number
   meeting_frequency: string
-  fund_balance: number
+  opening_earnings: number
+  khata: Khata
   members: Member[]
+}
+
+/** The group's money, computed: total bachat + earnings - loans out = available. */
+export interface Khata {
+  savings: number
+  earnings: number
+  loans_out: number
+  corpus: number
+  available: number
 }
 
 export interface Meeting {
@@ -64,7 +74,7 @@ export interface GroupIn {
   savings_per_meeting: number
   interest_rate_percent_per_month: number
   meeting_frequency: 'weekly' | 'fortnightly' | 'monthly'
-  fund_balance?: number
+  opening_earnings?: number
 }
 
 export interface MemberIn {

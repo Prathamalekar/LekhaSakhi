@@ -11,12 +11,17 @@ docker compose up --build
 ```
 
 Open **http://localhost:8080** in **Google Chrome or Microsoft Edge**. Nothing else is needed:
-no `.env`, no API keys, no downloads. Demo data loads on first start.
+no `.env`, no API keys, no downloads.
+
+The app starts empty: create your group (name, savings per meeting, interest rate), add its
+members with their opening savings and loan, and start a meeting. To look around first, tap
+**"Demo samooh se try karein"** to load an invented group of ten members. (Set
+`SEED_ON_START=true` to load that demo group automatically on an empty database.)
 
 | Need | How |
 |---|---|
 | Port 8080 is busy | `APP_PORT=8090 docker compose up --build` and open http://localhost:8090 |
-| Start fresh | `docker compose down -v`, then run it again (the demo group reloads) |
+| Start fresh | Settings → "Sab mitaakar shuru karein", or `docker compose down -v` and run it again |
 | Stop | `docker compose down` |
 
 **Browser and mic:** voice works in Chrome and Edge. The mic only works on a secure page:
@@ -27,7 +32,8 @@ sends a typed or sample sentence through the same flow.
 
 ## 60-second demo
 
-1. Tap **Meeting shuru karein** and allow the mic. Tap a few members, then **Aage**.
+1. Tap **Demo samooh se try karein**, then **Nayi meeting shuru karein** and allow the mic.
+   Tap a few members, then **Aage**.
 2. Tap **Sunita**. When the mic turns red, say **"सौ बचत, पाँच सौ किस्त"**.
 3. The app reads back: *"सुनीता जी, बचत सौ रुपये, किस्त पाँच सौ रुपये, कुल छह सौ रुपये। सही है?"*
    The amounts appear on a card marked "not saved yet".
@@ -37,7 +43,10 @@ sends a typed or sample sentence through the same flow.
    corrected amount is read back, and the old one stays in history as corrected.
 6. Tap **Meeting band karein**. The app says the expected total; say the counted cash
    (for example **"आठ सौ पचास"**). It says *"हिसाब मिल गया"* or tells you the difference.
-7. **Ledger** shows balances and downloads a LokOS-style CSV. **Settings** shows which engines are on.
+7. **Ledger** shows balances and downloads a LokOS-style CSV. **Sadasya** adds members.
+   **Settings** edits the group's rules, shows which engines are on, and starts over.
+8. Back on **Home**, past meetings show whether the cash matched. **Nayi meeting** closes an open
+   meeting and starts a fresh one.
 
 ## How it works
 

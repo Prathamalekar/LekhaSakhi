@@ -35,6 +35,7 @@ export interface Group {
   savings_per_meeting: number
   interest_rate_percent_per_month: number
   meeting_frequency: string
+  fund_balance: number
   members: Member[]
 }
 
@@ -63,6 +64,7 @@ export interface GroupIn {
   savings_per_meeting: number
   interest_rate_percent_per_month: number
   meeting_frequency: 'weekly' | 'fortnightly' | 'monthly'
+  fund_balance?: number
 }
 
 export interface MemberIn {
@@ -248,4 +250,28 @@ export interface AskOut {
   member_id: number | null
   data: Record<string, unknown>
   notes: string[]
+  pending_action: PendingAction | null
+}
+
+export interface PendingAction {
+  id: number
+  kind: 'loan' | 'withdrawal' | 'deposit'
+  member_id: number
+  member: string
+  amount: number
+  fund_before: number
+  fund_after: number
+  savings_after: number
+  loan_after: number
+  warnings: string[]
+}
+
+export interface ActionAnswer {
+  result: 'confirmed' | 'cancelled' | 'unclear' | 'refused'
+  answer: Line
+  action_id: number
+  member_id: number
+  fund_balance: number
+  savings_total: number
+  loan_principal: number
 }

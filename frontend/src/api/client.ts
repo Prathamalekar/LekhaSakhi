@@ -1,6 +1,6 @@
 // Typed calls to every endpoint the screens use. Errors come back in one shape.
 import type {
-  Alternative, Amounts, AskOut, CashCount, Config, Confirmed, Expect, Field, Group, GroupIn, Line, Meeting,
+  ActionAnswer, Alternative, Amounts, AskOut, CashCount, Config, Confirmed, Expect, Field, Group, GroupIn, Line, Meeting,
   MeetingListItem, Member, MemberIn, NotesOut, Phrases, Readback, Utterance, UtteranceKind,
   Source, Summary, Transaction, Understood,
 } from './types'
@@ -95,5 +95,7 @@ export const api = {
   notesExportUrl: (meetingId: number, format: 'md' | 'json') => `/api/meetings/${meetingId}/notes/export?format=${format}`,
   ask: (body: { question: string; alternatives?: string[]; meeting_id?: number | null; context_member_id?: number | null }) =>
     call<AskOut>('POST', '/assistant/ask', body),
+  answerAction: (id: number, body: { text?: string; alternatives?: string[]; decision?: 'yes' | 'no' }) =>
+    call<ActionAnswer>('POST', `/assistant/actions/${id}/answer`, body),
   reset: (withDemo: boolean) => call<Group | null>('POST', '/demo/reset', { with_demo: withDemo }),
 }

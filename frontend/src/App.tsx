@@ -138,10 +138,14 @@ export default function App() {
       meetingId: meeting?.id ?? meetings[0]?.id ?? null,
       listener,
       speaker,
+      onMoneyChanged: () => {
+        void loadAll().catch(() => {})
+        if (meeting) void api.summary(meeting.id).then(setSummary).catch(() => {})
+      },
       sampleName: group?.members[0]?.name_devanagari && group.members[0].name_devanagari !== group.members[0].name_roman
         ? group.members[0].name_devanagari : group?.members[0]?.name_roman ?? null,
     })
-  }, [group, screen, rec.state, closing.active, meeting, meetings, listener])
+  }, [group, screen, rec.state, closing.active, meeting, meetings, listener, loadAll])
 
   function toggleRecording() {
     if (rec.state !== 'off') {

@@ -1,8 +1,10 @@
 // "LekhaSakhi se poochhiye": ask by voice (or typing) about balances, today's money, who hasn't paid,
 // or the meeting notes. Push-to-talk, listen or speak never both, every answer spoken in Hindi.
-import { Bot, LoaderCircle, Mic, MicOff, Send, Sparkles, Volume2, X, Zap } from 'lucide-react'
+import { ArrowRight, Bot, Check, HandCoins, LoaderCircle, Mic, MicOff, PiggyBank, Send, Sparkles, Undo2, Volume2, X, Zap } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../api/client'
+import type { PendingAction } from '../api/types'
+import { rupees } from './ui'
 import { MIC_DELAY_MS } from '../flow/states'
 import { getAssistant, setAssistant, useAssistant, type ChatMessage } from '../voice/assistantStore'
 
@@ -11,7 +13,14 @@ type Status = 'idle' | 'listening' | 'thinking' | 'speaking'
 const TOOL_LABEL: Record<string, string> = {
   member_balance: 'Sadasya ka hisaab', meeting_totals: 'Aaj ka jama', member_paid_today: 'Aaj ka bhugtaan',
   who_has_not_paid: 'Kiska baaki', group_overview: 'Samooh', meeting_notes: 'Baithak ke notes', cannot_answer: 'Madad',
+  group_fund: 'Samooh ka khaata', propose_loan: 'Loan dena', propose_withdrawal: 'Bachat wapas', propose_deposit: 'Bachat jodna',
 }
+
+const ACTION_LOOK = {
+  loan: { title: 'Loan samooh ke paise se', icon: HandCoins, tone: 'from-amber-50 to-orange-50 ring-amber-300' },
+  withdrawal: { title: 'Bachat wapas', icon: Undo2, tone: 'from-sky-50 to-indigo-50 ring-sky-300' },
+  deposit: { title: 'Bachat mein jodna', icon: PiggyBank, tone: 'from-emerald-50 to-teal-50 ring-emerald-300' },
+} as const
 
 export function AssistantDock() {
   const env = useAssistant()
@@ -27,7 +36,8 @@ export function AssistantDock() {
   const canListen = Boolean(env.listener) && !env.micBusy
   const busy = status !== 'idle'
   const name = env.sampleName ?? 'Sunita'
-  const chips = [`${name} का कितना जमा है?`, 'आज कितना जमा हुआ?', 'किसने अभी नहीं दिया?', 'अगली बैठक कब है?', 'आज क्या फ़ैसले हुए?', 'समूह का कुल हिसाब बताओ']
+  const chips = [`${name} का कितना जमा है?`, 'आज कितना जमा हुआ?', 'किसने अभी नहीं दिया?', 'समूह के खाते में कितने पैसे हैं?',
+    `${name} को 200 का लोन दो सबके पैसे से`, 'अगली बैठक कब है?']
 
   function push(message: Omit<ChatMessage, 'id'>) {
     const messages = getAssistant().messages
@@ -47,10 +57,57 @@ export function AssistantDock() {
       setStatus('speaking')
       env.listener?.abort()                       // never listen while speaking
       await env.speaker?.speak(out.answer)
+      if (out.pending_action) {                   // a money move: listen for haan / nahi right away
+        await listenForDecision(out.pending_action, 1)
+        return
+      }
     } catch (err) {
       push({ role: 'sakhi', text: err instanceof ApiError ? err.show : 'Server se baat nahi ho paayi.' })
     } finally {
       setStatus('idle')
+    }
+  }
+
+  /** Nothing moves until "haan". The reply goes to the server, which checks the ledger again. */
+  async function decide(action: PendingAction, body: { text?: string; alternatives?: string[]; decision?: 'yes' | 'no' }, attempt: number) {
+    setStatus('thinking')
+    try {
+      const res = await api.answerAction(action.id, body)
+      if (res.result !== 'unclear') {
+        setAssistant({ messages: getAssistant().messages.map((m) =>
+          m.answer?.pending_action?.id === action.id ? { ...m, decided: res.result } : m) })
+      }
+      push({ role: 'sakhi', text: res.answer.show })
+      if (res.result === 'confirmed') getAssistant().onMoneyChanged?.()
+      setStatus('speaking')
+      env.listener?.abort()
+      await env.speaker?.speak(res.answer)
+      if (res.result === 'unclear' && attempt < 2) {
+        await listenForDecision(action, attempt + 1)
+        return
+      }
+    } catch (err) {
+      push({ role: 'sakhi', text: err instanceof ApiError ? err.show : 'Server se baat nahi ho paayi.' })
+    }
+    setStatus('idle')
+  }
+
+  async function listenForDecision(action: PendingAction, attempt: number) {
+    if (!env.listener || env.micBusy) {
+      setStatus('idle')
+      return                                      // the Haan / Nahi buttons on the card still work
+    }
+    setStatus('listening')
+    await new Promise((r) => setTimeout(r, MIC_DELAY_MS))
+    const heard = await env.listener.listen({ timeoutMs: 5000, onInterim: setInterim })
+    setInterim('')
+    if (heard.kind === 'heard') {
+      const [top, ...rest] = heard.alternatives
+      push({ role: 'user', text: top.text })
+      await decide(action, { text: top.text, alternatives: rest.map((a) => a.text) }, attempt)
+    } else {
+      setStatus('idle')
+      setNote('Haan ya Nahi dabaiye, ya mic dabakar boliye.')
     }
   }
 
@@ -129,6 +186,31 @@ export function AssistantDock() {
               <div className="max-w-[85%] animate-pop rounded-3xl rounded-tl-md bg-white px-4 py-3 shadow-sm ring-1 ring-stone-200">
                 <p className="text-lg font-semibold text-stone-900">{m.text}</p>
                 {m.answer && <p lang="hi" className="mt-1 text-stone-500">{m.answer.answer.speak}</p>}
+                {m.answer?.pending_action && (() => {
+                  const a = m.answer.pending_action
+                  const look = ACTION_LOOK[a.kind]
+                  const Icon = look.icon
+                  return (
+                    <div className={`mt-3 space-y-2 rounded-2xl bg-gradient-to-br p-3 ring-2 ${look.tone}`}>
+                      <p className="flex items-center gap-2 font-bold text-stone-900"><Icon className="size-5" aria-hidden /> {look.title}</p>
+                      <p className="text-2xl font-black tabular-nums">{a.member} · {rupees(a.amount)}</p>
+                      <p className="flex items-center gap-1.5 text-stone-700">Samooh ka khaata {rupees(a.fund_before)} <ArrowRight className="size-4" aria-hidden /> <b>{rupees(a.fund_after)}</b></p>
+                      <p className="text-sm text-stone-600">{a.kind === 'loan' ? `${a.member} ka baaki loan: ${rupees(a.loan_after)}` : `${a.member} ki bachat: ${rupees(a.savings_after)}`}</p>
+                      {m.decided ? (
+                        <p className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-semibold ${m.decided === 'confirmed' ? 'bg-emerald-600 text-white' : 'bg-stone-200 text-stone-700'}`}>
+                          {m.decided === 'confirmed' ? <><Check className="size-4" aria-hidden /> Ho gaya</> : m.decided === 'cancelled' ? 'Radd kiya' : 'Nahi ho saka'}
+                        </p>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-2 pt-1">
+                          <button type="button" disabled={status === 'thinking'} onClick={() => { env.listener?.abort(); void decide(a, { decision: 'yes' }, 1) }}
+                            className="rounded-xl bg-emerald-600 py-2.5 text-lg font-bold text-white shadow hover:bg-emerald-700 disabled:opacity-50">Haan ✓</button>
+                          <button type="button" disabled={status === 'thinking'} onClick={() => { env.listener?.abort(); void decide(a, { decision: 'no' }, 1) }}
+                            className="rounded-xl bg-rose-600 py-2.5 text-lg font-bold text-white shadow hover:bg-rose-700 disabled:opacity-50">Nahi ✗</button>
+                        </div>
+                      )}
+                    </div>
+                  )
+                })()}
                 {m.answer && (
                   <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
                     {m.answer.via === 'rules'

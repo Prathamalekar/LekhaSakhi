@@ -77,7 +77,7 @@ def usable(models: list[str]) -> list[str]:
 
 def cool(model: str, err: "DraftError") -> None:
     import time
-    if err.kind in ("server", "rate_limit"):
+    if err.kind in ("server", "rate_limit", "timeout"):
         _cooling[model] = time.monotonic() + COOL_DOWN_SECONDS
 
 

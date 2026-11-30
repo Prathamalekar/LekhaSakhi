@@ -20,11 +20,18 @@ from .tools import KIND_OF_TOOL, Answer, build_ctx, execute, propose_action
 RouterFactory = Callable[[Settings], ToolRouter | None]
 
 
+_routers: dict[tuple, GeminiRouter] = {}
+
+
 def default_router_factory(settings: Settings) -> ToolRouter | None:
+    """One router per key and models, kept alive: it remembers each model's thinking level between questions."""
     if not settings.gemini_api_key:
         return None
-    return GeminiRouter(settings.gemini_api_key, settings.gemini_model, min(settings.notes_timeout_seconds, 15),
-                        settings.gemini_fallback_model)
+    key = (settings.gemini_api_key, settings.gemini_model, settings.gemini_fallback_model, settings.notes_timeout_seconds)
+    if key not in _routers:
+        _routers[key] = GeminiRouter(settings.gemini_api_key, settings.gemini_model,
+                                     min(settings.notes_timeout_seconds, 12), settings.gemini_fallback_model)
+    return _routers[key]
 
 
 @dataclass

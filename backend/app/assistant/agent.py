@@ -40,9 +40,10 @@ class GeminiRouter:
         self._models = [model_id] + ([fallback_model] if fallback_model and fallback_model not in ("none", model_id) else [])
         self._types = types
         self._client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=timeout_seconds * 1000))
-        self._thinking = True   # turned off for good if a model refuses the thinking setting
+        # The cheapest thinking level each model accepts, learned once: MINIMAL, then LOW, then none.
+        self._thinking: dict[str, str | None] = {}
 
-    def _config(self):
+    def _config(self, model: str):
         t = self._types
         tools = [t.Tool(function_declarations=[
             t.FunctionDeclaration(name=d["name"], description=d["description"], parameters_json_schema=d["parameters"])
@@ -53,21 +54,23 @@ class GeminiRouter:
             tool_config=t.ToolConfig(function_calling_config=t.FunctionCallingConfig(mode="ANY")),   # must call a tool
             automatic_function_calling=t.AutomaticFunctionCallingConfig(disable=True),            # we run the tool
         )
-        if self._thinking:
-            kwargs["thinking_config"] = t.ThinkingConfig(thinking_level="MINIMAL")              # routing needs little thought
+        level = self._thinking.get(model, "MINIMAL")                                            # routing needs little thought
+        if level:
+            kwargs["thinking_config"] = t.ThinkingConfig(thinking_level=level)
         return t.GenerateContentConfig(**kwargs)
 
     def route(self, question: str, members: list[str], context_member: str | None) -> tuple[str, dict[str, Any]]:
         contents = f"Members: {', '.join(members) or 'none'}\nContext member: {context_member or 'none'}\nQuestion: {question}"
         last: DraftError | None = None
         for model in usable(self._models):
-            for _attempt in (1, 2):
+            for _attempt in range(3):
                 try:
-                    response = self._client.models.generate_content(model=model, contents=contents, config=self._config())
+                    response = self._client.models.generate_content(model=model, contents=contents, config=self._config(model))
                 except Exception as exc:  # noqa: BLE001 - classified below
                     err = classify(exc, model)
-                    if err.kind == "invalid" and self._thinking and "think" in str(err).lower():
-                        self._thinking = False            # this model doesn't take a thinking level: retry without
+                    level = self._thinking.get(model, "MINIMAL")
+                    if err.kind == "invalid" and level and "think" in str(err).lower():
+                        self._thinking[model] = "LOW" if level == "MINIMAL" else None   # learn it once, retry
                         continue
                     cool(model, err)
                     last = err
@@ -78,7 +81,8 @@ class GeminiRouter:
                 if not calls:
                     return "cannot_answer", {"reason": "no tool chosen"}
                 return calls[0].name, dict(calls[0].args or {})
-            if last and last.kind not in ("server", "rate_limit", "unavailable"):
+            # Overloaded, rate-limited, missing or too slow: try the fallback model. Anything else is final.
+            if last and last.kind not in ("server", "rate_limit", "unavailable", "timeout"):
                 raise last
         assert last is not None
         raise last

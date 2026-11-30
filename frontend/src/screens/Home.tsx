@@ -1,4 +1,4 @@
-import { CalendarDays, CircleCheck, FileText, History, Landmark, Mic, PiggyBank, Play, Plus, TriangleAlert, UserPlus, Users } from 'lucide-react'
+import { CircleCheck, FileText, History, Vault, Landmark, Mic, PiggyBank, Play, Plus, TriangleAlert, UserPlus, Users } from 'lucide-react'
 import type { Group, MeetingListItem } from '../api/types'
 import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
 import { StatusBanner } from '../components/StatusBanner'
@@ -38,7 +38,7 @@ export function Home({ group, meetings, problems, busy, error, onStart, onNav, o
         <Stat label="Sadasya" value={group.members.length} icon={Users} />
         <Stat label="Kul bachat" value={rupees(savings)} icon={PiggyBank} tone="amber" />
         <Stat label="Baaki loan" value={rupees(loans)} icon={Landmark} tone="sky" />
-        <Stat label="Meetings" value={meetings.length} icon={CalendarDays} tone="violet" />
+        <Stat label="Samooh ka khaata" value={rupees(group.fund_balance)} icon={Vault} tone="violet" />
       </div>
 
       <StatusBanner messages={problems} />

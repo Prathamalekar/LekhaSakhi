@@ -15,6 +15,22 @@ jobs:
         working-directory: backend
         run: python -m pytest -q
 
+  frontend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+      - name: Flow tests and type-checked build
+        working-directory: frontend
+        run: |
+          npm test
+          npm run build
+
   fresh-start:
     runs-on: ubuntu-latest
     steps:

@@ -5,6 +5,9 @@ import type { Config, Group, GroupIn } from '../api/types'
 import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
 import { Badge, Button, Card, ErrorNote, Field, inputClass } from '../components/ui'
 import type { Capabilities } from '../voice/capabilities'
+import type { Speaker } from '../voice/types'
+import { VoicePicker } from '../components/VoicePicker'
+import type { Line } from '../api/types'
 
 const NAMES: Record<string, string> = {
   browser: 'Browser (Chrome / Edge)', sarvam: 'Sarvam', vosk: 'Vosk (offline)', anthropic: 'AI helper',
@@ -16,13 +19,16 @@ function Status({ value }: { value: string }) {
 }
 
 /** Group rules, which engines are on ("key not set", never an error page), and start over. Keys are never shown. */
-export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav }: {
+export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speaker, voiceSample, onVoiceChanged }: {
   group: Group | null
   caps: Capabilities
   busy: boolean
   onSaveGroup: (g: GroupIn) => Promise<void>
   onReset: (withDemo: boolean) => void
   onNav: (target: NavTarget) => void
+  speaker: Speaker
+  voiceSample: Line
+  onVoiceChanged: (voiceName: string | null) => void
 }) {
   const [config, setConfig] = useState<Config | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -84,6 +90,8 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav }: {
             ))}
           </ul>
         </Card>
+
+        <VoicePicker speaker={speaker} sample={voiceSample} onChanged={onVoiceChanged} />
 
         {config && engines.map(([title, key]) => {
           const p = config.providers[key]

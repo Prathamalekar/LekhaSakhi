@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voice check · Bolti Bahi</title>
+  <style>
+    body { font-family: system-ui, "Noto Sans Devanagari", sans-serif; max-width: 860px; margin: 0 auto; padding: 16px; background: #fffbeb; color: #1c1917; }
+    h1 { margin: 0 0 4px; }
+    .note { margin: 4px 0; font-size: 14px; }
+    .warn { color: #b91c1c; font-weight: 600; }
+    #env p { margin: 4px 0; font-size: 14px; }
+    #start { display: block; width: 100%; padding: 28px; margin: 16px 0 8px; font-size: 32px; font-weight: 700; border: 0; border-radius: 16px; background: #15803d; color: #fff; cursor: pointer; }
+    #start.listening { background: #b91c1c; }
+    #start:disabled { opacity: .6; cursor: not-allowed; }
+    #status { font-size: 18px; min-height: 1.4em; margin: 8px 0; }
+    #help { display: none; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 10px; padding: 10px 12px; font-size: 15px; line-height: 1.45; margin: 8px 0; }
+    #help.show { display: block; }
+    .ondevice { display: none; align-items: center; gap: 8px; font-size: 15px; margin: 8px 0; flex-wrap: wrap; }
+    .ondevice.show { display: flex; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .actions button, .ondevice button { padding: 12px 18px; font-size: 16px; border-radius: 10px; border: 1px solid #a8a29e; background: #fff; cursor: pointer; }
+    .actions button:disabled { opacity: .6; cursor: not-allowed; }
+    #voice { font-size: 14px; margin: 8px 0 16px; }
+    .row { background: #fff; border: 1px solid #e7e5e4; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+    .row h2 { font-size: 14px; margin: 0 0 8px; color: #57534e; }
+    table { width: 100%; border-collapse: collapse; font-size: 18px; }
+    td { padding: 4px 6px; border-bottom: 1px solid #f5f5f4; vertical-align: top; }
+    td.idx { width: 2em; color: #78716c; }
+    td.conf { width: 9em; text-align: right; font-variant-numeric: tabular-nums; color: #57534e; }
+    .row input { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 10px; font-size: 18px; border: 1px solid #a8a29e; border-radius: 8px; }
+    #meter { display: none; margin: 8px 0; font-size: 14px; }
+    #meter.show { display: block; }
+    #meterBar { height: 18px; background: #e7e5e4; border-radius: 9px; overflow: hidden; margin-top: 4px; }
+    #meterFill { height: 100%; width: 0; background: #15803d; transition: width 60ms linear; }
+    details { margin: 8px 0 16px; font-size: 14px; }
+    #log { font-family: ui-monospace, monospace; font-size: 13px; background: #fff; border: 1px solid #e7e5e4; border-radius: 8px; padding: 8px; max-height: 240px; overflow: auto; margin: 6px 0; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Voice check</h1>
+  <p class="note">Throwaway test page: hi-IN recognition (5 alternatives, one utterance per press) and the hi-IN voice.</p>
+  <div id="env"></div>
+
+  <div class="ondevice" id="ondeviceRow">
+    <label>
+      <input type="checkbox" id="ondevice" autocomplete="off" disabled>
+      <span>Recognise on this device (no internet needed)</span>
+    </label>
+    <span id="ondeviceState" class="note"></span>
+    <button type="button" id="installPack" hidden>Download Hindi pack</button>
+  </div>
+
+  <button id="start">Start</button>
+  <p id="status">Ready.</p>
+  <div id="help"></div>
+
+  <div class="actions">
+    <button id="speak">Speak test</button>
+    <button id="copy">Copy all as JSON</button>
+    <button id="micTest">Test mic (3 s)</button>
+  </div>
+  <div id="meter">
+    <span id="meterText">Mic level</span>
+    <div id="meterBar"><div id="meterFill"></div></div>
+  </div>
+  <p id="voice" class="note"></p>
+
+  <details open>
+    <summary>Event log (what the recogniser reported)</summary>
+    <div id="log"></div>
+    <div class="actions"><button id="copyLog">Copy log</button></div>
+  </details>
+
+  <div id="rows"></div>
+
+  <script>
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const LANG = 'hi-IN';
+    const TEST_LINE = 'सुनीता जी, बचत सौ रुपये, किस्त पाँच सौ रुपये। सही है?';
+    const CHROME_URL_HINT = 'Open this page in Google Chrome at http://localhost:5173/voice-check.html (npm run dev) or http://localhost:8080/voice-check.html (Docker).';
+
+    const $ = (id) => document.getElementById(id);
+    const startBtn = $('start'), speakBtn = $('speak'), copyBtn = $('copy');
+    const statusEl = $('status'), helpEl = $('help'), voiceEl = $('voice');
+    const rowsEl = $('rows'), envEl = $('env');
+    const ondeviceRow = $('ondeviceRow'), ondeviceBox = $('ondevice');
+    const ondeviceState = $('ondeviceState'), installBtn = $('installPack');
+
+    const items = [];       // [{ said, alternatives: [{ text, confidence }] }]
+    let listening = false;
+    let speaking = false;
+    let micGranted = false;
+
+    function setStatus(text) { statusEl.textContent = text; }
+
+    // ---- Event log ----
+    const logEl = $('log');
+    const logLines = [];
+    function log(text) {
+      const line = `${new Date().toLocaleTimeString()}  ${text}`;
+      logLines.push(line);
+      logEl.textContent = logLines.join('\n');
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+    log(`Page loaded. ${navigator.userAgent}`);
+    $('copyLog').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(logLines.join('\n')); setStatus('Log copied.'); }
+      catch { setStatus('Could not copy the log; select it and copy by hand.'); }
+    });
+    function showHelp(text) { helpEl.textContent = text; helpEl.classList.toggle('show', Boolean(text)); }
+    function envLine(text, isWarn) {
+      const p = document.createElement('p');
+      p.textContent = text;
+      if (isWarn) p.className = 'warn';
+      envEl.appendChild(p);
+    }
+
+    // ---- Environment checks: catch the cases where recognition can never work ----
+    const ua = navigator.userAgent;
+    const isElectron = /Electron|Code\//.test(ua);
+    const isBrave = Boolean(navigator.brave);
+    const isEdge = /Edg\//.test(ua);
+    const isChrome = /Chrome\//.test(ua) && !isEdge && !isElectron && !isBrave && !/OPR\//.test(ua);
+
+    if (location.protocol === 'file:') {
+      envLine('Opened as a file:// page, so the mic is blocked. ' + CHROME_URL_HINT, true);
+    } else if (!window.isSecureContext) {
+      envLine('Not a secure page (plain http on an IP address), so the mic is blocked. Use localhost or HTTPS.', true);
+    }
+    if (isElectron) envLine('This looks like an embedded browser (VS Code preview or Electron). Speech recognition fails here with a "network" error. ' + CHROME_URL_HINT, true);
+    if (isBrave) envLine('Brave blocks Google\'s speech service, so recognition fails with a "network" error. Use Google Chrome.', true);
+    if (!Recognition) envLine('SpeechRecognition is not available in this browser (Firefox has none). Use Google Chrome or Edge.', true);
+    else if (!isChrome && !isEdge && !isElectron && !isBrave) envLine('This is not Chrome or Edge. Recognition may not work; Chrome is the tested browser.', true);
+    if (!('speechSynthesis' in window)) envLine('speechSynthesis is not available, so "Speak test" will not work.', true);
+    if (!envEl.children.length) envLine(`Browser looks fine (${isEdge ? 'Edge' : 'Chrome'}, secure page).`);
+
+    if (navigator.permissions?.query) {
+      navigator.permissions.query({ name: 'microphone' }).then((p) => {
+        const show = () => {
+          micGranted = p.state === 'granted';
+          if (p.state === 'denied') {
+            showHelp('Mic permission is blocked for this site. Click the icon left of the address bar → Microphone → Allow, then reload. On a Mac also check System Settings → Privacy & Security → Microphone → your browser is switched on.');
+          }
+        };
+        show();
+        p.onchange = show;
+      }).catch(() => {});
+    }
+
+    // ---- On-device recognition (Chrome's processLocally), if this browser has it ----
+    const supportsLocal = Boolean(Recognition) &&
+      ('processLocally' in Recognition.prototype || typeof Recognition.available === 'function');
+
+    // On-device mode is opt-in and only allowed once the Hindi pack is fully "available".
+    // Starting on-device with a pack that is still downloading makes Chrome hang silently.
+    function setOnDeviceAllowed(allowed) {
+      ondeviceBox.disabled = !allowed;
+      if (!allowed) ondeviceBox.checked = false;
+    }
+
+    async function refreshOnDeviceState() {
+      if (typeof Recognition.available !== 'function') {
+        ondeviceState.textContent = '';
+        setOnDeviceAllowed(true); // older API without a status check: let the user try
+        return;
+      }
+      try {
+        const state = await Recognition.available({ langs: [LANG], processLocally: true });
+        ondeviceState.textContent = `Hindi pack: ${state}`;
+        installBtn.hidden = state !== 'downloadable';
+        setOnDeviceAllowed(state === 'available');
+        if (state === 'downloading') setTimeout(refreshOnDeviceState, 3000);
+      } catch (err) {
+        ondeviceState.textContent = `Hindi pack: unknown (${err.message})`;
+        setOnDeviceAllowed(false);
+      }
+    }
+
+    if (supportsLocal) {
+      ondeviceBox.checked = false; // never start in on-device mode after a reload
+      ondeviceRow.classList.add('show');
+      refreshOnDeviceState();
+      installBtn.addEventListener('click', async () => {
+        installBtn.hidden = true;
+        ondeviceState.textContent = 'Hindi pack: downloading…';
+        try {
+          const ok = await Recognition.install({ langs: [LANG], processLocally: true });
+          if (!ok) ondeviceState.textContent = 'Hindi pack: install failed (not offered on this machine)';
+        } catch (err) {
+          ondeviceState.textContent = `Hindi pack: install failed (${err.message})`;
+        }
+        refreshOnDeviceState();
+      });
+    }
+
+    const LISTEN_LIMIT_MS = 8000;   // the guide's time limit for an amounts answer
+    let currentRec = null;
+
+    function updateButtons() {
+      startBtn.disabled = !Recognition || speaking || (listening && !currentRec);
+      startBtn.classList.toggle('listening', listening);
+      startBtn.textContent = listening ? 'Listening… (tap to stop)' : 'Start';
+      speakBtn.disabled = !('speechSynthesis' in window) || listening;
+    }
+    updateButtons();
+
+    // ---- Explain every error with a fix ----
+    const ERROR_HELP = {
+      'not-allowed': 'The mic is blocked. Click the icon left of the address bar → Microphone → Allow, then reload. On a Mac also check System Settings → Privacy & Security → Microphone → your browser is on. ' + CHROME_URL_HINT,
+      'service-not-allowed': 'The browser refused to use its speech service. This happens in embedded browsers and in Safari with Dictation off. Use Google Chrome.',
+      'network': 'Chrome sends the audio to Google\'s speech service and could not reach it. Check the internet connection, VPN or firewall. Brave, Chromium, Electron and the VS Code preview always fail here. Use Google Chrome, or tick "Recognise on this device" above if it is shown.',
+      'audio-capture': 'No microphone was found, or another app is using it. Check System Settings → Sound → Input and close apps that hold the mic (Zoom, Meet, OBS).',
+      'language-not-supported': 'This browser cannot recognise hi-IN in this mode. If "Recognise on this device" is ticked, download the Hindi pack first or untick it.',
+      'bad-grammar': 'The browser rejected the recognition settings. Reload and try again.',
+      'phrases-not-supported': 'The browser rejected the recognition settings. Reload and try again.',
+    };
+
+    const MIC_ERROR_HELP = {
+      NotAllowedError: ERROR_HELP['not-allowed'],
+      SecurityError: ERROR_HELP['not-allowed'],
+      NotFoundError: ERROR_HELP['audio-capture'],
+      NotReadableError: ERROR_HELP['audio-capture'],
+      OverconstrainedError: ERROR_HELP['audio-capture'],
+    };
+
+    // Ask for the mic once, so permission problems show up clearly before recognition starts.
+    async function ensureMic() {
+      if (micGranted) return true;
+      if (!navigator.mediaDevices?.getUserMedia) return true; // let recognition ask instead
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        log(`Mic allowed. Device: ${stream.getAudioTracks()[0]?.label || '(no label)'}`);
+        stream.getTracks().forEach((t) => t.stop());
+        micGranted = true;
+        return true;
+      } catch (err) {
+        log(`Mic check failed: ${err.name} ${err.message}`);
+        setStatus(`Mic error: ${err.name}`);
+        showHelp(MIC_ERROR_HELP[err.name] || `Could not open the mic: ${err.message}`);
+        return false;
+      }
+    }
+
+    // ---- Recognition: one utterance per press ----
+    startBtn.addEventListener('click', async () => {
+      if (speaking) return;
+      if (listening) {                 // second tap = stop
+        if (currentRec) currentRec.abort();
+        return;
+      }
+      showHelp('');
+      speechSynthesis?.cancel?.();
+
+      listening = true;          // block double presses while the mic check runs
+      updateButtons();
+      setStatus('Checking the mic…');
+      if (!(await ensureMic())) { listening = false; updateButtons(); return; }
+
+      const onDevice = supportsLocal && ondeviceBox.checked && !ondeviceBox.disabled;
+      const mode = onDevice ? 'on-device' : 'online';
+
+      const rec = new Recognition();
+      rec.lang = LANG;
+      rec.maxAlternatives = 5;
+      rec.interimResults = false;
+      rec.continuous = false;
+      if (onDevice) rec.processLocally = true;
+
+      let gotResult = false;
+      let errored = false;
+      let timedOut = false;
+      let ended = false;
+
+      function finish() {
+        if (ended) return;
+        ended = true;
+        clearTimeout(limitTimer);
+        currentRec = null;
+        listening = false;
+        updateButtons();
+      }
+
+      // Watchdog: if Chrome never returns a result or an end event, stop and reset anyway.
+      const limitTimer = setTimeout(() => {
+        timedOut = true;
+        try { rec.abort(); } catch {}
+        setTimeout(() => {
+          if (ended) return;
+          finish();
+          reportTimeout();
+        }, 1500);
+      }, LISTEN_LIMIT_MS);
+
+      function reportTimeout() {
+        setStatus(`No result within ${LISTEN_LIMIT_MS / 1000} seconds (${mode} mode).`);
+        showHelp(onDevice
+          ? 'On-device recognition did not answer. Untick "Recognise on this device" and try again online.'
+          : 'Chrome opened the mic but sent nothing back. Speak right after pressing Start, check the internet connection, or reload the page.');
+      }
+
+      let noMatch = false;
+      log(`Start pressed: lang ${LANG}, ${mode} mode, 5 alternatives`);
+      ['audiostart', 'soundstart', 'speechstart', 'speechend', 'soundend', 'audioend']
+        .forEach((type) => rec.addEventListener(type, () => log(`  ${type}`)));
+
+      rec.onstart = () => { log('  start'); setStatus(`Listening (${mode})… speak now.`); };
+      rec.onspeechstart = () => setStatus(`Hearing speech (${mode})…`);
+      rec.onnomatch = () => { noMatch = true; log('  nomatch (sound heard, no words recognised)'); };
+
+      rec.onresult = (event) => {
+        gotResult = true;
+        const result = event.results[0];
+        const alternatives = [];
+        for (let i = 0; i < result.length; i++) {
+          alternatives.push({ text: result[i].transcript.trim(), confidence: result[i].confidence });
+        }
+        log(`  result: ${alternatives.length} alternative(s), top "${alternatives[0]?.text ?? ''}"`);
+        if (!alternatives.some((a) => a.text)) {
+          setStatus('Chrome returned a result with no words. Speak a bit louder and closer.');
+          return;
+        }
+        addItem(alternatives);
+        setStatus(`Heard ${alternatives.length} alternative(s).`);
+      };
+
+      rec.onerror = (event) => {
+        log(`  error: ${event.error}${event.message ? ' — ' + event.message : ''}`);
+        if (event.error === 'no-speech') return;   // silence: reported in onend
+        if (event.error === 'aborted') { errored = true; if (!timedOut) setStatus('Stopped.'); return; }
+        errored = true;
+        setStatus(`Error: ${event.error}${event.message ? ' — ' + event.message : ''} (${mode} mode)`);
+        showHelp(ERROR_HELP[event.error] || 'Unexpected error. Copy the line above and send it over.');
+      };
+
+      rec.onend = () => {
+        log('  end');
+        if (ended) return;
+        finish();
+        if (timedOut && !gotResult) reportTimeout();
+        else if (noMatch && !gotResult) {
+          setStatus('Chrome heard sound but recognised no words.');
+          showHelp('Speak louder and closer, in Hindi, right after pressing Start. Use "Test mic" to check the level.');
+        } else if (!gotResult && !errored) {
+          setStatus('Nothing heard (silence).');
+          showHelp('Chrome got no speech from the mic. Press "Test mic (3 s)" and talk: if the bar barely moves, the wrong microphone is selected or another app (Wispr Flow, Zoom, Meet, OBS) is holding it.');
+        }
+      };
+
+      currentRec = rec;
+      updateButtons();
+      try {
+        rec.start();
+      } catch (err) {
+        finish();
+        setStatus(`Could not start: ${err.name}`);
+        showHelp(err.message);
+      }
+    });
+
+    function formatConfidence(c) {
+      if (typeof c !== 'number') return 'n/a';
+      if (c === 0) return '0 (unknown)';
+      return c.toFixed(3);
+    }
+
+    function addItem(alternatives) {
+      const item = { said: '', alternatives };
+      items.push(item);
+
+      const row = document.createElement('div');
+      row.className = 'row';
+
+      const title = document.createElement('h2');
+      title.textContent = `#${items.length} · ${new Date().toLocaleTimeString()}`;
+      row.appendChild(title);
+
+      const table = document.createElement('table');
+      alternatives.forEach((alt, i) => {
+        const tr = document.createElement('tr');
+        const idx = document.createElement('td');
+        idx.className = 'idx';
+        idx.textContent = i + 1;
+        const text = document.createElement('td');
+        text.textContent = alt.text || '(empty)';
+        const conf = document.createElement('td');
+        conf.className = 'conf';
+        conf.textContent = formatConfidence(alt.confidence);
+        tr.append(idx, text, conf);
+        table.appendChild(tr);
+      });
+      row.appendChild(table);
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.placeholder = 'What I meant to say';
+      input.addEventListener('input', () => { item.said = input.value; });
+      row.appendChild(input);
+
+      rowsEl.prepend(row); // newest on top; JSON keeps the spoken order
+    }
+
+    // ---- Mic test: which device, and does it pick up sound? ----
+    const micTestBtn = $('micTest');
+    const meterEl = $('meter'), meterText = $('meterText'), meterFill = $('meterFill');
+    micTestBtn.addEventListener('click', async () => {
+      if (listening || speaking || !navigator.mediaDevices?.getUserMedia) return;
+      micTestBtn.disabled = true;
+      let stream, ctx;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        micGranted = true;
+        const label = stream.getAudioTracks()[0]?.label || '(no label)';
+        ctx = new AudioContext();
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 1024;
+        ctx.createMediaStreamSource(stream).connect(analyser);
+        const data = new Float32Array(analyser.fftSize);
+        meterEl.classList.add('show');
+        let peak = 0;
+        const endAt = performance.now() + 3000;
+        await new Promise((resolve) => {
+          (function tick() {
+            analyser.getFloatTimeDomainData(data);
+            let sum = 0;
+            for (const v of data) sum += v * v;
+            const rms = Math.sqrt(sum / data.length);
+            peak = Math.max(peak, rms);
+            meterFill.style.width = `${Math.min(100, rms * 400)}%`;
+            meterText.textContent = `Mic: ${label} · talk now`;
+            if (performance.now() < endAt) requestAnimationFrame(tick); else resolve();
+          })();
+        });
+        const verdict = peak < 0.01 ? 'almost silent: wrong mic selected, muted, or held by another app'
+          : peak < 0.05 ? 'quiet: move closer or speak louder' : 'good';
+        meterText.textContent = `Mic: ${label} · peak ${peak.toFixed(3)} (${verdict})`;
+        log(`Mic test: ${label}, peak ${peak.toFixed(3)} → ${verdict}`);
+      } catch (err) {
+        meterEl.classList.add('show');
+        meterText.textContent = `Mic test failed: ${err.name}`;
+        log(`Mic test failed: ${err.name} ${err.message}`);
+        showHelp(MIC_ERROR_HELP[err.name] || err.message);
+      } finally {
+        stream?.getTracks().forEach((t) => t.stop());
+        ctx?.close();
+        meterFill.style.width = '0';
+        micTestBtn.disabled = false;
+      }
+    });
+
+    // ---- Copy all as JSON ----
+    copyBtn.addEventListener('click', async () => {
+      const json = JSON.stringify(items, null, 2);
+      try {
+        await navigator.clipboard.writeText(json);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = json;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      setStatus(`Copied ${items.length} item(s) as JSON.`);
+    });
+
+    // ---- Speak test with a hi-IN voice ----
+    function voicesReady() {
+      return new Promise((resolve) => {
+        if (speechSynthesis.getVoices().length) return resolve();
+        speechSynthesis.addEventListener('voiceschanged', () => resolve(), { once: true });
+        setTimeout(resolve, 2000); // some browsers never fire voiceschanged
+      });
+    }
+
+    function pickHindiVoice() {
+      const voices = speechSynthesis.getVoices();
+      const norm = (lang) => (lang || '').toLowerCase().replace('_', '-');
+      return voices.find((v) => norm(v.lang) === 'hi-in')
+        || voices.find((v) => norm(v.lang).startsWith('hi'))
+        || null;
+    }
+
+    speakBtn.addEventListener('click', async () => {
+      if (listening) return;
+      await voicesReady();
+
+      const voice = pickHindiVoice();
+      const hindiCount = speechSynthesis.getVoices()
+        .filter((v) => (v.lang || '').toLowerCase().startsWith('hi')).length;
+
+      const utterance = new SpeechSynthesisUtterance(TEST_LINE);
+      utterance.lang = LANG;
+      utterance.rate = 0.9;
+      if (voice) utterance.voice = voice;
+
+      voiceEl.textContent = voice
+        ? `Voice used: ${voice.name} (${voice.lang}, ${voice.localService ? 'on-device' : 'online'}). Hindi voices available: ${hindiCount}.`
+        : 'No Hindi voice found. The browser default for hi-IN was used, so pronunciation may be wrong.';
+      voiceEl.classList.toggle('warn', !voice);
+
+      utterance.onstart = () => { speaking = true; updateButtons(); setStatus('Speaking… (mic closed)'); };
+      utterance.onend = () => { speaking = false; updateButtons(); setStatus('Finished speaking.'); };
+      utterance.onerror = (e) => { speaking = false; updateButtons(); setStatus(`Speech error: ${e.error}`); };
+
+      speechSynthesis.cancel();
+      speechSynthesis.speak(utterance);
+    });
+  </script>
+</body>
+</html>

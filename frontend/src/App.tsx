@@ -355,7 +355,9 @@ export default function App() {
     return <Ledger group={group} summary={summary} onNav={nav} />
   }
   if (screen === 'settings') {
-    return <Settings group={group} caps={caps} busy={busy} onSaveGroup={saveGroup} onReset={reset} onNav={nav} />
+    return <Settings group={group} caps={caps} busy={busy} onSaveGroup={saveGroup} onReset={reset} onNav={nav}
+      speaker={speaker} voiceSample={phrase(phrases, 'ask_amount', [group.members[0]?.name_devanagari ?? 'सुनीता', group.members[0]?.name_roman ?? 'Sunita'])}
+      onVoiceChanged={(name) => setCaps((c) => ({ ...c, hindiVoice: name }))} />
   }
   if (screen === 'attendance' && meeting) {
     return (

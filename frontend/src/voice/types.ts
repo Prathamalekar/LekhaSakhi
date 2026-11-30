@@ -13,6 +13,15 @@ export interface Listener {
   abort(): void
 }
 
+export interface VoiceInfo {
+  id: string           // the browser's voiceURI
+  name: string         // e.g. "Google हिन्दी", "Lekha"
+  lang: string
+  local: boolean       // on-device (works offline) vs online
+  recommended: boolean // the best-ranked Hindi voice
+  selected: boolean    // the voice in use now
+}
+
 export interface Speaker {
   /** Speak a Devanagari line. Resolves when speech has ended. */
   speak(line: Line): Promise<void>
@@ -21,4 +30,9 @@ export interface Speaker {
   voiceName(): string | null
   /** Load the voice list (Chrome loads it late). */
   init(): Promise<void>
+  /** Hindi voices, best first. */
+  listVoices(): Promise<VoiceInfo[]>
+  /** The bookkeeper's choice, or null for automatic (best ranked). */
+  selectedVoiceId(): string | null
+  setVoice(id: string | null): void
 }

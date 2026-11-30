@@ -225,6 +225,7 @@ export function Summary({ summary, group, listener, speaker, demoHelper, onCount
       )}
 
       <div className="flex flex-wrap gap-3">
+        {!result && <Button kind="secondary" icon={Bot} onClick={onNotes}>Baithak ke notes banaiye</Button>}
         <Button kind="secondary" icon={BookOpen} onClick={onLedger}>Ledger aur CSV</Button>
         {!closed && result && !result.matches && <Button kind="secondary" icon={ArrowLeft} onClick={onBack}>Member list par wapas</Button>}
         {closed && <Button icon={House} onClick={onHome}>Home</Button>}

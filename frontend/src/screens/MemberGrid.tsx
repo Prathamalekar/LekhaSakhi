@@ -1,4 +1,4 @@
-import { Calculator, Mic, Sparkles, UserCheck } from 'lucide-react'
+import { Calculator, FileText, Mic, Sparkles, UserCheck } from 'lucide-react'
 import { RecordingBanner } from '../components/RecordingBanner'
 import type { Group, MemberStatus, Summary } from '../api/types'
 import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
@@ -8,7 +8,7 @@ import { Button, Card, rupees } from '../components/ui'
 
 /** Tap a member to start her turn. Green = saved, yellow = needs a recheck. */
 export function MemberGrid({ group, summary, recheck, problems, demoHelper, onToggleDemoHelper, onPick, onAttendance, onClose, onNav,
-  recording, canRecord, onToggleRecording, onTagSpeaker }: {
+  recording, canRecord, onToggleRecording, onTagSpeaker, onNotes }: {
   group: Group
   summary: Summary | null
   recheck: Set<number>
@@ -23,6 +23,7 @@ export function MemberGrid({ group, summary, recheck, problems, demoHelper, onTo
   canRecord: boolean
   onToggleRecording: () => void
   onTagSpeaker: (memberId: number) => void
+  onNotes: () => void
 }) {
   const isRecording = recording.state !== 'off'
   const statusOf = (id: number): MemberStatus => {
@@ -84,6 +85,7 @@ export function MemberGrid({ group, summary, recheck, problems, demoHelper, onTo
         <Button kind={isRecording ? 'no' : 'secondary'} icon={Mic} disabled={!canRecord && !isRecording} onClick={onToggleRecording}>
           <span lang="hi">{isRecording ? 'रिकॉर्डिंग बंद करें' : 'बातचीत रिकॉर्ड करें'}</span>
         </Button>
+        <Button kind="secondary" icon={FileText} onClick={onNotes}>Baithak ke notes</Button>
         <Button kind={demoHelper ? 'primary' : 'secondary'} icon={Sparkles} onClick={onToggleDemoHelper}>
           {demoHelper ? 'Demo helper: on' : 'Bina mic ke (demo)'}
         </Button>

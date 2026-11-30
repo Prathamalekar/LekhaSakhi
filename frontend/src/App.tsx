@@ -396,7 +396,8 @@ export default function App() {
         onAttendance={() => { setBanner(phrase(phrases, 'start_meeting')); setScreen('attendance') }}
         onClose={closeMeeting} onNav={nav}
         recording={{ ...rec, speaker: group.members.find((m) => m.id === speakerTag)?.name_roman ?? null }}
-        canRecord={Boolean(listener)} onToggleRecording={toggleRecording} onTagSpeaker={setSpeakerTag} />
+        canRecord={Boolean(listener)} onToggleRecording={toggleRecording} onTagSpeaker={setSpeakerTag}
+        onNotes={() => { recorder.stop(); flushRef.current(); openNotes(meeting.id, true) }} />
     )
   }
   if (screen === 'turn' && meeting && member) {

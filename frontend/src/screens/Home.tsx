@@ -66,6 +66,7 @@ export function Home({ group, meetings, problems, busy, error, onStart, onNav, o
                     {busy ? 'Khul raha hai…' : 'Meeting jaari rakhein'}
                   </Button>
                   <Button kind="secondary" icon={Plus} disabled={busy} onClick={startNew}>Nayi meeting</Button>
+                  <Button kind="secondary" icon={FileText} disabled={busy} onClick={() => onNotes(open.id)}>Notes</Button>
                 </div>
               </>
             ) : (

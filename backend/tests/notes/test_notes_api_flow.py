@@ -78,3 +78,29 @@ def test_reset_deletes_notes(app_with):
     client.post(f"/api/meetings/{meeting_id}/notes/draft", json={})
     client.post("/api/demo/reset", json={"with_demo": True})
     assert client.get(f"/api/meetings/{meeting_id}/notes").status_code == 404
+
+
+def test_chrome_fragments_are_merged_and_names_resolved_for_gemini(app_with):
+    """The group's real recording: one sentence split into six lines, names typed only in English."""
+    from .conftest import FakeModel
+    reply = {"decisions": [], "loan_requests": [], "issues": [], "action_items": [],
+             "next_meeting": {"date": None, "place_hi": None, "source_ids": []},
+             "summary_en": "Members discussed repaying Anita's loan to help Sangeeta.",
+             "uncertain": [{"text_hi": "अनिता लोन पूरा भरेगी", "reason": "unclear", "source_ids": ["u5"]}]}
+    fake = FakeModel([reply])
+    client = app_with(fake)
+    client.post("/api/demo/reset", json={"with_demo": False})
+    client.post("/api/group", json={"name": "United Mahila"})
+    for name in ("sangeeta", "anita"):
+        client.post("/api/members", json={"name_roman": name})
+    meeting = client.post("/api/meetings", json={"date": "2026-11-30"}).json()["id"]
+    for piece in ["तो अनिता", "मैं चाहता हूं", "की तुम जो लोन ले रही हो वो पुरा भरा जाए", "और", "उस",
+                  "भर के हम संगीतइता की मदद करना पसंद करेेंगे"]:
+        client.post(f"/api/meetings/{meeting}/utterances", json={"kind": "discussion", "text": piece})
+    out = client.post(f"/api/meetings/{meeting}/notes/draft", json={}).json()
+    sent = fake.calls[0]
+    assert sent.count("[discussion]") == 1                                  # six fragments -> one line, one call
+    assert "u1 [discussion]: तो अनिता मैं चाहता हूं की तुम" in sent
+    assert "[names: संगीतइता = sangeeta]" in sent                           # only the misspelt name needs a hint
+    assert "sangeeta / संगीता" in sent                                       # Devanagari added for English names
+    assert out["notes"]["uncertain"][0]["source_ids"] == ["u1"]              # u5 was merged into u1

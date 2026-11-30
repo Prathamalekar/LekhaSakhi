@@ -4,6 +4,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends
 from sqlmodel import Session, delete, select
 
+from ..language.names import roman_to_devanagari
 from ..models import Attendance, Event, Member, Transaction
 from ..schemas import ApiError, BalanceOut, MemberIn, MemberOut
 from .common import balance_line, get_session, member_out, phrase, the_group, the_member
@@ -24,7 +25,7 @@ def add_member(body: MemberIn, session: Session = Depends(get_session)) -> Membe
     """Add a member with her opening savings and loan (whole rupees)."""
     group = the_group(session)
     roman = " ".join(body.name_roman.split())
-    devanagari = " ".join(body.name_devanagari.split()) or roman  # spoken name; Roman if none given
+    devanagari = " ".join(body.name_devanagari.split()) or roman_to_devanagari(roman) or roman  # spoken name
     existing = session.exec(select(Member).where(Member.group_id == group.id)).all()
     if any(m.name_roman.lower() == roman.lower() for m in existing):
         raise ApiError(409, "duplicate_member", f"{roman} pehle se samooh mein hai.")

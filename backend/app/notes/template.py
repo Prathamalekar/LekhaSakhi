@@ -19,7 +19,7 @@ _NEXT = word_set("अगली|अगले|agli|agle|next")
 _MEETING = word_set("बैठक|मीटिंग|baithak|meeting")
 _DATE_WORD = word_set("तारीख|तारिख|तरीख|tarikh|tareekh|date")
 _LOAN = word_set("लोन|loan|कर्ज|karz")
-_ASK = word_set("चाहिए|चाहिये|माँग|मांग|chahiye|chaiye|maang|mang")
+_ASK = word_set("चाहिए|चाहिये|चाहीए|चाहीई|चाहिई|चाहीये|माँग|मांग|chahiye|chaiye|chahie|maang|mang")
 
 
 def next_meeting_date(text: str, meeting_date: date) -> date | None:
@@ -54,16 +54,17 @@ def build_template(lines: list[Line], checker: Checker, meeting_date: date,
             r.next_meeting = StoredNextMeeting(date=when.isoformat(), place_hi=None, source_ids=[line.uid])
 
         if set(tokens) & _LOAN and set(tokens) & _ASK:
-            member = next((m for t in tokens if (m := checker.member(t)[0]) is not None), None)
+            mentions = checker.index.mentions(line.text)
+            member = checker.member(mentions[0].member.name_roman)[0] if mentions else None
             if member is None and speakers.get(line.uid):
-                member = next((m for m in checker._names.values() if m.id == speakers[line.uid]), None)
+                member = checker._by_id.get(speakers[line.uid])
             spans, _ = find_numbers(tokens)
             amounts = [s.value for s in spans
                        if not (s.end + 1 < len(tokens) and tokens[s.end + 1] in _DATE_WORD) and s.value >= 100]
             purpose = ""
             words = line.text.split()
             for i, w in enumerate(words):
-                if any(a in w for a in ("चाहिए", "चाहिये")):
+                if any(a in w for a in ("चाहिए", "चाहिये", "चाहीए", "चाहीई", "चाहिई", "चाहीये")):
                     purpose = " ".join(words[i + 1:])
                     break
             r.loan_requests.append(StoredLoanRequest(

@@ -64,11 +64,15 @@ def balance_of(member: Member) -> Balance:
 
 
 def name_of(member: Member) -> tuple[str, str]:
-    return member.name_devanagari, member.name_roman
+    """(spoken, shown). A name typed only in English is spoken from its Devanagari transliteration."""
+    from ..language.names import person_from_row
+    return person_from_row(member).name_devanagari, member.name_roman
 
 
 def aliases_of(member: Member) -> list[str]:
-    return [member.name_devanagari, member.name_roman, *json.loads(member.aliases or "[]")]
+    from ..language.names import person_from_row
+    p = person_from_row(member)
+    return [p.name_devanagari, member.name_roman, *p.aliases]
 
 
 def member_out(member: Member, group: Group) -> MemberOut:

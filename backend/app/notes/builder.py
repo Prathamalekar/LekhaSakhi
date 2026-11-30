@@ -23,6 +23,7 @@ from .gemini_client import DraftError, GeminiClient, NotesModel
 from .prompt import PROMPT_VERSION, SYSTEM_INSTRUCTION, Line, MemberFact, build_request
 from .schema import (Attendance as AttendanceOut, Correction, MeetingNotes, Meta, MoneySummary,
                      NotesDraft, SECTION_KEYS)
+from ..language.names import person_from_row
 from .template import build_template
 
 ModelFactory = Callable[[Settings], NotesModel | None]
@@ -44,9 +45,37 @@ def _event(session: Session, kind: str, meeting_id: int, **detail) -> None:
 def member_facts(session: Session, meeting: Meeting) -> list[MemberFact]:
     members = session.exec(select(Member).where(Member.group_id == meeting.group_id).order_by(Member.id)).all()
     marks = {a.member_id: a.present for a in session.exec(select(Attendance).where(Attendance.meeting_id == meeting.id)).all()}
-    return [MemberFact(id=m.id, name_roman=m.name_roman, name_devanagari=m.name_devanagari,
-                       aliases=json.loads(m.aliases or "[]"), present=marks.get(m.id, not marks))
-            for m in members]
+    out = []
+    for m in members:
+        person = person_from_row(m)           # adds a Devanagari spelling for names typed only in English
+        out.append(MemberFact(id=m.id, name_roman=m.name_roman, name_devanagari=person.name_devanagari,
+                              aliases=list(person.aliases), present=marks.get(m.id, not marks)))
+    return out
+
+
+MERGE_GAP_SECONDS = 8
+
+
+def merge_fragments(utterances: list[Utterance]) -> list[tuple[Utterance, str, list[str]]]:
+    """Chrome finalises a phrase at every short pause, so one sentence can arrive as several lines
+    ("तो अनिता" / "मैं चाहता हूं" / "और" / ...). Join consecutive lines of the same kind and speaker,
+    close in time, when one side is a short fragment (4 words or fewer). Whole sentences stay apart.
+    Returns (first utterance, joined text, every u-id it covers)."""
+    merged: list[tuple[Utterance, str, list[str]]] = []
+    last: Utterance | None = None
+    for u in utterances:
+        if merged and last is not None:
+            first, text, ids = merged[-1]
+            close = abs((u.spoken_at - last.spoken_at).total_seconds()) <= MERGE_GAP_SECONDS
+            fragment = len(u.text.split()) <= 4 or len(last.text.split()) <= 4
+            if (close and fragment and u.kind == first.kind and u.member_id == first.member_id
+                    and not text.endswith(("।", "?", "!", "."))):
+                merged[-1] = (first, f"{text} {u.text}".strip(), ids + [f"u{u.seq}"])
+                last = u
+                continue
+        merged.append((u, u.text, [f"u{u.seq}"]))
+        last = u
+    return merged
 
 
 def ledger_part(session: Session, meeting: Meeting, members: list[MemberFact]) -> tuple[AttendanceOut, MoneySummary, list[Correction]]:
@@ -115,8 +144,11 @@ def draft_notes(session: Session, meeting: Meeting, settings: Settings, factory:
     if len(discussion) > settings.notes_max_utterances:
         warnings.append(f"only the last {settings.notes_max_utterances} lines were used")
         discussion = discussion[-settings.notes_max_utterances:]
-    lines = [Line(uid=f"u{u.seq}", kind=u.kind, speaker=member_names.get(u.member_id), text=u.text) for u in discussion]
-    checker = Checker(members, meeting.date, {l.uid: l.text for l in lines})
+    merged = merge_fragments(discussion)
+    lines = [Line(uid=f"u{first.seq}", kind=first.kind, speaker=member_names.get(first.member_id), text=text)
+             for first, text, _ids in merged]
+    covered = {uid: f"u{first.seq}" for first, _t, ids in merged for uid in ids}   # u5 -> u2 if u5 was merged into u2
+    checker = Checker(members, meeting.date, {l.uid: l.text for l in lines}, covered)
     _event(session, "notes_requested", meeting.id, lines=len(lines), force=force)
 
     drafted_by = "template"
@@ -127,7 +159,7 @@ def draft_notes(session: Session, meeting: Meeting, settings: Settings, factory:
     elif model is None:
         warnings.append("gemini_key_not_set")
     else:
-        request = build_request(group.name, meeting.date.isoformat(), members, lines)
+        request = build_request(group.name, meeting.date.isoformat(), members, lines, checker.index)
         draft, call_warnings, raw = _call_model(model, request, sleep)
         warnings += call_warnings
         if draft is not None:
@@ -143,7 +175,7 @@ def draft_notes(session: Session, meeting: Meeting, settings: Settings, factory:
     discussion_lines = []
     if result is None:
         result, discussion_lines = build_template(lines, checker, meeting.date,
-                                                  {l.uid: u.member_id for l, u in zip(lines, discussion)})
+                                                  {f"u{first.seq}": first.member_id for first, _t, _i in merged})
         _event(session, "notes_drafted", meeting.id, drafted_by="template", warnings=warnings)
 
     attendance, money, corrections = ledger_part(session, meeting, members)

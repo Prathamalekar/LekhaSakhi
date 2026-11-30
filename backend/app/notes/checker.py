@@ -13,6 +13,7 @@ from datetime import date, timedelta
 
 from ..language.amounts import field_of
 from ..language.normalize import lexicon, tokenize, word_set
+from ..language.names import NameIndex, Person
 from ..language.numbers import find_numbers
 from .prompt import MemberFact
 from .schema import (MAX_ITEMS, NotesDraft, StoredActionItem, StoredDecision, StoredIssue,
@@ -41,15 +42,13 @@ class CheckResult:
 
 
 class Checker:
-    def __init__(self, members: list[MemberFact], meeting_date: date, utterances: dict[str, str]) -> None:
+    def __init__(self, members: list[MemberFact], meeting_date: date, utterances: dict[str, str],
+                 covered: dict[str, str] | None = None) -> None:
         self.meeting_date = meeting_date
         self.utterances = utterances            # u-id -> text that we actually sent
-        self._names: dict[str, MemberFact] = {}
-        for m in members:
-            for name in [m.name_roman, m.name_devanagari, *m.aliases]:
-                key = self._key(name)
-                if key:
-                    self._names.setdefault(key, m)
+        self.covered = covered or {}            # a merged-away u-id -> the u-id of the line it was joined into
+        self._by_id = {m.id: m for m in members}
+        self.index = NameIndex(Person(m.id, m.name_roman, m.name_devanagari, tuple(m.aliases)) for m in members)
         self._money_words = word_set(_EXTRA_MONEY_WORDS)
         self._loan_words = word_set(lexicon()["fields"]["repayment"]) & word_set("लोन|loan")
 
@@ -61,16 +60,18 @@ class Checker:
         return " ".join(tokens)
 
     def member(self, name: str | None) -> tuple[MemberFact | None, bool]:
-        """(member, recognised). None/empty is a valid 'unknown', not a failure."""
+        """(member, recognised). Exact, alias, cross-script or fuzzy (names.py). None/empty is a valid 'unknown'."""
         if not name or not name.strip():
             return None, True
-        found = self._names.get(self._key(name))
+        person, _exact = self.index.resolve(name)
+        found = self._by_id.get(person.id) if person else None
         return found, found is not None
 
     def sources(self, ids: list[str]) -> list[str]:
         seen: list[str] = []
         for i in ids:
             uid = str(i).strip().lower()
+            uid = self.covered.get(uid, uid)
             if uid in self.utterances and uid not in seen:
                 seen.append(uid)
         return seen

@@ -36,8 +36,12 @@ class Line:
     text: str
 
 
-def build_request(group_name: str, meeting_date: str, members: list[MemberFact], lines: list[Line]) -> str:
-    """Meeting facts, then the numbered discussion. Payment turns are never sent: the ledger has them."""
+def build_request(group_name: str, meeting_date: str, members: list[MemberFact], lines: list[Line], index=None) -> str:
+    """Meeting facts, then the numbered discussion. Payment turns are never sent: the ledger has them.
+
+    When a line names a member in a different spelling ("संगीतइता"), our resolver adds
+    "[names: संगीतइता = sangeeta]" so Gemini uses the exact member name.
+    """
     out = [f"Group: {group_name}", f"Meeting date: {meeting_date}", "", "Members:"]
     for m in members:
         aliases = ", ".join(a for a in m.aliases if a not in (m.name_roman, m.name_devanagari))
@@ -46,5 +50,10 @@ def build_request(group_name: str, meeting_date: str, members: list[MemberFact],
     out += ["", "Discussion:"]
     for line in lines:
         who = f" ({line.speaker})" if line.speaker else ""
-        out.append(f"{line.uid} [{line.kind}]{who}: {line.text}")
+        hint = ""
+        if index is not None:
+            fuzzy = [m for m in index.mentions(line.text) if not m.exact]
+            if fuzzy:
+                hint = " [names: " + ", ".join(f"{m.heard} = {m.member.name_roman}" for m in fuzzy) + "]"
+        out.append(f"{line.uid} [{line.kind}]{who}: {line.text}{hint}")
     return "\n".join(out)

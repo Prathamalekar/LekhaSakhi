@@ -29,7 +29,7 @@ def test_add_and_remove_members(client):
                                              "savings_total": 500, "loan_principal": 2000}).json()
     assert (asha["name_devanagari"], asha["savings_total"], asha["interest_due"]) == ("आशा", 500, 20)
     lata = client.post("/api/members", json={"name_roman": "  Lata  "}).json()
-    assert (lata["name_roman"], lata["name_devanagari"]) == ("Lata", "Lata")   # spoken as typed if no Devanagari
+    assert (lata["name_roman"], lata["name_devanagari"]) == ("Lata", "लता")   # Devanagari made from the English name
 
     dup = client.post("/api/members", json={"name_roman": "asha"})
     assert dup.status_code == 409 and dup.json()["error"]["code"] == "duplicate_member"

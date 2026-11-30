@@ -410,6 +410,7 @@ file is downloaded during the build.
 | LOG_LEVEL | info | How much the server logs |
 | GEMINI_API_KEY | empty | Turns on Gemini drafting of meeting notes. Empty means template notes |
 | GEMINI_MODEL | gemini-3.8-flash | Which model drafts the notes |
+| GEMINI_FALLBACK_MODEL | gemini-3.5-flash-lite | Tried when the main model is overloaded, rate-limited or erroring (503/500/429). "none" turns it off |
 | NOTES_TIMEOUT_SECONDS | 30 | How long to wait for Gemini |
 | NOTES_MAX_UTTERANCES | 2000 | The most transcript lines sent in one request |
 

@@ -34,6 +34,13 @@ def test_schema_is_flat_and_uses_supported_keywords_only():
         return acc
 
     assert keywords(schema, set()) <= ALLOWED_KEYWORDS
+    assert "maxItems" not in text      # Gemini Flash-Lite rejects nested array limits; the checker caps lists
+
+
+def test_more_than_twenty_items_are_capped_by_the_checker():
+    c = make_checker(["हैंडपंप खराब है"])
+    many = [{"text_hi": f"समस्या {i}", "raised_by": None, "source_ids": ["u1"]} for i in range(25)]
+    assert len(c.check(_draft(issues=many)).issues) == 20
 
 
 def test_gemini_schema_has_no_money_or_attendance_fields():

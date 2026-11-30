@@ -32,7 +32,8 @@ DISCUSSION_KINDS = ("discussion", "closing_question")
 def default_model_factory(settings: Settings) -> NotesModel | None:
     if not settings.gemini_api_key:
         return None
-    return GeminiClient(settings.gemini_api_key, settings.gemini_model, settings.notes_timeout_seconds)
+    return GeminiClient(settings.gemini_api_key, settings.gemini_model, settings.notes_timeout_seconds,
+                        settings.gemini_fallback_model)
 
 
 def _event(session: Session, kind: str, meeting_id: int, **detail) -> None:

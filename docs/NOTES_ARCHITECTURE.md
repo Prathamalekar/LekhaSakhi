@@ -180,6 +180,12 @@ draft part as JSON that matches our schema.
   NotesDraft flat: one level of objects inside lists, using only type,
   enum, required, items, maxItems and description.
 
+> **Implementation note (30 Nov 2026):** the JSON Schema sent to Gemini has no `maxItems`.
+> Gemini 3.5 Flash-Lite rejected it with "The specified schema produces a constraint that has too many
+> states for serving". The 20-item limit is enforced by the checker instead. When the main model is
+> overloaded (503) or rate-limited (429), the client tries `GEMINI_FALLBACK_MODEL`
+> (default `gemini-3.5-flash-lite`) before falling back to template notes.
+
 ### What goes into the request
 
 1.  **Meeting facts:** group name, meeting date, and every member's

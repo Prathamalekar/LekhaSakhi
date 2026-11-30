@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 APP_VERSION = "0.1.0"
 READY, KEY_NOT_SET, NOT_RUNNING = "ready", "key not set", "not running"
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+DEFAULT_GEMINI_FALLBACK = "gemini-3.5-flash-lite"
 
 
 def _flag(value: str | None, default: bool) -> bool:
@@ -47,6 +48,7 @@ class Settings:
     log_level: str = "info"
     gemini_api_key: str = field(default="", repr=False)
     gemini_model: str = DEFAULT_GEMINI_MODEL
+    gemini_fallback_model: str = DEFAULT_GEMINI_FALLBACK   # "none" turns it off
     notes_timeout_seconds: int = 30
     notes_max_utterances: int = 2000
 
@@ -65,6 +67,7 @@ class Settings:
             log_level=_env("LOG_LEVEL", "info").lower(),
             gemini_api_key=_env("GEMINI_API_KEY", ""),
             gemini_model=_env("GEMINI_MODEL", DEFAULT_GEMINI_MODEL),
+            gemini_fallback_model=_env("GEMINI_FALLBACK_MODEL", DEFAULT_GEMINI_FALLBACK),
             notes_timeout_seconds=_int("NOTES_TIMEOUT_SECONDS", 30, 5, 120),
             notes_max_utterances=_int("NOTES_MAX_UTTERANCES", 2000, 10, 10000),
         )
@@ -98,5 +101,6 @@ class Settings:
             "notes": {"chosen": "gemini" if self.gemini_api_key else "template",
                       "active": "gemini" if self.gemini_api_key else "template",
                       "model": self.gemini_model,
+                      "fallback_model": self.gemini_fallback_model,
                       "options": {"gemini": self.status("gemini"), "template": READY}},
         }

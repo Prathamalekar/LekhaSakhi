@@ -67,7 +67,7 @@ Many members can't read the register, so the meeting also ends with **minutes re
 **No key needed:** without `GEMINI_API_KEY` (or if Gemini fails or times out) the app builds
 template notes from the ledger, attendance and every discussion line, and they go through the same
 read-back. To use Gemini, put `GEMINI_API_KEY=...` in a `.env` file next to `docker-compose.yml`
-(never commit it) and restart. `GEMINI_MODEL` defaults to `gemini-3.8-flash`.
+(never commit it) and restart. `GEMINI_MODEL` defaults to `gemini-3.8-flash`; if Google reports it overloaded (503) or rate-limited, `GEMINI_FALLBACK_MODEL` (`gemini-3.5-flash-lite`) is tried before template notes.
 **Privacy:** use a free-tier Gemini key only with invented demo data. Google may use free-tier
 content to improve its products; real SHG meetings need a paid-tier key. Only discussion lines,
 member names, the group name and the date are sent, never audio, balances or payments.

@@ -58,19 +58,20 @@ class Uncertain(BaseModel):
 
 
 class NotesDraft(BaseModel):
-    decisions: list[Decision] = Field(max_length=MAX_ITEMS, description="What the group agreed")
-    loan_requests: list[LoanRequest] = Field(max_length=MAX_ITEMS, description="Loan requests; these are requests, not loans")
-    issues: list[Issue] = Field(max_length=MAX_ITEMS, description="Problems raised")
-    action_items: list[ActionItem] = Field(max_length=MAX_ITEMS, description="Who will do what")
+    decisions: list[Decision] = Field(description="What the group agreed")
+    loan_requests: list[LoanRequest] = Field(description="Loan requests; these are requests, not loans")
+    issues: list[Issue] = Field(description="Problems raised")
+    action_items: list[ActionItem] = Field(description="Who will do what")
     next_meeting: NextMeeting = Field(description="Next meeting date and place, if said")
     summary_en: str = Field(description="At most 80 words of plain English for officials")
-    uncertain: list[Uncertain] = Field(max_length=MAX_ITEMS, description="Anything unclear, instead of guessing")
+    uncertain: list[Uncertain] = Field(description="Anything unclear, instead of guessing")
 
 
 # ---- The JSON Schema sent to Gemini ------------------------------------------------------
 
-# Keep it flat and to the keywords the structured-output docs support.
-ALLOWED_KEYWORDS = {"type", "properties", "required", "items", "enum", "maxItems", "description", "anyOf"}
+# Keep it flat and to the keywords the structured-output docs support. No maxItems: Gemini 3.5 Flash-Lite
+# rejects nested array limits ("too many states for serving"), so the checker keeps the first 20 items instead.
+ALLOWED_KEYWORDS = {"type", "properties", "required", "items", "enum", "description", "anyOf"}
 
 
 def gemini_schema() -> dict[str, Any]:

@@ -117,6 +117,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    if (window.location.hash === '#ask') setAssistant({ open: true })   // deep link: localhost:8080/#ask
     Promise.all([api.phrases(), loadAll()])
       .then(([p, g]) => { setPhrases(p); setScreen(g ? 'home' : 'setup') })
       .catch((err) => { setError(message(err)); setScreen('setup') })

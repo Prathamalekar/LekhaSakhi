@@ -76,7 +76,9 @@ def aliases_of(member: Member) -> list[str]:
 
 
 def member_out(member: Member, group: Group) -> MemberOut:
-    return MemberOut(id=member.id, name_roman=member.name_roman, name_devanagari=member.name_devanagari,
+    from ..language.names import person_from_row
+    devanagari = person_from_row(member).name_devanagari      # members added in English get a Hindi spelling
+    return MemberOut(id=member.id, name_roman=member.name_roman, name_devanagari=devanagari,
                      savings_total=member.savings_total, loan_principal=member.loan_principal,
                      interest_due=interest_due(member.loan_principal, group.interest_rate_percent_per_month))
 

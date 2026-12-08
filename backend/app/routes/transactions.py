@@ -29,7 +29,7 @@ def _payment_out(session: Session, meeting_id: str, member: Member) -> Transacti
         raise ApiError(409, "nothing_pending", "There is no pending entry for this member.")
     said = field_totals([to_entry(r) for r in rows])
     payment = Payment(**said)
-    balance, rules = balance_of(session, member), rules_of(group)
+    balance, rules = balance_of(session, member), rules_of(session, group)
     split = None
     shortfall_line = None
     if payment.repayment:
@@ -82,8 +82,8 @@ def create(body: TransactionCreate, session: Session = Depends(get_session)) -> 
     payment = Payment(savings=body.savings, repayment=body.repayment, fine=body.fine)
     # By definition: kisht can't exceed her loan + interest (no loan: no kisht). The rest is her bachat.
     balance = balance_of(session, member)
-    payment, moved = normalise_payment(payment, balance, rules_of(group))
-    entries = plan_entries(payment, balance, rules_of(group), member_id=member.id)
+    payment, moved = normalise_payment(payment, balance, rules_of(session, group))
+    entries = plan_entries(payment, balance, rules_of(session, group), member_id=member.id)
     if not entries:
         raise ApiError(422, "nothing_to_save", "All amounts are zero.")
 
@@ -141,7 +141,7 @@ def correct_entry(transaction_id: str, body: CorrectIn, session: Session = Depen
         r.status = CORRECTED
         session.add(r)
     new_entries = plan_entries(Payment(**{body.field: body.amount}), balance_of(session, member),
-                               rules_of(group), member_id=member.id)
+                               rules_of(session, group), member_id=member.id)
     template = rows[0]
     _add_rows(session, new_entries, meeting.id, member.id,
               {"transcript": template.transcript, "confidence": template.confidence,

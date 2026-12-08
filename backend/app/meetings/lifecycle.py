@@ -233,7 +233,18 @@ def meeting_summary(session: Session, meeting: Meeting) -> dict[str, Any]:
             "present": present_ids(session, meeting), "totals": by_head, "by_member": by_member,
             "collected": sum(by_head.values()), "cash_expected": expected_cash(session, meeting),
             "counted_cash": meeting.counted_cash or 0, "cash_reason": meeting.cash_reason,
-            "entries": [e.seq for e in entries], "notes_hash": notes_hash(session, meeting)}
+            "entries": [e.seq for e in entries], "notes_hash": notes_hash(session, meeting),
+            **_cutoff_part(session, meeting)}
+
+
+def _cutoff_part(session: Session, meeting: Meeting) -> dict[str, Any]:
+    """A cut-off meeting's seal also covers the verified sheet it came from."""
+    if meeting.type != CUTOFF:
+        return {}
+    from ..registry.cutoff_import import sheet_for_meeting
+
+    sheet = sheet_for_meeting(session, meeting.id)
+    return {"cutoff_sheet_hash": sheet.sheet_hash if sheet else None}
 
 
 def propose_seal(session: Session, meeting: Meeting, *, requested_by: str) -> Proposal:

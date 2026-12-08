@@ -23,6 +23,7 @@ from .prompt import PROMPT_VERSION, SYSTEM_INSTRUCTION, Line, MemberFact, build_
 from .schema import (Attendance as AttendanceOut, Correction, MeetingNotes, Meta, MoneySummary,
                      NotesDraft, SECTION_KEYS)
 from ..language.names import person_from_row
+from ..registry.members import variants_by_member
 from .template import build_template
 from ..core.time import now
 
@@ -45,9 +46,10 @@ def _event(session: Session, kind: str, meeting_id: str, **detail) -> None:
 def member_facts(session: Session, meeting: Meeting) -> list[MemberFact]:
     members = session.exec(select(Member).where(Member.group_id == meeting.group_id).order_by(Member.id)).all()
     marks = {a.member_id: a.present for a in session.exec(select(Attendance).where(Attendance.meeting_id == meeting.id)).all()}
+    variants = variants_by_member(session, meeting.group_id)
     out = []
     for m in members:
-        person = person_from_row(m)           # adds a Devanagari spelling for names typed only in English
+        person = person_from_row(m, variants.get(m.id, ()))           # adds a Devanagari spelling for names typed only in English
         out.append(MemberFact(id=m.id, name_roman=m.name_roman, name_devanagari=person.name_devanagari,
                               aliases=list(person.aliases), present=marks.get(m.id, True)))  # not marked: here
     return out

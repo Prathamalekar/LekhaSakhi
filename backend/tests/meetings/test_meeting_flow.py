@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from app.core.settings import Settings
 from app.main import create_app
-from tests.helpers import Bearers, member_ids, start_meeting
+from tests.helpers import WITH_CONSENT, Bearers, member_ids, start_meeting
 
 
 @pytest.fixture
@@ -87,9 +87,9 @@ def test_a_full_meeting_runs_with_three_fingerprints_and_the_books_check_passes(
     assert (listed["number"], listed["status"], listed["verified"], listed["confirmed_total"]) == (1, "sealed", True, 300)
 
     # After the first seal, balances from before the app cannot be slipped in.
-    late_opening = c.post("/api/members", json={"name_roman": "Gauri", "savings_total": 500})
+    late_opening = c.post("/api/members", json={**WITH_CONSENT, "name_roman": "Gauri", "savings_total": 500})
     assert late_opening.status_code == 409 and error(late_opening) == "books_sealed"
-    assert c.post("/api/members", json={"name_roman": "Gauri"}).status_code == 200     # a new member, no money
+    assert c.post("/api/members", json={**WITH_CONSENT, "name_roman": "Gauri"}).status_code == 200     # a new member, no money
 
 
 def test_two_office_bearers_open_it_only_with_a_spoken_reason(c):

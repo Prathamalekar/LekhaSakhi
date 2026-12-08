@@ -1,4 +1,5 @@
-"""Today's tables. They split by module in the next stage (see docs/PRODUCT_SPEC.md).
+"""Today's tables. They split by module in the next stage (see docs/PRODUCT_SPEC.md); Group and
+Member already moved to registry.models and are re-exported here.
 
 The tables themselves are created only by the Alembic migrations in backend/migrations;
 these classes must match them (tests/core/test_migrations.py checks it).
@@ -19,6 +20,7 @@ from sqlmodel import Field, SQLModel
 from .core.ids import ID_LENGTH, new_id
 from .core.money import WholeRupees
 from .core.time import now
+from .registry.models import Group, Member  # noqa: F401  (registry owns the profiles; re-exported)
 
 
 def _whole_rupees(column: str) -> CheckConstraint:
@@ -53,29 +55,6 @@ def _stamp():
 
 def _optional_stamp():
     return Field(default=None, sa_type=DateTime(timezone=True))
-
-
-class Group(SQLModel, table=True):
-    __tablename__ = "group"  # type: ignore[assignment]
-    __table_args__ = (_whole_rupees("savings_per_meeting"),)
-
-    id: str = _id()
-    name: str
-    savings_per_meeting: int = _money()
-    interest_rate_percent_per_month: int
-    meeting_frequency: str
-    # Earnings from before the app, members' savings and loans: all in the ledger (app.ledger.positions).
-
-
-class Member(SQLModel, table=True):
-    __tablename__ = "member"  # type: ignore[assignment]
-
-    id: str = _id()
-    group_id: str = _ref("group", index=True)
-    name_roman: str
-    name_devanagari: str
-    aliases: str = "[]"  # JSON list of other spellings the recogniser produces
-    # Her savings and loan are computed from the ledger's postings (ledger.positions.position_of).
 
 
 class Meeting(SQLModel, table=True):

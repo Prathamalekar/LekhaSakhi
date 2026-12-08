@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from datetime import date
 
 from fastapi import Depends, Request
 from sqlmodel import Session, select
@@ -13,7 +14,7 @@ from ..core.time import today as _today
 from ..identity import Person, current_person
 
 from ..core.phrases import Line, say
-from ..ledger.engine import MEETINGS_PER_MONTH, PENDING, Balance, Entry, GroupRules, Khata, interest_due
+from ..ledger.engine import PENDING, Balance, Entry, GroupRules, Khata, interest_due
 from ..ledger.positions import Position, group_totals, position_of
 from ..models import Event, Group, Meeting, Member, Transaction
 from ..core.errors import ApiError, fail
@@ -36,7 +37,8 @@ def today(settings: Settings):
 
 
 def the_group(session: Session) -> Group:
-    group = session.exec(select(Group)).first()
+    """Today's app runs one SHG: the first one created (VOs and CLFs are groups too)."""
+    group = session.exec(select(Group).where(Group.kind == "shg").order_by(Group.id)).first()
     if group is None:
         raise ApiError(404, "no_group", "Abhi koi samooh nahi bana. Pehle samooh banaiye.")
     return group
@@ -56,9 +58,12 @@ def the_meeting(session: Session, meeting_id: str) -> Meeting:
     return meeting
 
 
-def rules_of(group: Group) -> GroupRules:
-    return GroupRules(group.savings_per_meeting, group.interest_rate_percent_per_month,
-                      MEETINGS_PER_MONTH.get(group.meeting_frequency, 1))
+def rules_of(session: Session, group: Group, day: date | None = None) -> GroupRules:
+    """The rules in force on that day (today by default), from the bylaws (registry.bylaws_on)."""
+    from ..registry.bylaws import bylaws_on
+
+    rules = bylaws_on(session, group.id, day or _today()).rules
+    return GroupRules(rules.compulsory_savings, rules.loan_interest_percent_per_month, rules.meetings_per_month)
 
 
 def group_khata(session: Session, group: Group) -> Khata:
@@ -79,20 +84,22 @@ def name_of(member: Member) -> tuple[str, str]:
     return person_from_row(member).name_devanagari, member.name_roman
 
 
-def aliases_of(member: Member) -> list[str]:
+def aliases_of(member: Member, variants: list[str] | None = None) -> list[str]:
     from ..language.names import person_from_row
-    p = person_from_row(member)
+    p = person_from_row(member, variants or ())
     return [p.name_devanagari, member.name_roman, *p.aliases]
 
 
-def member_out(session: Session, member: Member, group: Group, position: Position | None = None) -> MemberOut:
+def member_out(session: Session, member: Member, group: Group, position: Position | None = None,
+               rules: GroupRules | None = None) -> MemberOut:
     from ..language.names import person_from_row
     devanagari = person_from_row(member).name_devanagari      # members added in English get a Hindi spelling
     position = position if position is not None else position_of(session, group.id, member.id)
+    rules = rules or rules_of(session, group)
     return MemberOut(id=member.id, name_roman=member.name_roman, name_devanagari=devanagari,
                      savings_total=position.savings_total, loan_principal=position.loan,
-                     interest_due=interest_due(position.loan, group.interest_rate_percent_per_month,
-                                               MEETINGS_PER_MONTH.get(group.meeting_frequency, 1)))
+                     interest_due=interest_due(position.loan, rules.interest_rate_percent_per_month,
+                                               rules.meetings_per_month), status=member.status)
 
 
 def phrase(line: Line) -> PhraseOut:

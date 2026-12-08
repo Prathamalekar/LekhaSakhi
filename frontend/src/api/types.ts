@@ -93,11 +93,26 @@ export interface GroupIn {
   opening_earnings?: number
 }
 
+/** Her answer to the consent notice, as heard. No member is saved without it. */
+export interface ConsentAnswer {
+  purposes: string[]
+  said: string
+  notice_version: string
+  language?: string
+}
+
+export interface ConsentNotice {
+  version: string
+  purposes: string[]
+  lines: Line[] // the notice, then one line per purpose
+}
+
 export interface MemberIn {
   name_roman: string
   name_devanagari: string
   savings_total: number
   loan_principal: number
+  consent: ConsentAnswer
 }
 
 export interface Understood {

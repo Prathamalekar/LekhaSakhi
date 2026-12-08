@@ -38,7 +38,7 @@ Executor = Callable[[Session, Proposal], dict[str, Any]]
 EXECUTORS: dict[str, Executor] = {}
 # Modules whose executors register themselves when imported.
 EXECUTOR_MODULES = ("app.ledger.fund_actions", "app.approvals.pause", "app.identity.approval_executors",
-                    "app.meetings.lifecycle")
+                    "app.meetings.lifecycle", "app.registry.approval_executors")
 
 
 def executor(kind: str) -> Callable[[Executor], Executor]:
@@ -173,11 +173,20 @@ def _signer_role(session: Session, p: Proposal, person_id: str) -> Role:
     return role
 
 
+def _needs_presence(session: Session, p: Proposal) -> bool:
+    """Signers must be at the meeting, except a cut-off meeting's: it is the paper books brought
+    in (registry.cutoff_import), not a gathering, so it has no attendance."""
+    from ..models import Meeting
+
+    meeting = session.get(Meeting, p.meeting_id) if p.meeting_id else None
+    return meeting is not None and meeting.type != "cutoff"
+
+
 def _check_present(session: Session, p: Proposal, role: Role) -> None:
     """A signer must be at the meeting. Signing the opening is how she says she is here."""
     from ..models import Attendance
 
-    if p.meeting_id is None or role.member_id is None:
+    if not _needs_presence(session, p) or role.member_id is None:
         return
     mark = session.get(Attendance, (p.meeting_id, role.member_id))
     if p.kind == "meeting_open":
@@ -311,6 +320,13 @@ def describe(session: Session, p: Proposal) -> Line:
     if kind == "meeting_seal":
         return say("proposal_meeting_seal", number=_count(data["number"]), total=data["collected"],
                    counted=data["counted_cash"])
+    if kind == "cutoff":
+        from ..language.speak_numbers import date_line
+
+        totals = data["totals"]
+        return say("proposal_cutoff", members=_count(totals["members"]), savings=totals["savings"],
+                   loan=totals["loan_outstanding"], earnings=totals["earnings"],
+                   date=date_line(data["cutoff_date"]))
     if kind in ("revoke_device", "recovery"):
         return say(f"proposal_{kind}", name=_person_name(session, data.get("person_id")),
                    reason=Line(data.get("reason", ""), data.get("reason", "")))
@@ -357,7 +373,7 @@ def who_can_sign(session: Session, p: Proposal) -> list[tuple[Any, str | None]]:
                 reason = "no_passkey"
             else:
                 role = _signer_role(session, p, ob.person_id)
-                if p.meeting_id and role.member_id and p.kind != "meeting_open":
+                if _needs_presence(session, p) and role.member_id and p.kind != "meeting_open":
                     mark = session.get(Attendance, (p.meeting_id, role.member_id))
                     if mark is None or not mark.present:
                         reason = "not_present"

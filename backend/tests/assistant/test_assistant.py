@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from app.main import create_app
 from app.notes.gemini_client import DraftError
 from app.core.settings import Settings
-from tests.helpers import member_ids, start_meeting
+from tests.helpers import WITH_CONSENT, member_ids, start_meeting
 
 
 class FakeRouter:
@@ -89,7 +89,7 @@ def test_english_only_member_is_found_from_hindi_speech(make):
     c = make()
     c.post("/api/demo/reset", json={"with_demo": False})
     c.post("/api/group", json={"name": "United Mahila"})
-    c.post("/api/members", json={"name_roman": "anita", "savings_total": 700})
+    c.post("/api/members", json={**WITH_CONSENT, "name_roman": "anita", "savings_total": 700})
     out = ask(c, "अनिता की बचत कितनी है")
     assert out["answer"]["speak"] == "अनिता जी, आपकी कुल बचत सात सौ रुपये है।"
 

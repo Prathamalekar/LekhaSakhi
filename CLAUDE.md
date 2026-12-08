@@ -53,13 +53,14 @@ models, functions, tests and router, and other modules call its functions, never
 | `core/` | settings, ids, time, money, hashing, errors, phrases, database and scope, audit | Built (Foundation) |
 | `identity/` | people, roles, passkeys and signatures; phones and sign-in tokens; consent; voice-line PINs; voice match; Aadhaar check; lost-phone recovery; the current person | Built (the dev user still answers without a token while `DEV_SIGN_IN` is on) |
 | `ledger/` | double-entry books with a hash chain, positions, opening balances, seals | Built (Trustworthy books) |
+| `registry/` | SHG, VO and CLF profiles with versions, LokOS codes, members and name variants, bylaws by date, bank accounts, LGD places, federation links, member directory, cut-off sheet import | Built (no screens yet) |
 | `approvals/` | proposals, quorum policy, signatures, the executor, pause and resume | Built |
 | `meetings/` | opening quorum, cash count, close, seal, corrections | Built (online only) |
 | `trust/` | "Hisaab jaanchiye": re-check chain, seals and signatures | Built |
 | `language/` | parsing numbers, amounts, names and intents; phrase and lexicon files | Becomes `voice/` |
 | `notes/`, `assistant/` | meeting notes and Ask Sakhi | Kept; the assistant only drafts proposals |
 | `routes/` | thin HTTP layer over the modules | Moves to `routes/v1/` later |
-| `models.py` | today's group, member, meeting and turn tables | Splits by module later |
+| `models.py` | today's meeting and turn tables (group and member moved to `registry/`) | Splits by module later |
 
 Money moves only through `approvals` executors that post to `ledger`; nothing else writes postings
 except a confirmed turn and opening balances (refused after a group's first seal). Loans as a

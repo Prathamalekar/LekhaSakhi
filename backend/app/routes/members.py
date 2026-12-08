@@ -1,4 +1,3 @@
-import json
 from typing import Literal
 
 from fastapi import APIRouter, Depends
@@ -9,11 +8,13 @@ from ..identity.consent import member_has_identity_records
 from ..identity.roles import person_for_member
 from ..ledger.models import Account
 from ..ledger.opening import open_member
-from ..language.names import roman_to_devanagari
-from ..models import Attendance, Event, Member, Transaction
-from ..core.errors import ApiError
+from ..models import Attendance, Event, Transaction
+from ..core.errors import ApiError, fail
+from ..core.settings import Settings
+from ..registry.members import add_member as registry_add_member
+from ..registry.models import BankAccount
 from ..schemas import BalanceOut, MemberIn, MemberOut
-from .common import balance_line, get_session, member_out, phrase, the_group, the_member
+from .common import balance_line, get_session, get_settings, member_out, phrase, the_group, the_member
 
 router = APIRouter()
 
@@ -27,20 +28,15 @@ def balance(member_id: str, kind: Literal["savings", "loan"] = "savings",
 
 
 @router.post("/members", response_model=MemberOut)
-def add_member(body: MemberIn, session: Session = Depends(get_session),
+def add_member(body: MemberIn, session: Session = Depends(get_session), settings: Settings = Depends(get_settings),
                person: Person = Depends(current_person)) -> MemberOut:
-    """Add a member with her opening savings and loan (whole rupees)."""
+    """Add a member after her spoken consent, with her opening savings and loan (whole rupees)."""
     group = the_group(session)
-    roman = " ".join(body.name_roman.split())
-    devanagari = " ".join(body.name_devanagari.split()) or roman_to_devanagari(roman) or roman  # spoken name
-    existing = session.exec(select(Member).where(Member.group_id == group.id)).all()
-    if any(m.name_roman.lower() == roman.lower() for m in existing):
-        raise ApiError(409, "duplicate_member", f"{roman} pehle se samooh mein hai.")
-    aliases = sorted({a.strip() for a in [*body.aliases, roman.lower()] if a.strip()})
-    member = Member(group_id=group.id, name_roman=roman, name_devanagari=devanagari,
-                    aliases=json.dumps(aliases, ensure_ascii=False))
-    session.add(member)
-    session.flush()
+    if body.consent is None:
+        fail("consent_missing", "consent_missing", 403)
+    member = registry_add_member(session, group.id, body.name_roman, consent=body.consent.model_dump(),
+                                 added_by=person.id, name_devanagari=body.name_devanagari, variants=body.aliases,
+                                 settings=settings)
     open_member(session, group.id, member.id, savings=body.savings_total, loan=body.loan_principal,
                 created_by=person.id)
     session.commit()
@@ -56,9 +52,10 @@ def remove_member(member_id: str, session: Session = Depends(get_session)) -> di
     has_role = person_for_member(session, member.group_id, member_id)
     has_books = session.exec(select(Account).where(Account.member_id == member_id)).first()
     has_identity = member_has_identity_records(session, member_id)
-    if has_entries or has_events or has_role or has_books or has_identity:
+    has_bank = session.exec(select(BankAccount).where(BankAccount.member_id == member_id)).first()
+    if has_entries or has_events or has_role or has_books or has_identity or has_bank:
         raise ApiError(409, "has_history", f"{member.name_roman} ka hisaab ban chuka hai, isliye hata nahi sakte.")
     session.exec(delete(Attendance).where(Attendance.member_id == member_id))
-    session.delete(member)
+    session.delete(member)          # her name variants and consent rows go with her (cascade)
     session.commit()
     return {"ok": True}

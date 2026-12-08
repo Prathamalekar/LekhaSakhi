@@ -14,6 +14,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlmodel import Session, SQLModel, select
 
 from app.core.audit import audit
+from app.registry.bylaws import set_bylaws
 from app.core.database import SYSTEM, Scope, alembic_config, make_engine, migrate, scope_for, scoped_session
 from app.core.settings import Settings
 from app.identity import DEV_PERSON, Person, current_person
@@ -33,8 +34,10 @@ def _two_groups(engine) -> tuple[str, str]:
     ids = []
     with Session(engine) as s:
         for name in ("Asha SHG", "Pragati SHG"):
-            group = Group(name=name, savings_per_meeting=100, interest_rate_percent_per_month=1,
-                          meeting_frequency="monthly")
+            group = Group(name=name)
+            s.add(group)
+            s.flush()                # group refers to itself (parent_id): write it before its rows
+            set_bylaws(s, group.id, {}, effective_from=date(2026, 1, 1), resolution="test", set_by="test")
             member = Member(group_id=group.id, name_roman=f"{name} didi", name_devanagari="दीदी")
             meeting = Meeting(group_id=group.id, date=date(2026, 12, 1))
             s.add_all([group, member, meeting])

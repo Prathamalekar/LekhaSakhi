@@ -950,5 +950,233 @@
   "recovery_finished": {
     "speak": "नया फ़ोन पहले ही जुड़ चुका है।",
     "show": "Naya phone pehle hi jud chuka hai."
+  },
+  "group_unknown": {
+    "speak": "यह समूह नहीं मिला।",
+    "show": "Yeh samooh nahi mila."
+  },
+  "group_name_required": {
+    "speak": "समूह का नाम बताइए।",
+    "show": "Samooh ka naam bataiye."
+  },
+  "profile_value": {
+    "speak": "यह जानकारी सही नहीं है। फिर से देखिए।",
+    "show": "Yeh jaankari sahi nahi hai. Phir se dekhiye."
+  },
+  "profile_incomplete": {
+    "speak": "लोकओएस के लिए कुछ ज़रूरी जानकारी अभी बाकी है।",
+    "show": "LokOS ke liye kuch zaroori jaankari abhi baaki hai."
+  },
+  "profile_not_draft": {
+    "speak": "यह प्रोफ़ाइल पहले ही ब्लॉक को भेजी जा चुकी है।",
+    "show": "Yeh profile pehle hi block ko bheji ja chuki hai."
+  },
+  "profile_not_uploaded": {
+    "speak": "यह प्रोफ़ाइल अभी ब्लॉक को नहीं भेजी गई है।",
+    "show": "Yeh profile abhi block ko nahi bheji gayi hai."
+  },
+  "profile_reason_required": {
+    "speak": "ब्लॉक ने क्यों लौटाया, यह बताइए।",
+    "show": "Block ne kyon lautaya, yeh bataiye."
+  },
+  "place_unknown": {
+    "speak": "यह जगह सरकारी सूची में नहीं मिली, या इस तरह के समूह के लिए सही स्तर की नहीं है।",
+    "show": "Yeh jagah sarkari soochi (LGD) mein nahi mili, ya is tarah ke samooh ke liye sahi star ki nahi hai."
+  },
+  "lokos_code_bad": {
+    "speak": "लोकओएस कोड सही नहीं है।",
+    "show": "LokOS code sahi nahi hai."
+  },
+  "lokos_code_taken": {
+    "speak": "यह लोकओएस कोड किसी और का है।",
+    "show": "Yeh LokOS code kisi aur ka hai."
+  },
+  "lokos_code_locked": {
+    "speak": "लोकओएस कोड बदलने के लिए एडमिन चाहिए।",
+    "show": "LokOS code badalne ke liye admin chahiye."
+  },
+  "lokos_group_not_approved": {
+    "speak": "पहले समूह को ब्लॉक की मंज़ूरी मिलनी चाहिए।",
+    "show": "Pehle samooh ko block ki manzoori milni chahiye."
+  },
+  "federation_kind": {
+    "speak": "स्वयं सहायता समूह ग्राम संगठन से, और ग्राम संगठन संघ से जुड़ता है।",
+    "show": "SHG gram sangathan (VO) se, aur VO sangh (CLF) se judta hai."
+  },
+  "federation_inactive": {
+    "speak": "दोनों संगठन चालू होने चाहिए।",
+    "show": "Dono sangathan chaalu hone chahiye."
+  },
+  "bylaws_unknown": {
+    "speak": "यह नियम समझ नहीं आया।",
+    "show": "Yeh niyam samajh nahi aaya."
+  },
+  "bylaws_frequency": {
+    "speak": "बैठक हर हफ़्ते, हर पंद्रह दिन या हर महीने हो सकती है।",
+    "show": "Baithak har hafte, har pandrah din ya har mahine ho sakti hai."
+  },
+  "bylaws_meeting_day": {
+    "speak": "बैठक का दिन सही नहीं है।",
+    "show": "Baithak ka din sahi nahi hai."
+  },
+  "bylaws_whole_rupees": {
+    "speak": "रकम पूरे रुपयों में होनी चाहिए।",
+    "show": "Rakam poore rupayon mein honi chahiye."
+  },
+  "bylaws_rate": {
+    "speak": "ब्याज की दर सही नहीं है।",
+    "show": "Byaaj ki dar sahi nahi hai."
+  },
+  "bylaws_resolution_required": {
+    "speak": "नियम बदलने का समूह का प्रस्ताव बताइए।",
+    "show": "Niyam badalne ka samooh ka prastaav bataiye."
+  },
+  "bylaws_backdated": {
+    "speak": "नियम पीछे की तारीख़ से नहीं बदल सकते।",
+    "show": "Niyam peeche ki tareekh se nahi badal sakte."
+  },
+  "bylaws_none": {
+    "speak": "इस समूह के नियम अभी नहीं बने हैं।",
+    "show": "Is samooh ke niyam abhi nahi bane hain."
+  },
+  "bank_ifsc_bad": {
+    "speak": "आईएफ़एससी कोड सही नहीं है।",
+    "show": "IFSC code sahi nahi hai."
+  },
+  "bank_number_bad": {
+    "speak": "खाता नंबर सही नहीं है।",
+    "show": "Khaata number sahi nahi hai."
+  },
+  "bank_account_known": {
+    "speak": "यह खाता पहले से जुड़ा है।",
+    "show": "Yeh khaata pehle se juda hai."
+  },
+  "bank_account_unknown": {
+    "speak": "यह खाता नहीं मिला।",
+    "show": "Yeh khaata nahi mila."
+  },
+  "bank_account_closed": {
+    "speak": "यह खाता बंद है।",
+    "show": "Yeh khaata band hai."
+  },
+  "member_duplicate": {
+    "speak": "{name} पहले से समूह में हैं।",
+    "show": "{name} pehle se samooh mein hain."
+  },
+  "member_phone": {
+    "speak": "फ़ोन नंबर दस अंकों का होना चाहिए।",
+    "show": "Phone number das ankon ka hona chahiye."
+  },
+  "member_status_reason": {
+    "speak": "इसका कारण बताइए।",
+    "show": "Iska kaaran bataiye."
+  },
+  "member_deceased": {
+    "speak": "इनका देहांत दर्ज है। यह बदला नहीं जा सकता।",
+    "show": "Inka dehaant darj hai. Yeh badla nahi ja sakta."
+  },
+  "member_is_office_bearer": {
+    "speak": "पहले पदाधिकारी बदलिए, फिर सदस्य समूह छोड़ सकती हैं।",
+    "show": "Pehle padadhikari badaliye, phir sadasya samooh chhod sakti hain."
+  },
+  "name_variant_known": {
+    "speak": "यह नाम पहले से सिखाया हुआ है।",
+    "show": "Yeh naam pehle se sikhaya hua hai."
+  },
+  "name_variant_clash": {
+    "speak": "यह नाम किसी और सदस्य का है, इसलिए नहीं जोड़ा।",
+    "show": "Yeh naam kisi aur sadasya ka hai, isliye nahi joda."
+  },
+  "office_bearers_resolution_required": {
+    "speak": "पदाधिकारी बदलने का समूह का प्रस्ताव बताइए।",
+    "show": "Padadhikari badalne ka samooh ka prastaav bataiye."
+  },
+  "cutoff_unknown": {
+    "speak": "यह कट-ऑफ़ शीट नहीं मिली।",
+    "show": "Yeh cut-off sheet nahi mili."
+  },
+  "cutoff_open": {
+    "speak": "एक कट-ऑफ़ शीट पहले से चल रही है।",
+    "show": "Ek cut-off sheet pehle se chal rahi hai."
+  },
+  "cutoff_date": {
+    "speak": "कट-ऑफ़ की तारीख़ आगे की नहीं हो सकती।",
+    "show": "Cut-off ki tareekh aage ki nahi ho sakti."
+  },
+  "cutoff_empty": {
+    "speak": "शीट में कोई सदस्य नहीं है।",
+    "show": "Sheet mein koi sadasya nahi hai."
+  },
+  "cutoff_row_bad": {
+    "speak": "पंक्ति {row} की जानकारी सही नहीं है।",
+    "show": "Pankti {row} ki jaankari sahi nahi hai."
+  },
+  "cutoff_member_unknown": {
+    "speak": "पंक्ति {row} का सदस्य समूह में नहीं मिला।",
+    "show": "Pankti {row} ka sadasya samooh mein nahi mila."
+  },
+  "cutoff_duplicate": {
+    "speak": "पंक्ति {row} का सदस्य दो बार है।",
+    "show": "Pankti {row} ka sadasya do baar hai."
+  },
+  "cutoff_member_inactive": {
+    "speak": "पंक्ति {row} की सदस्य अब चालू नहीं हैं।",
+    "show": "Pankti {row} ki sadasya ab chaalu nahi hain."
+  },
+  "cutoff_loan_bad": {
+    "speak": "पंक्ति {row} के लोन का हिसाब नहीं मिलता: रकम में से चुकाया घटाकर बाकी बराबर होना चाहिए।",
+    "show": "Pankti {row} ke loan ka hisaab nahi milta: rakam mein se chukaya ghatakar baaki barabar hona chahiye."
+  },
+  "cutoff_member_has_balance": {
+    "speak": "पंक्ति {row} की सदस्य का हिसाब पहले से किताब में है।",
+    "show": "Pankti {row} ki sadasya ka hisaab pehle se kitaab mein hai."
+  },
+  "cutoff_row": {
+    "speak": "{name} जी: बचत {savings}। कोई लोन नहीं। सही है?",
+    "show": "{name} ji: bachat {savings}. Koi loan nahi. Sahi hai?"
+  },
+  "cutoff_row_with_loan": {
+    "speak": "{name} जी: बचत {savings}, {loans} लोन, बाकी {loan}। सही है?",
+    "show": "{name} ji: bachat {savings}, {loans} loan, baaki {loan}. Sahi hai?"
+  },
+  "cutoff_totals": {
+    "speak": "{date} तक: {members} सदस्य, कुल बचत {savings}, लोन बाकी {loan}, पहले की कमाई {earnings}।",
+    "show": "{date} tak: {members} sadasya, kul bachat {savings}, loan baaki {loan}, pehle ki kamai {earnings}."
+  },
+  "cutoff_row_unknown": {
+    "speak": "यह पंक्ति शीट में नहीं है।",
+    "show": "Yeh pankti sheet mein nahi hai."
+  },
+  "cutoff_row_wrong": {
+    "speak": "पंक्ति {row} ग़लत है। शीट ठीक करके फिर से डालिए।",
+    "show": "Pankti {row} galat hai. Sheet theek karke phir se daaliye."
+  },
+  "cutoff_say_again": {
+    "speak": "साफ़ सुनाई नहीं दिया। हाँ या नहीं बोलिए।",
+    "show": "Saaf sunai nahi diya. Haan ya nahi boliye."
+  },
+  "cutoff_not_draft": {
+    "speak": "यह शीट अब बदली नहीं जा सकती।",
+    "show": "Yeh sheet ab badli nahi ja sakti."
+  },
+  "cutoff_unconfirmed": {
+    "speak": "पंक्ति {row} अभी पढ़कर पक्की नहीं हुई है।",
+    "show": "Pankti {row} abhi padhkar pakki nahi hui hai."
+  },
+  "cutoff_changed": {
+    "speak": "शीट बदल गई है। फिर से जाँच करवाइए।",
+    "show": "Sheet badal gayi hai. Phir se jaanch karwaiye."
+  },
+  "cutoff_cancelled": {
+    "speak": "कट-ऑफ़ शीट रद्द हो गई।",
+    "show": "Cut-off sheet radd ho gayi."
+  },
+  "proposal_cutoff": {
+    "speak": "कट-ऑफ़ {date} तक: {members} सदस्य, कुल बचत {savings}, लोन बाकी {loan}, पहले की कमाई {earnings}। सीआरपी और दो पदाधिकारी जाँचें।",
+    "show": "Cut-off {date} tak: {members} sadasya, kul bachat {savings}, loan baaki {loan}, pehle ki kamai {earnings}. CRP aur do padadhikari jaanchen."
+  },
+  "why_cutoff": {
+    "speak": "पुराना हिसाब किताब में लाने के लिए सीआरपी और दो पदाधिकारी, कुल {count} लोगों की मंज़ूरी चाहिए।",
+    "show": "Purana hisaab kitaab mein laane ke liye CRP aur do padadhikari, kul {count} logon ki manzoori chahiye."
   }
 }

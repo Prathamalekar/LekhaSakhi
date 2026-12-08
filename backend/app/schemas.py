@@ -30,6 +30,7 @@ class MemberOut(BaseModel):
     savings_total: int
     loan_principal: int
     interest_due: int
+    status: str = "active"        # active | inactive | left | deceased (registry)
 
 
 class GroupOut(BaseModel):
@@ -77,12 +78,21 @@ class GroupIn(BaseModel):
     opening_earnings: CashRupees | None = None   # interest + fines earned before the app; None keeps it
 
 
+class ConsentAnswer(BaseModel):
+    """Her answer to the consent notice, as heard, before anything about her is saved."""
+    purposes: list[str] = Field(min_length=1, max_length=10)
+    said: Annotated[str, Field(min_length=1, max_length=200)]
+    notice_version: str
+    language: str = "hi"
+
+
 class MemberIn(BaseModel):
     name_roman: Annotated[str, Field(min_length=1, max_length=60)]
     name_devanagari: Annotated[str, Field(max_length=60)] = ""
     savings_total: CashRupees = 0      # opening balances, whole rupees
     loan_principal: CashRupees = 0
-    aliases: list[Annotated[str, Field(max_length=60)]] = []
+    aliases: list[Annotated[str, Field(max_length=60)]] = []   # other spellings: become name variants
+    consent: ConsentAnswer | None = None                       # required: no consent, no member
 
 
 class ResetIn(BaseModel):

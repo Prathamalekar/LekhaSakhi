@@ -33,7 +33,7 @@ def engine(fresh_db):
 
 def _group(engine, name: str = "Asha SHG", members: int = 2) -> tuple[str, list[str]]:
     with scoped_session(engine, SYSTEM) as s:
-        group = Group(name=name, savings_per_meeting=100, interest_rate_percent_per_month=1, meeting_frequency="monthly")
+        group = Group(name=name)
         s.add(group)
         s.flush()
         ids = []

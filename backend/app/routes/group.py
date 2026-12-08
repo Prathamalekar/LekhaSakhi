@@ -1,3 +1,5 @@
+from dataclasses import asdict
+
 from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
 
@@ -7,7 +9,10 @@ from ..identity import Person, current_person
 from ..ledger.accounts import open_accounts
 from ..ledger.opening import earnings_brought_forward, set_earnings_brought_forward
 from ..ledger.positions import Position, positions
-from .common import get_session, group_khata, member_out, the_group
+from ..core.time import today
+from ..registry.bylaws import bylaws_on, set_bylaws
+from ..registry.shg_vo_clf import create_group, update_group
+from .common import get_session, group_khata, member_out, rules_of, the_group
 
 router = APIRouter()
 
@@ -16,12 +21,14 @@ def group_out(session: Session) -> GroupOut:
     group = the_group(session)
     members = session.exec(select(Member).where(Member.group_id == group.id).order_by(Member.id)).all()
     everyone = positions(session, group.id)
-    return GroupOut(id=group.id, name=group.name, savings_per_meeting=group.savings_per_meeting,
-                    interest_rate_percent_per_month=group.interest_rate_percent_per_month,
-                    meeting_frequency=group.meeting_frequency,
+    rules = bylaws_on(session, group.id, today()).rules
+    computed = rules_of(session, group)
+    return GroupOut(id=group.id, name=group.name, savings_per_meeting=rules.compulsory_savings,
+                    interest_rate_percent_per_month=rules.loan_interest_percent_per_month,
+                    meeting_frequency=rules.meeting_frequency,
                     opening_earnings=earnings_brought_forward(session, group.id),
                     khata=_khata_out(session, group),
-                    members=[member_out(session, m, group, everyone.get(m.id, Position())) for m in members])
+                    members=[member_out(session, m, group, everyone.get(m.id, Position()), computed) for m in members])
 
 
 def _khata_out(session: Session, group) -> KhataOut:
@@ -40,16 +47,22 @@ def save_group(body: GroupIn, session: Session = Depends(get_session),
                person: Person = Depends(current_person)) -> GroupOut:
     """First-run setup creates the group; later calls update its name and rules.
     Earnings from before the app go into the books as an opening entry."""
-    group = session.exec(select(Group)).first()
+    group = session.exec(select(Group).where(Group.kind == "shg").order_by(Group.id)).first()
     values = body.model_dump(exclude_none=True)
     earnings = values.pop("opening_earnings", None)
+    wanted = {"compulsory_savings": values["savings_per_meeting"],
+              "loan_interest_percent_per_month": values["interest_rate_percent_per_month"],
+              "meeting_frequency": values["meeting_frequency"]}
     if group is None:
-        group = Group(**values)
+        group = create_group(session, {"name": values["name"]}, created_by=person.id, require_complete=False)
+        set_bylaws(session, group.id, wanted, effective_from=today(), resolution="Samooh ke niyam (setup)",
+                   set_by=person.id)
     else:
-        for key, value in values.items():
-            setattr(group, key, value)
-    session.add(group)
-    session.flush()
+        update_group(session, group, {"name": values["name"]}, changed_by=person.id, reason="setup")
+        current = bylaws_on(session, group.id, today()).rules
+        if any(getattr(current, k) != v for k, v in wanted.items()):
+            set_bylaws(session, group.id, {**asdict(current), **wanted}, effective_from=today(),
+                       resolution="Samooh ke niyam badle (settings)", set_by=person.id)
     open_accounts(session, group.id)
     if earnings is not None:
         set_earnings_brought_forward(session, group.id, earnings, created_by=person.id)

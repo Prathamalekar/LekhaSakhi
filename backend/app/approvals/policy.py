@@ -1,8 +1,9 @@
 """Who must sign what: one versioned rules table. The group's bylaws will override the numbers
-(registry, later); until then these defaults apply to every group.
+(the approvals stage that reads registry.bylaws_on); until then these defaults apply to every group.
 
 Most rules need office bearers (president, secretary, treasurer), each on her own passkey.
-Revoking a phone and recovering a lost one need two office bearers *and* the group's CRP.
+Revoking a phone, recovering a lost one and verifying a cut-off sheet need two office bearers
+*and* the group's CRP: a required role counts once, the rest of the count must be office bearers.
 A proposal's requester, the member it is for, and the person it is about never sign it.
 """
 
@@ -13,7 +14,7 @@ from datetime import timedelta
 
 from ..identity.roles import OFFICE_BEARER_ROLES
 
-RULES_VERSION = "2026-12-09.1"
+RULES_VERSION = "2026-12-09.2"
 LARGE_LOAN = 10_000          # a loan above this needs all three office bearers
 
 
@@ -40,6 +41,7 @@ POLICY: dict[str, Rule] = {
     "resume_money": Rule(2, moves_money=False, lasts=DAY),
     "revoke_device": Rule(3, moves_money=False, lasts=7 * DAY, roles=WITH_CRP, must_include=("crp",)),
     "recovery": Rule(3, moves_money=False, lasts=7 * DAY, roles=WITH_CRP, must_include=("crp",)),
+    "cutoff": Rule(3, moves_money=False, lasts=14 * DAY, roles=WITH_CRP, must_include=("crp",)),
 }
 MONEY_KINDS = frozenset(k for k, r in POLICY.items() if r.moves_money)
 
@@ -66,13 +68,14 @@ def required_approvals(kind: str, payload: dict) -> Requirement:
     return Requirement(rule.count, rule.roles, f"why_{kind}", rule.must_include)
 
 
-def approved_by(kind: str, payload: dict, approver_roles: list[str]) -> bool:
-    """Enough yeses, including every role the rule must have."""
-    need = required_approvals(kind, payload)
-    return len(approver_roles) >= need.count and all(r in approver_roles for r in need.must_include)
-
-
 def still_needed(kind: str, payload: dict, approver_roles: list[str]) -> int:
+    """How many more yeses: each required role once, and the rest from the other roles."""
     need = required_approvals(kind, payload)
     missing = sum(r not in approver_roles for r in need.must_include)
-    return max(need.count - len(approver_roles), missing)
+    others = sum(r not in need.must_include for r in approver_roles)
+    return missing + max(need.count - len(need.must_include) - others, 0)
+
+
+def approved_by(kind: str, payload: dict, approver_roles: list[str]) -> bool:
+    """Enough yeses, including every role the rule must have."""
+    return still_needed(kind, payload, approver_roles) == 0

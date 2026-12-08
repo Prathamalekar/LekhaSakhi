@@ -71,3 +71,9 @@ def start_meeting(client, bearers: Bearers | None = None, start_new: bool = Fals
         meeting = client.get(f"/api/meetings/{meeting['id']}").json() | {"resumed": meeting["resumed"]}
         assert meeting["status"] == "open", meeting
     return meeting
+
+
+# Her spoken "haan" to today's consent notice: no member is added without it (registry.members).
+from app.identity.consent import NOTICE_VERSION  # noqa: E402
+
+WITH_CONSENT = {"consent": {"purposes": ["keep_records"], "said": "haan", "notice_version": NOTICE_VERSION}}

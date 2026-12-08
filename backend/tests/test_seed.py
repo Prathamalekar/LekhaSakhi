@@ -12,6 +12,8 @@ from app.models import Event, Group, Meeting, Member, Transaction
 from app.ledger.chain import verify_chain
 from app.ledger.positions import group_totals, positions
 from app.ledger.postings import fund_action_lines, post
+
+from app.registry.bylaws import bylaws_on
 from app.seed import reset_demo, seed_if_empty
 
 
@@ -43,7 +45,8 @@ def test_seed_loads_the_demo_group_once(engine):
         group = s.exec(select(Group)).one()
         totals = group_totals(s, group.id)
         assert verify_chain(s, group.id).ok
-    assert (group.name, group.savings_per_meeting, group.interest_rate_percent_per_month) == (
+        rules = bylaws_on(s, group.id, date(2026, 12, 9)).rules
+    assert (group.name, rules.compulsory_savings, rules.loan_interest_percent_per_month) == (
         "Jai Maa Durga SHG", 100, 1)
     assert (totals.savings, totals.earnings, totals.loans_out, totals.cash) == (22500, 4500, 19000, 8000)
 

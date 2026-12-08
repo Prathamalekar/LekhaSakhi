@@ -1,8 +1,8 @@
 // Typed calls to every endpoint the screens use. Errors come back in one shape.
 import type {
-  ActionAnswer, Alternative, Amounts, AskOut, BooksCheck, CashCount, Config, Confirmed, Expect, Field, Group, GroupIn, Id,
-  JournalRow, Line, Meeting, MeetingListItem, Member, MemberIn, NoteCounts, NotesOut, OfficeBearers, Phrases, Proposal,
-  Readback, Role, Utterance, UtteranceKind, Source, Summary, Transaction, Understood,
+  ActionAnswer, Alternative, Amounts, AskOut, BooksCheck, CashCount, Config, Confirmed, ConsentNotice, Expect, Field,
+  Group, GroupIn, Id, JournalRow, Line, Meeting, MeetingListItem, Member, MemberIn, NoteCounts, NotesOut, OfficeBearers,
+  Phrases, Proposal, Readback, Role, Utterance, UtteranceKind, Source, Summary, Transaction, Understood,
 } from './types'
 
 export class ApiError extends Error {
@@ -50,6 +50,7 @@ export const api = {
   group: () => call<Group>('GET', '/group'),
   saveGroup: (body: GroupIn) => call<Group>('POST', '/group', body),
   addMember: (body: MemberIn) => call<Member>('POST', '/members', body),
+  consentNotice: () => call<ConsentNotice>('GET', '/consent-notice'),
   removeMember: (id: Id) => call<{ ok: boolean }>('DELETE', `/members/${id}`),
   meetings: () => call<MeetingListItem[]>('GET', '/meetings'),
   startMeeting: (startNew = false) => call<Meeting>('POST', '/meetings', { start_new: startNew }),

@@ -15,6 +15,7 @@ from typing import Any
 from sqlmodel import Session, select
 
 from ..language.names import NameIndex, person_from_row
+from ..registry.members import variants_by_member
 from ..core.phrases import Line, say
 from ..language.speak_numbers import to_hindi_words
 from ..ledger.engine import CONFIRMED, DEPOSIT, LOAN, WITHDRAWAL, Balance, field_totals, plan_fund_action
@@ -71,7 +72,7 @@ class Answer:
 
 
 def build_ctx(session: Session, meeting_id: str | None, context_member_id: str | None) -> Ctx | None:
-    group = session.exec(select(Group)).first()
+    group = session.exec(select(Group).where(Group.kind == "shg").order_by(Group.id)).first()
     if group is None:
         return None
     members = list(session.exec(select(Member).where(Member.group_id == group.id).order_by(Member.id)).all())
@@ -79,7 +80,9 @@ def build_ctx(session: Session, meeting_id: str | None, context_member_id: str |
     if meeting is None:
         meeting = (session.exec(select(Meeting).where(Meeting.group_id == group.id, Meeting.status == "open")).first()
                    or session.exec(select(Meeting).where(Meeting.group_id == group.id).order_by(Meeting.id.desc())).first())
-    return Ctx(session, group, members, meeting, NameIndex(person_from_row(m) for m in members), context_member_id)
+    variants = variants_by_member(session, group.id)
+    return Ctx(session, group, members, meeting, NameIndex(person_from_row(m, variants.get(m.id, ())) for m in members),
+               context_member_id)
 
 
 def _count(n: int) -> Line:

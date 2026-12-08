@@ -1,7 +1,7 @@
 import { Trash2, UserCog, UserPlus, Users } from 'lucide-react'
-import { useState } from 'react'
-import { ApiError } from '../api/client'
-import type { Group, Id, MemberIn } from '../api/types'
+import { useEffect, useState } from 'react'
+import { ApiError, api } from '../api/client'
+import type { ConsentNotice, Group, Id, MemberIn } from '../api/types'
 import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
 import { Avatar } from '../components/Avatar'
 import { Button, Card, ErrorNote, Field, inputClass, rupees } from '../components/ui'
@@ -19,19 +19,28 @@ export function Members({ group, onAdd, onRemove, onNav, onOfficeBearers }: {
   const [form, setForm] = useState(EMPTY)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState<ConsentNotice | null>(null)
+  const [saidYes, setSaidYes] = useState(false)
+  useEffect(() => {
+    let alive = true
+    api.consentNotice().then((n) => { if (alive) setNotice(n) }, () => { if (alive) setNotice(null) })
+    return () => { alive = false }
+  }, [])
   const whole = (v: string) => v.trim() === '' || /^\d+$/.test(v.trim())
-  const valid = form.name_roman.trim() && whole(form.savings_total) && whole(form.loan_principal)
+  const valid = form.name_roman.trim() && whole(form.savings_total) && whole(form.loan_principal) && saidYes && notice
 
   async function add() {
-    if (!valid) return
+    if (!valid || !notice) return
     setBusy(true)
     setError(null)
     try {
       await onAdd({
         name_roman: form.name_roman.trim(), name_devanagari: form.name_devanagari.trim(),
         savings_total: Number(form.savings_total || 0), loan_principal: Number(form.loan_principal || 0),
+        consent: { purposes: ['keep_records'], said: 'haan', notice_version: notice.version },
       })
       setForm(EMPTY)
+      setSaidYes(false)
     } catch (err) {
       setError(err instanceof ApiError ? err.show : 'Sadasya nahi jud paaya.')
     } finally {
@@ -76,6 +85,17 @@ export function Members({ group, onAdd, onRemove, onNav, onOfficeBearers }: {
               </Field>
             </div>
             {(!whole(form.savings_total) || !whole(form.loan_principal)) && <p className="text-rose-700">Sirf poore rupaye likhiye.</p>}
+            <div className="space-y-2 rounded-2xl bg-amber-50 p-4">
+              <p className="font-semibold">Pehle didi ko yeh sunaiye</p>
+              {notice ? <>
+                <p lang="hi">{notice.lines[0].speak}</p>
+                <p className="text-stone-600">{notice.lines[1]?.show}</p>
+              </> : <p className="text-stone-500">Sahmati ki baat load ho rahi hai…</p>}
+              <label className="flex items-center gap-3 text-lg">
+                <input type="checkbox" className="size-6" checked={saidYes} onChange={(e) => setSaidYes(e.target.checked)} />
+                Didi ne sunkar "haan" kaha
+              </label>
+            </div>
             <ErrorNote>{error}</ErrorNote>
             <Button type="submit" icon={UserPlus} className="w-full" disabled={!valid || busy}>{busy ? 'Jod rahe hain…' : 'Jodiye'}</Button>
           </form>

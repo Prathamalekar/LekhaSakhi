@@ -193,6 +193,11 @@ endpoint and main screen: the fresh-clone test, automated.
 - Voice match, Play Integrity and the Aadhaar check are wired but have no provider yet: they say
   "not set". Voice match also needs `FIELD_ENCRYPTION_KEY`.
 - Online only: offline meetings and sync come in a later stage.
+- The registry has API endpoints (`/api/groups`, `/api/members/{id}/profile`, `/api/directory`,
+  `/api/cutoff-sheets`, ...) but no screens yet beyond the consent step when adding a member.
+- No LGD place list ships: load one with `python -m app.registry.locations places.csv`.
+- A member who leaves with a balance is marked "settlement pending"; the settlement itself comes
+  with the loans module. A member photo is only a stored reference (no file storage yet).
 - A repayment above loan + interest is flagged; if confirmed anyway, the extra is not recorded
   and will show up as a difference in the cash check.
 - The CSV is "LokOS-style": LokOS's real import format is not confirmed.
@@ -202,7 +207,9 @@ endpoint and main screen: the fresh-clone test, automated.
 
 ```
 backend/   FastAPI + PostgreSQL: core/ (settings, ids, money, database, audit), identity/ (people,
-           roles, passkeys, phones and sign-in, consent, PINs, voice match, Aadhaar check, recovery), ledger/ (double-entry books, chain, seals), approvals/ (proposals and
+           roles, passkeys, phones and sign-in, consent, PINs, voice match, Aadhaar check, recovery),
+           registry/ (SHG, VO and CLF profiles, members, bylaws, bank accounts, LGD places, cut-off
+           import), ledger/ (double-entry books, chain, seals), approvals/ (proposals and
            signatures), meetings/ (quorum, cash count, close, seal), trust/ (Hisaab jaanchiye),
            language/ (understanding), routes/ (API), migrations/ (Alembic), tests/
 frontend/  React + Vite + TypeScript + Tailwind: api/ (client, passkeys), flow/ (turn, approvals and

@@ -11,14 +11,19 @@ from sqlmodel import Session, select
 
 from .core.database import SYSTEM, scoped_session
 from .ledger.opening import open_member, set_earnings_brought_forward
+from .core.hashing import canonical_json
 from .models import Group, Member
+from .registry.models import GroupVersion
+from .registry.shg_vo_clf import profile_of
 
 # backend/seed locally; /app/seed in the Docker image (the Dockerfile copies it there).
-# Every table the demo reset empties. audit_log is not one of them: the audit survives a reset.
+# Every table the demo reset empties. audit_log is not one of them: the audit survives a reset,
+# and neither is location: the LGD list is reference data, not the demo's.
 APP_TABLES = ("group", "member", "meeting", "attendance", "transaction", "event", "utterance",
               "meeting_notes", "person", "role", "passkey", "challenge", "account", "journal_entry", "posting",
               "proposal", "signature", "seal", "device", "device_session", "consent", "member_pin",
-              "voiceprint", "identity_check", "recovery")
+              "voiceprint", "identity_check", "recovery", "group_version", "bylaws", "name_variant",
+              "bank_account", "cutoff_sheet")
 SEED_FILE = Path(__file__).resolve().parent.parent / "seed" / "jai_maa_durga_shg.json"
 
 
@@ -31,15 +36,37 @@ SEEDED_BY = "seed"
 
 
 def _insert(session: Session, data: dict) -> None:
-    fields = {k: v for k, v in data["group"].items() if k != "opening_earnings"}
-    group = Group(**fields)
+    """The demo group: its profile, founding bylaws, members with their name variants and their
+    (demo) spoken consent, and opening balances."""
+    from datetime import date
+
+    from .identity.consent import NOTICE_VERSION
+    from .identity.models import Consent
+    from .registry.bylaws import set_bylaws
+    from .registry.models import NameVariant
+
+    g = data["group"]
+    group = Group(name=g["name"], kind="shg")
     session.add(group)
     session.flush()
-    set_earnings_brought_forward(session, group.id, data["group"].get("opening_earnings", 0), created_by=SEEDED_BY)
+    session.add(GroupVersion(group_id=group.id, version=1, profile=canonical_json(profile_of(group)).decode("utf-8"),
+                             reason="demo", changed_by=SEEDED_BY))
+    set_bylaws(session, group.id, {"compulsory_savings": g["savings_per_meeting"],
+                                   "loan_interest_percent_per_month": g["interest_rate_percent_per_month"],
+                                   "meeting_frequency": g["meeting_frequency"]},
+               effective_from=date(2000, 1, 1), resolution="Demo group rules", set_by=SEEDED_BY)
+    set_earnings_brought_forward(session, group.id, g.get("opening_earnings", 0), created_by=SEEDED_BY)
     for m in data["members"]:
-        member = Member(group_id=group.id, name_roman=m["name_roman"], name_devanagari=m["name_devanagari"],
-                        aliases=json.dumps(m.get("aliases", []), ensure_ascii=False))
+        member = Member(group_id=group.id, name_roman=m["name_roman"], name_devanagari=m["name_devanagari"])
         session.add(member)
+        session.flush()
+        session.add(Consent(group_id=group.id, member_id=member.id, purpose="keep_records", action="given",
+                            notice_version=NOTICE_VERSION, language="hi", said="haan (demo)", recorded_by=SEEDED_BY))
+        seen: set[str] = set()
+        for text_ in [m["name_roman"].lower(), *m.get("aliases", [])]:
+            if text_.lower() not in seen:
+                seen.add(text_.lower())
+                session.add(NameVariant(group_id=group.id, member_id=member.id, text=text_, added_by=SEEDED_BY))
         session.flush()
         open_member(session, group.id, member.id, savings=m["savings_total"], loan=m["loan_principal"],
                     created_by=SEEDED_BY)

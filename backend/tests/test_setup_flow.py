@@ -5,13 +5,13 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.core.settings import Settings
-from tests.helpers import Bearers, start_meeting
+from tests.helpers import WITH_CONSENT, Bearers, start_meeting
 
 
 def _office_bearers(client):
     """Three more members, appointed office bearers with their phones (Asha stays a plain member)."""
     for name in ("Lata", "Uma", "Kiran"):
-        client.post("/api/members", json={"name_roman": name})
+        client.post("/api/members", json={**WITH_CONSENT, "name_roman": name})
     return Bearers(client, {"president": "Lata", "secretary": "Uma", "treasurer": "Kiran"})
 
 
@@ -33,15 +33,15 @@ def test_starts_empty_until_a_group_is_created(client):
 
 def test_add_and_remove_members(client):
     client.post("/api/group", json={"name": "Lakshmi SHG"})
-    asha = client.post("/api/members", json={"name_roman": "Asha", "name_devanagari": "आशा",
+    asha = client.post("/api/members", json={**WITH_CONSENT, "name_roman": "Asha", "name_devanagari": "आशा",
                                              "savings_total": 500, "loan_principal": 2000}).json()
     assert (asha["name_devanagari"], asha["savings_total"], asha["interest_due"]) == ("आशा", 500, 20)
-    lata = client.post("/api/members", json={"name_roman": "  Lata  "}).json()
+    lata = client.post("/api/members", json={**WITH_CONSENT, "name_roman": "  Lata  "}).json()
     assert (lata["name_roman"], lata["name_devanagari"]) == ("Lata", "लता")   # Devanagari made from the English name
 
-    dup = client.post("/api/members", json={"name_roman": "asha"})
+    dup = client.post("/api/members", json={**WITH_CONSENT, "name_roman": "asha"})
     assert dup.status_code == 409 and dup.json()["error"]["code"] == "duplicate_member"
-    bad = client.post("/api/members", json={"name_roman": "Uma", "savings_total": 10.5})
+    bad = client.post("/api/members", json={**WITH_CONSENT, "name_roman": "Uma", "savings_total": 10.5})
     assert bad.status_code == 422
 
     assert client.delete(f"/api/members/{lata['id']}").json() == {"ok": True}
@@ -50,7 +50,7 @@ def test_add_and_remove_members(client):
 
 def test_member_with_history_cannot_be_removed(client):
     client.post("/api/group", json={"name": "Lakshmi SHG"})
-    asha = client.post("/api/members", json={"name_roman": "Asha", "name_devanagari": "आशा"}).json()
+    asha = client.post("/api/members", json={**WITH_CONSENT, "name_roman": "Asha", "name_devanagari": "आशा"}).json()
     meeting = start_meeting(client, _office_bearers(client))
     tx = client.post("/api/transactions", json={"meeting_id": meeting["id"], "member_id": asha["id"],
                                                  "savings": 100}).json()
@@ -61,7 +61,7 @@ def test_member_with_history_cannot_be_removed(client):
 
 def test_new_meeting_closes_the_open_one(client):
     client.post("/api/group", json={"name": "Lakshmi SHG"})
-    asha = client.post("/api/members", json={"name_roman": "Asha", "name_devanagari": "आशा"}).json()
+    asha = client.post("/api/members", json={**WITH_CONSENT, "name_roman": "Asha", "name_devanagari": "आशा"}).json()
     bearers = _office_bearers(client)
     first = start_meeting(client, bearers)
     tx = client.post("/api/transactions", json={"meeting_id": first["id"], "member_id": asha["id"],

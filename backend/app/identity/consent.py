@@ -25,11 +25,11 @@ LANGUAGES = ("hi",)
 
 
 def member_has_identity_records(session: Session, member_id: str) -> bool:
-    """Consent, a PIN, a voiceprint or an Aadhaar check: then she is not a mistake to delete."""
+    """A PIN, a voiceprint or an Aadhaar check: then she is not a mistake to delete. (Her consent
+    alone does not count: it goes with her if she was added by mistake.)"""
     from .models import IdentityCheck, MemberPin, Voiceprint
 
-    return (session.exec(select(Consent).where(Consent.member_id == member_id)).first() is not None
-            or session.get(MemberPin, member_id) is not None or session.get(Voiceprint, member_id) is not None
+    return (session.get(MemberPin, member_id) is not None or session.get(Voiceprint, member_id) is not None
             or session.exec(select(IdentityCheck).where(IdentityCheck.member_id == member_id)).first() is not None)
 
 
@@ -62,9 +62,10 @@ def require_consent(session: Session, member_id: str, purpose: str) -> None:
         fail("consent_missing", "consent_missing", 403)
 
 
-def record_consent(session: Session, member, purposes: list[str], said: str, *, recorded_by: str,
-                   notice_version: str = NOTICE_VERSION, language: str = "hi") -> list[Consent]:
-    """Save her "haan" to the notice for these purposes. Refuses an old notice or an unclear answer."""
+def check_answer(purposes: list[str], said: str, *, notice_version: str = NOTICE_VERSION,
+                 language: str = "hi") -> tuple[list[str], str]:
+    """Her answer, checked before anything about her is saved: known purposes, today's notice,
+    a known language and a clear "haan". Returns (purposes, her words)."""
     from ..language.intents import YES, yes_no
 
     clean = _check_purposes(purposes)
@@ -75,6 +76,13 @@ def record_consent(session: Session, member, purposes: list[str], said: str, *, 
     words = " ".join(said.split())[:200]
     if yes_no(words) != YES:
         fail("consent_not_yes", "consent_not_yes", 422)
+    return clean, words
+
+
+def record_consent(session: Session, member, purposes: list[str], said: str, *, recorded_by: str,
+                   notice_version: str = NOTICE_VERSION, language: str = "hi") -> list[Consent]:
+    """Save her "haan" to the notice for these purposes. Refuses an old notice or an unclear answer."""
+    clean, words = check_answer(purposes, said, notice_version=notice_version, language=language)
     rows = [Consent(group_id=member.group_id, member_id=member.id, purpose=p, action=GIVEN,
                     notice_version=notice_version, language=language, said=words, recorded_by=recorded_by)
             for p in clean]

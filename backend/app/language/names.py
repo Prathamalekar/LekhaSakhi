@@ -8,7 +8,6 @@ matches exactly, by alias, or fuzzily. The same resolver serves payments, notes 
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import Iterable
@@ -216,9 +215,10 @@ class NameIndex:
         return found
 
 
-def person_from_row(member) -> Person:
-    """A Member table row -> Person, adding the Devanagari spelling of an English-only name."""
-    aliases = tuple(json.loads(member.aliases or "[]"))
+def person_from_row(member, variants: list[str] | tuple[str, ...] = ()) -> Person:
+    """A Member table row -> Person, adding the Devanagari spelling of an English-only name.
+    `variants` are her other spellings (registry.members.variants_by_member)."""
+    aliases = tuple(variants)
     dev = member.name_devanagari
     if not dev or dev == member.name_roman:
         dev = roman_to_devanagari(member.name_roman) or member.name_roman

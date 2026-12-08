@@ -132,9 +132,10 @@ def propose_office_bearers(body: OfficeBearersIn, session: Session = Depends(get
     if not office_bearers_locked(session, group.id):
         from ..core.errors import fail
         fail("not_locked", "office_bearers_not_locked", 409)
-    p = create_proposal(session, group.id, "office_bearers",
-                        {**{r: getattr(body, r) for r in OFFICE_BEARER_ROLES}, "resolution": body.resolution},
-                        requested_by=person.id)
+    from ..registry.office_bearers import set_office_bearers
+
+    p = set_office_bearers(session, group.id, {r: getattr(body, r) for r in OFFICE_BEARER_ROLES},
+                           resolution=body.resolution, requested_by=person.id)
     out = proposal_out(session, p)
     session.commit()
     return out

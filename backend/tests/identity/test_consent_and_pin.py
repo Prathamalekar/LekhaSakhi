@@ -7,7 +7,7 @@ from sqlalchemy.exc import DBAPIError
 
 from app.core.settings import Settings
 from app.main import create_app
-from tests.helpers import member_ids
+from tests.helpers import WITH_CONSENT, member_ids
 
 
 @pytest.fixture
@@ -40,7 +40,7 @@ def test_her_haan_is_kept_with_the_notice_version(client):
     body = r.json()
     assert body["given"] == ["keep_records", "voice_match"]
     assert {a["notice_version"] for a in body["answers"]} == {notice(client)["version"]}
-    assert body["answers"][0]["said"] == "haan ji"
+    assert body["answers"][-1]["said"] == "haan ji"
 
 
 def test_an_unclear_answer_an_old_notice_and_an_unknown_purpose_are_refused(client):
@@ -51,15 +51,16 @@ def test_an_unclear_answer_an_old_notice_and_an_unknown_purpose_are_refused(clie
                                           (["sell_data"], "haan", None, "consent_purpose_unknown")):
         r = consent(client, meena, purposes, said, version)
         assert r.json()["error"]["code"] == code
-    assert client.get(f"/api/members/{meena}/consents").json()["given"] == []
+    assert client.get(f"/api/members/{meena}/consents").json()["given"] == ["keep_records"]   # from joining
 
 
 def test_withdrawing_stops_that_use_and_is_appended(client):
     meena = member_ids(client)["Meena"]
     consent(client, meena, ["whatsapp_receipts"])
     r = client.post(f"/api/members/{meena}/consents/whatsapp_receipts/withdraw", json={"said": "band karo"})
-    assert r.status_code == 200 and r.json()["given"] == []
-    assert [a["action"] for a in r.json()["answers"]] == ["given", "withdrawn"]
+    assert r.status_code == 200 and r.json()["given"] == ["keep_records"]
+    whatsapp = [a["action"] for a in r.json()["answers"] if a["purpose"] == "whatsapp_receipts"]
+    assert whatsapp == ["given", "withdrawn"]
     again = client.post(f"/api/members/{meena}/consents/whatsapp_receipts/withdraw", json={})
     assert again.json()["error"]["code"] == "consent_not_given"
 
@@ -70,11 +71,14 @@ def test_consent_rows_are_append_only(client, owner_engine):
         conn.execute(text("UPDATE consent SET said = 'nahi'"))
 
 
-def test_a_member_with_consent_is_not_deleted_as_a_mistake(client):
-    r = client.post("/api/members", json={"name_roman": "Nayi", "savings_total": 0, "loan_principal": 0})
-    new = r.json()["id"]
-    consent(client, new, ["keep_records"])
-    assert client.delete(f"/api/members/{new}").json()["error"]["code"] == "has_history"
+def test_a_member_added_by_mistake_goes_with_her_consent_but_not_once_she_has_a_pin(client, owner_engine):
+    mistake = client.post("/api/members", json={**WITH_CONSENT, "name_roman": "Galti"}).json()["id"]
+    assert client.delete(f"/api/members/{mistake}").json() == {"ok": True}
+    with owner_engine.connect() as conn:
+        assert conn.execute(text("SELECT count(*) FROM consent WHERE member_id = :m"), {"m": mistake}).scalar() == 0
+    kept = client.post("/api/members", json={**WITH_CONSENT, "name_roman": "Nayi"}).json()["id"]
+    client.put(f"/api/members/{kept}/pin", json={"pin": "4826"})
+    assert client.delete(f"/api/members/{kept}").json()["error"]["code"] == "has_history"
 
 
 def test_pin_is_hashed_and_locks_after_five_wrong_tries(client, owner_engine):

@@ -138,7 +138,8 @@ class Consent(SQLModel, table=True):
 
     id: str = _id()
     group_id: str = _ref("group")
-    member_id: str = _ref("member")
+    # Removing a member added by mistake takes her consent rows with her (registry.members).
+    member_id: str = Field(foreign_key="member.id", index=True, max_length=ID_LENGTH, ondelete="CASCADE")
     purpose: str
     action: str                     # given | withdrawn
     notice_version: str

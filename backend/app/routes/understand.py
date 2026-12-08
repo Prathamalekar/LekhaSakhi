@@ -10,6 +10,7 @@ from ..core.phrases import Line, say
 from ..language.speak_numbers import heard_amounts, read_back
 from ..ledger.engine import Payment, normalise_payment, payment_from_total, unusual_reasons
 from ..models import Member
+from ..registry.members import variants_by_member
 from ..core.errors import ApiError
 from ..schemas import UnderstandIn, UnderstandOut
 from .utterances import add_utterance
@@ -33,7 +34,8 @@ def _amounts(body: UnderstandIn, session: Session, alts: list[Alternative]) -> U
     member = the_member(session, body.member_id)
     group = the_group(session)
     everyone = session.exec(select(Member).where(Member.group_id == group.id)).all()
-    r: AmountsResult = parse_best(alts, members=[aliases_of(m) for m in everyone])
+    variants = variants_by_member(session, group.id)
+    r: AmountsResult = parse_best(alts, members=[aliases_of(m, variants.get(m.id)) for m in everyone])
     out = UnderstandOut(result=r.kind, savings=r.savings, repayment=r.repayment, fine=r.fine,
                         total=r.total, warnings=r.warnings, transcript=r.transcript)
 
@@ -42,7 +44,7 @@ def _amounts(body: UnderstandIn, session: Session, alts: list[Alternative]) -> U
     elif r.kind == TWO_SPEAKERS:
         out.line = phrase(say("one_at_a_time"))
     elif r.kind in (ONLY_TOTAL, CLEAR):
-        balance, rules = balance_of(session, member), rules_of(group)
+        balance, rules = balance_of(session, member), rules_of(session, group)
         if r.kind == ONLY_TOTAL:
             # By definition: bachat first (the group's amount), the rest is kisht if she has a loan.
             payment, moved = payment_from_total(r.total, balance, rules), []

@@ -12,7 +12,8 @@ from ..core.settings import Settings
 from ..identity import Person, current_person
 from ..identity.models import PersonRecord
 from ..identity.passkeys import begin_passkey_registration, finish_passkey_registration
-from ..identity.roles import (OFFICE_BEARER_ROLES, SIGNING_ORDER, appoint_office_bearers, office_bearers,
+from ..registry.office_bearers import set_office_bearers as set_office_bearers_in_registry
+from ..identity.roles import (OFFICE_BEARER_ROLES, SIGNING_ORDER, office_bearers,
                               office_bearers_locked, require, signing_role)
 from ..identity.schemas import OfficeBearerOut, OfficeBearersIn, OfficeBearersOut, PasskeyIn
 from ..schemas import PhraseOut
@@ -40,8 +41,8 @@ def set_office_bearers(body: OfficeBearersIn, session: Session = Depends(get_ses
     require(session, person, "manage_people", group.id)
     if office_bearers_locked(session, group.id):
         fail("office_bearers_locked", "office_bearers_locked", 409)
-    appoint_office_bearers(session, group.id, {r: getattr(body, r) for r in OFFICE_BEARER_ROLES},
-                           granted_by=person.id, resolution=body.resolution)
+    set_office_bearers_in_registry(session, group.id, {r: getattr(body, r) for r in OFFICE_BEARER_ROLES},
+                                   resolution=body.resolution, requested_by=person.id)
     audit(session, "office_bearers_appointed", person.id, group.id,
           {"members": {r: getattr(body, r) for r in OFFICE_BEARER_ROLES}})
     session.commit()

@@ -33,7 +33,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             log.info("Loaded the demo group (database was empty).")
         app.state.engine = engine
         log.info("Providers: %s", settings.providers())  # statuses only, never keys
-        log.warning("Sign-in is the local development user until passkeys arrive (identity module).")
+        log.warning("Sign-in is the local development user; office bearers sign with passkeys (identity module).")
         yield
         engine.dispose()
 

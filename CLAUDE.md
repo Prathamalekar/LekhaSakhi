@@ -51,15 +51,21 @@ models, functions, tests and router, and other modules call its functions, never
 | Module | Owns | State |
 | --- | --- | --- |
 | `core/` | settings, ids, time, money, hashing, errors, phrases, database and scope, audit | Built (Foundation) |
-| `identity/` | the current person; passkeys, roles and devices come next | Skeleton (dev user) |
-| `ledger/` | money rules; the only place money is calculated | Today's engine; becomes double-entry |
+| `identity/` | people, roles (office bearers), passkeys and signatures; the current person | Built (sign-in is still the dev user) |
+| `ledger/` | double-entry books with a hash chain, positions, opening balances, seals | Built (Trustworthy books) |
+| `approvals/` | proposals, quorum policy, signatures, the executor, pause and resume | Built |
+| `meetings/` | opening quorum, cash count, close, seal, corrections | Built (online only) |
+| `trust/` | "Hisaab jaanchiye": re-check chain, seals and signatures | Built |
 | `language/` | parsing numbers, amounts, names and intents; phrase and lexicon files | Becomes `voice/` |
-| `notes/`, `assistant/` | meeting notes and Ask Sakhi | Kept; the assistant must stop moving money |
+| `notes/`, `assistant/` | meeting notes and Ask Sakhi | Kept; the assistant only drafts proposals |
 | `routes/` | thin HTTP layer over the modules | Moves to `routes/v1/` later |
-| `models.py` | today's tables | Splits by module in the next stage |
+| `models.py` | today's group, member, meeting and turn tables | Splits by module later |
 
-Approvals, loans, meetings, bank, sync and the rest do not exist yet; see the spec's function map.
+Money moves only through `approvals` executors that post to `ledger`; nothing else writes postings
+except a confirmed turn and opening balances (refused after a group's first seal). Loans as a
+module, bank, sync and the rest do not exist yet; see the spec's function map.
 Frontend code lives in `frontend/src` (`api/`, `flow/`, `voice/`, `screens/`, `components/`).
+Passkeys use the browser's WebAuthn directly (`api/passkey.ts`, no library).
 
 ## Tests (run both before calling a task done)
 

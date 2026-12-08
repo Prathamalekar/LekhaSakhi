@@ -1,8 +1,9 @@
 # LekhaSakhi · Bolti Bahi
 
 A voice ledger for self-help group (SHG) meetings. Each member says her payment in Hindi or
-Hinglish, the app reads it back, she says "haan", and only then is it saved. The meeting ends
-with a cash check against what the treasurer counted.
+Hinglish, the app reads it back, she says "haan", and only then is it saved. The three office
+bearers open each meeting with their fingerprints, the treasurer's cash count closes it, and their
+fingerprints seal it. Anyone can then tap **"Hisaab jaanchiye"** to prove the books are unchanged.
 
 ## Run it (one command, no keys)
 
@@ -37,7 +38,12 @@ sends a typed or sample sentence through the same flow.
 
 ## 60-second demo
 
-1. Tap **Demo samooh se try karein**, then **Nayi meeting shuru karein** and allow the mic.
+0. **Once:** tap **Demo samooh se try karein**, then **Sadasya → Padadhikari aur angootha**. Choose
+   Sunita, Kamla and Rekha as Adhyaksh, Sachiv and Koshadhyaksh, and tap **Angootha jodiye** for
+   each. This adds a passkey (Touch ID, Windows Hello, a phone, or Chrome's DevTools → WebAuthn
+   virtual authenticator); one computer can hold all three for a demo.
+1. **Nayi meeting shuru karein** (allow the mic). Three rings appear: each office bearer taps
+   **Haan, angootha**. If only two came, they open it with a spoken reason ("do se khuli").
    Tap a few members, then **Aage**.
 2. Tap **Sunita**. When the mic turns red, say **"सौ बचत, पाँच सौ किस्त"**.
 3. The app reads back: *"सुनीता जी, बचत सौ रुपये, किस्त पाँच सौ रुपये, कुल छह सौ रुपये। सही है?"*
@@ -47,11 +53,13 @@ sends a typed or sample sentence through the same flow.
 5. Tap **Meena**, say **"बचत सौ, किस्त डेढ़ सौ"**, then **"नहीं"** → **"किस्त"** → **"सौ"**: the
    corrected amount is read back, and the old one stays in history as corrected.
 6. Tap **Meeting band karein**. The app says the expected total; say the counted cash
-   (for example **"आठ सौ पचास"**). It says *"हिसाब मिल गया"* or tells you the difference.
-7. **Ledger** shows balances and downloads a LokOS-style CSV. **Sadasya** adds members.
-   **Settings** edits the group's rules, shows which engines are on, and starts over.
-8. Back on **Home**, past meetings show whether the cash matched. **Nayi meeting** closes an open
-   meeting and starts a fresh one.
+   (for example **"आठ सौ पचास"**), type it, or use the note counter (₹500 … ₹10 and coins). It
+   says *"हिसाब मिल गया"*, or asks why it differs; a spoken reason closes the meeting.
+7. **Muhar lagaiye**: the seal reads back the day's totals and the three office bearers sign it.
+8. **Ledger → Hisaab jaanchiye** re-checks every entry, seal and fingerprint and says
+   *"हिसाब सही है"*. Ledger also shows balances, the journal (a wrong entry is reversed with two
+   fingerprints) and a LokOS-style CSV. **Settings** edits the rules and starts over.
+9. Back on **Home**, past meetings show their number, the cash check and the seal.
 
 ## Meeting notes (Gemini drafts, the group approves by voice)
 
@@ -96,6 +104,22 @@ It is a standard cascaded voice agent, built to spend as few tokens as possible:
 4. **Our code runs the tool** (read-only: ledger, attendance, notes) and writes the Hindi answer from
    `phrases_hi.json`, so **every rupee in an answer comes from the ledger, not the model**.
 5. **Browser text-to-speech** reads it aloud. Each answer shows "Rules · 0 tokens" or "Gemini · model".
+
+## Books anyone can check
+
+- **No single person moves money.** A loan, withdrawal, deposit or correction asked for by voice
+  becomes a proposal: "haan" sends it to the office bearers, and it runs only after enough of
+  them sign on their own passkeys (two; three for a loan above ₹10,000). Each signature covers the
+  proposal's hash, so a signed request cannot be changed. The requester and the member it is for
+  cannot approve it. One office bearer can pause all money moves in an emergency; resuming takes two.
+- **Double-entry books with a hash chain.** Every rupee is a journal entry whose debits equal its
+  credits, numbered per group, each hashed with the one before it. Balances are always computed
+  from the entries; nothing is edited, a mistake is reversed.
+- **Opening quorum and seal.** A meeting opens when three office bearers sign (or two with a
+  spoken reason), closes when the cash count matches or its difference is explained and no
+  proposal waits, and is sealed by three signatures over its totals and the books' latest hash.
+- **"Hisaab jaanchiye"** walks the whole chain, every seal and every stored signature again, and
+  names the first entry or meeting that does not match.
 
 ## How it works
 
@@ -149,7 +173,7 @@ The backend needs PostgreSQL. Docker Compose starts a local one on `127.0.0.1:54
 ```bash
 docker compose --profile dev up -d dev-db        # once; the tests make their own lekhasakhi_test database
 cd backend && pip install -r requirements.txt -r requirements-dev.txt && python -m pytest -q   # parser, ledger, API, core
-cd frontend && npm ci && npm test                                                              # turn flow state machine
+cd frontend && npm ci && npm test                                                              # turn, approvals, cash count, passkeys
 ```
 
 To run the server outside Docker, start the same `dev-db`, then `cd backend && uvicorn app.main:app
@@ -162,8 +186,10 @@ endpoint and main screen: the fresh-clone test, automated.
 ## Known limits
 
 - Voice needs Chrome or Edge; their Hindi recognition usually needs internet.
-- One group, one device. Sign-in is a local development user until passkeys arrive. Hindi and
-  Hinglish only.
+- One group, one device. Signing is real (passkeys), but sign-in to the app is still a local
+  development user, and every office bearer signs on the group's device until each has her own
+  phone. Passkeys need `localhost` or HTTPS. Hindi and Hinglish only.
+- Online only: offline meetings and sync come in a later stage.
 - A repayment above loan + interest is flagged; if confirmed anyway, the extra is not recorded
   and will show up as a difference in the cash check.
 - The CSV is "LokOS-style": LokOS's real import format is not confirmed.
@@ -172,9 +198,12 @@ endpoint and main screen: the fresh-clone test, automated.
 ## Project layout
 
 ```
-backend/   FastAPI + PostgreSQL: core/ (settings, ids, money, database, audit), identity/ (sign-in),
-           language/ (understanding), ledger/ (money), routes/ (API), migrations/ (Alembic), tests/
-frontend/  React + Vite + TypeScript + Tailwind: flow/ (turn state machine), voice/, screens/
+backend/   FastAPI + PostgreSQL: core/ (settings, ids, money, database, audit), identity/ (people,
+           roles, passkeys), ledger/ (double-entry books, chain, seals), approvals/ (proposals and
+           signatures), meetings/ (quorum, cash count, close, seal), trust/ (Hisaab jaanchiye),
+           language/ (understanding), routes/ (API), migrations/ (Alembic), tests/
+frontend/  React + Vite + TypeScript + Tailwind: api/ (client, passkeys), flow/ (turn, approvals and
+           cash-count machines), voice/, screens/, components/
 docs/      PRODUCT_SPEC.md (the product and build plan), ARCHITECTURE.md (hackathon version),
            DEMO_SCRIPT.md, DECK_NOTES.md
 ```

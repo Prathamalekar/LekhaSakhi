@@ -57,27 +57,25 @@ def _optional_stamp():
 
 class Group(SQLModel, table=True):
     __tablename__ = "group"  # type: ignore[assignment]
-    __table_args__ = (_whole_rupees("savings_per_meeting"), _whole_rupees("opening_earnings"))
+    __table_args__ = (_whole_rupees("savings_per_meeting"),)
 
     id: str = _id()
     name: str
     savings_per_meeting: int = _money()
     interest_rate_percent_per_month: int
     meeting_frequency: str
-    opening_earnings: int = _money(0)  # interest + fines earned before using the app; the khata itself is computed
+    # Earnings from before the app, members' savings and loans: all in the ledger (app.ledger.positions).
 
 
 class Member(SQLModel, table=True):
     __tablename__ = "member"  # type: ignore[assignment]
-    __table_args__ = (_whole_rupees("savings_total"), _whole_rupees("loan_principal"))
 
     id: str = _id()
     group_id: str = _ref("group", index=True)
     name_roman: str
     name_devanagari: str
     aliases: str = "[]"  # JSON list of other spellings the recogniser produces
-    savings_total: int = _money()
-    loan_principal: int = _money()
+    # Her savings and loan are computed from the ledger's postings (ledger.positions.position_of).
 
 
 class Meeting(SQLModel, table=True):
@@ -179,3 +177,4 @@ class Action(SQLModel, table=True):
 
 # Every module's tables, registered on the same metadata so Alembic and the tests see them all.
 from .identity import models as _identity_models  # noqa: E402,F401
+from .ledger import models as _ledger_models  # noqa: E402,F401

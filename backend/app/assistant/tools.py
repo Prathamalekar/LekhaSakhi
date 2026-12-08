@@ -17,6 +17,8 @@ from ..language.names import NameIndex, person_from_row
 from ..core.phrases import Line, say
 from ..language.speak_numbers import to_hindi_words
 from ..ledger.engine import CONFIRMED, DEPOSIT, LOAN, WITHDRAWAL, Balance, field_totals, plan_fund_action
+from ..ledger.positions import group_totals, position_of
+from ..ledger.postings import fund_action_lines, post
 from ..models import Action, Attendance, Group, Meeting, Member, Transaction
 from ..ledger.engine import Entry
 from ..notes import builder as notes_builder
@@ -40,6 +42,11 @@ class Ctx:
     def khata(self):
         from ..routes.common import group_khata
         return group_khata(self.session, self.group)
+
+    def balance(self, member: Member) -> Balance:
+        """Her savings and loan, from the ledger (read fresh: an approval may just have moved money)."""
+        position = position_of(self.session, self.group.id, member.id)
+        return Balance(position.savings_total, position.loan)
 
     def person(self, member: Member) -> tuple[str, str]:
         return person_from_row(member).name_devanagari, member.name_roman
@@ -101,13 +108,14 @@ def member_balance(ctx: Ctx, member: str | None = None, kind: str = "both") -> A
     if isinstance(m, Answer):
         return m
     name = ctx.person(m)
-    data = {"member": m.name_roman, "savings_total": m.savings_total, "loan_principal": m.loan_principal}
+    b = ctx.balance(m)
+    data = {"member": m.name_roman, "savings_total": b.savings_total, "loan_principal": b.loan_principal}
     if kind == "savings":
-        line = say("balance_savings", name=name, amount=m.savings_total)
+        line = say("balance_savings", name=name, amount=b.savings_total)
     elif kind == "loan":
-        line = say("balance_loan", name=name, amount=m.loan_principal) if m.loan_principal else say("assistant_no_loan", name=name)
+        line = say("balance_loan", name=name, amount=b.loan_principal) if b.loan_principal else say("assistant_no_loan", name=name)
     else:
-        line = say("assistant_balance_both", name=name, savings=m.savings_total, loan=m.loan_principal)
+        line = say("assistant_balance_both", name=name, savings=b.savings_total, loan=b.loan_principal)
     return Answer(line, "member_balance", args, data, m.id)
 
 
@@ -154,8 +162,8 @@ def who_has_not_paid(ctx: Ctx) -> Answer:
 
 
 def group_overview(ctx: Ctx) -> Answer:
-    savings = sum(m.savings_total for m in ctx.members)
-    loans = sum(m.loan_principal for m in ctx.members)
+    totals = group_totals(ctx.session, ctx.group.id)
+    savings, loans = totals.savings, totals.loans_out
     line = say("assistant_group", count=_count(len(ctx.members)), savings=savings, loan=loans)
     return Answer(line, "group_overview", {}, {"members": len(ctx.members), "savings": savings, "loans": loans})
 
@@ -201,7 +209,7 @@ def _refusal(plan, name, member) -> Line:
     if "above_max" in plan.problems or "zero_amount" in plan.problems:
         return say("action_too_big") if "above_max" in plan.problems else say("action_need_amount")
     if "not_enough_savings" in plan.problems:
-        return say("action_not_enough_savings", name=name, savings=member.savings_total)
+        return say("action_not_enough_savings", name=name, savings=plan.balance_before.savings_total)
     return say("action_not_enough_fund", fund=max(plan.fund_before, 0), amount=plan.amount)
 
 
@@ -214,7 +222,7 @@ def propose_action(ctx: Ctx, tool: str, member: str | None, amount: int | None, 
     if amount is None:
         return Answer(say("action_need_amount"), tool, args, member_id=m.id)
     kind = KIND_OF_TOOL[tool]
-    plan = plan_fund_action(kind, amount, Balance(m.savings_total, m.loan_principal), ctx.khata().available)
+    plan = plan_fund_action(kind, amount, ctx.balance(m), ctx.khata().available)
     name = ctx.person(m)
     if plan.problems:
         return Answer(_refusal(plan, name, m), tool, args, {"problems": plan.problems}, m.id)
@@ -238,16 +246,16 @@ def apply_action(ctx: Ctx, action: Action) -> tuple[Line, bool]:
     """After "haan": check again with today's balances, then move the money. The ledger does the maths.
     Returns (sentence to speak, whether the money moved)."""
     m = ctx.session.get(Member, action.member_id)
-    plan = plan_fund_action(action.kind, action.amount, Balance(m.savings_total, m.loan_principal), ctx.khata().available)
+    plan = plan_fund_action(action.kind, action.amount, ctx.balance(m), ctx.khata().available)
     name = ctx.person(m)
     if plan.problems:
         return _refusal(plan, name, m), False
-    # Only her balance changes; the khata is computed from everyone's balances, so it follows.
-    m.savings_total, m.loan_principal = plan.balance_after.savings_total, plan.balance_after.loan_principal
-    ctx.session.add(m)
+    post(ctx.session, ctx.group.id, fund_action_lines(action.kind, m.id, action.amount), key=f"action:{action.id}",
+         kind=action.kind, created_by="assistant", member_id=m.id, meeting_id=action.meeting_id)
+    after = plan.balance_after
     if action.kind == LOAN:
-        return say("action_loan_done", name=name, amount=action.amount, loan=m.loan_principal, fund=max(plan.fund_after, 0)), True
-    return say(f"action_{action.kind}_done", name=name, amount=action.amount, savings=m.savings_total, fund=max(plan.fund_after, 0)), True
+        return say("action_loan_done", name=name, amount=action.amount, loan=after.loan_principal, fund=max(plan.fund_after, 0)), True
+    return say(f"action_{action.kind}_done", name=name, amount=action.amount, savings=after.savings_total, fund=max(plan.fund_after, 0)), True
 
 
 def meeting_summary(ctx: Ctx, question: str | None = None) -> Answer:

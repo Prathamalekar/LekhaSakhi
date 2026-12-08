@@ -10,12 +10,13 @@ from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
 from .core.database import SYSTEM, scoped_session
+from .ledger.opening import open_member, set_earnings_brought_forward
 from .models import Group, Member
 
 # backend/seed locally; /app/seed in the Docker image (the Dockerfile copies it there).
 # Every table the demo reset empties. audit_log is not one of them: the audit survives a reset.
 APP_TABLES = ("group", "member", "meeting", "attendance", "transaction", "event", "utterance",
-              "meeting_notes", "action", "person", "role", "passkey", "challenge")
+              "meeting_notes", "action", "person", "role", "passkey", "challenge", "account", "journal_entry", "posting")
 SEED_FILE = Path(__file__).resolve().parent.parent / "seed" / "jai_maa_durga_shg.json"
 
 
@@ -24,15 +25,22 @@ def load_seed_data(path: Path = SEED_FILE) -> dict:
         return json.load(f)
 
 
+SEEDED_BY = "seed"
+
+
 def _insert(session: Session, data: dict) -> None:
-    group = Group(**data["group"])
+    fields = {k: v for k, v in data["group"].items() if k != "opening_earnings"}
+    group = Group(**fields)
     session.add(group)
     session.flush()
+    set_earnings_brought_forward(session, group.id, data["group"].get("opening_earnings", 0), created_by=SEEDED_BY)
     for m in data["members"]:
-        session.add(Member(group_id=group.id, name_roman=m["name_roman"],
-                           name_devanagari=m["name_devanagari"],
-                           aliases=json.dumps(m.get("aliases", []), ensure_ascii=False),
-                           savings_total=m["savings_total"], loan_principal=m["loan_principal"]))
+        member = Member(group_id=group.id, name_roman=m["name_roman"], name_devanagari=m["name_devanagari"],
+                        aliases=json.dumps(m.get("aliases", []), ensure_ascii=False))
+        session.add(member)
+        session.flush()
+        open_member(session, group.id, member.id, savings=m["savings_total"], loan=m["loan_principal"],
+                    created_by=SEEDED_BY)
 
 
 def seed_if_empty(engine: Engine, path: Path = SEED_FILE) -> bool:

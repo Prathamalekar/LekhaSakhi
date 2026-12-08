@@ -42,7 +42,7 @@ def _amounts(body: UnderstandIn, session: Session, alts: list[Alternative]) -> U
     elif r.kind == TWO_SPEAKERS:
         out.line = phrase(say("one_at_a_time"))
     elif r.kind in (ONLY_TOTAL, CLEAR):
-        balance, rules = balance_of(member), rules_of(group)
+        balance, rules = balance_of(session, member), rules_of(group)
         if r.kind == ONLY_TOTAL:
             # By definition: bachat first (the group's amount), the rest is kisht if she has a loan.
             payment, moved = payment_from_total(r.total, balance, rules), []
@@ -105,7 +105,7 @@ def understand(body: UnderstandIn, session: Session = Depends(get_session)) -> U
         answer, text = _first_answer(alts, intents.balance_question)
         out = UnderstandOut(result="ok" if answer else "unclear", answer=answer, transcript=text)
         if answer and body.member_id is not None:
-            amount, line = balance_line(the_member(session, body.member_id), answer)
+            amount, line = balance_line(session, the_member(session, body.member_id), answer)
             out.line = phrase(line)
 
     if not alts:

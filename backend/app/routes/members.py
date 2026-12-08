@@ -4,7 +4,10 @@ from typing import Literal
 from fastapi import APIRouter, Depends
 from sqlmodel import Session, delete, select
 
+from ..identity import Person, current_person
 from ..identity.roles import person_for_member
+from ..ledger.models import Account
+from ..ledger.opening import open_member
 from ..language.names import roman_to_devanagari
 from ..models import Attendance, Event, Member, Transaction
 from ..core.errors import ApiError
@@ -18,12 +21,13 @@ router = APIRouter()
 def balance(member_id: str, kind: Literal["savings", "loan"] = "savings",
             session: Session = Depends(get_session)) -> BalanceOut:
     """The sentence to speak when she asks "मेरा कितना जमा है?" or "मेरा बाकी बताओ"."""
-    amount, line = balance_line(the_member(session, member_id), kind)
+    amount, line = balance_line(session, the_member(session, member_id), kind)
     return BalanceOut(member_id=member_id, kind=kind, amount=amount, line=phrase(line))
 
 
 @router.post("/members", response_model=MemberOut)
-def add_member(body: MemberIn, session: Session = Depends(get_session)) -> MemberOut:
+def add_member(body: MemberIn, session: Session = Depends(get_session),
+               person: Person = Depends(current_person)) -> MemberOut:
     """Add a member with her opening savings and loan (whole rupees)."""
     group = the_group(session)
     roman = " ".join(body.name_roman.split())
@@ -33,12 +37,13 @@ def add_member(body: MemberIn, session: Session = Depends(get_session)) -> Membe
         raise ApiError(409, "duplicate_member", f"{roman} pehle se samooh mein hai.")
     aliases = sorted({a.strip() for a in [*body.aliases, roman.lower()] if a.strip()})
     member = Member(group_id=group.id, name_roman=roman, name_devanagari=devanagari,
-                    aliases=json.dumps(aliases, ensure_ascii=False),
-                    savings_total=body.savings_total, loan_principal=body.loan_principal)
+                    aliases=json.dumps(aliases, ensure_ascii=False))
     session.add(member)
+    session.flush()
+    open_member(session, group.id, member.id, savings=body.savings_total, loan=body.loan_principal,
+                created_by=person.id)
     session.commit()
-    session.refresh(member)
-    return member_out(member, group)
+    return member_out(session, member, group)
 
 
 @router.delete("/members/{member_id}")
@@ -48,7 +53,8 @@ def remove_member(member_id: str, session: Session = Depends(get_session)) -> di
     has_entries = session.exec(select(Transaction).where(Transaction.member_id == member_id)).first()
     has_events = session.exec(select(Event).where(Event.member_id == member_id)).first()
     has_role = person_for_member(session, member.group_id, member_id)
-    if has_entries or has_events or has_role:
+    has_books = session.exec(select(Account).where(Account.member_id == member_id)).first()
+    if has_entries or has_events or has_role or has_books:
         raise ApiError(409, "has_history", f"{member.name_roman} ka hisaab ban chuka hai, isliye hata nahi sakte.")
     session.exec(delete(Attendance).where(Attendance.member_id == member_id))
     session.delete(member)

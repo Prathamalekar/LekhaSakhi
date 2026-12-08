@@ -420,5 +420,18 @@
   "passkey_added": {
     "speak": "{name} जी का फ़िंगरप्रिंट जुड़ गया।",
     "show": "{name} ji ka fingerprint jud gaya."
+  },
+  "_ledger_about": "The books (app/ledger) and the books check (Hisaab jaanchiye).",
+  "ledger_already_posted": {
+    "speak": "यह पहले ही दर्ज हो चुका है, अलग रकम के साथ।",
+    "show": "Yeh pehle hi darj ho chuka hai, alag rakam ke saath."
+  },
+  "ledger_unknown_entry": {
+    "speak": "यह एंट्री नहीं मिली।",
+    "show": "Yeh entry nahi mili."
+  },
+  "ledger_cannot_reverse": {
+    "speak": "यह एंट्री पहले ही उलटी जा चुकी है।",
+    "show": "Yeh entry pehle hi ulti ja chuki hai."
   }
 }

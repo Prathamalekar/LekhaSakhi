@@ -59,6 +59,7 @@ def answer_action(action_id: str, body: ActionAnswerIn, session: Session = Depen
                                                 ensure_ascii=False)))
     session.commit()
     member = session.get(Member, action.member_id)
+    balance = ctx.balance(member)
     return ActionAnswerOut(result=result, answer=phrase(line), action_id=action.id, member_id=member.id,
-                           fund_balance=ctx.khata().available, savings_total=member.savings_total,
-                           loan_principal=member.loan_principal)
+                           fund_balance=ctx.khata().available, savings_total=balance.savings_total,
+                           loan_principal=balance.loan_principal)

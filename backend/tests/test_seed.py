@@ -9,6 +9,9 @@ from sqlmodel import Session, select
 
 from app.core.database import SYSTEM, make_engine, scoped_session
 from app.models import Event, Group, Meeting, Member, Transaction
+from app.ledger.chain import verify_chain
+from app.ledger.positions import group_totals, positions
+from app.ledger.postings import fund_action_lines, post
 from app.seed import reset_demo, seed_if_empty
 
 
@@ -20,8 +23,14 @@ def engine(fresh_db):
 
 
 def _members(engine):
-    with Session(engine) as s:
-        return {m.name_roman: m for m in s.exec(select(Member)).all()}
+    """Each member's (savings, loan) by name, from the ledger."""
+    with scoped_session(engine, SYSTEM) as s:
+        group = s.exec(select(Group)).first()
+        if group is None:
+            return {}
+        everyone = positions(s, group.id)
+        return {m.name_roman: (everyone[m.id].savings_total, everyone[m.id].loan)
+                for m in s.exec(select(Member)).all()}
 
 
 def test_seed_loads_the_demo_group_once(engine):
@@ -29,23 +38,26 @@ def test_seed_loads_the_demo_group_once(engine):
     assert seed_if_empty(engine) is False      # second start: data kept
     members = _members(engine)
     assert len(members) == 10
-    assert (members["Sunita"].savings_total, members["Sunita"].loan_principal) == (2400, 5000)
-    assert (members["Kamla"].savings_total, members["Kamla"].loan_principal) == (2000, 3000)
-    with Session(engine) as s:
+    assert members["Sunita"] == (2400, 5000) and members["Kamla"] == (2000, 3000)
+    with scoped_session(engine, SYSTEM) as s:
         group = s.exec(select(Group)).one()
+        totals = group_totals(s, group.id)
+        assert verify_chain(s, group.id).ok
     assert (group.name, group.savings_per_meeting, group.interest_rate_percent_per_month) == (
         "Jai Maa Durga SHG", 100, 1)
+    assert (totals.savings, totals.earnings, totals.loans_out, totals.cash) == (22500, 4500, 19000, 8000)
 
 
 def test_reset_demo_restores_the_seed(engine):
     seed_if_empty(engine)
-    with Session(engine) as s:
+    with scoped_session(engine, SYSTEM) as s:
+        group = s.exec(select(Group)).one()
         sunita = s.exec(select(Member).where(Member.name_roman == "Sunita")).one()
-        sunita.savings_total = 9999
-        s.add(sunita)
+        post(s, group.id, fund_action_lines("deposit", sunita.id, 7599), key="test", kind="deposit", created_by="t")
         s.commit()
+    assert _members(engine)["Sunita"] == (9999, 5000)
     reset_demo(engine)
-    assert _members(engine)["Sunita"].savings_total == 2400
+    assert _members(engine)["Sunita"] == (2400, 5000)
 
 
 def test_reset_without_demo_leaves_the_app_empty(engine):

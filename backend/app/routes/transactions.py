@@ -9,6 +9,8 @@ from ..core.phrases import say
 from ..language.speak_numbers import read_back
 from ..ledger.engine import (CONFIRMED, CORRECTED, PENDING, Payment, apply_confirmed, confirm, normalise_payment,
                              field_totals, plan_entries, split_repayment, unusual_reasons)
+from ..identity import Person, current_person
+from ..ledger.postings import TURN, post, turn_lines
 from ..models import Attendance, Member, Transaction
 from ..core.errors import ApiError
 from ..schemas import ConfirmOut, CorrectIn, SplitOut, TransactionCreate, TransactionOut
@@ -27,7 +29,7 @@ def _payment_out(session: Session, meeting_id: str, member: Member) -> Transacti
         raise ApiError(409, "nothing_pending", "There is no pending entry for this member.")
     said = field_totals([to_entry(r) for r in rows])
     payment = Payment(**said)
-    balance, rules = balance_of(member), rules_of(group)
+    balance, rules = balance_of(session, member), rules_of(group)
     split = None
     shortfall_line = None
     if payment.repayment:
@@ -79,8 +81,9 @@ def create(body: TransactionCreate, session: Session = Depends(get_session)) -> 
 
     payment = Payment(savings=body.savings, repayment=body.repayment, fine=body.fine)
     # By definition: kisht can't exceed her loan + interest (no loan: no kisht). The rest is her bachat.
-    payment, moved = normalise_payment(payment, balance_of(member), rules_of(group))
-    entries = plan_entries(payment, balance_of(member), rules_of(group), member_id=member.id)
+    balance = balance_of(session, member)
+    payment, moved = normalise_payment(payment, balance, rules_of(group))
+    entries = plan_entries(payment, balance, rules_of(group), member_id=member.id)
     if not entries:
         raise ApiError(422, "nothing_to_save", "All amounts are zero.")
 
@@ -101,8 +104,9 @@ def create(body: TransactionCreate, session: Session = Depends(get_session)) -> 
 
 
 @router.post("/transactions/{transaction_id}/confirm", response_model=ConfirmOut)
-def confirm_entry(transaction_id: str, session: Session = Depends(get_session)) -> ConfirmOut:
-    """After "haan": confirm every pending row of this member's entry and update her balances."""
+def confirm_entry(transaction_id: str, session: Session = Depends(get_session),
+                  person: Person = Depends(current_person)) -> ConfirmOut:
+    """After "haan": confirm every pending row of this member's entry and post it to the books."""
     row = _row(session, transaction_id)
     meeting = the_meeting(session, row.meeting_id)
     require_open(meeting)
@@ -110,16 +114,16 @@ def confirm_entry(transaction_id: str, session: Session = Depends(get_session)) 
     group = the_group(session)
     rows = pending_rows(session, meeting.id, member.id)
     confirmed = confirm(to_entry(r) for r in rows)
-    new_balance = apply_confirmed(balance_of(member), confirmed)
+    new_balance = apply_confirmed(balance_of(session, member), confirmed)   # refuses a loan below zero
+    entry = post(session, group.id, turn_lines(member.id, confirmed), key=f"turn:{rows[0].id}", kind=TURN,
+                 created_by=person.id, narration="Meeting turn", meeting_id=meeting.id, member_id=member.id)
     for r in rows:
         r.status = CONFIRMED
         session.add(r)
-    member.savings_total, member.loan_principal = new_balance.savings_total, new_balance.loan_principal
-    session.add(member)
-    log_event(session, "confirmed", meeting.id, member.id, rows=[r.id for r in rows],
-              savings_total=member.savings_total, loan_principal=member.loan_principal)
+    log_event(session, "confirmed", meeting.id, member.id, rows=[r.id for r in rows], entry=entry.id,
+              savings_total=new_balance.savings_total, loan_principal=new_balance.loan_principal)
     session.commit()
-    return ConfirmOut(member=member_out(member, group), entries=[entry_out(r) for r in rows],
+    return ConfirmOut(member=member_out(session, member, group), entries=[entry_out(r) for r in rows],
                       line=phrase(say("saved")))
 
 
@@ -136,7 +140,7 @@ def correct_entry(transaction_id: str, body: CorrectIn, session: Session = Depen
     for r in old:
         r.status = CORRECTED
         session.add(r)
-    new_entries = plan_entries(Payment(**{body.field: body.amount}), balance_of(member),
+    new_entries = plan_entries(Payment(**{body.field: body.amount}), balance_of(session, member),
                                rules_of(group), member_id=member.id)
     template = rows[0]
     _add_rows(session, new_entries, meeting.id, member.id,

@@ -35,8 +35,7 @@ def _two_groups(engine) -> tuple[str, str]:
         for name in ("Asha SHG", "Pragati SHG"):
             group = Group(name=name, savings_per_meeting=100, interest_rate_percent_per_month=1,
                           meeting_frequency="monthly")
-            member = Member(group_id=group.id, name_roman=f"{name} didi", name_devanagari="दीदी",
-                            savings_total=100, loan_principal=0)
+            member = Member(group_id=group.id, name_roman=f"{name} didi", name_devanagari="दीदी")
             meeting = Meeting(group_id=group.id, date=date(2026, 12, 1))
             s.add_all([group, member, meeting])
             s.flush()
@@ -76,7 +75,7 @@ def test_no_scope_sees_nothing(engine):
 def test_a_scope_cannot_write_into_another_group(engine):
     asha, pragati = _two_groups(engine)
     with scoped_session(engine, Scope(group_ids=(asha,))) as s:
-        s.add(Member(group_id=pragati, name_roman="Intruder", name_devanagari="x", savings_total=0, loan_principal=0))
+        s.add(Member(group_id=pragati, name_roman="Intruder", name_devanagari="x"))
         with pytest.raises(DBAPIError, match="row-level security"):
             s.commit()
 

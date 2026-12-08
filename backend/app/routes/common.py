@@ -13,7 +13,8 @@ from ..core.time import today as _today
 from ..identity import Person, current_person
 
 from ..core.phrases import Line, say
-from ..ledger.engine import MEETINGS_PER_MONTH, PENDING, Balance, Entry, GroupRules, Khata, interest_due, khata
+from ..ledger.engine import MEETINGS_PER_MONTH, PENDING, Balance, Entry, GroupRules, Khata, interest_due
+from ..ledger.positions import Position, group_totals, position_of
 from ..models import Event, Group, Meeting, Member, Transaction
 from ..core.errors import ApiError
 from ..schemas import EntryOut, MemberOut, PhraseOut
@@ -61,15 +62,15 @@ def rules_of(group: Group) -> GroupRules:
 
 
 def group_khata(session: Session, group: Group) -> Khata:
-    """Total bachat + earnings - loans out, from the members and every confirmed interest and fine."""
-    members = session.exec(select(Member).where(Member.group_id == group.id)).all()
-    ids = [m.id for m in members]
-    rows = session.exec(select(Transaction).where(Transaction.member_id.in_(ids))).all() if ids else []
-    return khata([balance_of(m) for m in members], group.opening_earnings, [to_entry(r) for r in rows])
+    """Total bachat + earnings - loans out, from the ledger's postings."""
+    totals = group_totals(session, group.id)
+    return Khata(savings=totals.savings, earnings=totals.earnings, loans_out=totals.loans_out)
 
 
-def balance_of(member: Member) -> Balance:
-    return Balance(member.savings_total, member.loan_principal)
+def balance_of(session: Session, member: Member) -> Balance:
+    """Her savings and loan today, computed from the ledger."""
+    position = position_of(session, member.group_id, member.id)
+    return Balance(position.savings_total, position.loan)
 
 
 def name_of(member: Member) -> tuple[str, str]:
@@ -84,12 +85,13 @@ def aliases_of(member: Member) -> list[str]:
     return [p.name_devanagari, member.name_roman, *p.aliases]
 
 
-def member_out(member: Member, group: Group) -> MemberOut:
+def member_out(session: Session, member: Member, group: Group, position: Position | None = None) -> MemberOut:
     from ..language.names import person_from_row
     devanagari = person_from_row(member).name_devanagari      # members added in English get a Hindi spelling
+    position = position if position is not None else position_of(session, group.id, member.id)
     return MemberOut(id=member.id, name_roman=member.name_roman, name_devanagari=devanagari,
-                     savings_total=member.savings_total, loan_principal=member.loan_principal,
-                     interest_due=interest_due(member.loan_principal, group.interest_rate_percent_per_month,
+                     savings_total=position.savings_total, loan_principal=position.loan,
+                     interest_due=interest_due(position.loan, group.interest_rate_percent_per_month,
                                                MEETINGS_PER_MONTH.get(group.meeting_frequency, 1)))
 
 
@@ -122,10 +124,11 @@ def log_event(session: Session, kind: str, meeting_id: str | None, member_id: st
                       detail=json.dumps(detail, ensure_ascii=False, default=str)))
 
 
-def balance_line(member: Member, kind: str) -> tuple[int, Line]:
+def balance_line(session: Session, member: Member, kind: str) -> tuple[int, Line]:
+    balance = balance_of(session, member)
     if kind == "loan":
-        return member.loan_principal, say("balance_loan", name=name_of(member), amount=member.loan_principal)
-    return member.savings_total, say("balance_savings", name=name_of(member), amount=member.savings_total)
+        return balance.loan_principal, say("balance_loan", name=name_of(member), amount=balance.loan_principal)
+    return balance.savings_total, say("balance_savings", name=name_of(member), amount=balance.savings_total)
 
 
 def require_open(meeting: Meeting) -> None:

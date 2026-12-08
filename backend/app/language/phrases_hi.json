@@ -610,5 +610,81 @@
   "office_bearers_not_locked": {
     "speak": "अभी किसी पदाधिकारी का फ़िंगरप्रिंट नहीं जुड़ा, सीधे बदल सकते हैं।",
     "show": "Abhi kisi padadhikari ka fingerprint nahi juda, seedhe badal sakte hain."
+  },
+  "meeting_unknown_type": {
+    "speak": "बैठक का यह प्रकार नहीं पहचाना।",
+    "show": "Baithak ka yeh prakaar nahi pehchaana."
+  },
+  "meeting_not_opening": {
+    "speak": "यह बैठक खुलने का इंतज़ार नहीं कर रही।",
+    "show": "Yeh baithak khulne ka intezaar nahi kar rahi."
+  },
+  "meeting_waiting_opening": {
+    "speak": "बैठक अभी खुली नहीं। पहले तीनों पदाधिकारी अंगूठा लगाएँ।",
+    "show": "Baithak abhi khuli nahi. Pehle teenon padadhikari angootha lagaayen."
+  },
+  "meeting_reason_needed": {
+    "speak": "कारण बोलिए।",
+    "show": "Kaaran boliye."
+  },
+  "meeting_two_needed": {
+    "speak": "कारण के साथ खोलने के लिए भी दो पदाधिकारियों की मंज़ूरी चाहिए।",
+    "show": "Kaaran ke saath kholne ke liye bhi do padadhikariyon ki manzoori chahiye."
+  },
+  "meeting_not_open": {
+    "speak": "यह बैठक खुली नहीं है।",
+    "show": "Yeh baithak khuli nahi hai."
+  },
+  "meeting_not_closed": {
+    "speak": "पहले नकद गिनकर बैठक बंद कीजिए।",
+    "show": "Pehle nakad ginkar baithak band kijiye."
+  },
+  "meeting_proposals_waiting": {
+    "speak": "नकद गिन लिया। कुछ प्रस्ताव अभी मंज़ूरी का इंतज़ार कर रहे हैं, उनका फ़ैसला कीजिए।",
+    "show": "Nakad gin liya. Kuch prastaav abhi manzoori ka intezaar kar rahe hain, unka faisla kijiye."
+  },
+  "meeting_cash_unexplained": {
+    "speak": "नकद का अंतर समझाए बिना बैठक बंद नहीं होगी।",
+    "show": "Nakad ka antar samjhaaye bina baithak band nahi hogi."
+  },
+  "cash_unknown_note": {
+    "speak": "यह नोट नहीं पहचाना।",
+    "show": "Yeh note nahi pehchaana."
+  },
+  "cash_count_mismatch": {
+    "speak": "नोटों का जोड़ बोली गई रकम से नहीं मिलता।",
+    "show": "Noton ka jod boli gayi rakam se nahi milta."
+  },
+  "cash_count_needed": {
+    "speak": "गिना हुआ नकद बोलिए।",
+    "show": "Gina hua nakad boliye."
+  },
+  "cash_reason_noted": {
+    "speak": "{difference} रुपये के अंतर का कारण लिख लिया।",
+    "show": "{difference} ke antar ka kaaran likh liya."
+  },
+  "seal_books_moved": {
+    "speak": "मुहर के बाद खाते में नई एंट्री आई। मुहर फिर से माँगिए।",
+    "show": "Muhar ke baad khaate mein nayi entry aayi. Muhar phir se maangiye."
+  },
+  "books_sealed": {
+    "speak": "बैठक की मुहर लग चुकी है। पुराना जमा अब सुधार से ही बदलेगा।",
+    "show": "Baithak ki muhar lag chuki hai. Puraana jama ab sudhaar se hi badlega."
+  },
+  "books_ok": {
+    "speak": "हिसाब सही है। {entries} एंट्री और {seals} मुहर जाँची गईं।",
+    "show": "Hisaab sahi hai. {entries} entry aur {seals} muhar jaanchi gayin."
+  },
+  "books_broken_entry": {
+    "speak": "एंट्री नंबर {seq} बदली गई है। हिसाब सही नहीं है।",
+    "show": "Entry number {seq} badli gayi hai. Hisaab sahi nahi hai."
+  },
+  "books_broken_seal": {
+    "speak": "बैठक नंबर {number} की मुहर नहीं मिलती। हिसाब सही नहीं है।",
+    "show": "Baithak number {number} ki muhar nahi milti. Hisaab sahi nahi hai."
+  },
+  "books_broken_approval": {
+    "speak": "एंट्री नंबर {seq} के पीछे की मंज़ूरी नहीं मिलती। हिसाब सही नहीं है।",
+    "show": "Entry number {seq} ke peeche ki manzoori nahi milti. Hisaab sahi nahi hai."
   }
 }

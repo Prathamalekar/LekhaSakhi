@@ -16,7 +16,7 @@ from ..core.phrases import Line, say
 from ..ledger.engine import MEETINGS_PER_MONTH, PENDING, Balance, Entry, GroupRules, Khata, interest_due
 from ..ledger.positions import Position, group_totals, position_of
 from ..models import Event, Group, Meeting, Member, Transaction
-from ..core.errors import ApiError
+from ..core.errors import ApiError, fail
 from ..schemas import EntryOut, MemberOut, PhraseOut
 from ..core.settings import Settings
 
@@ -132,5 +132,8 @@ def balance_line(session: Session, member: Member, kind: str) -> tuple[int, Line
 
 
 def require_open(meeting: Meeting) -> None:
+    """Turns and attendance only while the meeting is open: after the opening quorum, before the count."""
+    if meeting.status == "opening":
+        fail("meeting_not_opened", "meeting_waiting_opening", 409)
     if meeting.status != "open":
-        raise ApiError(409, "meeting_closed", "This meeting is already closed.")
+        fail("meeting_closed", "meeting_not_open", 409)

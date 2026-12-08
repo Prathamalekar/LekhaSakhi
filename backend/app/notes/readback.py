@@ -6,22 +6,18 @@ exactly like the ledger read-back. Every sentence comes from phrases_hi.json.
 
 from __future__ import annotations
 
-from datetime import date
 
 from ..core.phrases import Line, say
-from ..language.speak_numbers import to_hindi_words
+from ..language.speak_numbers import date_line, to_hindi_words
 from .schema import MeetingNotes
 
-MONTHS_HI = ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"]
-MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 ORDER = ("decisions", "loan_requests", "issues", "action_items", "next_meeting", "discussion")
 
 
 def _date_line(iso: str | None) -> Line | None:
     if not iso:
         return None
-    d = date.fromisoformat(iso)
-    return Line(f"{to_hindi_words(d.day)} {MONTHS_HI[d.month - 1]}", f"{d.day} {MONTHS_EN[d.month - 1]}")
+    return date_line(iso)
 
 
 def _numbered(heading: Line, items: list[Line], question: bool = True) -> Line:

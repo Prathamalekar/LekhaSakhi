@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from app.main import create_app
 from app.notes.gemini_client import DraftError
 from app.core.settings import Settings
-from tests.helpers import member_ids
+from tests.helpers import member_ids, start_meeting
 
 
 class FakeRouter:
@@ -69,7 +69,7 @@ def test_follow_up_uses_the_member_from_the_last_answer(make):
 def test_meeting_questions(make):
     c = make()
     ids = member_ids(c)
-    meeting = c.post("/api/meetings", json={}).json()["id"]
+    meeting = start_meeting(c)["id"]
     c.put(f"/api/meetings/{meeting}/attendance", json={"present_member_ids": [ids["Sunita"], ids["Rekha"], ids["Meena"]]})
 
     assert ask(c, "आज कितना जमा हुआ?", meeting_id=meeting)["answer"]["speak"] == "इस बैठक में अभी किसी ने जमा नहीं किया।"
@@ -96,7 +96,7 @@ def test_english_only_member_is_found_from_hindi_speech(make):
 
 def test_notes_questions(make):
     c = make()
-    meeting = c.post("/api/meetings", json={"date": "2026-11-30"}).json()["id"]
+    meeting = start_meeting(c, date="2026-11-30")["id"]
     c.post(f"/api/meetings/{meeting}/utterances", json={"kind": "discussion", "text": "अगली बैठक पाँच तारीख को पंचायत भवन में"})
     c.post(f"/api/meetings/{meeting}/notes/draft", json={})
     out = ask(c, "अगली बैठक कब है?", meeting_id=meeting)

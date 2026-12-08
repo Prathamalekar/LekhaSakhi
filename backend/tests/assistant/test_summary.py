@@ -7,7 +7,7 @@ from app.assistant import summarizer as summarizer_module
 from app.main import create_app
 from app.notes.gemini_client import DraftError
 from app.core.settings import Settings
-from tests.helpers import member_ids
+from tests.helpers import member_ids, start_meeting
 
 
 class FakeSummarizer:
@@ -38,7 +38,7 @@ def make(fresh_db, monkeypatch):
         c.__enter__()
         clients.append(c)
         ids = member_ids(c)
-        meeting = c.post("/api/meetings", json={"date": "2026-11-30"}).json()["id"]
+        meeting = start_meeting(c, date="2026-11-30")["id"]
         c.put(f"/api/meetings/{meeting}/attendance", json={"present_member_ids": [ids["Sunita"], ids["Rekha"], ids["Meena"]]})
         tx = c.post("/api/transactions", json={"meeting_id": meeting, "member_id": ids["Sunita"], "savings": 100, "repayment": 500}).json()
         c.post(f"/api/transactions/{tx['id']}/confirm")

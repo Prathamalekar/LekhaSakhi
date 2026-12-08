@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
 
 from sqlmodel import Session, select
@@ -153,7 +154,7 @@ def who_has_not_paid(ctx: Ctx) -> Answer:
         return Answer(say("assistant_no_meeting"), "who_has_not_paid", {})
     paid = {r.member_id for r in _confirmed(ctx)}
     marks = {a.member_id: a.present for a in ctx.session.exec(select(Attendance).where(Attendance.meeting_id == ctx.meeting.id)).all()}
-    present = [m for m in ctx.members if marks.get(m.id, not marks)]
+    present = [m for m in ctx.members if marks.get(m.id, True)]     # not marked yet: counted as here
     waiting = [m for m in present if m.id not in paid]
     if not waiting:
         return Answer(say("assistant_all_paid"), "who_has_not_paid", {}, {"waiting": []})
@@ -247,8 +248,7 @@ def meeting_summary(ctx: Ctx, question: str | None = None) -> Answer:
     Gemini (if there's a key) answers from the notes JSON without the ledger figures."""
     from ..models import MeetingNotes as NotesRow
     from ..notes.checker import Checker
-    from ..notes.readback import MONTHS_HI, MONTHS_EN
-    from datetime import date as Date
+    from ..language.speak_numbers import date_line
     from .summarizer import cached_answer
     from ..notes.gemini_client import DraftError
 
@@ -259,9 +259,7 @@ def meeting_summary(ctx: Ctx, question: str | None = None) -> Answer:
         return Answer(say("assistant_no_notes"), "meeting_summary", args)
     notes = MeetingNotes.model_validate_json(row.notes_json)
     names = {m.name_roman: ctx.person(m) for m in ctx.members}
-    d = Date.fromisoformat(notes.date)
-    when = Line(f"{to_hindi_words(d.day)} {MONTHS_HI[d.month - 1]}", f"{d.day} {MONTHS_EN[d.month - 1]}")
-    intro = say("assistant_summary_intro", date=when, count=_count(len(notes.attendance.present)))
+    intro = say("assistant_summary_intro", date=date_line(notes.date), count=_count(len(notes.attendance.present)))
     from ..notes.readback import script
     money = script(notes, names)["money"]                      # exact figures from the ledger part
     lead = Line(f"{intro.speak} {money['speak']}", f"{intro.show} {money['show']}")
@@ -272,7 +270,7 @@ def meeting_summary(ctx: Ctx, question: str | None = None) -> Answer:
         try:
             hi, roman, model = cached_answer(ctx.summarizer, (row.meeting_id, row.version, (question or "").strip().lower()),
                                              notes.model_dump(), question or "इस बैठक का सारांश बताइए")
-            checker = Checker([], d, {})
+            checker = Checker([], date.fromisoformat(notes.date), {})
             # Never let a model's sentence state a payment: drop any that does, keep readable Hindi only.
             kept_hi = [s for s in hi.replace("|", "।").split("।") if s.strip() and not checker.money_fact(s)]
             kept_ro = [s for s in roman.split(".") if s.strip() and not checker.money_fact(s)]

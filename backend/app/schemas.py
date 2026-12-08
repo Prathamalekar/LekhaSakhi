@@ -6,7 +6,7 @@ a 422, so a float can never enter the money path through the API.
 
 from __future__ import annotations
 
-from datetime import date as Date
+from datetime import date as Date, datetime as Datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
@@ -59,8 +59,10 @@ class MeetingCreate(BaseModel):
 
 class MeetingListItem(BaseModel):
     id: str
+    number: int
     date: Date
-    status: str
+    status: str                        # opening | open | closed | sealed
+    verified: bool
     expected_cash: int | None
     counted_cash: int | None
     confirmed_total: int
@@ -89,12 +91,24 @@ class ResetIn(BaseModel):
 
 class MeetingOut(BaseModel):
     id: str
+    number: int
+    type: str                          # regular | cutoff
     date: Date
-    status: str
+    status: str                        # opening | open | closed | sealed
+    verified: bool                     # three office bearers opened it
+    opening_reason: str = ""           # why it opened with two
     expected_cash: int | None
     counted_cash: int | None
+    cash_reason: str = ""
     resumed: bool = False
     present_member_ids: list[str] = []
+    opening_proposal_id: str | None = None   # sign it to open the meeting
+    seal_proposal_id: str | None = None      # sign it to seal the meeting
+    waiting_proposals: int = 0               # still to decide before the meeting can close
+
+
+class OpenWithReasonIn(BaseModel):
+    reason: Annotated[str, Field(min_length=1, max_length=500)]
 
 
 class AttendanceIn(BaseModel):
@@ -200,8 +214,14 @@ class SummaryOut(BaseModel):
     line: PhraseOut
 
 
+NoteCount = Annotated[int, Field(ge=0, le=10_000, strict=True)]
+
+
 class CashCountIn(BaseModel):
-    counted: CashRupees
+    """The treasurer's count: a total, or the note counter's notes (500, 200, 100, 50, 20, 10, coins)."""
+    counted: CashRupees | None = None
+    notes: dict[Literal["500", "200", "100", "50", "20", "10", "coins"], NoteCount] | None = None
+    reason: Annotated[str, Field(max_length=500)] = ""    # why it differs, as said
 
 
 class CashCountOut(BaseModel):
@@ -209,7 +229,38 @@ class CashCountOut(BaseModel):
     expected: int
     counted: int
     difference: int                   # expected - counted: positive = cash short
+    explained: bool                   # a difference came with its reason
+    closed: bool                      # the money part is over: next, the seal
+    waiting_proposals: int            # proposals to decide before it can close
     recheck_member_ids: list[str]
+    line: PhraseOut
+
+
+class CorrectionIn(BaseModel):
+    entry_id: str
+    reason: Annotated[str, Field(min_length=1, max_length=300)]
+
+
+class EntryRowOut(BaseModel):
+    """One journal entry, for the ledger screen and for choosing a correction."""
+    id: str
+    seq: int
+    kind: str
+    narration: str
+    meeting_id: str | None
+    member_id: str | None
+    amount: int                       # the entry's total (its debits)
+    created_at: Datetime
+    reversed_by: str | None = None
+
+
+class BooksCheckOut(BaseModel):
+    """"Hisaab jaanchiye": fine, or the first problem in plain words."""
+    ok: bool
+    entries: int
+    seals: int
+    problem: str | None
+    seq: int | None                   # the first wrong entry or seal number
     line: PhraseOut
 
 

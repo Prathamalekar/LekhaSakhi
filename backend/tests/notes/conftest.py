@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from app.main import create_app
 from app.notes.checker import Checker
 from app.notes.prompt import MemberFact
+from tests.helpers import start_meeting as open_meeting
 from app.core.settings import Settings
 
 MEETINGS = Path(__file__).parent / "fixtures" / "meetings"
@@ -67,7 +68,7 @@ def app_with(fresh_db):
 
 
 def start_meeting(client, utterances: list[str], meeting_date: str = "2026-11-30") -> int:
-    meeting = client.post("/api/meetings", json={"date": meeting_date}).json()
+    meeting = open_meeting(client, date=meeting_date)
     for text in utterances:
         r = client.post(f"/api/meetings/{meeting['id']}/utterances", json={"kind": "discussion", "text": text})
         assert r.status_code == 200, r.text

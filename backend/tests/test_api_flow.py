@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.core.settings import Settings
+from tests.helpers import start_meeting
 
 
 @pytest.fixture
@@ -18,7 +19,7 @@ def _members(client):
 
 
 def _start(client, present=("Sunita", "Rekha", "Meena")):
-    meeting = client.post("/api/meetings", json={}).json()
+    meeting = start_meeting(client)
     ids = _members(client)
     r = client.put(f"/api/meetings/{meeting['id']}/attendance",
                    json={"present_member_ids": [ids[n]["id"] for n in present]})
@@ -131,7 +132,7 @@ def test_correction_keeps_history(client):
 
 def test_reload_resumes_the_open_meeting(client):
     meeting_id, ids = _start(client)
-    again = client.post("/api/meetings", json={}).json()
+    again = start_meeting(client)
     assert again["id"] == meeting_id and again["resumed"] is True
     assert ids["Sunita"]["id"] in again["present_member_ids"]
 

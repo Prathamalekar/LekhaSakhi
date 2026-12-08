@@ -37,7 +37,8 @@ from .policy import MONEY_KINDS, RULES_VERSION, required_approvals, rule_for
 Executor = Callable[[Session, Proposal], dict[str, Any]]
 EXECUTORS: dict[str, Executor] = {}
 # Modules whose executors register themselves when imported.
-EXECUTOR_MODULES = ("app.ledger.fund_actions", "app.approvals.pause", "app.identity.approval_executors")
+EXECUTOR_MODULES = ("app.ledger.fund_actions", "app.approvals.pause", "app.identity.approval_executors",
+                    "app.meetings.lifecycle")
 
 
 def executor(kind: str) -> Callable[[Executor], Executor]:
@@ -294,8 +295,8 @@ def describe(session: Session, p: Proposal) -> Line:
         return say("proposal_correction", name=_member_name(session, p.for_member_id), amount=data["amount"],
                    reason=Line(data.get("reason", ""), data.get("reason", "")))
     if kind == "meeting_open":
-        return say("proposal_meeting_open", number=_count(data["number"]),
-                   date=Line(data["date"], data["date"]))
+        from ..language.speak_numbers import date_line
+        return say("proposal_meeting_open", number=_count(data["number"]), date=date_line(data["date"]))
     if kind == "meeting_seal":
         return say("proposal_meeting_seal", number=_count(data["number"]), total=data["collected"],
                    counted=data["counted_cash"])

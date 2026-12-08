@@ -1,7 +1,7 @@
 """The whole notes flow through the API: record, draft, read back, approve, correct, final approval, export."""
 
 from .conftest import FakeModel, golden, start_meeting
-from tests.helpers import member_ids
+from tests.helpers import member_ids, start_meeting as open_meeting
 
 
 def test_payment_turns_go_into_the_transcript(app_with):
@@ -93,9 +93,9 @@ def test_chrome_fragments_are_merged_and_names_resolved_for_gemini(app_with):
     client = app_with(fake)
     client.post("/api/demo/reset", json={"with_demo": False})
     client.post("/api/group", json={"name": "United Mahila"})
-    for name in ("sangeeta", "anita"):
+    for name in ("sangeeta", "anita", "kavita"):
         client.post("/api/members", json={"name_roman": name})
-    meeting = client.post("/api/meetings", json={"date": "2026-11-30"}).json()["id"]
+    meeting = open_meeting(client, date="2026-11-30")["id"]
     for piece in ["तो अनिता", "मैं चाहता हूं", "की तुम जो लोन ले रही हो वो पुरा भरा जाए", "और", "उस",
                   "भर के हम संगीतइता की मदद करना पसंद करेेंगे"]:
         client.post(f"/api/meetings/{meeting}/utterances", json={"kind": "discussion", "text": piece})

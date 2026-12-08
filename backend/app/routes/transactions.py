@@ -118,7 +118,7 @@ def confirm_entry(transaction_id: str, session: Session = Depends(get_session),
     entry = post(session, group.id, turn_lines(member.id, confirmed), key=f"turn:{rows[0].id}", kind=TURN,
                  created_by=person.id, narration="Meeting turn", meeting_id=meeting.id, member_id=member.id)
     for r in rows:
-        r.status = CONFIRMED
+        r.status, r.entry_id = CONFIRMED, entry.id
         session.add(r)
     log_event(session, "confirmed", meeting.id, member.id, rows=[r.id for r in rows], entry=entry.id,
               savings_total=new_balance.savings_total, loan_principal=new_balance.loan_principal)

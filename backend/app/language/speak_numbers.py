@@ -7,6 +7,7 @@ sentence is built from phrases_hi.json by app.core.phrases.say, so all wording l
 
 from __future__ import annotations
 
+from datetime import date
 from functools import lru_cache
 
 from ..core.phrases import Line, Name, say
@@ -65,6 +66,16 @@ def to_hindi_words(n: int) -> str:
 def to_roman_words(n: int) -> str:
     """4550 -> 'chaar hazaar paanch sau pachaas'."""
     return _to_words(n, "roman")
+
+
+MONTHS_HI = ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"]
+MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def date_line(day: date | str) -> Line:
+    """A date as she hears it ("आठ दिसंबर") and sees it ("8 Dec")."""
+    d = date.fromisoformat(day) if isinstance(day, str) else day
+    return Line(f"{to_hindi_words(d.day)} {MONTHS_HI[d.month - 1]}", f"{d.day} {MONTHS_EN[d.month - 1]}")
 
 
 def format_rupees(n: int) -> str:

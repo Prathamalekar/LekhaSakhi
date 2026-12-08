@@ -5,6 +5,14 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.core.settings import Settings
+from tests.helpers import Bearers, start_meeting
+
+
+def _office_bearers(client):
+    """Three more members, appointed office bearers with their phones (Asha stays a plain member)."""
+    for name in ("Lata", "Uma", "Kiran"):
+        client.post("/api/members", json={"name_roman": name})
+    return Bearers(client, {"president": "Lata", "secretary": "Uma", "treasurer": "Kiran"})
 
 
 @pytest.fixture
@@ -43,7 +51,7 @@ def test_add_and_remove_members(client):
 def test_member_with_history_cannot_be_removed(client):
     client.post("/api/group", json={"name": "Lakshmi SHG"})
     asha = client.post("/api/members", json={"name_roman": "Asha", "name_devanagari": "आशा"}).json()
-    meeting = client.post("/api/meetings", json={}).json()
+    meeting = start_meeting(client, _office_bearers(client))
     tx = client.post("/api/transactions", json={"meeting_id": meeting["id"], "member_id": asha["id"],
                                                  "savings": 100}).json()
     client.post(f"/api/transactions/{tx['id']}/confirm")
@@ -54,20 +62,21 @@ def test_member_with_history_cannot_be_removed(client):
 def test_new_meeting_closes_the_open_one(client):
     client.post("/api/group", json={"name": "Lakshmi SHG"})
     asha = client.post("/api/members", json={"name_roman": "Asha", "name_devanagari": "आशा"}).json()
-    first = client.post("/api/meetings", json={}).json()
+    bearers = _office_bearers(client)
+    first = start_meeting(client, bearers)
     tx = client.post("/api/transactions", json={"meeting_id": first["id"], "member_id": asha["id"],
                                                  "savings": 100}).json()
     client.post(f"/api/transactions/{tx['id']}/confirm")
     assert client.post("/api/meetings", json={}).json()["resumed"] is True
 
-    second = client.post("/api/meetings", json={"start_new": True}).json()
+    second = start_meeting(client, bearers, start_new=True)
     assert second["id"] != first["id"] and second["resumed"] is False
     meetings = client.get("/api/meetings").json()
     assert [m["id"] for m in meetings] == [second["id"], first["id"]]
     assert meetings[1]["status"] == "closed" and meetings[1]["confirmed_total"] == 100
     assert meetings[1]["members_paid"] == 1
     # Her balance from the first meeting stays.
-    assert client.get("/api/group").json()["members"][0]["savings_total"] == 100
+    assert {m["name_roman"]: m["savings_total"] for m in client.get("/api/group").json()["members"]}["Asha"] == 100
 
 
 def test_start_over_and_demo_group(client):

@@ -17,7 +17,7 @@ from .models import Group, Member
 # Every table the demo reset empties. audit_log is not one of them: the audit survives a reset.
 APP_TABLES = ("group", "member", "meeting", "attendance", "transaction", "event", "utterance",
               "meeting_notes", "person", "role", "passkey", "challenge", "account", "journal_entry", "posting",
-              "proposal", "signature")
+              "proposal", "signature", "seal")
 SEED_FILE = Path(__file__).resolve().parent.parent / "seed" / "jai_maa_durga_shg.json"
 
 

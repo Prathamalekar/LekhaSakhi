@@ -84,3 +84,21 @@ class Posting(SQLModel, table=True):
     account_id: str = _ref("account")
     debit: int = Field(default=0, sa_type=WholeRupees())
     credit: int = Field(default=0, sa_type=WholeRupees())
+
+
+class Seal(SQLModel, table=True):
+    """A meeting, locked: its totals, the books' last hash and the approved notes' hash, signed by
+    the office bearers (the proposal's signatures). Seals chain to each other like entries do."""
+    __tablename__ = "seal"  # type: ignore[assignment]
+    __table_args__ = (UniqueConstraint("group_id", "seq", name="seal_seq_unique"),
+                      UniqueConstraint("meeting_id", name="seal_one_per_meeting"))
+
+    id: str = _id()
+    group_id: str = _ref("group")
+    meeting_id: str = _ref("meeting", index=False)
+    seq: int                          # 1, 2, 3, ... within the group
+    payload: str                      # canonical JSON (ledger.seals.seal_payload)
+    payload_hash: str                 # sha256 of payload
+    prev_seal_hash: str               # the previous seal's payload_hash; 64 zeros for the first
+    proposal_id: str = Field(max_length=ID_LENGTH)   # the meeting_seal proposal whose signatures seal it
+    created_at: datetime = Field(default_factory=now, sa_type=DateTime(timezone=True))

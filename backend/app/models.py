@@ -84,10 +84,20 @@ class Meeting(SQLModel, table=True):
 
     id: str = _id()
     group_id: str = _ref("group", index=True)
+    number: int = 1  # 1, 2, 3, ... within the group (LokOS's meeting number)
+    type: str = "regular"  # regular | cutoff (LokOS's meeting types)
     date: date  # India time (TZ=Asia/Kolkata)
-    status: str = "open"  # open | closed
+    # opening (waiting for the office bearers) | open | closed (money part over) | sealed
+    status: str = "opening"
+    verified: bool = False  # opened by three office bearers' fingerprints
+    opening_reason: str = ""  # why it opened with two, as said
     expected_cash: int | None = _optional_money()
     counted_cash: int | None = _optional_money()
+    note_counts: str = "{}"  # JSON: {"500": 3, "100": 2, "coins": 40}, from the note counter
+    cash_reason: str = ""  # why the count differs, as said
+    opened_at: datetime | None = _optional_stamp()
+    closed_at: datetime | None = _optional_stamp()
+    sealed_at: datetime | None = _optional_stamp()
 
 
 class Attendance(SQLModel, table=True):
@@ -112,6 +122,7 @@ class Transaction(SQLModel, table=True):
     alternatives: str | None = None  # JSON list of {text, confidence}
     confidence: float | None = None  # recogniser confidence, not money
     source: str = "browser"  # browser | sarvam | vosk | keypad
+    entry_id: str | None = _ref("journal_entry", optional=True)  # the ledger entry her "haan" posted
     created_at: datetime = _stamp()
 
 

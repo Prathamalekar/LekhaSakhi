@@ -1,4 +1,6 @@
-"""The closing cash check: expected cash vs what the treasurer counted."""
+"""The closing cash check as a pure rule over turn rows, kept for the guide's worked examples.
+
+The meeting's own count runs on the books: meetings.lifecycle.count_cash (expected cash from postings)."""
 
 from __future__ import annotations
 

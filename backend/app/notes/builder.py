@@ -49,7 +49,7 @@ def member_facts(session: Session, meeting: Meeting) -> list[MemberFact]:
     for m in members:
         person = person_from_row(m)           # adds a Devanagari spelling for names typed only in English
         out.append(MemberFact(id=m.id, name_roman=m.name_roman, name_devanagari=person.name_devanagari,
-                              aliases=list(person.aliases), present=marks.get(m.id, not marks)))
+                              aliases=list(person.aliases), present=marks.get(m.id, True)))  # not marked: here
     return out
 
 

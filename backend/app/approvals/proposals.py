@@ -38,7 +38,8 @@ Executor = Callable[[Session, Proposal], dict[str, Any]]
 EXECUTORS: dict[str, Executor] = {}
 # Modules whose executors register themselves when imported.
 EXECUTOR_MODULES = ("app.ledger.fund_actions", "app.approvals.pause", "app.identity.approval_executors",
-                    "app.meetings.lifecycle", "app.registry.approval_executors")
+                    "app.meetings.lifecycle", "app.meetings.turns", "app.meetings.seal",
+                    "app.meetings.group_transactions", "app.registry.approval_executors")
 
 
 def executor(kind: str) -> Callable[[Executor], Executor]:
@@ -312,8 +313,11 @@ def describe(session: Session, p: Proposal) -> Line:
     if kind in ("loan", "withdrawal", "deposit"):
         return say(f"proposal_{kind}", name=_member_name(session, p.for_member_id), amount=data["amount"])
     if kind == "correction":
-        return say("proposal_correction", name=_member_name(session, p.for_member_id), amount=data["amount"],
-                   reason=Line(data.get("reason", ""), data.get("reason", "")))
+        from ..meetings.turns import describe_correction
+        return describe_correction(session, p, _member_name(session, p.for_member_id))
+    if kind == "group_payment":
+        from ..meetings.group_transactions import describe_payment
+        return describe_payment(p)
     if kind == "meeting_open":
         from ..language.speak_numbers import date_line
         return say("proposal_meeting_open", number=_count(data["number"]), date=date_line(data["date"]))

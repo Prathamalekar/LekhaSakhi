@@ -193,6 +193,11 @@ endpoint and main screen: the fresh-clone test, automated.
 - Voice match, Play Integrity and the Aadhaar check are wired but have no provider yet: they say
   "not set". Voice match also needs `FIELD_ENCRYPTION_KEY`.
 - Online only: offline meetings and sync come in a later stage.
+- The new meeting functions (calendar, agenda and dues, turns by id, group transactions, practice
+  meetings) are API endpoints (`/api/meetings/plan`, `/api/meetings/{id}/agenda`, `/api/turns/...`,
+  `/api/meetings/{id}/group-transactions`, `/api/practice-meetings`); today's meeting screen still
+  uses the older calls. A VO repayment needs a group loan in the books, which comes with the loans
+  module; until then dues have no fixed principal instalment, only the interest.
 - The registry has API endpoints (`/api/groups`, `/api/members/{id}/profile`, `/api/directory`,
   `/api/cutoff-sheets`, ...) but no screens yet beyond the consent step when adding a member.
 - No LGD place list ships: load one with `python -m app.registry.locations places.csv`.
@@ -210,7 +215,8 @@ backend/   FastAPI + PostgreSQL: core/ (settings, ids, money, database, audit), 
            roles, passkeys, phones and sign-in, consent, PINs, voice match, Aadhaar check, recovery),
            registry/ (SHG, VO and CLF profiles, members, bylaws, bank accounts, LGD places, cut-off
            import), ledger/ (double-entry books, chain, seals), approvals/ (proposals and
-           signatures), meetings/ (quorum, cash count, close, seal), trust/ (Hisaab jaanchiye),
+           signatures), meetings/ (calendar, quorum, attendance, agenda and dues, turns, group
+           transactions, cash count, close, seal, practice), trust/ (Hisaab jaanchiye),
            language/ (understanding), routes/ (API), migrations/ (Alembic), tests/
 frontend/  React + Vite + TypeScript + Tailwind: api/ (client, passkeys), flow/ (turn, approvals and
            cash-count machines), voice/, screens/, components/

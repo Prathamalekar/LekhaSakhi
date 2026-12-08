@@ -14,7 +14,7 @@ from datetime import timedelta
 
 from ..identity.roles import OFFICE_BEARER_ROLES
 
-RULES_VERSION = "2026-12-09.2"
+RULES_VERSION = "2026-12-09.3"
 LARGE_LOAN = 10_000          # a loan above this needs all three office bearers
 
 
@@ -36,6 +36,7 @@ POLICY: dict[str, Rule] = {
     "withdrawal": Rule(2, moves_money=True, lasts=7 * DAY),
     "deposit": Rule(1, moves_money=True, lasts=7 * DAY),
     "correction": Rule(2, moves_money=True, lasts=7 * DAY),
+    "group_payment": Rule(2, moves_money=True, lasts=7 * DAY),     # group money out of the cash box or bank
     "office_bearers": Rule(2, moves_money=False, lasts=7 * DAY),
     "pause_money": Rule(1, moves_money=False, lasts=DAY),
     "resume_money": Rule(2, moves_money=False, lasts=DAY),

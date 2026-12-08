@@ -9,7 +9,7 @@ from ..core.audit import audit
 from ..core.settings import Settings
 from ..identity import Person, current_person
 from ..ledger.models import JournalEntry, Posting
-from ..meetings.lifecycle import propose_correction
+from ..meetings.turns import propose_correction
 from ..schemas import BooksCheckOut, CorrectionIn, EntryRowOut
 from ..trust.verify import check_books
 from .common import get_session, get_settings, phrase, the_group

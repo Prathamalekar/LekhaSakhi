@@ -114,6 +114,8 @@ class MeetingOut(BaseModel):
     present_member_ids: list[str] = []
     opening_proposal_id: str | None = None   # sign it to open the meeting
     seal_proposal_id: str | None = None      # sign it to seal the meeting
+    closing_cash: int | None = None          # the books' cash box balance when the money part closed
+    closing_bank: int | None = None          # and the bank's
     waiting_proposals: int = 0               # still to decide before the meeting can close
 
 
@@ -182,6 +184,7 @@ class SplitOut(BaseModel):
 
 class TransactionOut(BaseModel):
     id: str                           # any pending row id works for confirm/correct
+    turn_id: str | None = None        # the turn it was said in (meetings.turns)
     meeting_id: str
     member_id: str
     status: str

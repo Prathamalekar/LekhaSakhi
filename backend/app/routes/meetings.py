@@ -1,28 +1,41 @@
-"""Meetings over HTTP: start (opening quorum), attendance, summary, cash count, seal (app.meetings)."""
+"""Meetings over HTTP (app.meetings): the calendar, start and opening quorum, attendance, agenda
+and dues, group transactions, cash count, close, totals and seal; practice meetings."""
+
+from datetime import date as Date
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import Response
-from sqlmodel import Session, delete, select
+from sqlmodel import Session, select
 
 from ..approvals.models import OPEN_STATUSES
 from ..approvals.proposals import open_proposals
 from ..approvals.schemas import ProposalOut
 from ..core.audit import audit
-from ..core.errors import ApiError
 from ..core.phrases import say
 from ..core.settings import Settings
 from ..export.csv_export import meeting_csv
 from ..identity import Person, current_person
 from ..identity.roles import require
-from ..ledger.engine import CONFIRMED, CORRECTED, PENDING, field_totals
-from ..meetings.lifecycle import (OPEN, cash_to_count, count_cash, open_meeting, open_with_reason, present_ids,
-                                  proposal_for, propose_seal)
+from ..ledger.engine import CONFIRMED, CORRECTED, PENDING, Payment, field_totals
+from ..meetings import group_transactions as gtx
+from ..meetings import practice
+from ..meetings.agenda import build_agenda, dues_of
+from ..meetings.attendance import Mark, mark_attendance, marks_of, present_ids, set_present
+from ..meetings.cash_check import cash_to_count, count_cash
+from ..meetings.lifecycle import OPEN, close_meeting, confirm_opening, open_meeting, proposal_for
+from ..meetings.models import GroupTransaction, PracticeMeeting
+from ..meetings.schedule import plan_meetings
+from ..meetings.schemas import (AgendaItemOut, AgendaOut, CloseOut, DuesOut, GroupTransactionIn,
+                                GroupTransactionOut, MarkOut, MarksIn, PlannedOut, PracticeOut, PracticeTurnIn,
+                                SaidIn)
+from ..meetings.seal import meeting_summary, seal_meeting
 from ..models import Attendance, Meeting, Member
 from ..schemas import (AttendanceIn, CashCountIn, CashCountOut, MeetingCreate, MeetingListItem, MeetingOut,
                        MemberSummary, OpenWithReasonIn, SummaryOut)
-from .common import (get_session, get_settings, log_event, meeting_rows, phrase, require_open, the_group,
-                     the_meeting, to_entry, today)
+from .common import (get_session, get_settings, log_event, meeting_rows, phrase, the_group, the_meeting,
+                     the_member, to_entry, today)
 from .proposals import proposal_out
+from .transactions import dues_out
 
 router = APIRouter()
 
@@ -34,6 +47,7 @@ def meeting_out(session: Session, meeting: Meeting, resumed: bool = False) -> Me
                       status=meeting.status, verified=meeting.verified, opening_reason=meeting.opening_reason,
                       expected_cash=meeting.expected_cash, counted_cash=meeting.counted_cash,
                       cash_reason=meeting.cash_reason, resumed=resumed,
+                      closing_cash=meeting.closing_cash, closing_bank=meeting.closing_bank,
                       present_member_ids=present_ids(session, meeting),
                       opening_proposal_id=opening.id if opening and opening.status in OPEN_STATUSES else None,
                       seal_proposal_id=seal.id if seal and seal.status in OPEN_STATUSES else None,
@@ -49,8 +63,8 @@ def start_meeting(body: MeetingCreate | None = None, session: Session = Depends(
     group = the_group(session)
     require(session, person, "run_meeting", group.id)
     day = body.date if body and body.date else today(settings)
-    meeting, resumed = open_meeting(session, group.id, day, requested_by=person.id,
-                                    start_new=bool(body and body.start_new))
+    meeting, resumed = open_meeting(session, group.id, day, requested_by=person.id, today=today(settings),
+                                    device_id=person.device_id, start_new=bool(body and body.start_new))
     session.commit()
     return meeting_out(session, meeting, resumed=resumed)
 
@@ -59,7 +73,7 @@ def start_meeting(body: MeetingCreate | None = None, session: Session = Depends(
 def open_with_two(meeting_id: str, body: OpenWithReasonIn, session: Session = Depends(get_session),
                   person: Person = Depends(current_person)) -> MeetingOut:
     """Only two office bearers came and signed: open with her spoken reason, marked unverified."""
-    meeting = open_with_reason(session, the_meeting(session, meeting_id), body.reason)
+    meeting = confirm_opening(session, the_meeting(session, meeting_id), reason=body.reason)
     audit(session, "meeting_opened_by_two", person.id, meeting.id, {"reason": meeting.opening_reason})
     session.commit()
     return meeting_out(session, meeting)
@@ -81,26 +95,109 @@ def list_meetings(session: Session = Depends(get_session)) -> list[MeetingListIt
     return out
 
 
+@router.get("/meetings/plan", response_model=list[PlannedOut])
+def plan(start: Date, end: Date, session: Session = Depends(get_session),
+         settings: Settings = Depends(get_settings)) -> list[PlannedOut]:
+    """The calendar from the bylaws: planned dates, and the meetings held."""
+    group = the_group(session)
+    return [PlannedOut(date=p.day, status=p.status, meeting_id=p.meeting_id, number=p.number)
+            for p in plan_meetings(session, group.id, start, end, today=today(settings))]
+
+
 @router.get("/meetings/{meeting_id}", response_model=MeetingOut)
 def one_meeting(meeting_id: str, session: Session = Depends(get_session)) -> MeetingOut:
     return meeting_out(session, the_meeting(session, meeting_id))
 
 
 @router.put("/meetings/{meeting_id}/attendance")
-def set_attendance(meeting_id: str, body: AttendanceIn, session: Session = Depends(get_session)) -> dict:
-    meeting = the_meeting(session, meeting_id)
-    require_open(meeting)
-    members = session.exec(select(Member).where(Member.group_id == meeting.group_id)).all()
-    known = {m.id for m in members}
-    unknown = sorted(set(body.present_member_ids) - known)
-    if unknown:
-        raise ApiError(422, "unknown_member", f"Not in this group: {unknown}")
+def set_attendance(meeting_id: str, body: AttendanceIn, session: Session = Depends(get_session),
+                   person: Person = Depends(current_person)) -> dict:
+    """Today's screen: the members ticked present; every other active member is absent."""
     present = set(body.present_member_ids)
-    session.exec(delete(Attendance).where(Attendance.meeting_id == meeting_id))
-    for m in members:
-        session.add(Attendance(meeting_id=meeting_id, member_id=m.id, present=m.id in present))
+    set_present(session, the_meeting(session, meeting_id), present, marked_by=person.id)
     session.commit()
     return {"ok": True, "present_member_ids": sorted(present)}
+
+
+def _mark_out(a: Attendance) -> MarkOut:
+    return MarkOut(member_id=a.member_id, present=a.present, late=a.late, reason=a.reason,
+                   paid_by_member_id=a.paid_by_member_id)
+
+
+@router.post("/meetings/{meeting_id}/attendance/marks", response_model=list[MarkOut])
+def mark(meeting_id: str, body: MarksIn, session: Session = Depends(get_session),
+         person: Person = Depends(current_person)) -> list[MarkOut]:
+    """Present or absent, late, and the reason, for the members named."""
+    meeting = the_meeting(session, meeting_id)
+    require(session, person, "run_meeting", meeting.group_id)
+    rows = mark_attendance(session, meeting, [Mark(m.member_id, m.present, m.late, m.reason) for m in body.marks],
+                           marked_by=person.id)
+    out = [_mark_out(a) for a in rows]
+    session.commit()
+    return out
+
+
+@router.get("/meetings/{meeting_id}/attendance", response_model=list[MarkOut])
+def attendance(meeting_id: str, session: Session = Depends(get_session)) -> list[MarkOut]:
+    return [_mark_out(a) for _, a in sorted(marks_of(session, the_meeting(session, meeting_id)).items())]
+
+
+@router.get("/meetings/{meeting_id}/agenda", response_model=AgendaOut)
+def agenda(meeting_id: str, session: Session = Depends(get_session)) -> AgendaOut:
+    """Each member's dues, requests waiting, the group's own dues, and reminders, in that order."""
+    meeting = the_meeting(session, meeting_id)
+    items = []
+    for item in build_agenda(session, meeting):
+        dues = dues_out(item.dues, the_member(session, item.member_id)) if item.dues else None
+        items.append(AgendaItemOut(kind=item.kind, line=phrase(item.line), member_id=item.member_id, dues=dues,
+                                   proposal_id=item.proposal_id))
+    return AgendaOut(meeting_id=meeting.id, items=items)
+
+
+@router.get("/meetings/{meeting_id}/dues/{member_id}", response_model=DuesOut)
+def dues(meeting_id: str, member_id: str, session: Session = Depends(get_session)) -> DuesOut:
+    meeting = the_meeting(session, meeting_id)
+    return dues_out(dues_of(session, meeting, member_id), the_member(session, member_id))
+
+
+def _group_out(session: Session, row: GroupTransaction) -> GroupTransactionOut:
+    return GroupTransactionOut(id=row.id, meeting_id=row.meeting_id, kind=row.kind, amount=row.amount,
+                               interest=row.interest, mode=row.mode, institution=row.institution,
+                               reference=row.reference, purpose=row.purpose, status=gtx.status_of(session, row),
+                               entry_id=row.entry_id, proposal_id=row.proposal_id,
+                               read_back=phrase(gtx.read_back(row)))
+
+
+@router.post("/meetings/{meeting_id}/group-transactions", response_model=GroupTransactionOut)
+def add_group_transaction(meeting_id: str, body: GroupTransactionIn, session: Session = Depends(get_session),
+                          person: Person = Depends(current_person)) -> GroupTransactionOut:
+    """A bank deposit or withdrawal, VO repayment, expense, grant or receipt: read back, waiting for "haan"."""
+    meeting = the_meeting(session, meeting_id)
+    require(session, person, "run_meeting", meeting.group_id)
+    row = gtx.add_group_transaction(session, meeting, body.kind, amount=body.amount, interest=body.interest,
+                                    mode=body.mode, institution=body.institution, reference=body.reference,
+                                    purpose=body.purpose, created_by=person.id)
+    out = _group_out(session, row)
+    session.commit()
+    return out
+
+
+@router.get("/meetings/{meeting_id}/group-transactions", response_model=list[GroupTransactionOut])
+def group_transactions(meeting_id: str, session: Session = Depends(get_session)) -> list[GroupTransactionOut]:
+    return [_group_out(session, r) for r in gtx.of_meeting(session, the_meeting(session, meeting_id))]
+
+
+@router.post("/group-transactions/{row_id}/confirm", response_model=GroupTransactionOut)
+def confirm_group_transaction(row_id: str, body: SaidIn, session: Session = Depends(get_session),
+                              person: Person = Depends(current_person)) -> GroupTransactionOut:
+    """"haan": money in posts now; money out becomes a proposal for the office bearers. "nahi" cancels."""
+    row = gtx.get_group_transaction(session, row_id)
+    require(session, person, "run_meeting", row.group_id)
+    row = gtx.confirm_group_transaction(session, row, said=body.said, confirmed_by=person.id)
+    audit(session, "group_transaction", person.id, row.id, {"kind": row.kind, "status": row.status})
+    out = _group_out(session, row)
+    session.commit()
+    return out
 
 
 def _cash_differs(meeting: Meeting) -> bool:
@@ -167,11 +264,30 @@ def cash_count(meeting_id: str, body: CashCountIn, session: Session = Depends(ge
                         waiting_proposals=result.waiting, recheck_member_ids=recheck, line=phrase(line))
 
 
+@router.post("/meetings/{meeting_id}/close", response_model=CloseOut)
+def close(meeting_id: str, session: Session = Depends(get_session),
+          person: Person = Depends(current_person)) -> CloseOut:
+    """End the money part (after the cash count): the closing cash and bank, and what the seal covers."""
+    meeting = the_meeting(session, meeting_id)
+    require(session, person, "run_meeting", meeting.group_id)
+    close_meeting(session, meeting)
+    out = CloseOut(meeting=meeting_out(session, meeting), closing_cash=meeting.closing_cash,
+                   closing_bank=meeting.closing_bank, totals=meeting_summary(session, meeting))
+    session.commit()
+    return out
+
+
+@router.get("/meetings/{meeting_id}/totals")
+def totals(meeting_id: str, session: Session = Depends(get_session)) -> dict:
+    """Totals by head and by member, cash and bank movement, group transactions (what a seal covers)."""
+    return meeting_summary(session, the_meeting(session, meeting_id))
+
+
 @router.post("/meetings/{meeting_id}/seal", response_model=ProposalOut)
 def seal(meeting_id: str, session: Session = Depends(get_session),
          person: Person = Depends(current_person)) -> ProposalOut:
     """The seal proposal for a closed meeting: its totals, the books' hash, three fingerprints."""
-    p = propose_seal(session, the_meeting(session, meeting_id), requested_by=person.id)
+    p = seal_meeting(session, the_meeting(session, meeting_id), requested_by=person.id)
     out = proposal_out(session, p)
     session.commit()
     return out
@@ -188,3 +304,52 @@ def export_csv(meeting_id: str, session: Session = Depends(get_session)) -> Resp
     filename = f"lekha-sakhi-meeting-{meeting.number}-{meeting.date.isoformat()}.csv"
     return Response(content=body, media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
+# ---- Practice meetings: a copy, never the books -----------------------------------------------
+
+def _practice_out(pm: PracticeMeeting, line=None) -> PracticeOut:
+    return PracticeOut(**practice.practice_summary(pm), line=phrase(line) if line else None)
+
+
+@router.post("/practice-meetings", response_model=PracticeOut)
+def start_practice(session: Session = Depends(get_session), settings: Settings = Depends(get_settings),
+                   person: Person = Depends(current_person)) -> PracticeOut:
+    group = the_group(session)
+    require(session, person, "read_group", group.id)
+    pm = practice.start_practice_meeting(session, group.id, day=today(settings), started_by=person.id)
+    out = _practice_out(pm, say("practice_started"))
+    session.commit()
+    return out
+
+
+@router.get("/practice-meetings/{practice_id}", response_model=PracticeOut)
+def one_practice(practice_id: str, session: Session = Depends(get_session)) -> PracticeOut:
+    return _practice_out(practice.get_practice(session, practice_id))
+
+
+@router.post("/practice-meetings/{practice_id}/turns", response_model=PracticeOut)
+def practice_turn(practice_id: str, body: PracticeTurnIn, session: Session = Depends(get_session)) -> PracticeOut:
+    pm = practice.get_practice(session, practice_id)
+    line = practice.practice_turn(session, pm, body.member_id,
+                                  Payment(savings=body.savings, repayment=body.repayment, fine=body.fine))
+    out = _practice_out(pm, line)
+    session.commit()
+    return out
+
+
+@router.post("/practice-meetings/{practice_id}/confirm", response_model=PracticeOut)
+def practice_confirm(practice_id: str, body: SaidIn, session: Session = Depends(get_session)) -> PracticeOut:
+    pm = practice.get_practice(session, practice_id)
+    line = practice.practice_confirm(session, pm, body.said)
+    out = _practice_out(pm, line)
+    session.commit()
+    return out
+
+
+@router.post("/practice-meetings/{practice_id}/end", response_model=PracticeOut)
+def end_practice(practice_id: str, session: Session = Depends(get_session)) -> PracticeOut:
+    pm = practice.end_practice(session, practice.get_practice(session, practice_id))
+    out = _practice_out(pm, say("practice_ended"))
+    session.commit()
+    return out

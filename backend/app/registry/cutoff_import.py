@@ -255,7 +255,8 @@ def apply_cutoff(session: Session, sheet_id: str, sheet_hash: str, proposal_id: 
     from ..ledger.accounts import open_accounts
     from ..ledger.postings import OPENING, earnings_lines, member_opening_lines, post
     from ..ledger.seals import has_seal
-    from ..meetings.lifecycle import CLOSED, CUTOFF, propose_seal
+    from ..meetings.seal import propose_seal
+    from ..meetings.states import CLOSED, CUTOFF
     from ..models import Meeting
 
     sheet = get_sheet(session, sheet_id)

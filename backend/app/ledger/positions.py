@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import func
 from sqlmodel import Session, select
 
-from .accounts import CASH, EARNINGS, FINE, INTEREST
+from .accounts import BANK, CASH, EARNINGS, EXPENSES, FINE, INTEREST, INTEREST_PAID, OTHER_INCOME
 from .models import DEBIT_NORMAL, Account, Posting
 
 
@@ -28,9 +28,9 @@ class Position:
 @dataclass(frozen=True)
 class GroupTotals:
     savings: int      # everyone's savings
-    earnings: int     # earnings brought forward + interest + fines
+    earnings: int     # earnings brought forward + interest + fines + other receipts - expenses
     loans_out: int    # loan principal with members
-    cash: int         # the group fund: what it can lend or pay out now
+    cash: int         # the group fund, cash box and bank: what it can lend or pay out now
 
 
 def _signed(account: Account, debits: int, credits: int) -> int:
@@ -78,9 +78,11 @@ def group_totals(session: Session, group_id: str) -> GroupTotals:
             totals["savings"] += amount
         elif account.head == "loan":
             totals["loans_out"] += amount
-        elif account.code in (EARNINGS, INTEREST, FINE):
+        elif account.code in (EARNINGS, INTEREST, FINE, OTHER_INCOME):
             totals["earnings"] += amount
-        elif account.code == CASH:
+        elif account.code in (EXPENSES, INTEREST_PAID):
+            totals["earnings"] -= amount
+        elif account.code in (CASH, BANK):
             totals["cash"] += amount
     return GroupTotals(**totals)
 

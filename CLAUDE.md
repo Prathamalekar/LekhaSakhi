@@ -55,15 +55,16 @@ models, functions, tests and router, and other modules call its functions, never
 | `ledger/` | double-entry books with a hash chain, positions, opening balances, seals | Built (Trustworthy books) |
 | `registry/` | SHG, VO and CLF profiles with versions, LokOS codes, members and name variants, bylaws by date, bank accounts, LGD places, federation links, member directory, cut-off sheet import | Built (no screens yet) |
 | `approvals/` | proposals, quorum policy, signatures, the executor, pause and resume | Built |
-| `meetings/` | opening quorum, cash count, close, seal, corrections | Built (online only) |
+| `meetings/` | calendar from the bylaws, opening quorum, attendance with reasons, agenda and dues, turns (one per device, paid through another member, corrected after "haan"), group transactions, cash count, close, seal, practice meetings | Built (online only; no new screens yet) |
 | `trust/` | "Hisaab jaanchiye": re-check chain, seals and signatures | Built |
 | `language/` | parsing numbers, amounts, names and intents; phrase and lexicon files | Becomes `voice/` |
 | `notes/`, `assistant/` | meeting notes and Ask Sakhi | Kept; the assistant only drafts proposals |
 | `routes/` | thin HTTP layer over the modules | Moves to `routes/v1/` later |
-| `models.py` | today's meeting and turn tables (group and member moved to `registry/`) | Splits by module later |
+| `models.py` | today's transaction, event, utterance and notes tables (group and member moved to `registry/`, meeting and attendance to `meetings/`) | Splits by module later |
 
 Money moves only through `approvals` executors that post to `ledger`; nothing else writes postings
-except a confirmed turn and opening balances (refused after a group's first seal). Loans as a
+except a confirmed turn, group money coming in after its "haan" (`meetings.group_transactions`;
+money going out is a proposal) and opening balances (refused after a group's first seal). Loans as a
 module, bank, sync and the rest do not exist yet; see the spec's function map.
 Frontend code lives in `frontend/src` (`api/`, `flow/`, `voice/`, `screens/`, `components/`).
 Passkeys use the browser's WebAuthn directly (`api/passkey.ts`, no library).

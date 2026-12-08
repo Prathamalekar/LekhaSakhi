@@ -1178,5 +1178,233 @@
   "why_cutoff": {
     "speak": "पुराना हिसाब किताब में लाने के लिए सीआरपी और दो पदाधिकारी, कुल {count} लोगों की मंज़ूरी चाहिए।",
     "show": "Purana hisaab kitaab mein laane ke liye CRP aur do padadhikari, kul {count} logon ki manzoori chahiye."
+  },
+  "meeting_future": {
+    "speak": "आगे की तारीख़ पर बैठक नहीं हो सकती।",
+    "show": "Aage ki tareekh par baithak nahi ho sakti."
+  },
+  "meeting_before_last": {
+    "speak": "यह तारीख़ पिछली बैठक से पहले की है।",
+    "show": "Yeh tareekh pichhli baithak se pehle ki hai."
+  },
+  "meeting_plan_range": {
+    "speak": "एक साल तक की तारीख़ें चुनिए, शुरू से अंत तक।",
+    "show": "Ek saal tak ki tareekhen chuniye, shuru se ant tak."
+  },
+  "attendance_unknown_member": {
+    "speak": "यह सदस्य इस समूह में नहीं है।",
+    "show": "Yeh sadasya is samooh mein nahi hai."
+  },
+  "attendance_member_inactive": {
+    "speak": "यह सदस्य अभी समूह में सक्रिय नहीं है।",
+    "show": "Yeh sadasya abhi samooh mein sakriya nahi hai."
+  },
+  "attendance_late_absent": {
+    "speak": "जो नहीं आईं, वह देर से कैसे आईं? हाज़िरी फिर से बोलिए।",
+    "show": "Jo nahi aayin, woh der se kaise aayin? Haaziri phir se boliye."
+  },
+  "attendance_paid_here": {
+    "speak": "इन्होंने आज खुद पैसे दिए हैं, इन्हें गैरहाज़िर नहीं लिख सकते।",
+    "show": "Inhone aaj khud paise diye hain, inhe gairhaazir nahi likh sakte."
+  },
+  "turn_paid_by_present": {
+    "speak": "ये बैठक में हैं, अपने पैसे खुद दें।",
+    "show": "Ye baithak mein hain, apne paise khud den."
+  },
+  "turn_paid_by_self": {
+    "speak": "कोई और सदस्य ही किसी के पैसे ला सकती है।",
+    "show": "Koi aur sadasya hi kisi ke paise la sakti hai."
+  },
+  "turn_payer_absent": {
+    "speak": "पैसे लाने वाली सदस्य बैठक में होनी चाहिए।",
+    "show": "Paise laane wali sadasya baithak mein honi chahiye."
+  },
+  "turn_member_absent": {
+    "speak": "ये आज गैरहाज़िर लिखी हैं। कोई और सदस्य इनके पैसे लाई हो तो उनका नाम बोलिए।",
+    "show": "Ye aaj gairhaazir likhi hain. Koi aur sadasya inke paise laayi ho to unka naam boliye."
+  },
+  "turn_unknown": {
+    "speak": "यह बारी नहीं मिली।",
+    "show": "Yeh baari nahi mili."
+  },
+  "turn_not_active": {
+    "speak": "यह बारी पूरी हो चुकी है। नई बारी शुरू कीजिए।",
+    "show": "Yeh baari poori ho chuki hai. Nayi baari shuru kijiye."
+  },
+  "turn_nothing": {
+    "speak": "कोई रकम नहीं सुनी। फिर से बोलिए।",
+    "show": "Koi rakam nahi suni. Phir se boliye."
+  },
+  "turn_nothing_pending": {
+    "speak": "अभी हाँ कहने के लिए कुछ नहीं है।",
+    "show": "Abhi haan kehne ke liye kuch nahi hai."
+  },
+  "turn_said_no": {
+    "speak": "ठीक है, कौन सी रकम गलत है? बचत, किस्त या जुर्माना?",
+    "show": "Theek hai, kaun si rakam galat hai? Bachat, kisht ya jurmaana?"
+  },
+  "turn_say_again": {
+    "speak": "समझ नहीं आया। हाँ या नहीं बोलिए।",
+    "show": "Samajh nahi aaya. Haan ya nahi boliye."
+  },
+  "turn_unknown_field": {
+    "speak": "बचत, किस्त या जुर्माना में से एक बोलिए।",
+    "show": "Bachat, kisht ya jurmaana mein se ek boliye."
+  },
+  "turn_correct_closed": {
+    "speak": "बैठक का हिसाब बंद हो चुका है। सुधार अगली बैठक में होगा।",
+    "show": "Baithak ka hisaab band ho chuka hai. Sudhaar agli baithak mein hoga."
+  },
+  "turn_nothing_confirmed": {
+    "speak": "इस बारी में अभी कुछ दर्ज नहीं हुआ।",
+    "show": "Is baari mein abhi kuch darj nahi hua."
+  },
+  "turn_correct_same": {
+    "speak": "यही रकम पहले से दर्ज है।",
+    "show": "Yahi rakam pehle se darj hai."
+  },
+  "turn_paid_by": {
+    "speak": "{name} जी के हाथ।",
+    "show": "{name} ji ke haath."
+  },
+  "proposal_correction_to": {
+    "speak": "{name} जी की {amount} रुपये की एंट्री बदलकर {new} रुपये करें? कारण: {reason}",
+    "show": "{name} ji ki {amount} ki entry badal kar {new} karen? Kaaran: {reason}"
+  },
+  "group_tx_kind": {
+    "speak": "यह लेन-देन समझ नहीं आया।",
+    "show": "Yeh len-den samajh nahi aaya."
+  },
+  "group_tx_amount": {
+    "speak": "रकम बोलिए।",
+    "show": "Rakam boliye."
+  },
+  "group_tx_mode": {
+    "speak": "नकद, बैंक या ऑनलाइन बोलिए।",
+    "show": "Nakad, bank ya online boliye."
+  },
+  "group_tx_institution": {
+    "speak": "किसे दिया: ग्राम संगठन या संकुल संघ?",
+    "show": "Kise diya: gram sangathan ya sankul sangh?"
+  },
+  "group_tx_interest": {
+    "speak": "ब्याज कुल रकम से ज़्यादा नहीं हो सकता।",
+    "show": "Byaaj kul rakam se zyaada nahi ho sakta."
+  },
+  "group_tx_purpose": {
+    "speak": "यह पैसा किस लिए है, बोलिए।",
+    "show": "Yeh paisa kis liye hai, boliye."
+  },
+  "group_tx_unknown": {
+    "speak": "यह लेन-देन नहीं मिला।",
+    "show": "Yeh len-den nahi mila."
+  },
+  "group_tx_not_pending": {
+    "speak": "इस लेन-देन पर फ़ैसला हो चुका है।",
+    "show": "Is len-den par faisla ho chuka hai."
+  },
+  "group_tx_no_loan": {
+    "speak": "समूह के नाम इतना कर्ज़ दर्ज नहीं है।",
+    "show": "Samooh ke naam itna karz darj nahi hai."
+  },
+  "group_tx_not_enough": {
+    "speak": "हिसाब में इतना पैसा नहीं है।",
+    "show": "Hisaab mein itna paisa nahi hai."
+  },
+  "group_tx_grant": {
+    "speak": "समूह को {amount} रुपये मिले: {purpose}।",
+    "show": "Samooh ko {amount} mile: {purpose}."
+  },
+  "group_tx_other_receipt": {
+    "speak": "समूह को {amount} रुपये की और आमदनी: {purpose}।",
+    "show": "Samooh ko {amount} ki aur aamdani: {purpose}."
+  },
+  "group_tx_bank_deposit": {
+    "speak": "{amount} रुपये नकद बैंक में जमा।",
+    "show": "{amount} nakad bank mein jama."
+  },
+  "group_tx_bank_withdrawal": {
+    "speak": "बैंक से {amount} रुपये निकाले।",
+    "show": "Bank se {amount} nikaale."
+  },
+  "group_tx_expense": {
+    "speak": "समूह का खर्च {amount} रुपये: {purpose}।",
+    "show": "Samooh ka kharch {amount}: {purpose}."
+  },
+  "group_tx_vo_repayment": {
+    "speak": "{institution} को {amount} रुपये की किस्त, जिसमें ब्याज {interest} रुपये।",
+    "show": "{institution} ko {amount} ki kisht, jismein byaaj {interest}."
+  },
+  "why_group_payment": {
+    "speak": "समूह का पैसा बाहर देने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Samooh ka paisa baahar dene ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "dues_name": {
+    "speak": "{name} जी",
+    "show": "{name} ji"
+  },
+  "dues_savings": {
+    "speak": "बचत {amount} रुपये",
+    "show": "bachat {amount}"
+  },
+  "dues_instalment": {
+    "speak": "किस्त {amount} रुपये",
+    "show": "kisht {amount}"
+  },
+  "dues_fine": {
+    "speak": "जुर्माना {amount} रुपये",
+    "show": "jurmaana {amount}"
+  },
+  "dues_arrears": {
+    "speak": "पिछला बाकी {amount} रुपये",
+    "show": "pichhla baaki {amount}"
+  },
+  "dues_total": {
+    "speak": "कुल {amount} रुपये",
+    "show": "kul {amount}"
+  },
+  "dues_nothing": {
+    "speak": "आज कुछ देना नहीं",
+    "show": "aaj kuch dena nahi"
+  },
+  "agenda_group_due": {
+    "speak": "समूह को {institution} का {amount} रुपये कर्ज़ चुकाना है।",
+    "show": "Samooh ko {institution} ka {amount} karz chukaana hai."
+  },
+  "agenda_unsealed": {
+    "speak": "{date} की बैठक पर अभी मुहर नहीं लगी।",
+    "show": "{date} ki baithak par abhi muhar nahi lagi."
+  },
+  "agenda_notes_pending": {
+    "speak": "{date} की बैठक के नोट्स अभी पक्के नहीं हुए।",
+    "show": "{date} ki baithak ke notes abhi pakke nahi hue."
+  },
+  "agenda_settlement": {
+    "speak": "{name} जी का हिसाब चुकता करना बाकी है।",
+    "show": "{name} ji ka hisaab chukta karna baaki hai."
+  },
+  "agenda_next_meeting": {
+    "speak": "अगली बैठक {date} को।",
+    "show": "Agli baithak {date} ko."
+  },
+  "practice_tag": {
+    "speak": "अभ्यास:",
+    "show": "Abhyaas:"
+  },
+  "practice_started": {
+    "speak": "अभ्यास बैठक शुरू। इसमें कुछ भी असली हिसाब में दर्ज नहीं होगा।",
+    "show": "Abhyaas baithak shuru. Ismein kuch bhi asli hisaab mein darj nahi hoga."
+  },
+  "practice_ended": {
+    "speak": "अभ्यास बैठक खत्म।",
+    "show": "Abhyaas baithak khatm."
+  },
+  "practice_say_again": {
+    "speak": "ठीक है, फिर से बोलिए।",
+    "show": "Theek hai, phir se boliye."
+  },
+  "practice_unknown": {
+    "speak": "यह अभ्यास बैठक नहीं मिली।",
+    "show": "Yeh abhyaas baithak nahi mili."
   }
 }

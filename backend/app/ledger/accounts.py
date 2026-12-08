@@ -1,9 +1,15 @@
 """The chart of accounts. Every group has a few group accounts; every member has her own.
 
-    cash                         asset      the group fund: cash box and bank, until the bank module
+    cash                         asset      the cash box (counted at every meeting)
+    bank                         asset      the group's bank accounts, one account until the bank module
     income:interest              income     interest paid on members' loans
     income:fine                  income     fines
+    income:other                 income     other receipts (meetings.group_transactions)
     equity:earnings              equity     interest and fines earned before the group used the app
+    equity:grants                equity     funds, grants and advances received (revolving fund and the like)
+    expense:general              expense    the group's expenses
+    expense:interest             expense    interest the group pays on its own loans
+    borrowing:vo, borrowing:clf  liability  what the group owes its VO or CLF (recorded by the loans module)
     savings:compulsory:<member>  liability  what the group owes her: her savings
     loan:<member>                asset      what she owes the group: her loan principal
 """
@@ -12,15 +18,25 @@ from __future__ import annotations
 
 from sqlmodel import Session, select
 
-from .models import ASSET, EQUITY, INCOME, LIABILITY, Account
+from .models import ASSET, EQUITY, EXPENSE, INCOME, LIABILITY, Account
 
 CASH, INTEREST, FINE, EARNINGS = "cash", "income:interest", "income:fine", "equity:earnings"
+BANK, OTHER_INCOME, GRANTS = "bank", "income:other", "equity:grants"
+EXPENSES, INTEREST_PAID = "expense:general", "expense:interest"
+BORROWING = {"VO": "borrowing:vo", "CLF": "borrowing:clf"}
 COMPULSORY = "compulsory"
 GROUP_ACCOUNTS = (
-    (CASH, ASSET, "cash", "Cash and bank"),
+    (CASH, ASSET, "cash", "Cash box"),
+    (BANK, ASSET, "bank", "Bank"),
     (INTEREST, INCOME, "interest_income", "Interest on loans"),
     (FINE, INCOME, "fine_income", "Fines"),
+    (OTHER_INCOME, INCOME, "other_income", "Other receipts"),
     (EARNINGS, EQUITY, "earnings", "Earnings brought forward"),
+    (GRANTS, EQUITY, "grants", "Funds and grants received"),
+    (EXPENSES, EXPENSE, "expense", "Expenses"),
+    (INTEREST_PAID, EXPENSE, "interest_paid", "Interest paid on group loans"),
+    (BORROWING["VO"], LIABILITY, "borrowing", "Loan from the VO"),
+    (BORROWING["CLF"], LIABILITY, "borrowing", "Loan from the CLF"),
 )
 
 

@@ -686,5 +686,269 @@
   "books_broken_approval": {
     "speak": "एंट्री नंबर {seq} के पीछे की मंज़ूरी नहीं मिलती। हिसाब सही नहीं है।",
     "show": "Entry number {seq} ke peeche ki manzoori nahi milti. Hisaab sahi nahi hai."
+  },
+  "field_key_not_set": {
+    "speak": "गोपनीय जानकारी को ताले में रखने वाली चाबी अभी सेट नहीं है।",
+    "show": "Key not set: gopniya jaankari ki chaabi abhi set nahi hai."
+  },
+  "field_unreadable": {
+    "speak": "यह गोपनीय जानकारी अभी खुल नहीं रही।",
+    "show": "Yeh gopniya jaankari abhi khul nahi rahi."
+  },
+  "sign_in_needed": {
+    "speak": "पहले अपने फ़ोन से साइन इन कीजिए।",
+    "show": "Pehle apne phone se sign in kijiye."
+  },
+  "sign_in_expired": {
+    "speak": "साइन इन का समय ख़त्म हो गया। फिर से साइन इन कीजिए।",
+    "show": "Sign in ka samay khatam ho gaya. Phir se sign in kijiye."
+  },
+  "session_reused": {
+    "speak": "यह पुराना साइन इन दोबारा इस्तेमाल हुआ, इसलिए इस फ़ोन के सारे साइन इन बंद कर दिए। फिर से साइन इन कीजिए।",
+    "show": "Yeh purana sign in dobara istemal hua, isliye is phone ke saare sign in band kar diye. Phir se sign in kijiye."
+  },
+  "device_unknown": {
+    "speak": "यह फ़ोन जुड़ा हुआ नहीं है।",
+    "show": "Yeh phone juda hua nahi hai."
+  },
+  "device_kind_unknown": {
+    "speak": "फ़ोन अपना है या समूह का, यह साफ़ नहीं है।",
+    "show": "Phone apna hai ya samooh ka, yeh saaf nahi hai."
+  },
+  "device_app_version": {
+    "speak": "ऐप का संस्करण नहीं मिला।",
+    "show": "App ka version nahi mila."
+  },
+  "device_key_bad": {
+    "speak": "इस फ़ोन की चाबी सही नहीं है।",
+    "show": "Is phone ki chaabi sahi nahi hai."
+  },
+  "device_known": {
+    "speak": "यह फ़ोन पहले से जुड़ा है।",
+    "show": "Yeh phone pehle se juda hai."
+  },
+  "device_needs_group": {
+    "speak": "समूह का फ़ोन किसी समूह से जुड़ना चाहिए।",
+    "show": "Samooh ka phone kisi samooh se judna chahiye."
+  },
+  "device_group_phone_exists": {
+    "speak": "इस समूह का एक फ़ोन पहले से चालू है। पहले उसे हटाइए।",
+    "show": "Is samooh ka ek phone pehle se chaalu hai. Pehle use hataiye."
+  },
+  "device_integrity_failed": {
+    "speak": "यह ऐप असली नहीं लगता, इसलिए फ़ोन नहीं जुड़ा।",
+    "show": "Yeh app asli nahi lagta, isliye phone nahi juda."
+  },
+  "device_proof_failed": {
+    "speak": "फ़ोन की पहचान नहीं हुई। फिर से कोशिश कीजिए।",
+    "show": "Phone ki pehchaan nahi hui. Phir se koshish kijiye."
+  },
+  "device_proof_expired": {
+    "speak": "समय निकल गया। फिर से कोशिश कीजिए।",
+    "show": "Samay nikal gaya. Phir se koshish kijiye."
+  },
+  "device_revoked": {
+    "speak": "यह फ़ोन हटा दिया गया है।",
+    "show": "Yeh phone hata diya gaya hai."
+  },
+  "device_reason_required": {
+    "speak": "फ़ोन हटाने का कारण बताइए।",
+    "show": "Phone hatane ka kaaran bataiye."
+  },
+  "passkey_not_on_shared_phone": {
+    "speak": "समूह के फ़ोन पर किसी का फ़िंगरप्रिंट नहीं जुड़ता। अपने फ़ोन पर जोड़िए।",
+    "show": "Samooh ke phone par kisi ka fingerprint nahi judta. Apne phone par jodiye."
+  },
+  "role_use_office_bearers": {
+    "speak": "पदाधिकारी बदलने के लिए पदाधिकारी वाला पन्ना इस्तेमाल कीजिए।",
+    "show": "Padadhikari badalne ke liye padadhikari wala panna istemal kijiye."
+  },
+  "proposal_revoke_device": {
+    "speak": "{name} जी का फ़ोन हटाना है। कारण: {reason}।",
+    "show": "{name} ji ka phone hatana hai. Kaaran: {reason}."
+  },
+  "proposal_recovery": {
+    "speak": "{name} जी का खोया फ़ोन बदलना है। उनकी पुरानी सारी चाबियाँ बंद होंगी। कारण: {reason}।",
+    "show": "{name} ji ka khoya phone badalna hai. Unki purani saari chaabiyan band hongi. Kaaran: {reason}."
+  },
+  "why_revoke_device": {
+    "speak": "फ़ोन हटाने के लिए दो पदाधिकारी और सीआरपी, कुल {count} लोगों की मंज़ूरी चाहिए।",
+    "show": "Phone hatane ke liye do padadhikari aur CRP, kul {count} logon ki manzoori chahiye."
+  },
+  "why_recovery": {
+    "speak": "खोया फ़ोन बदलने के लिए दो पदाधिकारी और सीआरपी, कुल {count} लोगों की मंज़ूरी चाहिए।",
+    "show": "Khoya phone badalne ke liye do padadhikari aur CRP, kul {count} logon ki manzoori chahiye."
+  },
+  "consent_notice": {
+    "speak": "आपकी जानकारी समूह के हिसाब के लिए रखी जाएगी और भारत में ही रहेगी। आपका जमा सिर्फ़ आपको बताया जाएगा। आप कभी भी सहमति वापस ले सकती हैं। नीचे के कामों के लिए क्या आपकी सहमति है? हाँ या नहीं बोलिए।",
+    "show": "Aapki jaankari samooh ke hisaab ke liye rakhi jayegi aur Bharat mein hi rahegi. Aapka jama sirf aapko bataya jayega. Aap kabhi bhi sahmati wapas le sakti hain. Neeche ke kaamon ke liye kya aapki sahmati hai? Haan ya nahi boliye."
+  },
+  "consent_purpose_keep_records": {
+    "speak": "समूह का हिसाब रखना: आपका नाम, जमा और लोन।",
+    "show": "Samooh ka hisaab rakhna: aapka naam, jama aur loan."
+  },
+  "consent_purpose_voice_transcripts": {
+    "speak": "बैठक में आपकी बात लिखकर रखना।",
+    "show": "Baithak mein aapki baat likhkar rakhna."
+  },
+  "consent_purpose_voice_match": {
+    "speak": "आपकी आवाज़ पहचानना। यह सिर्फ़ मदद है, इससे पैसा नहीं निकलता।",
+    "show": "Aapki awaaz pehchaanna. Yeh sirf madad hai, isse paisa nahi nikalta."
+  },
+  "consent_purpose_whatsapp_receipts": {
+    "speak": "व्हाट्सऐप पर आपको रसीद भेजना।",
+    "show": "WhatsApp par aapko raseed bhejna."
+  },
+  "consent_purpose_income_for_loans": {
+    "speak": "लोन के लिए आपकी कमाई की जानकारी रखना।",
+    "show": "Loan ke liye aapki kamai ki jaankari rakhna."
+  },
+  "consent_purpose_share_with_federation": {
+    "speak": "ग्राम संगठन और संघ को हिसाब दिखाना।",
+    "show": "Gram sangathan aur sangh ko hisaab dikhana."
+  },
+  "consent_purpose_share_with_lokos": {
+    "speak": "सरकार के लोकओएस में हिसाब भेजना।",
+    "show": "Sarkar ke LokOS mein hisaab bhejna."
+  },
+  "consent_purpose_aadhaar_check": {
+    "speak": "आधार से चेहरे या अंगूठे की जाँच। आधार नंबर नहीं रखा जाएगा।",
+    "show": "Aadhaar se chehre ya anguthe ki jaanch. Aadhaar number nahi rakha jayega."
+  },
+  "consent_purpose_unknown": {
+    "speak": "यह सहमति का कोई काम नहीं है।",
+    "show": "Yeh sahmati ka koi kaam nahi hai."
+  },
+  "consent_notice_old": {
+    "speak": "सहमति की बात बदल गई है। नई बात फिर से सुनाइए।",
+    "show": "Sahmati ki baat badal gayi hai. Nayi baat phir se sunaiye."
+  },
+  "consent_language": {
+    "speak": "यह भाषा अभी नहीं है।",
+    "show": "Yeh bhasha abhi nahi hai."
+  },
+  "consent_not_yes": {
+    "speak": "साफ़ हाँ नहीं सुनाई दिया, इसलिए सहमति नहीं ली।",
+    "show": "Saaf haan nahi sunai diya, isliye sahmati nahi li."
+  },
+  "consent_not_given": {
+    "speak": "इसके लिए सहमति पहले से नहीं है।",
+    "show": "Iske liye sahmati pehle se nahi hai."
+  },
+  "consent_missing": {
+    "speak": "इस काम के लिए उनकी सहमति अभी नहीं ली गई है।",
+    "show": "Is kaam ke liye unki sahmati abhi nahi li gayi hai."
+  },
+  "pin_shape": {
+    "speak": "पिन चार से छह अंकों का होना चाहिए।",
+    "show": "PIN chaar se chhah ankon ka hona chahiye."
+  },
+  "pin_too_easy": {
+    "speak": "यह पिन बहुत आसान है। कोई और पिन चुनिए।",
+    "show": "Yeh PIN bahut aasaan hai. Koi aur PIN chuniye."
+  },
+  "pin_set": {
+    "speak": "{name} जी का पिन बन गया।",
+    "show": "{name} ji ka PIN ban gaya."
+  },
+  "pin_not_set": {
+    "speak": "अभी पिन नहीं बना है।",
+    "show": "Abhi PIN nahi bana hai."
+  },
+  "pin_ok": {
+    "speak": "पिन सही है।",
+    "show": "PIN sahi hai."
+  },
+  "pin_wrong": {
+    "speak": "पिन सही नहीं है। {count} कोशिश बाकी हैं।",
+    "show": "PIN sahi nahi hai. {count} koshish baaki hain."
+  },
+  "pin_locked": {
+    "speak": "बहुत बार ग़लत पिन हुआ, इसलिए पिन बंद है। नया पिन बनवाइए।",
+    "show": "Bahut baar galat PIN hua, isliye PIN band hai. Naya PIN banwaiye."
+  },
+  "voice_match_not_set": {
+    "speak": "आवाज़ पहचान अभी सेट नहीं है।",
+    "show": "Voice match not set: awaaz pehchaan abhi set nahi hai."
+  },
+  "voice_samples_few": {
+    "speak": "आवाज़ पहचान के लिए कम से कम {count} बार बोलिए।",
+    "show": "Awaaz pehchaan ke liye kam se kam {count} baar boliye."
+  },
+  "voice_clip_size": {
+    "speak": "यह आवाज़ की रिकॉर्डिंग ठीक नहीं है।",
+    "show": "Yeh awaaz ki recording theek nahi hai."
+  },
+  "voice_not_live": {
+    "speak": "यह आवाज़ सीधे बोली हुई नहीं लगती। ख़ुद बोलिए।",
+    "show": "Yeh awaaz seedhe boli hui nahi lagti. Khud boliye."
+  },
+  "voice_unclear": {
+    "speak": "आवाज़ साफ़ नहीं आई। फिर से बोलिए।",
+    "show": "Awaaz saaf nahi aayi. Phir se boliye."
+  },
+  "voice_not_enrolled": {
+    "speak": "इनकी आवाज़ पहचान अभी नहीं बनी है।",
+    "show": "Inki awaaz pehchaan abhi nahi bani hai."
+  },
+  "voice_model_changed": {
+    "speak": "आवाज़ पहचान बदल गई है। आवाज़ फिर से रिकॉर्ड कीजिए।",
+    "show": "Awaaz pehchaan badal gayi hai. Awaaz phir se record kijiye."
+  },
+  "voice_enrolled": {
+    "speak": "{name} जी की आवाज़ पहचान बन गई। यह सिर्फ़ मदद के लिए है।",
+    "show": "{name} ji ki awaaz pehchaan ban gayi. Yeh sirf madad ke liye hai."
+  },
+  "voice_matches": {
+    "speak": "आवाज़ मिलती है। फिर भी पैसे के लिए मंज़ूरी अलग से लगेगी।",
+    "show": "Awaaz milti hai. Phir bhi paise ke liye manzoori alag se lagegi."
+  },
+  "voice_not_sure": {
+    "speak": "आवाज़ पक्की नहीं मिली। पिन बोलिए।",
+    "show": "Awaaz pakki nahi mili. PIN boliye."
+  },
+  "aadhaar_partner_not_set": {
+    "speak": "आधार जाँच अभी सेट नहीं है।",
+    "show": "Aadhaar check not set: Aadhaar jaanch abhi set nahi hai."
+  },
+  "aadhaar_method": {
+    "speak": "चेहरे या अंगूठे से जाँच चुनिए।",
+    "show": "Chehre ya anguthe se jaanch chuniye."
+  },
+  "aadhaar_number_refused": {
+    "speak": "आधार नंबर हम नहीं लेते। जाँच ऐप से कीजिए।",
+    "show": "Aadhaar number hum nahi lete. Jaanch app se kijiye."
+  },
+  "aadhaar_partner_bad": {
+    "speak": "आधार जाँच का जवाब ठीक नहीं आया।",
+    "show": "Aadhaar jaanch ka jawab theek nahi aaya."
+  },
+  "aadhaar_verified": {
+    "speak": "{name} जी की आधार जाँच हो गई।",
+    "show": "{name} ji ki Aadhaar jaanch ho gayi."
+  },
+  "aadhaar_not_verified": {
+    "speak": "{name} जी की आधार जाँच नहीं मिली।",
+    "show": "{name} ji ki Aadhaar jaanch nahi mili."
+  },
+  "recovery_unknown": {
+    "speak": "फ़ोन बदलने का यह मामला नहीं मिला।",
+    "show": "Phone badalne ka yeh maamla nahi mila."
+  },
+  "recovery_reason_required": {
+    "speak": "फ़ोन बदलने का कारण बताइए।",
+    "show": "Phone badalne ka kaaran bataiye."
+  },
+  "recovery_open": {
+    "speak": "इनका फ़ोन बदलने का मामला पहले से चल रहा है।",
+    "show": "Inka phone badalne ka maamla pehle se chal raha hai."
+  },
+  "recovery_not_approved": {
+    "speak": "पहले दो पदाधिकारी और सीआरपी की मंज़ूरी चाहिए।",
+    "show": "Pehle do padadhikari aur CRP ki manzoori chahiye."
+  },
+  "recovery_finished": {
+    "speak": "नया फ़ोन पहले ही जुड़ चुका है।",
+    "show": "Naya phone pehle hi jud chuka hai."
   }
 }

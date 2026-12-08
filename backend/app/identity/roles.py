@@ -102,16 +102,31 @@ class OfficeBearer:
     has_passkey: bool
 
 
-def office_bearers(session: Session, group_id: str) -> list[OfficeBearer]:
-    """The group's office bearers today, in the order president, secretary, treasurer."""
-    rows = session.exec(_active(session, group_id).where(Role.role.in_(OFFICE_BEARER_ROLES))).all()  # type: ignore[attr-defined]
+SIGNING_ORDER = (*OFFICE_BEARER_ROLES, "crp")
+
+
+def signers(session: Session, group_id: str, roles: tuple[str, ...] | list[str] = OFFICE_BEARER_ROLES) -> list[OfficeBearer]:
+    """Today's holders of these roles: office bearers first (president, secretary, treasurer), then CRPs."""
+    rows = session.exec(_active(session, group_id).where(Role.role.in_(tuple(roles)))).all()  # type: ignore[attr-defined]
     out = []
-    for r in sorted(rows, key=lambda r: OFFICE_BEARER_ROLES.index(r.role)):
+    order = {r: i for i, r in enumerate(SIGNING_ORDER)}
+    for r in sorted(rows, key=lambda r: (order.get(r.role, len(order)), r.started_at)):
         person = session.get(PersonRecord, r.person_id)
         keys = session.exec(select(Passkey).where(Passkey.person_id == r.person_id,
                                                   Passkey.revoked_at.is_(None))).first()  # type: ignore[union-attr]
         out.append(OfficeBearer(r.role, r.person_id, person.name if person else "", r.member_id, keys is not None))
     return out
+
+
+def office_bearers(session: Session, group_id: str) -> list[OfficeBearer]:
+    """The group's office bearers today, in the order president, secretary, treasurer."""
+    return signers(session, group_id, OFFICE_BEARER_ROLES)
+
+
+def signing_role(session: Session, person_id: str, group_id: str, allowed: tuple[str, ...] | list[str]) -> str | None:
+    """The role through which this person may sign, among the allowed ones (an office bearer first)."""
+    held = roles_of(session, person_id, group_id) & set(allowed)
+    return next((r for r in SIGNING_ORDER if r in held), next(iter(held), None))
 
 
 def office_bearer_role(session: Session, person_id: str, group_id: str) -> str | None:

@@ -188,6 +188,8 @@ export type NoteCounts = Partial<Record<NoteKey, number>>
 // ---- Office bearers, passkeys and approvals ----
 
 export type Role = 'president' | 'secretary' | 'treasurer'
+/** Who may sign a proposal: an office bearer, or the CRP (a lost phone's revocation or recovery). */
+export type SignerRole = Role | 'crp'
 
 export interface OfficeBearer {
   role: Role
@@ -203,13 +205,13 @@ export interface OfficeBearers {
 }
 
 export type ProposalKind = 'meeting_open' | 'meeting_seal' | 'loan' | 'withdrawal' | 'deposit' | 'correction'
-  | 'office_bearers' | 'pause_money' | 'resume_money'
+  | 'office_bearers' | 'pause_money' | 'resume_money' | 'revoke_device' | 'recovery'
 export type ProposalStatus = 'draft' | 'waiting' | 'approved' | 'executed' | 'rejected' | 'expired' | 'cancelled' | 'failed'
 
 export interface Signed {
   person_id: Id
   name: string
-  role: Role
+  role: SignerRole
   decision: 'approve' | 'reject'
   reason: string
   signed_at: string
@@ -218,7 +220,7 @@ export interface Signed {
 export interface Signer {
   person_id: Id
   name: string
-  role: Role
+  role: SignerRole
   member_id: Id | null
   can_sign: boolean
   why_not: string | null // no_passkey | own_request | signed_already | not_present | not_waiting | ...

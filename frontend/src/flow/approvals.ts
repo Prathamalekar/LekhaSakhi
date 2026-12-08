@@ -1,14 +1,17 @@
 // Approvals as data: who has signed a proposal, who still can, and what comes next. The server
 // decides everything (it checks every signature); this only shapes it for the screen and the voice.
-import type { Meeting, Proposal, ProposalKind, Role } from '../api/types'
+import type { Meeting, Proposal, ProposalKind, SignerRole } from '../api/types'
 
 export const KIND_TITLE: Record<ProposalKind, string> = {
   meeting_open: 'Baithak kholna', meeting_seal: 'Baithak ki muhar', loan: 'Loan', withdrawal: 'Bachat nikaalna',
   deposit: 'Jama', correction: 'Galti ka sudhaar', office_bearers: 'Padadhikari badalna',
-  pause_money: 'Paisa rokna', resume_money: 'Paisa phir chalu karna',
+  pause_money: 'Paisa rokna', resume_money: 'Paisa phir chalu karna', revoke_device: 'Phone hataana',
+  recovery: 'Khoya phone badalna',
 }
 
-export const ROLE_LABEL: Record<Role, string> = { president: 'Adhyaksh', secretary: 'Sachiv', treasurer: 'Koshadhyaksh' }
+export const ROLE_LABEL: Record<SignerRole, string> = {
+  president: 'Adhyaksh', secretary: 'Sachiv', treasurer: 'Koshadhyaksh', crp: 'CRP',
+}
 
 /** Why she cannot sign, in a few words for the ring under her name. */
 export const WHY_NOT: Record<string, string> = {
@@ -25,7 +28,7 @@ export type RingState = 'signed' | 'refused' | 'ready' | 'blocked'
 export interface Ring {
   personId: string
   name: string
-  role: Role
+  role: SignerRole
   state: RingState
   note: string | null
 }

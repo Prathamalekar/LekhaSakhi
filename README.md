@@ -186,9 +186,12 @@ endpoint and main screen: the fresh-clone test, automated.
 ## Known limits
 
 - Voice needs Chrome or Edge; their Hindi recognition usually needs internet.
-- One group, one device. Signing is real (passkeys), but sign-in to the app is still a local
-  development user, and every office bearer signs on the group's device until each has her own
-  phone. Passkeys need `localhost` or HTTPS. Hindi and Hinglish only.
+- One group. Signing is real (passkeys). Phones can bind a device key and sign in with tokens
+  (`/api/devices`, `/api/sessions`), but the web screens do not sign in yet: without a token the
+  local development user answers while `DEV_SIGN_IN` is on (the default). Passkeys need
+  `localhost` or HTTPS. Hindi and Hinglish only.
+- Voice match, Play Integrity and the Aadhaar check are wired but have no provider yet: they say
+  "not set". Voice match also needs `FIELD_ENCRYPTION_KEY`.
 - Online only: offline meetings and sync come in a later stage.
 - A repayment above loan + interest is flagged; if confirmed anyway, the extra is not recorded
   and will show up as a difference in the cash check.
@@ -199,7 +202,7 @@ endpoint and main screen: the fresh-clone test, automated.
 
 ```
 backend/   FastAPI + PostgreSQL: core/ (settings, ids, money, database, audit), identity/ (people,
-           roles, passkeys), ledger/ (double-entry books, chain, seals), approvals/ (proposals and
+           roles, passkeys, phones and sign-in, consent, PINs, voice match, Aadhaar check, recovery), ledger/ (double-entry books, chain, seals), approvals/ (proposals and
            signatures), meetings/ (quorum, cash count, close, seal), trust/ (Hisaab jaanchiye),
            language/ (understanding), routes/ (API), migrations/ (Alembic), tests/
 frontend/  React + Vite + TypeScript + Tailwind: api/ (client, passkeys), flow/ (turn, approvals and

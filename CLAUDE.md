@@ -51,7 +51,7 @@ models, functions, tests and router, and other modules call its functions, never
 | Module | Owns | State |
 | --- | --- | --- |
 | `core/` | settings, ids, time, money, hashing, errors, phrases, database and scope, audit | Built (Foundation) |
-| `identity/` | people, roles (office bearers), passkeys and signatures; the current person | Built (sign-in is still the dev user) |
+| `identity/` | people, roles, passkeys and signatures; phones and sign-in tokens; consent; voice-line PINs; voice match; Aadhaar check; lost-phone recovery; the current person | Built (the dev user still answers without a token while `DEV_SIGN_IN` is on) |
 | `ledger/` | double-entry books with a hash chain, positions, opening balances, seals | Built (Trustworthy books) |
 | `approvals/` | proposals, quorum policy, signatures, the executor, pause and resume | Built |
 | `meetings/` | opening quorum, cash count, close, seal, corrections | Built (online only) |

@@ -1,4 +1,4 @@
-"""Office bearers and their passkeys (app.identity). Signing itself is under /proposals."""
+"""Office bearers, the CRP and their passkeys (app.identity). Signing itself is under /proposals."""
 
 from typing import Any
 
@@ -12,8 +12,8 @@ from ..core.settings import Settings
 from ..identity import Person, current_person
 from ..identity.models import PersonRecord
 from ..identity.passkeys import begin_passkey_registration, finish_passkey_registration
-from ..identity.roles import (OFFICE_BEARER_ROLES, appoint_office_bearers, office_bearer_role, office_bearers,
-                              office_bearers_locked, require)
+from ..identity.roles import (OFFICE_BEARER_ROLES, SIGNING_ORDER, appoint_office_bearers, office_bearers,
+                              office_bearers_locked, require, signing_role)
 from ..identity.schemas import OfficeBearerOut, OfficeBearersIn, OfficeBearersOut, PasskeyIn
 from ..schemas import PhraseOut
 from .common import get_session, get_settings, phrase, the_group
@@ -48,11 +48,14 @@ def set_office_bearers(body: OfficeBearersIn, session: Session = Depends(get_ses
     return _out(session, group.id)
 
 
-def _office_bearer(session: Session, person: Person, person_id: str) -> PersonRecord:
+def _signer(session: Session, person: Person, person_id: str) -> PersonRecord:
+    """Someone who signs (an office bearer or the CRP). Never from a shared group phone."""
     group = the_group(session)
     require(session, person, "manage_people", group.id)
+    if person.device_kind == "group_phone":
+        fail("passkey_not_on_shared_phone", "passkey_not_on_shared_phone", 403)
     record = session.get(PersonRecord, person_id)
-    if record is None or office_bearer_role(session, person_id, group.id) is None:
+    if record is None or signing_role(session, person_id, group.id, SIGNING_ORDER) is None:
         fail("unknown_person", "person_unknown", 404)
     return record
 
@@ -62,7 +65,7 @@ def passkey_options(person_id: str, session: Session = Depends(get_session),
                     settings: Settings = Depends(get_settings),
                     person: Person = Depends(current_person)) -> dict[str, Any]:
     """WebAuthn creation options: she touches her fingerprint on her own phone."""
-    _office_bearer(session, person, person_id)
+    _signer(session, person, person_id)
     options = begin_passkey_registration(session, person_id, settings)
     session.commit()
     return options
@@ -71,7 +74,7 @@ def passkey_options(person_id: str, session: Session = Depends(get_session),
 @router.post("/people/{person_id}/passkeys", response_model=PhraseOut)
 def add_passkey(person_id: str, body: PasskeyIn, session: Session = Depends(get_session),
                 settings: Settings = Depends(get_settings), person: Person = Depends(current_person)) -> PhraseOut:
-    record = _office_bearer(session, person, person_id)
+    record = _signer(session, person, person_id)
     key = finish_passkey_registration(session, person_id, body.credential, settings, body.device_label)
     audit(session, "passkey_added", person.id, person_id, {"passkey": key.id})
     session.commit()

@@ -12,8 +12,8 @@ from .core.database import make_engine, migrate
 from .core.errors import install_error_handlers
 from .core.settings import APP_VERSION, Settings, get_settings
 from .identity import current_person
-from .routes import (assistant, books, config, demo, group, health, meetings, members, notes, people, proposals,
-                     speech, transactions, understand, utterances)
+from .routes import (assistant, books, config, demo, group, health, identity, meetings, members, notes, people,
+                     proposals, sign_in, speech, transactions, understand, utterances)
 from .seed import seed_if_empty
 
 # The Dockerfile copies the built screens to /app/static.
@@ -33,20 +33,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             log.info("Loaded the demo group (database was empty).")
         app.state.engine = engine
         log.info("Providers: %s", settings.providers())  # statuses only, never keys
-        log.warning("Sign-in is the local development user; office bearers sign with passkeys (identity module).")
+        if settings.dev_sign_in:
+            log.warning("DEV_SIGN_IN is on: requests without a token run as the local development user.")
+        else:
+            log.info("Sign-in: phones with a device key and a token; office bearers sign with passkeys.")
         yield
         engine.dispose()
 
     app = FastAPI(title="LekhaSakhi", version=APP_VERSION, lifespan=lifespan)
     app.state.settings = settings
+    # Optional outside services; None means "not set" and their routes say so.
+    app.state.integrity_checker = None     # Play Integrity (identity.devices.IntegrityChecker)
+    app.state.voice_model = None           # speaker model with anti-spoofing (identity.voice.VoiceModel)
+    app.state.aadhaar_partner = None       # licensed Aadhaar partner (identity.aadhaar.AadhaarPartner)
     install_error_handlers(app)
     install_audit(app)
 
     # Health stays open (Docker and CI call it); every other route needs the current person.
     app.include_router(health.router, prefix="/api")
     for module in (config, group, meetings, understand, transactions, members, speech, demo,
-                   utterances, notes, assistant, people, proposals, books):
+                   utterances, notes, assistant, people, proposals, books, identity):
         app.include_router(module.router, prefix="/api", dependencies=[Depends(current_person)])
+    app.include_router(sign_in.router, prefix="/api")       # makes the token, so it cannot need one
 
     # Keep this route LAST: it serves the screens and falls back to index.html.
     @app.get("/{full_path:path}", include_in_schema=False)

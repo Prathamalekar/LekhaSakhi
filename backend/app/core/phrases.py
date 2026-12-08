@@ -54,3 +54,10 @@ def say(key: str, *, lang: str = DEFAULT_LANGUAGE, name: Name | None = None, **v
         else:
             speak_values[k], show_values[k] = to_hindi_words(v), format_rupees(v)
     return Line(template["speak"].format(**speak_values), template["show"].format(**show_values))
+
+
+def count_line(n: int) -> Line:
+    """A plain count (not rupees) to drop into a phrase: words to speak, digits to show."""
+    from ..language.speak_numbers import to_hindi_words
+
+    return Line(to_hindi_words(n), str(n))

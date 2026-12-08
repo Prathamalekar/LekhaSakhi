@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends
 from sqlmodel import Session, delete, select
 
 from ..identity import Person, current_person
+from ..identity.consent import member_has_identity_records
 from ..identity.roles import person_for_member
 from ..ledger.models import Account
 from ..ledger.opening import open_member
@@ -54,7 +55,8 @@ def remove_member(member_id: str, session: Session = Depends(get_session)) -> di
     has_events = session.exec(select(Event).where(Event.member_id == member_id)).first()
     has_role = person_for_member(session, member.group_id, member_id)
     has_books = session.exec(select(Account).where(Account.member_id == member_id)).first()
-    if has_entries or has_events or has_role or has_books:
+    has_identity = member_has_identity_records(session, member_id)
+    if has_entries or has_events or has_role or has_books or has_identity:
         raise ApiError(409, "has_history", f"{member.name_roman} ka hisaab ban chuka hai, isliye hata nahi sakte.")
     session.exec(delete(Attendance).where(Attendance.member_id == member_id))
     session.delete(member)

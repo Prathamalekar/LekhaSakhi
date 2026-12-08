@@ -28,7 +28,7 @@ DEFAULT_GEMINI_FALLBACK = "gemini-3.5-flash-lite"
 DEFAULT_DATABASE_URL = "postgresql+psycopg://lekhasakhi:lekhasakhi@localhost:5433/lekhasakhi"
 DEFAULT_VAULT_PATH = "secret/data/lekhasakhi"
 DEFAULT_WEBAUTHN_ORIGINS = ("http://localhost:8080", "http://localhost:5173")   # KV v2: <mount>/data/<name>
-SECRET_NAMES = ("DATABASE_URL", "SARVAM_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY")
+SECRET_NAMES = ("DATABASE_URL", "SARVAM_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "FIELD_ENCRYPTION_KEY")
 log = logging.getLogger("lekhasakhi.settings")
 
 
@@ -98,6 +98,13 @@ class Settings:
     webauthn_rp_id: str = "localhost"
     webauthn_rp_name: str = "Lekha Sakhi"
     webauthn_origins: tuple[str, ...] = DEFAULT_WEBAUTHN_ORIGINS
+    # Sign-in. Requests with a device-bound access token act as that person. Without a token,
+    # the local development user answers while this is on (the browser screens have no sign-in
+    # yet); turn it off (DEV_SIGN_IN=false) and every request needs a token.
+    dev_sign_in: bool = True
+    # AES-256-GCM key for sensitive fields (a voiceprint), 32 bytes as base64url. Unset: the
+    # functions that need it refuse with "key not set".
+    field_encryption_key: str = field(default="", repr=False)
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -122,6 +129,8 @@ class Settings:
             webauthn_rp_name=_env("WEBAUTHN_RP_NAME", "Lekha Sakhi"),
             webauthn_origins=tuple(o.strip().rstrip("/") for o in _env("WEBAUTHN_ORIGINS", "").split(",")
                                    if o.strip()) or DEFAULT_WEBAUTHN_ORIGINS,
+            dev_sign_in=_flag(os.getenv("DEV_SIGN_IN"), True),
+            field_encryption_key=secrets["FIELD_ENCRYPTION_KEY"],
         )
 
     def status(self, provider: str) -> str:

@@ -101,9 +101,14 @@ def test_through_the_api_a_person_sees_only_their_groups(fresh_db, owner_engine)
         assert c.get("/api/group").json()["name"] == "Pragati SHG"
 
 
-# Sign-in skeleton
-def test_every_route_but_health_asks_who_is_calling(fresh_db):
-    """With sign-in refusing everyone, every /api route but health must refuse too."""
+# Sign-in
+SIGN_IN = {("POST", "/api/sessions"), ("POST", "/api/sessions/challenge"), ("POST", "/api/sessions/refresh"),
+           ("POST", "/api/sessions/end")}
+
+
+def test_every_route_but_health_and_sign_in_asks_who_is_calling(fresh_db):
+    """With sign-in refusing everyone, every /api route but health and sign-in must refuse too.
+    The sign-in routes make the token, so they cannot need one; without a phone's proof they refuse."""
     app = create_app(Settings(database_url=fresh_db))
 
     def nobody():
@@ -114,8 +119,10 @@ def test_every_route_but_health_asks_who_is_calling(fresh_db):
         calls = [(method.upper(), path.replace("{", "").replace("}", ""))
                  for path, ops in app.openapi()["paths"].items() for method in ops]
         assert len(calls) > 20
-        open_calls = [(m, p) for m, p in calls if c.request(m, p, json={}).status_code != 401]
-    assert open_calls == [("GET", "/api/health")]
+        answers = {(m, p): c.request(m, p, json={}).status_code for m, p in calls}
+    open_calls = sorted(call for call, status in answers.items() if status != 401)
+    assert open_calls == sorted({("GET", "/api/health"), *SIGN_IN} - {("POST", "/api/sessions/end")})
+    assert all(answers[call] >= 400 for call in SIGN_IN)
 
 
 def test_the_development_user_sees_every_group():

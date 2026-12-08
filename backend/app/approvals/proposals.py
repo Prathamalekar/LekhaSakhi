@@ -27,12 +27,12 @@ from ..core.phrases import Line, say
 from ..core.settings import Settings
 from ..core.time import now
 from ..identity.passkeys import begin_signature, verify_signature
-from ..identity.roles import office_bearer_role
+from ..identity.roles import signing_role
 from ..identity.models import Role
 from ..ledger.chain import stamp
 from .models import (APPROVE, APPROVED, CANCELLED, DRAFT, EXECUTED, EXPIRED, FAILED, OPEN_STATUSES, REJECT,
                      REJECTED, WAITING, Proposal, Signature)
-from .policy import MONEY_KINDS, RULES_VERSION, required_approvals, rule_for
+from .policy import MONEY_KINDS, RULES_VERSION, approved_by, required_approvals, rule_for, still_needed
 
 Executor = Callable[[Session, Proposal], dict[str, Any]]
 EXECUTORS: dict[str, Executor] = {}
@@ -158,11 +158,11 @@ def signatures_of(session: Session, p: Proposal) -> list[Signature]:
 
 
 def _signer_role(session: Session, p: Proposal, person_id: str) -> Role:
-    """The office-bearer role that lets this person sign this proposal, or a spoken refusal."""
-    role_name = office_bearer_role(session, person_id, p.group_id)
-    if role_name is None or role_name not in json.loads(p.required_roles):
+    """The role that lets this person sign this proposal, or a spoken refusal."""
+    role_name = signing_role(session, person_id, p.group_id, json.loads(p.required_roles))
+    if role_name is None:
         fail("not_office_bearer", "approval_not_office_bearer", 403)
-    if person_id == p.requested_by:
+    if person_id == p.requested_by or payload_of(p).get("person_id") == person_id:
         fail("own_request", "approval_own_request", 403)
     role = session.exec(select(Role).where(Role.person_id == person_id, Role.group_id == p.group_id,
                                            Role.role == role_name, Role.ended_at.is_(None))).one()  # type: ignore[union-attr]
@@ -220,13 +220,17 @@ def add_signature(session: Session, proposal_id: str, credential: dict, settings
     session.flush()
     if decision == REJECT:
         p.status, p.reason, p.decided_at = REJECTED, " ".join(reason.split())[:500], now()
-    elif sum(s.decision == APPROVE for s in signatures_of(session, p)) >= p.required_count:
+    elif approved_by(p.kind, payload_of(p), _approver_roles(session, p)):
         p.status, p.decided_at = APPROVED, now()
     session.add(p)
     session.flush()
     if p.status == APPROVED:
         execute(session, p)
     return p
+
+
+def _approver_roles(session: Session, p: Proposal) -> list[str]:
+    return [s.role for s in signatures_of(session, p) if s.decision == APPROVE]
 
 
 def execute(session: Session, p: Proposal) -> Proposal:
@@ -285,6 +289,13 @@ def _member_name(session: Session, member_id: str | None) -> tuple[str, str]:
     return person_from_row(member).name_devanagari, member.name_roman
 
 
+def _person_name(session: Session, person_id: str | None) -> tuple[str, str]:
+    from ..identity.models import PersonRecord
+
+    person = session.get(PersonRecord, person_id) if person_id else None
+    return (person.name, person.name) if person else ("सदस्य", "Sadasya")
+
+
 def describe(session: Session, p: Proposal) -> Line:
     """The read-back of what is being decided, said before anyone signs."""
     data = payload_of(p)
@@ -300,6 +311,9 @@ def describe(session: Session, p: Proposal) -> Line:
     if kind == "meeting_seal":
         return say("proposal_meeting_seal", number=_count(data["number"]), total=data["collected"],
                    counted=data["counted_cash"])
+    if kind in ("revoke_device", "recovery"):
+        return say(f"proposal_{kind}", name=_person_name(session, data.get("person_id")),
+                   reason=Line(data.get("reason", ""), data.get("reason", "")))
     if kind == "office_bearers":
         names = [_member_name(session, data[r]) for r in ("president", "secretary", "treasurer")]
         return say("proposal_office_bearers", president=Line(*names[0]), secretary=Line(*names[1]),
@@ -307,16 +321,15 @@ def describe(session: Session, p: Proposal) -> Line:
     return say(f"proposal_{kind}")
 
 
-def needs_line(p: Proposal, signed: int) -> Line:
-    left = max(p.required_count - signed, 0)
+def needs_line(session: Session, p: Proposal) -> Line:
+    left = still_needed(p.kind, payload_of(p), _approver_roles(session, p))
     return say("approval_needs", count=_count(left)) if left else say("approval_complete")
 
 
 def status_line(session: Session, p: Proposal) -> Line:
     """Spoken on every phone involved: where the proposal stands now."""
     if p.status == WAITING:
-        signed = sum(s.decision == APPROVE for s in signatures_of(session, p))
-        return needs_line(p, signed)
+        return needs_line(session, p)
     if p.status in (REJECTED, FAILED) and p.reason:
         shown = json.loads(p.result or "{}").get("reason_show", p.reason)
         return say(f"proposal_status_{p.status}_because", reason=Line(p.reason, shown))
@@ -331,11 +344,11 @@ def explain(p: Proposal) -> Line:
 
 def who_can_sign(session: Session, p: Proposal) -> list[tuple[Any, str | None]]:
     """Each office bearer with the reason she cannot sign this proposal now (None: she can)."""
-    from ..identity.roles import office_bearers
+    from ..identity.roles import signers
     from ..models import Attendance
 
     out = []
-    for ob in office_bearers(session, p.group_id):
+    for ob in signers(session, p.group_id, json.loads(p.required_roles)):
         reason = None
         try:
             if p.status != WAITING:

@@ -102,5 +102,6 @@ class GeminiSummarizer:
                 return str(data.get("answer_hi", "")), str(data.get("answer_roman", ""))
             if last and last.kind not in ("server", "rate_limit", "unavailable", "timeout", "invalid"):
                 raise last
-        assert last is not None
+        if last is None:                  # unreachable: at least one model is always tried
+            raise RuntimeError("no model was tried")
         raise last

@@ -59,7 +59,9 @@ def read_vault(addr: str, token: str, path: str = DEFAULT_VAULT_PATH, timeout: f
         response.raise_for_status()
         data = response.json()["data"]["data"]
     except (httpx.HTTPError, KeyError, TypeError, ValueError) as exc:
-        log.warning("OpenBao secret %s could not be read (%s); keys count as not set.", path, type(exc).__name__)
+        # Logs the secret's path and the error's type only, never a value.
+        log.warning("OpenBao secret %s could not be read (%s); keys count as not set.",  # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure
+                    path, type(exc).__name__)
         return {}
     return {k: str(v) for k, v in data.items() if k in SECRET_NAMES and v not in (None, "")}
 

@@ -74,3 +74,8 @@ cd frontend && npm test && npm run build
 
 The backend tests connect to `TEST_DATABASE_URL`
 (default `postgresql+psycopg://lekhasakhi:lekhasakhi@localhost:5433/lekhasakhi_test`).
+
+CI also runs a migration check (up, down, up, `alembic check`) and security scans: gitleaks,
+Semgrep CE, Bandit, pip-audit and npm audit, plus a CycloneDX software bill of materials. A false
+positive is silenced on its own line with `# nosemgrep: <rule>` and a comment saying why, never
+by turning a rule off. Scan tools are pinned in `backend/requirements-scan.txt` and never shipped.

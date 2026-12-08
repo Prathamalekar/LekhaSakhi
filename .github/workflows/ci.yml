@@ -29,6 +29,79 @@ jobs:
         working-directory: backend
         run: python -m pytest -q
 
+  migrations:
+    # Every migration runs forward and back, and the models match the migrations exactly.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.4-alpine
+        env:
+          POSTGRES_USER: lekhasakhi
+          POSTGRES_PASSWORD: lekhasakhi
+          POSTGRES_DB: lekhasakhi
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U lekhasakhi -d lekhasakhi"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://lekhasakhi:lekhasakhi@localhost:5433/lekhasakhi
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r backend/requirements.txt
+      - name: Up, down to nothing, up again, then compare with the models
+        working-directory: backend
+        run: |
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+          alembic check
+
+  security-scans:
+    # Scans run in CI only; none of these tools is shipped. Any finding fails the build.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0              # gitleaks reads the whole history
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - name: Install scan tools
+        run: pip install -r backend/requirements-scan.txt
+      - name: Secrets in any commit (gitleaks)
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo --redact --no-banner
+      - name: Code patterns (Semgrep CE)
+        run: >-
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.187.0
+          semgrep scan --config p/python --config p/typescript --config p/secrets --config p/dockerfile
+          --error --metrics=off backend/app frontend/src Dockerfile
+      - name: Python security lint (Bandit)
+        run: bandit -q -r backend/app
+      - name: Known vulnerabilities in Python packages (pip-audit)
+        run: pip-audit -r backend/requirements.txt --progress-spinner off
+      - name: Known vulnerabilities in npm packages (npm audit)
+        working-directory: frontend
+        run: |
+          npm ci
+          npm audit --audit-level=low
+      - name: Software bill of materials (CycloneDX)
+        run: |
+          mkdir -p sbom
+          cyclonedx-py requirements backend/requirements.txt --of JSON -o sbom/backend.cdx.json
+          (cd frontend && npm sbom --sbom-format cyclonedx --omit dev) > sbom/frontend.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom/
+
   frontend-tests:
     runs-on: ubuntu-latest
     steps:

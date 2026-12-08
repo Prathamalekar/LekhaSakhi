@@ -72,7 +72,8 @@ def scope_for(person: "Person") -> Scope:
 
 def apply_scope(connection: Connection, scope: Scope) -> None:
     """Run the rest of this transaction as the app role, limited to the scope's groups."""
-    connection.execute(text(f"SET LOCAL ROLE {APP_ROLE}"))
+    # APP_ROLE is a constant, never user input.
+    connection.execute(text(f"SET LOCAL ROLE {APP_ROLE}"))  # nosemgrep: python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text
     connection.execute(text("SELECT set_config(:name, :value, true)"),
                        {"name": SCOPE_SETTING, "value": scope.setting()})
 

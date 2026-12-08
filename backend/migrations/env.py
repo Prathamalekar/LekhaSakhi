@@ -32,7 +32,8 @@ def run_migrations_offline() -> None:
 def run_migrations_online() -> None:
     engine = create_engine(_url(), poolclass=pool.NullPool)
     with engine.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata, transaction_per_migration=False)
+        context.configure(connection=connection, target_metadata=target_metadata, transaction_per_migration=False,
+                          compare_type=True)   # `alembic check` also compares column types
         with context.begin_transaction():
             # Two app processes starting together must not both migrate.
             connection.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": MIGRATION_LOCK})

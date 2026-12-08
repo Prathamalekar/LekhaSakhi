@@ -84,5 +84,6 @@ class GeminiRouter:
             # Overloaded, rate-limited, missing or too slow: try the fallback model. Anything else is final.
             if last and last.kind not in ("server", "rate_limit", "unavailable", "timeout"):
                 raise last
-        assert last is not None
+        if last is None:                  # unreachable: at least one model is always tried
+            raise RuntimeError("no model was tried")
         raise last

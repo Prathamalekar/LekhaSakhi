@@ -52,7 +52,8 @@ def reset_demo(engine: Engine, path: Path = SEED_FILE, with_demo: bool = True) -
     reset's alone, and becomes practice mode (never in production) in a later stage.
     """
     with scoped_session(engine, SYSTEM) as session:
-        session.execute(text("TRUNCATE " + ", ".join(f'"{t}"' for t in APP_TABLES)))
+        tables = ", ".join(f'"{t}"' for t in APP_TABLES)           # constant table names, never user input
+        session.execute(text(f"TRUNCATE {tables}"))  # nosemgrep: python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text
         if with_demo:
             _insert(session, load_seed_data(path))
         session.commit()

@@ -19,11 +19,11 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
 
 from app.core.database import migrate
+from app.seed import APP_TABLES
 
 TEST_DATABASE_URL = os.getenv(
     "TEST_DATABASE_URL", "postgresql+psycopg://lekhasakhi:lekhasakhi@localhost:5433/lekhasakhi_test")
-TABLES = ("audit_log", "action", "meeting_notes", "utterance", "event", "transaction", "attendance",
-          "meeting", "member", "group")
+TABLES = ("audit_log", *APP_TABLES)        # every table, emptied before each test
 
 
 def _create_database(url: str) -> None:

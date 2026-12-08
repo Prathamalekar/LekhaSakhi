@@ -367,5 +367,58 @@
   "assistant_summary_nothing_more": {
     "speak": "इसके अलावा कोई ख़ास बात दर्ज नहीं हुई।",
     "show": "Iske alawa koi khaas baat darj nahi hui."
+  },
+  "_identity_about": "Office bearers, passkeys and permissions (app/identity).",
+  "person_name_required": {
+    "speak": "नाम बोलिए।",
+    "show": "Naam boliye."
+  },
+  "person_unknown": {
+    "speak": "यह व्यक्ति नहीं मिला।",
+    "show": "Yeh vyakti nahi mila."
+  },
+  "role_unknown": {
+    "speak": "यह पद नहीं है।",
+    "show": "Yeh pad nahi hai."
+  },
+  "role_one_post_each": {
+    "speak": "एक दीदी एक ही पद पर रह सकती हैं।",
+    "show": "Ek didi ek hi pad par reh sakti hain."
+  },
+  "office_bearers_three": {
+    "speak": "अध्यक्ष, सचिव और कोषाध्यक्ष, तीनों चुनिए।",
+    "show": "Adhyaksh, sachiv aur koshadhyaksh, teeno chuniye."
+  },
+  "office_bearers_locked": {
+    "speak": "पदाधिकारी बदलने के लिए अभी के पदाधिकारियों की मंज़ूरी चाहिए।",
+    "show": "Padadhikari badalne ke liye abhi ke padadhikariyon ki manzoori chahiye."
+  },
+  "not_allowed": {
+    "speak": "आप यह नहीं कर सकतीं।",
+    "show": "Aap yeh nahi kar saktin."
+  },
+  "passkey_failed": {
+    "speak": "फ़िंगरप्रिंट की जाँच नहीं हो पाई। दोबारा कोशिश कीजिए।",
+    "show": "Fingerprint ki jaanch nahi ho paayi. Dobara koshish kijiye."
+  },
+  "passkey_expired": {
+    "speak": "समय निकल गया। दोबारा फ़िंगरप्रिंट लगाइए।",
+    "show": "Samay nikal gaya. Dobara fingerprint lagaiye."
+  },
+  "passkey_known": {
+    "speak": "यह फ़िंगरप्रिंट पहले से जुड़ा है।",
+    "show": "Yeh fingerprint pehle se juda hai."
+  },
+  "passkey_missing": {
+    "speak": "{name} जी का फ़िंगरप्रिंट अभी नहीं जुड़ा।",
+    "show": "{name} ji ka fingerprint abhi nahi juda."
+  },
+  "passkey_wrong_proposal": {
+    "speak": "यह फ़िंगरप्रिंट किसी और बात के लिए था। दोबारा लगाइए।",
+    "show": "Yeh fingerprint kisi aur baat ke liye tha. Dobara lagaiye."
+  },
+  "passkey_added": {
+    "speak": "{name} जी का फ़िंगरप्रिंट जुड़ गया।",
+    "show": "{name} ji ka fingerprint jud gaya."
   }
 }

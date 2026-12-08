@@ -175,3 +175,7 @@ class Action(SQLModel, table=True):
     question: str = ""        # what was said
     created_at: datetime = _stamp()
     decided_at: datetime | None = _optional_stamp()
+
+
+# Every module's tables, registered on the same metadata so Alembic and the tests see them all.
+from .identity import models as _identity_models  # noqa: E402,F401

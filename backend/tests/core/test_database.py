@@ -6,6 +6,7 @@ import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import text
@@ -159,5 +160,6 @@ def test_migrations_run_down_and_up_again(database_url, owner_engine):
     assert tables == 0
     migrate(database_url)
     with owner_engine.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0001"
+        head = ScriptDirectory.from_config(alembic_config(database_url)).get_current_head()
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == head
         assert conn.execute(text("SELECT relforcerowsecurity FROM pg_class WHERE relname = 'transaction'")).scalar()

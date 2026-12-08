@@ -26,7 +26,8 @@ DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 DEFAULT_GEMINI_FALLBACK = "gemini-3.5-flash-lite"
 # The local database from `docker compose --profile dev up -d dev-db`; Docker Compose sets its own.
 DEFAULT_DATABASE_URL = "postgresql+psycopg://lekhasakhi:lekhasakhi@localhost:5433/lekhasakhi"
-DEFAULT_VAULT_PATH = "secret/data/lekhasakhi"   # KV v2: <mount>/data/<name>
+DEFAULT_VAULT_PATH = "secret/data/lekhasakhi"
+DEFAULT_WEBAUTHN_ORIGINS = ("http://localhost:8080", "http://localhost:5173")   # KV v2: <mount>/data/<name>
 SECRET_NAMES = ("DATABASE_URL", "SARVAM_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY")
 log = logging.getLogger("lekhasakhi.settings")
 
@@ -92,6 +93,11 @@ class Settings:
     gemini_fallback_model: str = DEFAULT_GEMINI_FALLBACK   # "none" turns it off
     notes_timeout_seconds: int = 30
     notes_max_utterances: int = 2000
+    # Passkeys (WebAuthn). The relying party is the site's domain; the origins are the exact
+    # addresses the app is opened at. localhost counts as secure, so the defaults work locally.
+    webauthn_rp_id: str = "localhost"
+    webauthn_rp_name: str = "Lekha Sakhi"
+    webauthn_origins: tuple[str, ...] = DEFAULT_WEBAUTHN_ORIGINS
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -112,6 +118,10 @@ class Settings:
             gemini_fallback_model=_env("GEMINI_FALLBACK_MODEL", DEFAULT_GEMINI_FALLBACK),
             notes_timeout_seconds=_int("NOTES_TIMEOUT_SECONDS", 30, 5, 120),
             notes_max_utterances=_int("NOTES_MAX_UTTERANCES", 2000, 10, 10000),
+            webauthn_rp_id=_env("WEBAUTHN_RP_ID", "localhost"),
+            webauthn_rp_name=_env("WEBAUTHN_RP_NAME", "Lekha Sakhi"),
+            webauthn_origins=tuple(o.strip().rstrip("/") for o in _env("WEBAUTHN_ORIGINS", "").split(",")
+                                   if o.strip()) or DEFAULT_WEBAUTHN_ORIGINS,
         )
 
     def status(self, provider: str) -> str:

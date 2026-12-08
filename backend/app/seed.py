@@ -15,7 +15,7 @@ from .models import Group, Member
 # backend/seed locally; /app/seed in the Docker image (the Dockerfile copies it there).
 # Every table the demo reset empties. audit_log is not one of them: the audit survives a reset.
 APP_TABLES = ("group", "member", "meeting", "attendance", "transaction", "event", "utterance",
-              "meeting_notes", "action")
+              "meeting_notes", "action", "person", "role", "passkey", "challenge")
 SEED_FILE = Path(__file__).resolve().parent.parent / "seed" / "jai_maa_durga_shg.json"
 
 

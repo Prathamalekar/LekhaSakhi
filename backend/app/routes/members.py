@@ -4,6 +4,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends
 from sqlmodel import Session, delete, select
 
+from ..identity.roles import person_for_member
 from ..language.names import roman_to_devanagari
 from ..models import Attendance, Event, Member, Transaction
 from ..core.errors import ApiError
@@ -46,7 +47,8 @@ def remove_member(member_id: str, session: Session = Depends(get_session)) -> di
     member = the_member(session, member_id)
     has_entries = session.exec(select(Transaction).where(Transaction.member_id == member_id)).first()
     has_events = session.exec(select(Event).where(Event.member_id == member_id)).first()
-    if has_entries or has_events:
+    has_role = person_for_member(session, member.group_id, member_id)
+    if has_entries or has_events or has_role:
         raise ApiError(409, "has_history", f"{member.name_roman} ka hisaab ban chuka hai, isliye hata nahi sakte.")
     session.exec(delete(Attendance).where(Attendance.member_id == member_id))
     session.delete(member)

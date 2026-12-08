@@ -58,11 +58,12 @@ class Result:
 
 def ask(session: Session, settings: Settings, question: str, alternatives: list[str], meeting_id: str | None,
         context_member_id: str | None, factory: RouterFactory = default_router_factory,
-        summarizer_factory: SummarizerFactory = default_summarizer_factory) -> Result:
+        summarizer_factory: SummarizerFactory = default_summarizer_factory, requested_by: str = "dev-local") -> Result:
     ctx = build_ctx(session, meeting_id, context_member_id)
     if ctx is None:
         return Result(question, Answer(say("assistant_no_group"), "cannot_answer", {}), "rules")
     ctx.summarizer = summarizer_factory(settings)
+    ctx.requested_by = requested_by
 
     texts = [t for t in dict.fromkeys([question, *alternatives]) if t and t.strip()]
     plan = None

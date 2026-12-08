@@ -297,10 +297,13 @@ class ActionAnswerIn(BaseModel):
 
 
 class ActionAnswerOut(BaseModel):
-    result: Literal["confirmed", "cancelled", "unclear", "refused"]
+    """"submitted": the request now waits for the office bearers' fingerprints; nothing has moved."""
+    result: Literal["submitted", "cancelled", "unclear", "refused"]
     answer: PhraseOut
     action_id: str
     member_id: str
     fund_balance: int          # khata available after the answer
     savings_total: int
     loan_principal: int
+    status: str                # the proposal's status: waiting, cancelled, ...
+    needs: int                 # how many office bearers must sign

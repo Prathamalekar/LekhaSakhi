@@ -433,5 +433,182 @@
   "ledger_cannot_reverse": {
     "speak": "यह एंट्री पहले ही उलटी जा चुकी है।",
     "show": "Yeh entry pehle hi ulti ja chuki hai."
+  },
+  "_approvals_about": "Proposals and office bearers' fingerprint approvals (app/approvals). Amounts come from the proposal, never from a model.",
+  "action_needs_meeting": {
+    "speak": "पैसे का काम बैठक में ही होता है। पहले बैठक शुरू कीजिए।",
+    "show": "Paise ka kaam baithak mein hi hota hai. Pehle baithak shuru kijiye."
+  },
+  "action_submitted": {
+    "speak": "प्रस्ताव बन गया। {count} पदाधिकारी फ़िंगरप्रिंट से मंज़ूरी देंगी, तब पैसा दिया जाएगा।",
+    "show": "Prastaav ban gaya. {count} padadhikari fingerprint se manzoori dengi, tab paisa diya jaayega."
+  },
+  "approval_needs_meeting": {
+    "speak": "पैसे का प्रस्ताव खुली बैठक में ही बनता है।",
+    "show": "Paise ka prastaav khuli baithak mein hi banta hai."
+  },
+  "money_paused": {
+    "speak": "समूह का पैसा अभी रुका हुआ है।",
+    "show": "Samooh ka paisa abhi ruka hua hai."
+  },
+  "money_not_paused": {
+    "speak": "समूह का पैसा रुका हुआ नहीं है।",
+    "show": "Samooh ka paisa ruka hua nahi hai."
+  },
+  "proposal_unknown": {
+    "speak": "यह प्रस्ताव नहीं मिला।",
+    "show": "Yeh prastaav nahi mila."
+  },
+  "proposal_already_decided": {
+    "speak": "यह प्रस्ताव पहले ही तय हो चुका है।",
+    "show": "Yeh prastaav pehle hi tay ho chuka hai."
+  },
+  "proposal_changed": {
+    "speak": "यह प्रस्ताव बदला गया है, इस पर मंज़ूरी नहीं हो सकती।",
+    "show": "Yeh prastaav badla gaya hai, is par manzoori nahi ho sakti."
+  },
+  "proposal_not_approved": {
+    "speak": "यह प्रस्ताव अभी मंज़ूर नहीं हुआ।",
+    "show": "Yeh prastaav abhi manzoor nahi hua."
+  },
+  "approval_not_office_bearer": {
+    "speak": "सिर्फ़ पदाधिकारी मंज़ूरी दे सकती हैं।",
+    "show": "Sirf padadhikari manzoori de sakti hain."
+  },
+  "approval_own_request": {
+    "speak": "अपने ही प्रस्ताव पर मंज़ूरी नहीं दे सकतीं।",
+    "show": "Apne hi prastaav par manzoori nahi de saktin."
+  },
+  "approval_signed_already": {
+    "speak": "आप पहले ही मंज़ूरी दे चुकी हैं।",
+    "show": "Aap pehle hi manzoori de chuki hain."
+  },
+  "approval_not_present": {
+    "speak": "मंज़ूरी के लिए बैठक में मौजूद होना ज़रूरी है।",
+    "show": "Manzoori ke liye baithak mein maujood hona zaroori hai."
+  },
+  "approval_needs": {
+    "speak": "अभी {count} पदाधिकारी की मंज़ूरी बाकी है।",
+    "show": "Abhi {count} padadhikari ki manzoori baaki hai."
+  },
+  "approval_complete": {
+    "speak": "मंज़ूरी पूरी हो गई।",
+    "show": "Manzoori poori ho gayi."
+  },
+  "proposal_loan": {
+    "speak": "{name} जी को {amount} रुपये का लोन।",
+    "show": "{name} ji ko {amount} ka loan."
+  },
+  "proposal_withdrawal": {
+    "speak": "{name} जी की बचत से {amount} रुपये वापस।",
+    "show": "{name} ji ki bachat se {amount} wapas."
+  },
+  "proposal_deposit": {
+    "speak": "{name} जी की बचत में {amount} रुपये जमा।",
+    "show": "{name} ji ki bachat mein {amount} jama."
+  },
+  "proposal_correction": {
+    "speak": "{name} जी की {amount} रुपये की एंट्री रद्द करें। कारण: {reason}।",
+    "show": "{name} ji ki {amount} ki entry radd karein. Kaaran: {reason}."
+  },
+  "proposal_meeting_open": {
+    "speak": "{date} की बैठक नंबर {number} शुरू करें।",
+    "show": "{date} ki baithak number {number} shuru karein."
+  },
+  "proposal_meeting_seal": {
+    "speak": "बैठक नंबर {number} बंद करके मुहर लगाएँ। आज कुल जमा {total} रुपये, गिना हुआ नकद {counted} रुपये।",
+    "show": "Baithak number {number} band karke muhar lagaayein. Aaj kul jama {total}, gina hua nakad {counted}."
+  },
+  "proposal_office_bearers": {
+    "speak": "नए पदाधिकारी: अध्यक्ष {president}, सचिव {secretary}, कोषाध्यक्ष {treasurer}।",
+    "show": "Naye padadhikari: adhyaksh {president}, sachiv {secretary}, koshadhyaksh {treasurer}."
+  },
+  "proposal_pause_money": {
+    "speak": "समूह का पैसा अभी रोक दें।",
+    "show": "Samooh ka paisa abhi rok dein."
+  },
+  "proposal_resume_money": {
+    "speak": "समूह का पैसा फिर से चालू करें।",
+    "show": "Samooh ka paisa phir se chaalu karein."
+  },
+  "proposal_status_draft": {
+    "speak": "सदस्य की हाँ का इंतज़ार है।",
+    "show": "Sadasya ki haan ka intezaar hai."
+  },
+  "proposal_status_approved": {
+    "speak": "मंज़ूर हो गया।",
+    "show": "Manzoor ho gaya."
+  },
+  "proposal_status_executed": {
+    "speak": "मंज़ूर हुआ और दर्ज हो गया।",
+    "show": "Manzoor hua aur darj ho gaya."
+  },
+  "proposal_status_rejected": {
+    "speak": "मंज़ूर नहीं हुआ।",
+    "show": "Manzoor nahi hua."
+  },
+  "proposal_status_rejected_because": {
+    "speak": "मंज़ूर नहीं हुआ। कारण: {reason}",
+    "show": "Manzoor nahi hua. Kaaran: {reason}"
+  },
+  "proposal_status_failed": {
+    "speak": "नहीं हो पाया।",
+    "show": "Nahi ho paaya."
+  },
+  "proposal_status_failed_because": {
+    "speak": "नहीं हो पाया: {reason}",
+    "show": "Nahi ho paaya: {reason}"
+  },
+  "proposal_status_expired": {
+    "speak": "समय निकल गया, प्रस्ताव रद्द हो गया।",
+    "show": "Samay nikal gaya, prastaav radd ho gaya."
+  },
+  "proposal_status_cancelled": {
+    "speak": "प्रस्ताव वापस ले लिया गया।",
+    "show": "Prastaav wapas le liya gaya."
+  },
+  "why_loan": {
+    "speak": "लोन के लिए {count} पदाधिकारी की मंज़ूरी चाहिए, ताकि कोई अकेले पैसा न दे सके।",
+    "show": "Loan ke liye {count} padadhikari ki manzoori chahiye, taaki koi akele paisa na de sake."
+  },
+  "why_large_loan": {
+    "speak": "दस हज़ार रुपये से बड़े लोन के लिए तीनों पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "₹10,000 se bade loan ke liye teeno padadhikari ki manzoori chahiye."
+  },
+  "why_withdrawal": {
+    "speak": "बचत वापस देने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Bachat wapas dene ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "why_deposit": {
+    "speak": "बैठक के बाहर जमा के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Baithak ke baahar jama ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "why_correction": {
+    "speak": "हिसाब बदलने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए, ताकि कोई चुपके से बदल न सके।",
+    "show": "Hisaab badalne ke liye {count} padadhikari ki manzoori chahiye, taaki koi chupke se badal na sake."
+  },
+  "why_meeting_open": {
+    "speak": "बैठक शुरू करने के लिए तीनों पदाधिकारी का होना ज़रूरी है।",
+    "show": "Baithak shuru karne ke liye teeno padadhikari ka hona zaroori hai."
+  },
+  "why_meeting_seal": {
+    "speak": "मुहर के लिए तीनों पदाधिकारी हिसाब देखकर मंज़ूरी देती हैं।",
+    "show": "Muhar ke liye teeno padadhikari hisaab dekhkar manzoori deti hain."
+  },
+  "why_office_bearers": {
+    "speak": "पदाधिकारी बदलने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Padadhikari badalne ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "why_pause_money": {
+    "speak": "पैसा रोकने के लिए एक पदाधिकारी काफ़ी है, ताकि गड़बड़ी तुरंत रुक सके।",
+    "show": "Paisa rokne ke liye ek padadhikari kaafi hai, taaki gadbadi turant ruk sake."
+  },
+  "why_resume_money": {
+    "speak": "पैसा फिर चालू करने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Paisa phir chaalu karne ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "office_bearers_not_locked": {
+    "speak": "अभी किसी पदाधिकारी का फ़िंगरप्रिंट नहीं जुड़ा, सीधे बदल सकते हैं।",
+    "show": "Abhi kisi padadhikari ka fingerprint nahi juda, seedhe badal sakte hain."
   }
 }

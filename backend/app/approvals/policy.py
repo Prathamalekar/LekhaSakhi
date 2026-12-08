@@ -1,0 +1,60 @@
+"""Who must sign what: one versioned rules table. The group's bylaws will override the numbers
+(registry, later); until then these defaults apply to every group.
+
+Every rule needs office bearers (president, secretary, treasurer), each on her own passkey.
+A proposal's requester, and the member it is for, never count among its signers.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import timedelta
+
+from ..identity.roles import OFFICE_BEARER_ROLES
+
+RULES_VERSION = "2026-12-08.1"
+LARGE_LOAN = 10_000          # a loan above this needs all three office bearers
+
+
+@dataclass(frozen=True)
+class Rule:
+    count: int                       # office-bearer signatures needed
+    moves_money: bool                # True: needs an open meeting and a group that is not paused
+    lasts: timedelta                 # unsigned after this, it expires
+    roles: tuple[str, ...] = OFFICE_BEARER_ROLES
+
+
+DAY = timedelta(days=1)
+POLICY: dict[str, Rule] = {
+    "meeting_open": Rule(3, moves_money=False, lasts=timedelta(hours=6)),
+    "meeting_seal": Rule(3, moves_money=False, lasts=7 * DAY),
+    "loan": Rule(2, moves_money=True, lasts=7 * DAY),
+    "withdrawal": Rule(2, moves_money=True, lasts=7 * DAY),
+    "deposit": Rule(1, moves_money=True, lasts=7 * DAY),
+    "correction": Rule(2, moves_money=True, lasts=7 * DAY),
+    "office_bearers": Rule(2, moves_money=False, lasts=7 * DAY),
+    "pause_money": Rule(1, moves_money=False, lasts=DAY),
+    "resume_money": Rule(2, moves_money=False, lasts=DAY),
+}
+MONEY_KINDS = frozenset(k for k, r in POLICY.items() if r.moves_money)
+
+
+@dataclass(frozen=True)
+class Requirement:
+    count: int
+    roles: tuple[str, ...]
+    reason: str                      # a phrase key: why this many
+
+
+def rule_for(kind: str) -> Rule:
+    if kind not in POLICY:
+        raise ValueError(f"no approval rule for {kind!r}")
+    return POLICY[kind]
+
+
+def required_approvals(kind: str, payload: dict) -> Requirement:
+    """How many office bearers must sign this proposal, and why (spoken on "kyun?")."""
+    rule = rule_for(kind)
+    if kind == "loan" and int(payload.get("amount", 0)) > LARGE_LOAN:
+        return Requirement(3, rule.roles, "why_large_loan")
+    return Requirement(rule.count, rule.roles, f"why_{kind}")

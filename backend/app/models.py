@@ -159,22 +159,7 @@ class MeetingNotes(SQLModel, table=True):
     approved_at: datetime | None = _optional_stamp()
 
 
-class Action(SQLModel, table=True):
-    """A fund action LekhaSakhi proposed by voice: loan, withdrawal or deposit. Applied only after "haan"."""
-    __tablename__ = "action"  # type: ignore[assignment]
-    __table_args__ = (_whole_rupees("amount"),)
-
-    id: str = _id()
-    meeting_id: str | None = _ref("meeting", index=True, optional=True)
-    member_id: str = _ref("member", index=True)
-    kind: str            # loan | withdrawal | deposit
-    amount: int = _money()
-    status: str = "pending"   # pending | confirmed | cancelled
-    question: str = ""        # what was said
-    created_at: datetime = _stamp()
-    decided_at: datetime | None = _optional_stamp()
-
-
 # Every module's tables, registered on the same metadata so Alembic and the tests see them all.
 from .identity import models as _identity_models  # noqa: E402,F401
 from .ledger import models as _ledger_models  # noqa: E402,F401
+from .approvals import models as _approvals_models  # noqa: E402,F401

@@ -18,8 +18,7 @@ from ..core.phrases import Line, say
 from ..language.speak_numbers import to_hindi_words
 from ..ledger.engine import CONFIRMED, DEPOSIT, LOAN, WITHDRAWAL, Balance, field_totals, plan_fund_action
 from ..ledger.positions import group_totals, position_of
-from ..ledger.postings import fund_action_lines, post
-from ..models import Action, Attendance, Group, Meeting, Member, Transaction
+from ..models import Attendance, Group, Meeting, Member, Transaction
 from ..ledger.engine import Entry
 from ..notes import builder as notes_builder
 from ..notes.readback import ORDER, _items, _numbered
@@ -36,6 +35,7 @@ class Ctx:
     meeting: Meeting | None           # the meeting in focus: the one given, else the open one, else the latest
     index: NameIndex
     context_member_id: str | None = None
+    requested_by: str = "dev-local"   # the person asking (identity.current_person)
     summarizer: Any = None            # assistant.summarizer.Summarizer, or None (no key): template summary
     notes_used: list[str] = field(default_factory=list)
 
@@ -66,7 +66,7 @@ class Answer:
     args: dict[str, Any]
     data: dict[str, Any] = field(default_factory=dict)
     member_id: str | None = None
-    pending_action: dict[str, Any] | None = None    # a loan/withdrawal/deposit waiting for "haan"
+    pending_action: dict[str, Any] | None = None    # a draft proposal waiting for her "haan"
 
 
 def build_ctx(session: Session, meeting_id: str | None, context_member_id: str | None) -> Ctx | None:
@@ -200,62 +200,46 @@ def group_fund(ctx: Ctx) -> Answer:
                                             "available": k.available})
 
 
-# ---- Fund actions: proposed here, applied only after "haan" (apply_action) --------------------
+# ---- Fund actions: proposed here; the office bearers decide (approvals) -----------------------
+# The assistant never moves money. Her "haan" to the read-back only turns the draft into a
+# proposal that waits for the office bearers' fingerprints; the approvals executor moves it.
 
 KIND_OF_TOOL = {"propose_loan": LOAN, "propose_withdrawal": WITHDRAWAL, "propose_deposit": DEPOSIT}
 
 
-def _refusal(plan, name, member) -> Line:
-    if "above_max" in plan.problems or "zero_amount" in plan.problems:
-        return say("action_too_big") if "above_max" in plan.problems else say("action_need_amount")
-    if "not_enough_savings" in plan.problems:
-        return say("action_not_enough_savings", name=name, savings=plan.balance_before.savings_total)
-    return say("action_not_enough_fund", fund=max(plan.fund_before, 0), amount=plan.amount)
-
-
 def propose_action(ctx: Ctx, tool: str, member: str | None, amount: int | None, question: str) -> Answer:
-    """Read the action back and park it as pending. Nothing changes until "haan"."""
+    """Read the request back and keep it as a draft proposal. Nothing moves until it is approved."""
+    from ..approvals.proposals import create_proposal, is_paused
+    from ..ledger.fund_actions import refusal
+
     args = {"member": member, "amount": amount}
     m = _member_or_ask(ctx, member, tool, args)
     if isinstance(m, Answer):
         return m
     if amount is None:
         return Answer(say("action_need_amount"), tool, args, member_id=m.id)
+    if ctx.meeting is None or ctx.meeting.status != "open":
+        return Answer(say("action_needs_meeting"), tool, args, member_id=m.id)
+    if is_paused(ctx.session, ctx.group.id):
+        return Answer(say("money_paused"), tool, args, member_id=m.id)
     kind = KIND_OF_TOOL[tool]
     plan = plan_fund_action(kind, amount, ctx.balance(m), ctx.khata().available)
     name = ctx.person(m)
     if plan.problems:
-        return Answer(_refusal(plan, name, m), tool, args, {"problems": plan.problems}, m.id)
+        return Answer(refusal(plan, name), tool, args, {"problems": plan.problems}, m.id)
     after = plan.balance_after.loan_principal if kind == LOAN else plan.balance_after.savings_total
     if kind == LOAN:
         line = say("action_loan_confirm", name=name, amount=amount, fund=max(plan.fund_before, 0), after=max(plan.fund_after, 0))
     else:
         line = say(f"action_{kind}_confirm", name=name, amount=amount, after=after, fund_after=max(plan.fund_after, 0))
-    action = Action(meeting_id=ctx.meeting.id if ctx.meeting and ctx.meeting.status == "open" else None,
-                    member_id=m.id, kind=kind, amount=amount, question=question[:500])
-    ctx.session.add(action)
-    ctx.session.flush()
-    pending = {"id": action.id, "kind": kind, "member_id": m.id, "member": m.name_roman, "amount": amount,
+    proposal = create_proposal(ctx.session, ctx.group.id, kind, {"member_id": m.id, "amount": amount},
+                               requested_by=ctx.requested_by, meeting_id=ctx.meeting.id, for_member_id=m.id,
+                               submit=False)
+    pending = {"id": proposal.id, "kind": kind, "member_id": m.id, "member": m.name_roman, "amount": amount,
                "fund_before": plan.fund_before, "fund_after": plan.fund_after,
                "savings_after": plan.balance_after.savings_total, "loan_after": plan.balance_after.loan_principal,
-               "warnings": plan.warnings}
+               "warnings": plan.warnings, "needs": proposal.required_count}
     return Answer(line, tool, args, {"warnings": plan.warnings}, m.id, pending)
-
-
-def apply_action(ctx: Ctx, action: Action) -> tuple[Line, bool]:
-    """After "haan": check again with today's balances, then move the money. The ledger does the maths.
-    Returns (sentence to speak, whether the money moved)."""
-    m = ctx.session.get(Member, action.member_id)
-    plan = plan_fund_action(action.kind, action.amount, ctx.balance(m), ctx.khata().available)
-    name = ctx.person(m)
-    if plan.problems:
-        return _refusal(plan, name, m), False
-    post(ctx.session, ctx.group.id, fund_action_lines(action.kind, m.id, action.amount), key=f"action:{action.id}",
-         kind=action.kind, created_by="assistant", member_id=m.id, meeting_id=action.meeting_id)
-    after = plan.balance_after
-    if action.kind == LOAN:
-        return say("action_loan_done", name=name, amount=action.amount, loan=after.loan_principal, fund=max(plan.fund_after, 0)), True
-    return say(f"action_{action.kind}_done", name=name, amount=action.amount, savings=after.savings_total, fund=max(plan.fund_after, 0)), True
 
 
 def meeting_summary(ctx: Ctx, question: str | None = None) -> Answer:

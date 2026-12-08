@@ -13,7 +13,7 @@ import pytest
 from app.notes.gemini_client import DraftError, GeminiClient
 from app.notes.prompt import SYSTEM_INSTRUCTION, Line, build_request
 from app.notes.schema import NotesDraft
-from app.settings import DEFAULT_GEMINI_FALLBACK, DEFAULT_GEMINI_MODEL
+from app.core.settings import DEFAULT_GEMINI_FALLBACK, DEFAULT_GEMINI_MODEL
 
 from .conftest import MEMBERS, golden, make_checker
 

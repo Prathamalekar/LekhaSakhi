@@ -1,19 +1,34 @@
-"""Reads environment variables once and works out which providers are usable.
+"""Reads the settings once and works out which providers are usable.
 
 Every variable is optional. A provider chosen without its key falls back to
 the browser and reports "key not set". Keys are never logged or returned:
 the key fields are excluded from repr() and /api/config only reports status.
+
+Secrets (the API keys and DATABASE_URL, which holds a password) come from the
+environment or, when OPENBAO_ADDR is set, from one OpenBao KV v2 secret whose
+field names match the variable names. A variable set in the environment wins.
+An unreachable vault is logged and treated as "key not set", never a crash.
+Secrets never come from the repo: only .env.example, with empty values, is in git.
 """
 
 from __future__ import annotations
 
+import logging
 import os
 from dataclasses import dataclass, field
+from functools import lru_cache
+
+import httpx
 
 APP_VERSION = "0.1.0"
 READY, KEY_NOT_SET, NOT_RUNNING = "ready", "key not set", "not running"
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 DEFAULT_GEMINI_FALLBACK = "gemini-3.5-flash-lite"
+# The local database from `docker compose --profile dev up -d dev-db`; Docker Compose sets its own.
+DEFAULT_DATABASE_URL = "postgresql+psycopg://lekhasakhi:lekhasakhi@localhost:5433/lekhasakhi"
+DEFAULT_VAULT_PATH = "secret/data/lekhasakhi"   # KV v2: <mount>/data/<name>
+SECRET_NAMES = ("DATABASE_URL", "SARVAM_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY")
+log = logging.getLogger("lekhasakhi.settings")
 
 
 def _flag(value: str | None, default: bool) -> bool:
@@ -34,9 +49,33 @@ def _int(name: str, default: int, low: int, high: int) -> int:
         return default
 
 
+def read_vault(addr: str, token: str, path: str = DEFAULT_VAULT_PATH, timeout: float = 5.0) -> dict[str, str]:
+    """The fields of one OpenBao (or Vault) KV v2 secret. Empty when the vault is unset or unreachable."""
+    if not addr or not token:
+        return {}
+    url = f"{addr.rstrip('/')}/v1/{path.strip('/')}"
+    try:
+        response = httpx.get(url, headers={"X-Vault-Token": token}, timeout=timeout)
+        response.raise_for_status()
+        data = response.json()["data"]["data"]
+    except (httpx.HTTPError, KeyError, TypeError, ValueError) as exc:
+        log.warning("OpenBao secret %s could not be read (%s); keys count as not set.", path, type(exc).__name__)
+        return {}
+    return {k: str(v) for k, v in data.items() if k in SECRET_NAMES and v not in (None, "")}
+
+
+def _secrets_from_env_or_vault() -> dict[str, str]:
+    from_env = {name: _env(name, "") for name in SECRET_NAMES}
+    if all(from_env.values()):
+        return from_env
+    vault = read_vault(_env("OPENBAO_ADDR", ""), _env("OPENBAO_TOKEN", ""),
+                       _env("OPENBAO_SECRET_PATH", DEFAULT_VAULT_PATH))
+    return {name: from_env[name] or vault.get(name, "") for name in SECRET_NAMES}
+
+
 @dataclass(frozen=True)
 class Settings:
-    data_dir: str = ""                      # empty: db.py picks backend/data locally, /data in Docker
+    database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)   # holds a password
     tz: str = "Asia/Kolkata"
     seed_on_start: bool = False             # the app starts empty; the demo group is one tap away
     stt_provider: str = "browser"
@@ -54,18 +93,19 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
+        secrets = _secrets_from_env_or_vault()
         return cls(
-            data_dir=_env("DATA_DIR", ""),
+            database_url=secrets["DATABASE_URL"] or DEFAULT_DATABASE_URL,
             tz=_env("TZ", "Asia/Kolkata"),
             seed_on_start=_flag(os.getenv("SEED_ON_START"), False),
             stt_provider=_env("STT_PROVIDER", "browser").lower(),
             tts_provider=_env("TTS_PROVIDER", "browser").lower(),
-            sarvam_api_key=_env("SARVAM_API_KEY", ""),
+            sarvam_api_key=secrets["SARVAM_API_KEY"],
             llm_provider=_env("LLM_PROVIDER", "none").lower(),
-            anthropic_api_key=_env("ANTHROPIC_API_KEY", ""),
+            anthropic_api_key=secrets["ANTHROPIC_API_KEY"],
             vosk_url=_env("VOSK_URL", ""),
             log_level=_env("LOG_LEVEL", "info").lower(),
-            gemini_api_key=_env("GEMINI_API_KEY", ""),
+            gemini_api_key=secrets["GEMINI_API_KEY"],
             gemini_model=_env("GEMINI_MODEL", DEFAULT_GEMINI_MODEL),
             gemini_fallback_model=_env("GEMINI_FALLBACK_MODEL", DEFAULT_GEMINI_FALLBACK),
             notes_timeout_seconds=_int("NOTES_TIMEOUT_SECONDS", 30, 5, 120),
@@ -104,3 +144,9 @@ class Settings:
                       "fallback_model": self.gemini_fallback_model,
                       "options": {"gemini": self.status("gemini"), "template": READY}},
         }
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """The settings, read once from the environment and the vault."""
+    return Settings.from_env()

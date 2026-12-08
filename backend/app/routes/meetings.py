@@ -3,20 +3,20 @@ from fastapi.responses import Response
 from sqlmodel import Session, delete, select
 
 from ..export.csv_export import meeting_csv
-from ..language.speak_numbers import say
+from ..core.phrases import say
 from ..ledger.engine import CONFIRMED, CORRECTED, PENDING, field_totals
 from ..ledger.reconcile import check_cash, expected_cash
 from ..models import Attendance, Meeting, Member
-from ..schemas import (ApiError, AttendanceIn, CashCountIn, CashCountOut, MeetingCreate,
-                       MeetingListItem, MeetingOut, MemberSummary, SummaryOut)
-from ..settings import Settings
+from ..core.errors import ApiError
+from ..schemas import (AttendanceIn, CashCountIn, CashCountOut, MeetingCreate, MeetingListItem, MeetingOut, MemberSummary, SummaryOut)
+from ..core.settings import Settings
 from .common import (get_session, get_settings, log_event, meeting_rows, phrase, require_open,
                      the_group, the_meeting, to_entry, today)
 
 router = APIRouter()
 
 
-def _present_ids(session: Session, meeting_id: int) -> list[int]:
+def _present_ids(session: Session, meeting_id: str) -> list[str]:
     rows = session.exec(select(Attendance).where(Attendance.meeting_id == meeting_id,
                                                  Attendance.present == True)).all()  # noqa: E712
     return sorted(a.member_id for a in rows)
@@ -69,7 +69,7 @@ def list_meetings(session: Session = Depends(get_session)) -> list[MeetingListIt
 
 
 @router.put("/meetings/{meeting_id}/attendance")
-def set_attendance(meeting_id: int, body: AttendanceIn, session: Session = Depends(get_session)) -> dict:
+def set_attendance(meeting_id: str, body: AttendanceIn, session: Session = Depends(get_session)) -> dict:
     meeting = the_meeting(session, meeting_id)
     require_open(meeting)
     members = session.exec(select(Member).where(Member.group_id == meeting.group_id)).all()
@@ -115,7 +115,7 @@ def _member_statuses(session: Session, meeting: Meeting) -> list[MemberSummary]:
 
 
 @router.get("/meetings/{meeting_id}/summary", response_model=SummaryOut)
-def summary(meeting_id: int, session: Session = Depends(get_session)) -> SummaryOut:
+def summary(meeting_id: str, session: Session = Depends(get_session)) -> SummaryOut:
     """Expected cash and each member's status, when closing the meeting."""
     meeting = the_meeting(session, meeting_id)
     expected = expected_cash(to_entry(r) for r in meeting_rows(session, meeting_id))
@@ -125,7 +125,7 @@ def summary(meeting_id: int, session: Session = Depends(get_session)) -> Summary
 
 
 @router.post("/meetings/{meeting_id}/cash-count", response_model=CashCountOut)
-def cash_count(meeting_id: int, body: CashCountIn, session: Session = Depends(get_session)) -> CashCountOut:
+def cash_count(meeting_id: str, body: CashCountIn, session: Session = Depends(get_session)) -> CashCountOut:
     """Compare the treasurer's count with expected cash. The meeting closes when they match."""
     meeting = the_meeting(session, meeting_id)
     require_open(meeting)
@@ -147,7 +147,7 @@ def cash_count(meeting_id: int, body: CashCountIn, session: Session = Depends(ge
 
 
 @router.get("/meetings/{meeting_id}/export.csv")
-def export_csv(meeting_id: int, session: Session = Depends(get_session)) -> Response:
+def export_csv(meeting_id: str, session: Session = Depends(get_session)) -> Response:
     meeting = the_meeting(session, meeting_id)
     group = the_group(session)
     statuses = _member_statuses(session, meeting)

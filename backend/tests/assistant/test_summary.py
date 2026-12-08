@@ -6,7 +6,8 @@ from fastapi.testclient import TestClient
 from app.assistant import summarizer as summarizer_module
 from app.main import create_app
 from app.notes.gemini_client import DraftError
-from app.settings import Settings
+from app.core.settings import Settings
+from tests.helpers import member_ids
 
 
 class FakeSummarizer:
@@ -25,20 +26,21 @@ class FakeSummarizer:
 
 
 @pytest.fixture
-def make(tmp_path, monkeypatch):
+def make(fresh_db, monkeypatch):
     monkeypatch.setattr(summarizer_module, "_cache", {})
     clients = []
 
     def build(summarizer=None):
-        app = create_app(Settings(data_dir=str(tmp_path), seed_on_start=True))
+        app = create_app(Settings(database_url=fresh_db, seed_on_start=True))
         app.state.assistant_router_factory = lambda _s: None
         app.state.assistant_summarizer_factory = lambda _s: summarizer
         c = TestClient(app)
         c.__enter__()
         clients.append(c)
+        ids = member_ids(c)
         meeting = c.post("/api/meetings", json={"date": "2026-11-30"}).json()["id"]
-        c.put(f"/api/meetings/{meeting}/attendance", json={"present_member_ids": [1, 2, 3]})
-        tx = c.post("/api/transactions", json={"meeting_id": meeting, "member_id": 1, "savings": 100, "repayment": 500}).json()
+        c.put(f"/api/meetings/{meeting}/attendance", json={"present_member_ids": [ids["Sunita"], ids["Rekha"], ids["Meena"]]})
+        tx = c.post("/api/transactions", json={"meeting_id": meeting, "member_id": ids["Sunita"], "savings": 100, "repayment": 500}).json()
         c.post(f"/api/transactions/{tx['id']}/confirm")
         for line in ["मीना को अगले महीने दो हज़ार का लोन चाहिए बकरी के लिए", "अगली बैठक पाँच तारीख को पंचायत भवन में"]:
             c.post(f"/api/meetings/{meeting}/utterances", json={"kind": "discussion", "text": line})

@@ -107,7 +107,8 @@ http://localhost:8080/docs).
   rule-based understanding.
 - **AI never touches money.** Speech becomes text; our own Python code turns text into amounts
   (Devanagari, Roman Hinglish, digits, English, and डेढ़/ढाई/साढ़े/सवा/पौने) and does every
-  calculation in whole rupees. The database itself refuses fractional rupees.
+  calculation in whole rupees. Money columns refuse fractional or negative rupees before
+  anything reaches the database.
 - **Nothing is saved until she says "haan".** Every entry is pending first. A correction keeps
   the old value in an append-only history (the database refuses edits to it).
 - **Listen or speak, never both.** The mic is closed while the app talks, so it never hears itself.
@@ -138,14 +139,22 @@ never sent to the browser or returned by `/api/config`.
   to the browser maker's speech service (Google for Chrome, Microsoft for Edge).
 - **The demo data is invented.** "Jai Maa Durga SHG" and its ten members are not real people.
 - Discussion is saved as text only, after a spoken notice at the start of each meeting.
-- Data lives in a SQLite file in the `bolti-data` Docker volume.
+- Data lives in PostgreSQL, in the `lekhasakhi-db` Docker volume. Every request sees only the
+  rows of its own groups (row-level security), and every write leaves an audit row.
 
-## Tests
+## Tests and local development
+
+The backend needs PostgreSQL. Docker Compose starts a local one on `127.0.0.1:5433`:
 
 ```bash
-cd backend && pip install -r requirements.txt -r requirements-dev.txt && python -m pytest -q   # parser, ledger, API flow
+docker compose --profile dev up -d dev-db        # once; the tests make their own lekhasakhi_test database
+cd backend && pip install -r requirements.txt -r requirements-dev.txt && python -m pytest -q   # parser, ledger, API, core
 cd frontend && npm ci && npm test                                                              # turn flow state machine
 ```
+
+To run the server outside Docker, start the same `dev-db`, then `cd backend && uvicorn app.main:app
+--reload`. It migrates the database on start (Alembic, `backend/migrations/`) and reads
+`DATABASE_URL` and the keys from the environment, or from OpenBao when `OPENBAO_ADDR` is set.
 
 CI runs both on every push, then builds the image, starts it with no keys and checks the health
 endpoint and main screen: the fresh-clone test, automated.
@@ -153,7 +162,8 @@ endpoint and main screen: the fresh-clone test, automated.
 ## Known limits
 
 - Voice needs Chrome or Edge; their Hindi recognition usually needs internet.
-- One group, one device, no logins. Hindi and Hinglish only.
+- One group, one device. Sign-in is a local development user until passkeys arrive. Hindi and
+  Hinglish only.
 - A repayment above loan + interest is flagged; if confirmed anyway, the extra is not recorded
   and will show up as a difference in the cash check.
 - The CSV is "LokOS-style": LokOS's real import format is not confirmed.
@@ -162,9 +172,11 @@ endpoint and main screen: the fresh-clone test, automated.
 ## Project layout
 
 ```
-backend/   FastAPI + SQLite: language/ (understanding), ledger/ (money), routes/ (API), tests/
+backend/   FastAPI + PostgreSQL: core/ (settings, ids, money, database, audit), identity/ (sign-in),
+           language/ (understanding), ledger/ (money), routes/ (API), migrations/ (Alembic), tests/
 frontend/  React + Vite + TypeScript + Tailwind: flow/ (turn state machine), voice/, screens/
-docs/      ARCHITECTURE.md (full design), DEMO_SCRIPT.md, DECK_NOTES.md
+docs/      PRODUCT_SPEC.md (the product and build plan), ARCHITECTURE.md (hackathon version),
+           DEMO_SCRIPT.md, DECK_NOTES.md
 ```
 
 Built during the hackathon with Claude Code.

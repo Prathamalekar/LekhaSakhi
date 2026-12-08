@@ -5,13 +5,17 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, select
 
-from .db import create_tables, drop_tables
+from .core.database import SYSTEM, scoped_session
 from .models import Group, Member
 
 # backend/seed locally; /app/seed in the Docker image (the Dockerfile copies it there).
+# Every table the demo reset empties. audit_log is not one of them: the audit survives a reset.
+APP_TABLES = ("group", "member", "meeting", "attendance", "transaction", "event", "utterance",
+              "meeting_notes", "action")
 SEED_FILE = Path(__file__).resolve().parent.parent / "seed" / "jai_maa_durga_shg.json"
 
 
@@ -33,7 +37,7 @@ def _insert(session: Session, data: dict) -> None:
 
 def seed_if_empty(engine: Engine, path: Path = SEED_FILE) -> bool:
     """Load the demo group on first start. Returns True if it loaded anything."""
-    with Session(engine) as session:
+    with scoped_session(engine, SYSTEM) as session:
         if session.exec(select(Group)).first() is not None:
             return False
         _insert(session, load_seed_data(path))
@@ -42,11 +46,13 @@ def seed_if_empty(engine: Engine, path: Path = SEED_FILE) -> bool:
 
 
 def reset_demo(engine: Engine, path: Path = SEED_FILE, with_demo: bool = True) -> None:
-    """Drop every table (history included); reload the demo group, or leave the app empty."""
-    drop_tables(engine)
-    create_tables(engine)
-    if not with_demo:
-        return
-    with Session(engine) as session:
-        _insert(session, load_seed_data(path))
+    """Empty every table (history included); reload the demo group, or leave the app empty.
+
+    TRUNCATE skips the append-only triggers, as dropping the tables did before; it is the demo
+    reset's alone, and becomes practice mode (never in production) in a later stage.
+    """
+    with scoped_session(engine, SYSTEM) as session:
+        session.execute(text("TRUNCATE " + ", ".join(f'"{t}"' for t in APP_TABLES)))
+        if with_demo:
+            _insert(session, load_seed_data(path))
         session.commit()

@@ -4,12 +4,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from app.settings import Settings
+from app.core.settings import Settings
 
 
 @pytest.fixture
-def client(tmp_path):
-    with TestClient(create_app(Settings(data_dir=str(tmp_path), seed_on_start=True))) as c:
+def client(fresh_db):
+    with TestClient(create_app(Settings(database_url=fresh_db, seed_on_start=True))) as c:
         yield c
 
 
@@ -55,8 +55,8 @@ def test_starts_with_no_keys(client):
     assert len(_members(client)) == 10
 
 
-def test_config_never_returns_a_key(tmp_path):
-    settings = Settings(data_dir=str(tmp_path), seed_on_start=True, sarvam_api_key="sk-secret-123", stt_provider="sarvam")
+def test_config_never_returns_a_key(fresh_db):
+    settings = Settings(database_url=fresh_db, seed_on_start=True, sarvam_api_key="sk-secret-123", stt_provider="sarvam")
     with TestClient(create_app(settings)) as c:
         body = c.get("/api/config").text
     assert "sk-secret-123" not in body and '"active":"sarvam"' in body.replace(" ", "")

@@ -2,7 +2,7 @@
 // Listen or speak, never both: the mic is aborted before every sentence.
 import { useEffect, useReducer, useState } from 'react'
 import { api, ApiError } from '../api/client'
-import type { Phrases } from '../api/types'
+import type { Id, Phrases } from '../api/types'
 import { chime } from '../voice/chime'
 import type { Listener, Speaker } from '../voice/types'
 import { initialNotes, reduceNotes, type NotesEvent } from './notesMachine'
@@ -13,7 +13,7 @@ function failure(seq: number, err: unknown): NotesEvent {
 }
 
 export function useNotesFlow({ meetingId, phrases, listener, speaker, autoplay, version }: {
-  meetingId: number
+  meetingId: Id
   phrases: Phrases
   listener: Listener | null
   speaker: Speaker

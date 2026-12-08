@@ -1,3 +1,7 @@
+> **Superseded.** This guide describes the hackathon (Round 2) version of the app.
+> [PRODUCT_SPEC.md](PRODUCT_SPEC.md) replaces it as the source of truth. Read this file only to
+> understand older code; where the two disagree, PRODUCT_SPEC.md wins.
+
 # Bolti Bahi: Round 2 architecture and build guide
 
 Nov 27, 2026 · @pratham

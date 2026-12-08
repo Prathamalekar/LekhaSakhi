@@ -1,7 +1,7 @@
 // Shared state for the LekhaSakhi assistant dock: which mic/speaker to use, whether it may listen
 // right now, and the conversation, kept across screens (AppShell remounts on every screen change).
 import { useSyncExternalStore } from 'react'
-import type { ActionAnswer, AskOut } from '../api/types'
+import type { ActionAnswer, AskOut, Id } from '../api/types'
 import type { Listener, Speaker } from './types'
 
 export interface ChatMessage {
@@ -15,13 +15,13 @@ export interface ChatMessage {
 export interface AssistantEnv {
   enabled: boolean            // the dock is shown on this screen
   micBusy: boolean            // another part of the app is using the mic (a turn, recording)
-  meetingId: number | null
+  meetingId: Id | null
   listener: Listener | null
   speaker: Speaker | null
   sampleName: string | null   // for the suggestion chips
   open: boolean
   messages: ChatMessage[]
-  contextMemberId: number | null
+  contextMemberId: Id | null
   onMoneyChanged: (() => void) | null   // the app reloads balances after a loan, withdrawal or deposit
 }
 

@@ -3,7 +3,7 @@
 import { ArrowLeft, Bot, Check, FileJson, FileText, Pencil, PlayCircle, RefreshCw, SkipForward, Square, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../api/client'
-import type { NotesOut, Phrases } from '../api/types'
+import type { Id, NotesOut, Phrases } from '../api/types'
 import { AppShell, PageTitle } from '../components/AppShell'
 import { MicButton } from '../components/MicButton'
 import { NoteCard } from '../components/NoteCard'
@@ -14,7 +14,7 @@ import { useNotesFlow } from '../flow/useNotesFlow'
 import type { Listener, Speaker } from '../voice/types'
 
 export function NotesScreen({ meetingId, groupName, phrases, listener, speaker, fresh, onBack }: {
-  meetingId: number
+  meetingId: Id
   groupName: string
   phrases: Phrases
   listener: Listener | null

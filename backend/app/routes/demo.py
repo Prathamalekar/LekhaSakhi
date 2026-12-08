@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Request
-from sqlmodel import Session
 
+from ..core.database import SYSTEM, scoped_session
 from ..schemas import GroupOut, ResetIn
 from ..seed import reset_demo
 from .group import group_out
@@ -16,5 +16,5 @@ def reset(request: Request, body: ResetIn | None = None) -> GroupOut | None:
     reset_demo(engine, with_demo=with_demo)
     if not with_demo:
         return None
-    with Session(engine) as session:
+    with scoped_session(engine, SYSTEM) as session:
         return group_out(session)

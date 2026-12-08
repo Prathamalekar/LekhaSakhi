@@ -5,6 +5,7 @@ import re
 from app.notes.gemini_client import DraftError
 
 from .conftest import FakeModel, golden, start_meeting
+from tests.helpers import member_ids
 
 
 def _draft(client, meeting_id, force=False):
@@ -19,7 +20,7 @@ def test_good_gemini_reply_merges_with_the_ledger(app_with):
     client = app_with(fake)
     meeting_id = start_meeting(client, g["utterances"])
     # A confirmed payment in the same meeting: it must appear only in the ledger part.
-    tx = client.post("/api/transactions", json={"meeting_id": meeting_id, "member_id": 1, "savings": 100, "repayment": 500}).json()
+    tx = client.post("/api/transactions", json={"meeting_id": meeting_id, "member_id": member_ids(client)["Sunita"], "savings": 100, "repayment": 500}).json()
     client.post(f"/api/transactions/{tx['id']}/confirm")
 
     out = _draft(client, meeting_id)

@@ -1,6 +1,6 @@
 import { Calculator, FileText, Mic, Sparkles, UserCheck } from 'lucide-react'
 import { RecordingBanner } from '../components/RecordingBanner'
-import type { Group, MemberStatus, Summary } from '../api/types'
+import type { Group, Id, MemberStatus, Summary } from '../api/types'
 import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
 import { MemberTile } from '../components/MemberTile'
 import { StatusBanner } from '../components/StatusBanner'
@@ -11,22 +11,22 @@ export function MemberGrid({ group, summary, recheck, problems, demoHelper, onTo
   recording, canRecord, onToggleRecording, onTagSpeaker, onNotes }: {
   group: Group
   summary: Summary | null
-  recheck: Set<number>
+  recheck: Set<Id>
   problems: string[]
   demoHelper: boolean
   onToggleDemoHelper: () => void
-  onPick: (memberId: number) => void
+  onPick: (memberId: Id) => void
   onAttendance: () => void
   onClose: () => void
   onNav: (target: NavTarget) => void
   recording: { state: 'off' | 'listening' | 'paused' | 'error'; interim: string; lastSaved: string | null; speaker: string | null; error?: string }
   canRecord: boolean
   onToggleRecording: () => void
-  onTagSpeaker: (memberId: number) => void
+  onTagSpeaker: (memberId: Id) => void
   onNotes: () => void
 }) {
   const isRecording = recording.state !== 'off'
-  const statusOf = (id: number): MemberStatus => {
+  const statusOf = (id: Id): MemberStatus => {
     const s = summary?.members.find((m) => m.member_id === id)?.status ?? 'waiting'
     return recheck.has(id) && s !== 'confirmed' ? 'recheck' : s
   }

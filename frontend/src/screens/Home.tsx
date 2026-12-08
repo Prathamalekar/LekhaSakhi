@@ -1,5 +1,5 @@
 import { CircleCheck, FileText, History, Vault, Landmark, Mic, PiggyBank, Play, Plus, TriangleAlert, UserPlus, Users } from 'lucide-react'
-import type { Group, MeetingListItem } from '../api/types'
+import type { Group, Id, MeetingListItem } from '../api/types'
 import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
 import { StatusBanner } from '../components/StatusBanner'
 import { Badge, Button, Card, ErrorNote, rupees, Stat } from '../components/ui'
@@ -17,7 +17,7 @@ export function Home({ group, meetings, problems, busy, error, onStart, onNav, o
   error: string | null
   onStart: (startNew: boolean) => void
   onNav: (target: NavTarget) => void
-  onNotes: (meetingId: number) => void
+  onNotes: (meetingId: Id) => void
 }) {
   const open = meetings.find((m) => m.status === 'open')
   const past = meetings.filter((m) => m.status === 'closed')

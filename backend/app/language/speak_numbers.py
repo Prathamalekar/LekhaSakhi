@@ -2,29 +2,17 @@
 
 4550 -> "चार हज़ार पाँच सौ पचास" (spoken) and "₹4,550" (shown). Amounts are
 always spoken as whole Hindi words, never digit by digit, and every spoken
-sentence is built here from phrases_hi.json, so all wording lives in one place.
+sentence is built from phrases_hi.json by app.core.phrases.say, so all wording lives in one place.
 """
 
 from __future__ import annotations
 
-import json
-from dataclasses import dataclass
 from functools import lru_cache
-from pathlib import Path
 
+from ..core.phrases import Line, Name, say
 from .normalize import lexicon
 
-PHRASES_FILE = Path(__file__).with_name("phrases_hi.json")
 MAX_SPEAKABLE = 99_99_999  # 99 lakh: far above any SHG amount
-
-
-@dataclass(frozen=True)
-class Line:
-    speak: str  # Devanagari, for the voice
-    show: str   # Roman Hinglish, for the screen
-
-
-Name = tuple[str, str]  # (devanagari, roman), e.g. ("सुनीता", "Sunita")
 
 
 def _canonical(entry: str) -> str:
@@ -94,28 +82,6 @@ def format_rupees(n: int) -> str:
             groups.insert(0, head)
         digits = ",".join(groups + [tail])
     return f"{sign}₹{digits}"
-
-
-@lru_cache(maxsize=1)
-def phrases() -> dict[str, dict[str, str]]:
-    with PHRASES_FILE.open(encoding="utf-8") as f:
-        data = json.load(f)
-    return {k: v for k, v in data.items() if not k.startswith("_")}
-
-
-def say(key: str, *, name: Name | None = None, **values: int | Line) -> Line:
-    """Fill a phrase. Ints become Hindi words (speak) and ₹ digits (show)."""
-    template = phrases()[key]
-    speak_values: dict[str, str] = {}
-    show_values: dict[str, str] = {}
-    if name is not None:
-        speak_values["name"], show_values["name"] = name
-    for k, v in values.items():
-        if isinstance(v, Line):
-            speak_values[k], show_values[k] = v.speak, v.show
-        else:
-            speak_values[k], show_values[k] = to_hindi_words(v), format_rupees(v)
-    return Line(template["speak"].format(**speak_values), template["show"].format(**show_values))
 
 
 def heard_amounts(savings: int | None = None, repayment: int | None = None,

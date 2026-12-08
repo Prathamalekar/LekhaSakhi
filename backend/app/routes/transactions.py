@@ -5,12 +5,13 @@ import json
 from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
 
-from ..language.speak_numbers import read_back, say
+from ..core.phrases import say
+from ..language.speak_numbers import read_back
 from ..ledger.engine import (CONFIRMED, CORRECTED, PENDING, Payment, apply_confirmed, confirm, normalise_payment,
                              field_totals, plan_entries, split_repayment, unusual_reasons)
 from ..models import Attendance, Member, Transaction
-from ..schemas import (ApiError, ConfirmOut, CorrectIn, SplitOut, TransactionCreate,
-                       TransactionOut)
+from ..core.errors import ApiError
+from ..schemas import ConfirmOut, CorrectIn, SplitOut, TransactionCreate, TransactionOut
 from .common import (balance_of, entry_out, get_session, log_event, member_out, name_of,
                      pending_rows, phrase, require_open, rules_of, the_group, the_meeting,
                      the_member, to_entry)
@@ -18,7 +19,7 @@ from .common import (balance_of, entry_out, get_session, log_event, member_out, 
 router = APIRouter()
 
 
-def _payment_out(session: Session, meeting_id: int, member: Member) -> TransactionOut:
+def _payment_out(session: Session, meeting_id: str, member: Member) -> TransactionOut:
     """Describe the member's current pending entry: rows, split preview, unusual reasons, read-back."""
     group = the_group(session)
     rows = pending_rows(session, meeting_id, member.id)
@@ -45,13 +46,13 @@ def _payment_out(session: Session, meeting_id: int, member: Member) -> Transacti
         shortfall_line=shortfall_line)
 
 
-def _add_rows(session: Session, entries, meeting_id: int, member_id: int, extra: dict) -> None:
+def _add_rows(session: Session, entries, meeting_id: str, member_id: str, extra: dict) -> None:
     for e in entries:
         session.add(Transaction(meeting_id=meeting_id, member_id=member_id, type=e.type,
                                 amount=e.amount, status=PENDING, **extra))
 
 
-def _row(session: Session, transaction_id: int) -> Transaction:
+def _row(session: Session, transaction_id: str) -> Transaction:
     row = session.get(Transaction, transaction_id)
     if row is None:
         raise ApiError(404, "unknown_transaction", f"No transaction with id {transaction_id}.")
@@ -100,7 +101,7 @@ def create(body: TransactionCreate, session: Session = Depends(get_session)) -> 
 
 
 @router.post("/transactions/{transaction_id}/confirm", response_model=ConfirmOut)
-def confirm_entry(transaction_id: int, session: Session = Depends(get_session)) -> ConfirmOut:
+def confirm_entry(transaction_id: str, session: Session = Depends(get_session)) -> ConfirmOut:
     """After "haan": confirm every pending row of this member's entry and update her balances."""
     row = _row(session, transaction_id)
     meeting = the_meeting(session, row.meeting_id)
@@ -123,7 +124,7 @@ def confirm_entry(transaction_id: int, session: Session = Depends(get_session)) 
 
 
 @router.post("/transactions/{transaction_id}/correct", response_model=TransactionOut)
-def correct_entry(transaction_id: int, body: CorrectIn, session: Session = Depends(get_session)) -> TransactionOut:
+def correct_entry(transaction_id: str, body: CorrectIn, session: Session = Depends(get_session)) -> TransactionOut:
     """After "nahi": replace one field. The old rows stay in history as corrected."""
     row = _row(session, transaction_id)
     meeting = the_meeting(session, row.meeting_id)

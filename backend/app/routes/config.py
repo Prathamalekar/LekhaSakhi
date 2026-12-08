@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends
 
-from ..language.speak_numbers import phrases
+from ..core.phrases import phrases
 from ..notes.gemini_client import runtime_status
-from ..settings import APP_VERSION, Settings
+from ..core.settings import APP_VERSION, Settings
 from .common import get_settings
 
 router = APIRouter()

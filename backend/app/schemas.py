@@ -1,4 +1,4 @@
-"""Request and response shapes for every endpoint, plus the one error shape.
+"""Request and response shapes for every endpoint (the error shape is in app.core.errors).
 
 Money fields are strict ints: 100.0, 100.5 and "100" are all refused with
 a 422, so a float can never enter the money path through the API.
@@ -18,22 +18,13 @@ Source = Literal["browser", "sarvam", "vosk", "keypad"]
 FieldName = Literal["savings", "repayment", "fine"]
 
 
-class ApiError(Exception):
-    """Raised by routes; main.py turns it into {"error": {code, message, speak, show}}."""
-
-    def __init__(self, status: int, code: str, message: str, speak: str | None = None,
-                 show: str | None = None) -> None:
-        super().__init__(message)
-        self.status, self.code, self.message, self.speak, self.show = status, code, message, speak, show
-
-
 class PhraseOut(BaseModel):
     speak: str   # Devanagari, for the voice
     show: str    # Roman, for the screen
 
 
 class MemberOut(BaseModel):
-    id: int
+    id: str
     name_roman: str
     name_devanagari: str
     savings_total: int
@@ -42,7 +33,7 @@ class MemberOut(BaseModel):
 
 
 class GroupOut(BaseModel):
-    id: int
+    id: str
     name: str
     savings_per_meeting: int
     interest_rate_percent_per_month: int
@@ -67,7 +58,7 @@ class MeetingCreate(BaseModel):
 
 
 class MeetingListItem(BaseModel):
-    id: int
+    id: str
     date: Date
     status: str
     expected_cash: int | None
@@ -97,17 +88,17 @@ class ResetIn(BaseModel):
 
 
 class MeetingOut(BaseModel):
-    id: int
+    id: str
     date: Date
     status: str
     expected_cash: int | None
     counted_cash: int | None
     resumed: bool = False
-    present_member_ids: list[int] = []
+    present_member_ids: list[str] = []
 
 
 class AttendanceIn(BaseModel):
-    present_member_ids: list[int]
+    present_member_ids: list[str]
 
 
 class AlternativeIn(BaseModel):
@@ -116,8 +107,8 @@ class AlternativeIn(BaseModel):
 
 
 class UnderstandIn(BaseModel):
-    meeting_id: int
-    member_id: int | None = None
+    meeting_id: str
+    member_id: str | None = None
     expect: Expect
     transcript: str = ""
     alternatives: list[AlternativeIn] = []
@@ -139,8 +130,8 @@ class UnderstandOut(BaseModel):
 
 
 class TransactionCreate(BaseModel):
-    meeting_id: int
-    member_id: int
+    meeting_id: str
+    member_id: str
     savings: Rupees = 0
     repayment: Rupees = 0
     fine: Rupees = 0
@@ -151,7 +142,7 @@ class TransactionCreate(BaseModel):
 
 
 class EntryOut(BaseModel):
-    id: int
+    id: str
     type: str
     amount: int
     status: str
@@ -166,9 +157,9 @@ class SplitOut(BaseModel):
 
 
 class TransactionOut(BaseModel):
-    id: int                           # any pending row id works for confirm/correct
-    meeting_id: int
-    member_id: int
+    id: str                           # any pending row id works for confirm/correct
+    meeting_id: str
+    member_id: str
     status: str
     savings: int
     repayment: int
@@ -193,7 +184,7 @@ class ConfirmOut(BaseModel):
 
 
 class MemberSummary(BaseModel):
-    member_id: int
+    member_id: str
     name_roman: str
     present: bool
     status: str                       # absent | waiting | pending | confirmed | recheck
@@ -218,12 +209,12 @@ class CashCountOut(BaseModel):
     expected: int
     counted: int
     difference: int                   # expected - counted: positive = cash short
-    recheck_member_ids: list[int]
+    recheck_member_ids: list[str]
     line: PhraseOut
 
 
 class BalanceOut(BaseModel):
-    member_id: int
+    member_id: str
     kind: Literal["savings", "loan"]
     amount: int
     line: PhraseOut
@@ -241,7 +232,7 @@ UtteranceKind = Literal["payment_turn", "discussion", "closing_question"]
 
 class UtteranceIn(BaseModel):
     kind: UtteranceKind = "discussion"
-    member_id: int | None = None
+    member_id: str | None = None
     text: Annotated[str, Field(min_length=1, max_length=1000)]
     alternatives: list[AlternativeIn] = []
     confidence: float | None = None
@@ -252,7 +243,7 @@ class UtteranceOut(BaseModel):
     id: str               # u17
     seq: int
     kind: str
-    member_id: int | None
+    member_id: str | None
     text: str
     confidence: float | None
     spoken_at: str
@@ -282,8 +273,8 @@ class NoteCorrectIn(BaseModel):
 class AskIn(BaseModel):
     question: Annotated[str, Field(min_length=1, max_length=500)]
     alternatives: list[Annotated[str, Field(max_length=500)]] = []
-    meeting_id: int | None = None
-    context_member_id: int | None = None     # the member the last answer was about ("और उसका लोन?")
+    meeting_id: str | None = None
+    context_member_id: str | None = None     # the member the last answer was about ("और उसका लोन?")
 
 
 class AskOut(BaseModel):
@@ -293,7 +284,7 @@ class AskOut(BaseModel):
     args: dict
     via: str                  # rules (no tokens) | gemini (one function call) | fallback
     model: str | None = None
-    member_id: int | None = None
+    member_id: str | None = None
     data: dict = {}
     notes: list[str] = []
     pending_action: dict | None = None    # waiting for "haan": POST /api/assistant/actions/{id}/answer
@@ -308,8 +299,8 @@ class ActionAnswerIn(BaseModel):
 class ActionAnswerOut(BaseModel):
     result: Literal["confirmed", "cancelled", "unclear", "refused"]
     answer: PhraseOut
-    action_id: int
-    member_id: int
+    action_id: str
+    member_id: str
     fund_balance: int          # khata available after the answer
     savings_total: int
     loan_principal: int

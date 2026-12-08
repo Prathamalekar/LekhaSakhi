@@ -2,14 +2,14 @@
 // the mic is aborted before every sentence, and opens only MIC_DELAY_MS after speech has ended.
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { api, ApiError } from '../api/client'
-import type { Member, Phrases } from '../api/types'
+import type { Id, Member, Phrases } from '../api/types'
 import { chime } from '../voice/chime'
 import type { Listener, Speaker } from '../voice/types'
 import { initialTurn, reduce, type TurnEvent } from './machine'
 import { MIC_DELAY_MS, type Outcome } from './states'
 
 interface Options {
-  meetingId: number
+  meetingId: Id
   member: Member
   phrases: Phrases
   listener: Listener | null   // null: no usable mic, the turn runs on taps and the keypad

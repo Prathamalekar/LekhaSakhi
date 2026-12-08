@@ -1,5 +1,8 @@
 // Shapes returned by the FastAPI server (backend/app/schemas.py). Money is whole rupees.
 
+// A record id: a ULID, 26 characters, made by the server (backend/app/core/ids.py).
+export type Id = string
+
 export interface Line {
   speak: string // Devanagari, for the voice
   show: string  // Roman Hinglish, for the screen
@@ -21,7 +24,7 @@ export interface Amounts {
 }
 
 export interface Member {
-  id: number
+  id: Id
   name_roman: string
   name_devanagari: string
   savings_total: number
@@ -30,7 +33,7 @@ export interface Member {
 }
 
 export interface Group {
-  id: number
+  id: Id
   name: string
   savings_per_meeting: number
   interest_rate_percent_per_month: number
@@ -50,17 +53,17 @@ export interface Khata {
 }
 
 export interface Meeting {
-  id: number
+  id: Id
   date: string
   status: 'open' | 'closed'
   expected_cash: number | null
   counted_cash: number | null
   resumed: boolean
-  present_member_ids: number[]
+  present_member_ids: Id[]
 }
 
 export interface MeetingListItem {
-  id: number
+  id: Id
   date: string
   status: 'open' | 'closed'
   expected_cash: number | null
@@ -98,7 +101,7 @@ export interface Understood {
 }
 
 export interface Entry {
-  id: number
+  id: Id
   type: 'savings' | 'interest' | 'principal' | 'fine'
   amount: number
   status: 'pending' | 'confirmed' | 'corrected'
@@ -113,9 +116,9 @@ export interface Split {
 }
 
 export interface Transaction {
-  id: number
-  meeting_id: number
-  member_id: number
+  id: Id
+  meeting_id: Id
+  member_id: Id
   status: string
   savings: number
   repayment: number
@@ -137,7 +140,7 @@ export interface Confirmed {
 export type MemberStatus = 'absent' | 'waiting' | 'pending' | 'confirmed' | 'recheck'
 
 export interface MemberSummary {
-  member_id: number
+  member_id: Id
   name_roman: string
   present: boolean
   status: MemberStatus
@@ -158,7 +161,7 @@ export interface CashCount {
   expected: number
   counted: number
   difference: number // expected - counted: positive = cash short
-  recheck_member_ids: number[]
+  recheck_member_ids: Id[]
   line: Line
 }
 
@@ -183,7 +186,7 @@ export interface Utterance {
   id: string // u17
   seq: number
   kind: UtteranceKind
-  member_id: number | null
+  member_id: Id | null
   text: string
   confidence: number | null
   spoken_at: string
@@ -203,7 +206,7 @@ export interface NotesMoney {
 }
 
 export interface MeetingNotes {
-  meeting_id: number
+  meeting_id: Id
   group_name: string
   date: string
   attendance: { present: string[]; absent: string[] }
@@ -257,16 +260,16 @@ export interface AskOut {
   args: Record<string, unknown>
   via: 'rules' | 'gemini' | 'fallback'
   model: string | null
-  member_id: number | null
+  member_id: Id | null
   data: Record<string, unknown>
   notes: string[]
   pending_action: PendingAction | null
 }
 
 export interface PendingAction {
-  id: number
+  id: Id
   kind: 'loan' | 'withdrawal' | 'deposit'
-  member_id: number
+  member_id: Id
   member: string
   amount: number
   fund_before: number
@@ -279,8 +282,8 @@ export interface PendingAction {
 export interface ActionAnswer {
   result: 'confirmed' | 'cancelled' | 'unclear' | 'refused'
   answer: Line
-  action_id: number
-  member_id: number
+  action_id: Id
+  member_id: Id
   fund_balance: number
   savings_total: number
   loan_principal: number

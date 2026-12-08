@@ -7,7 +7,8 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.notes.gemini_client import DraftError
-from app.settings import Settings
+from app.core.settings import Settings
+from tests.helpers import member_ids
 
 
 class FakeRouter:
@@ -26,11 +27,11 @@ class FakeRouter:
 
 
 @pytest.fixture
-def make(tmp_path):
+def make(fresh_db):
     clients = []
 
     def build(router=None):
-        app = create_app(Settings(data_dir=str(tmp_path), seed_on_start=True))
+        app = create_app(Settings(database_url=fresh_db, seed_on_start=True))
         app.state.assistant_router_factory = lambda _s: router
         c = TestClient(app)
         c.__enter__()
@@ -67,11 +68,12 @@ def test_follow_up_uses_the_member_from_the_last_answer(make):
 
 def test_meeting_questions(make):
     c = make()
+    ids = member_ids(c)
     meeting = c.post("/api/meetings", json={}).json()["id"]
-    c.put(f"/api/meetings/{meeting}/attendance", json={"present_member_ids": [1, 2, 3]})
+    c.put(f"/api/meetings/{meeting}/attendance", json={"present_member_ids": [ids["Sunita"], ids["Rekha"], ids["Meena"]]})
 
     assert ask(c, "आज कितना जमा हुआ?", meeting_id=meeting)["answer"]["speak"] == "इस बैठक में अभी किसी ने जमा नहीं किया।"
-    tx = c.post("/api/transactions", json={"meeting_id": meeting, "member_id": 1, "savings": 100, "repayment": 500}).json()
+    tx = c.post("/api/transactions", json={"meeting_id": meeting, "member_id": ids["Sunita"], "savings": 100, "repayment": 500}).json()
     c.post(f"/api/transactions/{tx['id']}/confirm")
 
     totals = ask(c, "आज कितना जमा हुआ?", meeting_id=meeting)

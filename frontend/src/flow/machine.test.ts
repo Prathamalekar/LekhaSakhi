@@ -18,8 +18,8 @@ const understood = (o: Partial<Understood>): Understood => ({
   line: null, warnings: [], unusual: [], transcript: '', ...o,
 })
 
-const tx = (id: number, repayment: number): Transaction => ({
-  id, meeting_id: 1, member_id: 1, status: 'pending', savings: 100, repayment, fine: 0,
+const tx = (id: string, repayment: number): Transaction => ({
+  id, meeting_id: 'MEETING1', member_id: 'SUNITA1', status: 'pending', savings: 100, repayment, fine: 0,
   total: 100 + repayment, entries: [], split: null, unusual: [], shortfall_line: null,
   read_back: { speak: `सुनीता जी, बचत सौ रुपये, किस्त ${repayment}। सही है?`, show: 'Sunita ji ... Sahi hai?' },
 })
@@ -51,13 +51,13 @@ describe('one member turn', () => {
     expect(s.effect).toMatchObject({ kind: 'understand', expect: 'amounts' })
     s = run(start, spoken, heard('x'), answer({ result: 'clear', savings: 100, repayment: 500 }))
     expect(s.effect).toMatchObject({ kind: 'create', amounts: { savings: 100, repayment: 500 }, source: 'browser' })
-    s = reduce(s, ready(tx(7, 500))(s))
+    s = reduce(s, ready(tx('TX7', 500))(s))
     expect(s.mode).toBe('readback')
-    expect(s.effect).toMatchObject({ kind: 'speak', line: tx(7, 500).read_back, then: 'listen' })
+    expect(s.effect).toMatchObject({ kind: 'speak', line: tx('TX7', 500).read_back, then: 'listen' })
     s = reduce(s, spoken(s))
     expect(s.effect).toEqual({ kind: 'listen', expect: 'yes_no', timeoutMs: 5000 })
     s = reduce(s, answer({ result: 'yes', answer: 'yes' })(s))
-    expect(s.effect).toEqual({ kind: 'confirm', id: 7 })
+    expect(s.effect).toEqual({ kind: 'confirm', id: 'TX7' })
     s = reduce(s, { type: 'CONFIRMED', seq: s.seq, line: { speak: 'दर्ज हो गया।', show: 'Darj ho gaya.' } })
     expect(s.effect).toMatchObject({ kind: 'speak', chime: 'ok', then: 'finish' })
     s = reduce(s, spoken(s))
@@ -65,19 +65,19 @@ describe('one member turn', () => {
   })
 
   it('"nahi" loop: which amount, the right amount, then a new read-back', () => {
-    let s = run(start, spoken, heard('x'), answer({ savings: 100, repayment: 500 }), ready(tx(7, 500)), spoken,
+    let s = run(start, spoken, heard('x'), answer({ savings: 100, repayment: 500 }), ready(tx('TX7', 500)), spoken,
       answer({ result: 'no', answer: 'no' }))
     expect(s.mode).toBe('which_field')
     expect(s.line?.speak).toBe('कौन सी रकम गलत है?')
-    s = run(start, spoken, heard('x'), answer({ savings: 100, repayment: 500 }), ready(tx(7, 500)), spoken,
+    s = run(start, spoken, heard('x'), answer({ savings: 100, repayment: 500 }), ready(tx('TX7', 500)), spoken,
       answer({ result: 'no', answer: 'no' }), spoken, answer({ result: 'ok', answer: 'repayment', line: phrases.say_correct_amount }))
     expect(s.mode).toBe('correct_amount')
     s = reduce(s, spoken(s))
     s = reduce(s, answer({ result: 'ok', answer: 400 })(s))
-    expect(s.effect).toEqual({ kind: 'correct', id: 7, field: 'repayment', amount: 400 })
-    s = reduce(s, ready(tx(9, 400))(s))
+    expect(s.effect).toEqual({ kind: 'correct', id: 'TX7', field: 'repayment', amount: 400 })
+    s = reduce(s, ready(tx('TX9', 400))(s))
     expect(s.mode).toBe('readback')
-    expect(s.pending?.id).toBe(9)
+    expect(s.pending?.id).toBe('TX9')
   })
 
   it('two noisy tries in a row open the keypad', () => {

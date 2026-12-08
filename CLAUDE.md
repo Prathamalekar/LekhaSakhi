@@ -1,25 +1,76 @@
-# Bolti Bahi (Round 2)
+# Lekha Sakhi
 
-The full architecture and build guide is the source of truth for this repo.
-Read it before any task, and follow its API table, money rules and file structure.
+A voice-first bookkeeping app for women's self-help groups (SHGs) in India: React, Vite and
+TypeScript in `frontend/`, FastAPI (Python) in `backend/`, PostgreSQL behind Alembic migrations.
 
-@docs/ARCHITECTURE.md
+**Source of truth: [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md).** Read its summary, the
+"Conventions for every module" list and the function table of the module you are working on
+before you change anything. Build in the order of its "Build order" table, one stage at a time.
 
-The meeting-notes feature (Gemini drafts, the group approves by voice) is specified in
-docs/NOTES_ARCHITECTURE.md. Read it before touching backend/app/notes or the notes screens.
+docs/ARCHITECTURE.md describes the hackathon version; read it only to understand older code.
+Where it disagrees with the spec, the spec wins. The meeting-notes pipeline is still described in
+docs/NOTES_ARCHITECTURE.md: read it before touching `backend/app/notes` or the notes screens.
 
-## Rules for every agent
+## The six rules
 
-1. Money is whole rupees in integers, calculated only in backend/app/ledger. Never by an AI model.
-2. Nothing is saved until the member confirms it ("haan").
-3. Every spoken sentence comes from phrases_hi.json or speak_numbers.py, in Devanagari.
-4. The mic is closed while the app speaks.
-5. The app must start with no keys. A missing key shows "key not set", never an error page.
-6. The API follows the table in docs/ARCHITECTURE.md. Change the table first, then the code.
-7. No new dependency without a reason. Pin every version.
-8. Run the backend and frontend tests before calling a task done.
-9. Never commit .env or any key. Only .env.example (empty values) goes in git.
-10. `docker compose up --build` from a fresh clone, with no .env, must serve the main screen at http://localhost:8080.
-11. Gemini never writes money or attendance. Those come only from the ledger.
-12. Nothing in the notes is approved until the group says "haan" to the read-back.
-13. With no GEMINI_API_KEY, everything still works using template notes.
+1. **Voice first.** Every action can be spoken, and every number is read back in her language
+   before it counts. Nothing is saved until she says "haan".
+2. **The AI proposes, the women decide.** No AI output moves money. Fixed rules check it and
+   office bearers approve it. Money is whole rupees as integers, and Gemini never writes money
+   or attendance.
+3. **No single person moves money.** Loans, withdrawals and corrections need a quorum of office
+   bearers, signed on their own phones.
+4. **Offline first.** A meeting runs fully without internet and syncs later without double entries.
+5. **LokOS-shaped from day one.** Profiles, meetings and transactions use LokOS's structure and names.
+6. **Private by default.** Her balance is spoken only to her, no Aadhaar numbers are stored, and
+   data stays in India.
+
+## Conventions (from the spec)
+
+- **Money:** whole rupees as `int`, checked by `app.core.money.rupees`. No floats in the money path.
+- **Ids:** ULIDs from `app.core.ids.new_id`, stored as 26-character text.
+- **Time:** `app.core.time.now()` and `today()`; every stored time is timezone-aware.
+- **Errors:** raise `ApiError`, or `fail(code, phrase_key, status)` so the app can say the reason aloud.
+- **Speech:** every spoken line comes from a phrase file through `app.core.phrases.say`, in Devanagari.
+- **Data access:** every request runs as the current person (`app.identity.current_person`)
+  with row-level security limited to their groups by `app.core.database.scope_for`.
+- **Writes:** each write request leaves an append-only audit row (`app.core.audit`). Never log
+  amounts together with names.
+- **Schema changes:** only through a new Alembic migration in `backend/migrations/versions/`.
+- **Dependencies:** none new without a reason; pin every version in requirements.txt or package-lock.json.
+- **Secrets:** from the environment or OpenBao, never from the repo. Only `.env.example` (empty
+  values) goes in git. The app must start with no keys: a missing key shows "key not set".
+- **One command:** `docker compose up --build` from a fresh clone, with no `.env`, must serve the
+  main screen at http://localhost:8080.
+
+## Module boundaries
+
+The server is becoming one Python package per module under `backend/app/`. Each module owns its
+models, functions, tests and router, and other modules call its functions, never its tables.
+
+| Module | Owns | State |
+| --- | --- | --- |
+| `core/` | settings, ids, time, money, hashing, errors, phrases, database and scope, audit | Built (Foundation) |
+| `identity/` | the current person; passkeys, roles and devices come next | Skeleton (dev user) |
+| `ledger/` | money rules; the only place money is calculated | Today's engine; becomes double-entry |
+| `language/` | parsing numbers, amounts, names and intents; phrase and lexicon files | Becomes `voice/` |
+| `notes/`, `assistant/` | meeting notes and Ask Sakhi | Kept; the assistant must stop moving money |
+| `routes/` | thin HTTP layer over the modules | Moves to `routes/v1/` later |
+| `models.py` | today's tables | Splits by module in the next stage |
+
+Approvals, loans, meetings, bank, sync and the rest do not exist yet; see the spec's function map.
+Frontend code lives in `frontend/src` (`api/`, `flow/`, `voice/`, `screens/`, `components/`).
+
+## Tests (run both before calling a task done)
+
+```bash
+# Backend: needs PostgreSQL. Start the dev database once (127.0.0.1:5433), then run pytest.
+docker compose --profile dev up -d dev-db
+cd backend && python -m pytest -q
+
+# Frontend
+cd frontend && npm test && npm run build
+```
+
+The backend tests connect to `TEST_DATABASE_URL`
+(default `postgresql+psycopg://lekhasakhi:lekhasakhi@localhost:5433/lekhasakhi_test`).

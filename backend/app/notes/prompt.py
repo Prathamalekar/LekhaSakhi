@@ -21,7 +21,7 @@ SYSTEM_INSTRUCTION = """You turn the discussion from one women's self-help group
 
 @dataclass(frozen=True)
 class MemberFact:
-    id: int
+    id: str
     name_roman: str
     name_devanagari: str
     aliases: list[str]

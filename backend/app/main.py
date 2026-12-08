@@ -4,65 +4,49 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.encoders import jsonable_encoder
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
-from starlette.exceptions import HTTPException as StarletteHTTPException
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import FileResponse
 
-from .db import database_url, make_engine
+from .core.audit import install_audit
+from .core.database import make_engine, migrate
+from .core.errors import install_error_handlers
+from .core.settings import APP_VERSION, Settings, get_settings
+from .identity import current_person
 from .routes import (assistant, config, demo, group, health, meetings, members, notes, speech, transactions,
                      understand, utterances)
-from .schemas import ApiError
 from .seed import seed_if_empty
-from .settings import APP_VERSION, Settings
 
 # The Dockerfile copies the built screens to /app/static.
 STATIC_DIR = (Path(__file__).resolve().parent.parent / "static").resolve()
-log = logging.getLogger("bolti")
-
-
-def _error(status: int, code: str, message: str, speak: str | None = None,
-           show: str | None = None, **extra) -> JSONResponse:
-    """The one error shape: a code, a short Roman message, and a sentence to speak if she should hear it."""
-    body = {"code": code, "message": message, "speak": speak, "show": show or message, **extra}
-    return JSONResponse(status_code=status, content={"error": jsonable_encoder(body)})
+log = logging.getLogger("lekhasakhi")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
-    settings = settings or Settings.from_env()
+    settings = settings or get_settings()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         logging.basicConfig(level=settings.log_level.upper(), format="%(levelname)s %(name)s: %(message)s")
-        engine = make_engine(database_url(settings.data_dir or None))
+        migrate(settings.database_url)
+        engine = make_engine(settings.database_url)
         if settings.seed_on_start and seed_if_empty(engine):
             log.info("Loaded the demo group (database was empty).")
         app.state.engine = engine
         log.info("Providers: %s", settings.providers())  # statuses only, never keys
+        log.warning("Sign-in is the local development user until passkeys arrive (identity module).")
         yield
         engine.dispose()
 
     app = FastAPI(title="LekhaSakhi", version=APP_VERSION, lifespan=lifespan)
     app.state.settings = settings
+    install_error_handlers(app)
+    install_audit(app)
 
-    @app.exception_handler(ApiError)
-    async def _api_error(_: Request, exc: ApiError) -> JSONResponse:
-        return _error(exc.status, exc.code, exc.message, exc.speak, exc.show)
-
-    @app.exception_handler(RequestValidationError)
-    async def _invalid(_: Request, exc: RequestValidationError) -> JSONResponse:
-        return _error(422, "invalid_request", "Some values are missing or not whole rupees.",
-                      details=exc.errors())
-
-    @app.exception_handler(StarletteHTTPException)
-    async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:
-        return _error(exc.status_code, "not_found" if exc.status_code == 404 else "http_error",
-                      str(exc.detail))
-
-    for module in (health, config, group, meetings, understand, transactions, members, speech, demo,
+    # Health stays open (Docker and CI call it); every other route needs the current person.
+    app.include_router(health.router, prefix="/api")
+    for module in (config, group, meetings, understand, transactions, members, speech, demo,
                    utterances, notes, assistant):
-        app.include_router(module.router, prefix="/api")
+        app.include_router(module.router, prefix="/api", dependencies=[Depends(current_person)])
 
     # Keep this route LAST: it serves the screens and falls back to index.html.
     @app.get("/{full_path:path}", include_in_schema=False)

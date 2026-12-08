@@ -12,7 +12,7 @@ from .common import get_session, require_open, the_meeting, the_member
 router = APIRouter()
 
 
-def add_utterance(session: Session, meeting_id: int, kind: str, text: str, member_id: int | None = None,
+def add_utterance(session: Session, meeting_id: str, kind: str, text: str, member_id: str | None = None,
                   alternatives: list | None = None, confidence: float | None = None, source: str = "browser") -> Utterance:
     """Store one transcript with the next u-number for this meeting. The caller commits."""
     last = session.exec(select(Utterance).where(Utterance.meeting_id == meeting_id)
@@ -31,7 +31,7 @@ def utterance_out(u: Utterance) -> UtteranceOut:
 
 
 @router.post("/meetings/{meeting_id}/utterances", response_model=UtteranceOut)
-def record(meeting_id: int, body: UtteranceIn, session: Session = Depends(get_session)) -> UtteranceOut:
+def record(meeting_id: str, body: UtteranceIn, session: Session = Depends(get_session)) -> UtteranceOut:
     meeting = the_meeting(session, meeting_id)
     if body.kind != "closing_question":   # the closing question comes right after the cash check closes it
         require_open(meeting)
@@ -44,7 +44,7 @@ def record(meeting_id: int, body: UtteranceIn, session: Session = Depends(get_se
 
 
 @router.get("/meetings/{meeting_id}/utterances", response_model=list[UtteranceOut])
-def transcript(meeting_id: int, session: Session = Depends(get_session)) -> list[UtteranceOut]:
+def transcript(meeting_id: str, session: Session = Depends(get_session)) -> list[UtteranceOut]:
     the_meeting(session, meeting_id)
     rows = session.exec(select(Utterance).where(Utterance.meeting_id == meeting_id).order_by(Utterance.seq)).all()
     return [utterance_out(u) for u in rows]

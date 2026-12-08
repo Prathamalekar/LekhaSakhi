@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, Clock, Keyboard, Mic, X } from 'lucide-react'
-import type { Member, Phrases } from '../api/types'
+import type { Id, Member, Phrases } from '../api/types'
 import { AmountCard } from '../components/AmountCard'
 import { AppShell } from '../components/AppShell'
 import { Avatar } from '../components/Avatar'
@@ -16,7 +16,7 @@ import type { Listener, Speaker } from '../voice/types'
 /** One member's turn: ask, listen, read back, "haan", saved. */
 export function Turn({ groupName, meetingId, member, phrases, listener, speaker, usualSavings, demoHelper, onFinish, today }: {
   groupName: string
-  meetingId: number
+  meetingId: Id
   member: Member
   phrases: Phrases
   listener: Listener | null

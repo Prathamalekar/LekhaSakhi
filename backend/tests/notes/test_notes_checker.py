@@ -55,9 +55,9 @@ def test_golden_reply_passes_every_check():
     assert r.uncertain == [] and r.log == []
     lr = r.loan_requests[0]
     assert (lr.member_name, lr.member_id, lr.amount_requested, lr.status, lr.source_ids) == (
-        "Meena", 3, 2000, "approved_by_group", ["u1", "u2"])
+        "Meena", "m-meena", 2000, "approved_by_group", ["u1", "u2"])
     assert (r.next_meeting.date, r.next_meeting.source_ids) == ("2026-12-05", ["u3"])
-    assert (r.action_items[0].who, r.action_items[0].who_id) == ("Rekha", 2)
+    assert (r.action_items[0].who, r.action_items[0].who_id) == ("Rekha", "m-rekha")
 
 
 def test_made_up_source_id_is_removed_and_an_item_left_with_none_is_dropped():

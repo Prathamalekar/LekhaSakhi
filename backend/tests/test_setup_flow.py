@@ -4,12 +4,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from app.settings import Settings
+from app.core.settings import Settings
 
 
 @pytest.fixture
-def client(tmp_path):
-    with TestClient(create_app(Settings(data_dir=str(tmp_path)))) as c:   # default: no demo data
+def client(fresh_db):
+    with TestClient(create_app(Settings(database_url=fresh_db))) as c:   # default: no demo data
         yield c
 
 

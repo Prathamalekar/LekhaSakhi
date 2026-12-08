@@ -1,0 +1,62 @@
+"""Settings: secrets from the environment, or from OpenBao when it is configured."""
+
+import httpx
+import pytest
+
+from app.core import settings as settings_module
+from app.core.settings import DEFAULT_DATABASE_URL, KEY_NOT_SET, READY, Settings, read_vault
+
+SECRETS = ("DATABASE_URL", "SARVAM_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY")
+
+
+@pytest.fixture
+def clean_env(monkeypatch):
+    for name in (*SECRETS, "OPENBAO_ADDR", "OPENBAO_TOKEN", "OPENBAO_SECRET_PATH"):
+        monkeypatch.delenv(name, raising=False)
+    return monkeypatch
+
+
+class FakeVault:
+    def __init__(self, data=None, error=None):
+        self.data, self.error, self.calls = data or {}, error, []
+
+    def __call__(self, url, headers, timeout):
+        self.calls.append((url, headers))
+        if self.error:
+            raise self.error
+        return httpx.Response(200, json={"data": {"data": self.data}}, request=httpx.Request("GET", url))
+
+
+def test_no_keys_and_no_vault_means_key_not_set(clean_env):
+    s = Settings.from_env()
+    assert s.database_url == DEFAULT_DATABASE_URL
+    assert (s.status("gemini"), s.status("sarvam")) == (KEY_NOT_SET, KEY_NOT_SET)
+
+
+def test_secrets_come_from_the_vault_when_it_is_configured(clean_env):
+    vault = FakeVault({"GEMINI_API_KEY": "g-from-vault", "DATABASE_URL": "postgresql+psycopg://v/v",
+                       "UNRELATED": "ignored"})
+    clean_env.setattr(settings_module.httpx, "get", vault)
+    clean_env.setenv("OPENBAO_ADDR", "http://bao:8200/")
+    clean_env.setenv("OPENBAO_TOKEN", "t0ken")
+    clean_env.setenv("SARVAM_API_KEY", "s-from-env")
+    s = Settings.from_env()
+    assert (s.gemini_api_key, s.database_url, s.sarvam_api_key) == ("g-from-vault", "postgresql+psycopg://v/v", "s-from-env")
+    assert vault.calls == [("http://bao:8200/v1/secret/data/lekhasakhi", {"X-Vault-Token": "t0ken"})]
+    assert s.status("gemini") == READY
+    assert "g-from-vault" not in repr(s) and "postgresql" not in repr(s)
+
+
+def test_an_unreachable_vault_is_key_not_set_never_a_crash(clean_env):
+    clean_env.setattr(settings_module.httpx, "get", FakeVault(error=httpx.ConnectError("refused")))
+    clean_env.setenv("OPENBAO_ADDR", "http://bao:8200")
+    clean_env.setenv("OPENBAO_TOKEN", "t0ken")
+    s = Settings.from_env()
+    assert s.status("gemini") == KEY_NOT_SET and s.database_url == DEFAULT_DATABASE_URL
+
+
+def test_no_vault_call_without_an_address_and_token(clean_env):
+    vault = FakeVault({"GEMINI_API_KEY": "x"})
+    clean_env.setattr(settings_module.httpx, "get", vault)
+    assert read_vault("", "token") == {} and read_vault("http://bao:8200", "") == {}
+    assert vault.calls == []

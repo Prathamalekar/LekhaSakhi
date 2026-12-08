@@ -6,14 +6,15 @@ from sqlmodel import Session, delete, select
 
 from ..language.names import roman_to_devanagari
 from ..models import Attendance, Event, Member, Transaction
-from ..schemas import ApiError, BalanceOut, MemberIn, MemberOut
+from ..core.errors import ApiError
+from ..schemas import BalanceOut, MemberIn, MemberOut
 from .common import balance_line, get_session, member_out, phrase, the_group, the_member
 
 router = APIRouter()
 
 
 @router.get("/members/{member_id}/balance", response_model=BalanceOut)
-def balance(member_id: int, kind: Literal["savings", "loan"] = "savings",
+def balance(member_id: str, kind: Literal["savings", "loan"] = "savings",
             session: Session = Depends(get_session)) -> BalanceOut:
     """The sentence to speak when she asks "मेरा कितना जमा है?" or "मेरा बाकी बताओ"."""
     amount, line = balance_line(the_member(session, member_id), kind)
@@ -40,7 +41,7 @@ def add_member(body: MemberIn, session: Session = Depends(get_session)) -> Membe
 
 
 @router.delete("/members/{member_id}")
-def remove_member(member_id: int, session: Session = Depends(get_session)) -> dict:
+def remove_member(member_id: str, session: Session = Depends(get_session)) -> dict:
     """Remove a member added by mistake. Refused once she has any entry: history is never erased."""
     member = the_member(session, member_id)
     has_entries = session.exec(select(Transaction).where(Transaction.member_id == member_id)).first()

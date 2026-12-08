@@ -6,8 +6,9 @@ report why they can't run instead of failing with an error page.
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 
-from ..schemas import ApiError, TtsIn
-from ..settings import READY, Settings
+from ..core.errors import ApiError
+from ..schemas import TtsIn
+from ..core.settings import READY, Settings
 from .common import get_settings
 
 router = APIRouter()

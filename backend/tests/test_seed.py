@@ -1,17 +1,22 @@
-"""Demo data, tables and the database's own safety checks (seed.py, db.py, models.py)."""
+"""Demo data, tables and the database's own safety checks (seed.py, models.py, the first migration)."""
+
+from datetime import date
 
 import pytest
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError, IntegrityError, StatementError
 from sqlmodel import Session, select
 
-from app.db import make_engine
+from app.core.database import SYSTEM, make_engine, scoped_session
 from app.models import Event, Group, Meeting, Member, Transaction
 from app.seed import reset_demo, seed_if_empty
 
 
 @pytest.fixture
-def engine(tmp_path):
-    return make_engine(f"sqlite:///{tmp_path / 'test.db'}")
+def engine(fresh_db):
+    engine = make_engine(fresh_db)
+    yield engine
+    engine.dispose()
 
 
 def _members(engine):
@@ -43,36 +48,53 @@ def test_reset_demo_restores_the_seed(engine):
     assert _members(engine)["Sunita"].savings_total == 2400
 
 
+def test_reset_without_demo_leaves_the_app_empty(engine):
+    seed_if_empty(engine)
+    reset_demo(engine, with_demo=False)
+    assert _members(engine) == {}
+
+
 def _meeting(engine):
     seed_if_empty(engine)
     with Session(engine) as s:
         group = s.exec(select(Group)).one()
         member = s.exec(select(Member)).first()
-        meeting = Meeting(group_id=group.id, date=__import__("datetime").date(2026, 11, 29))
+        meeting = Meeting(group_id=group.id, date=date(2026, 11, 29))
         s.add(meeting)
         s.commit()
         return meeting.id, member.id
 
 
-def test_database_refuses_fractional_rupees(engine):
+def test_fractional_rupees_never_reach_the_database(engine):
     meeting_id, member_id = _meeting(engine)
     with Session(engine) as s:
         s.add(Transaction(meeting_id=meeting_id, member_id=member_id, type="savings", amount=100.5))
-        with pytest.raises(IntegrityError):
+        with pytest.raises(StatementError, match="whole rupees"):
             s.commit()
+
+
+def test_database_refuses_negative_rupees(engine):
+    meeting_id, member_id = _meeting(engine)
+    with engine.begin() as conn, pytest.raises(IntegrityError, match="amount_whole_rupees"):
+        conn.execute(text('INSERT INTO "transaction" (id, meeting_id, member_id, type, amount, status, source, created_at) '
+                          "VALUES ('01JZZZZZZZZZZZZZZZZZZZZZZZ', :meeting, :member, 'savings', -100, 'pending', "
+                          "'browser', now())"), {"meeting": meeting_id, "member": member_id})
 
 
 def test_event_history_is_append_only(engine):
     meeting_id, member_id = _meeting(engine)
-    with Session(engine) as s:
+    with Session(engine) as s:       # as the owner: the trigger refuses
         event = Event(meeting_id=meeting_id, member_id=member_id, kind="heard", detail="{}")
         s.add(event)
         s.commit()
         event.kind = "confirmed"
         s.add(event)
-        with pytest.raises(IntegrityError):
+        with pytest.raises(DBAPIError, match="append-only"):
             s.commit()
         s.rollback()
         s.delete(s.get(Event, event.id))
-        with pytest.raises(IntegrityError):
+        with pytest.raises(DBAPIError, match="append-only"):
             s.commit()
+    with scoped_session(engine, SYSTEM) as s:   # as the app: not even allowed to try
+        with pytest.raises(DBAPIError, match="permission denied"):
+            s.execute(text("UPDATE event SET kind = 'confirmed'"))

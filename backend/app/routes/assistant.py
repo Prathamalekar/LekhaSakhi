@@ -4,16 +4,17 @@ from fastapi import APIRouter, Depends, Request
 from sqlmodel import Session
 
 import json
-from datetime import datetime, timezone
 
 from ..assistant.service import ask, default_router_factory, default_summarizer_factory
 from ..assistant.tools import apply_action, build_ctx
 from ..language.intents import yes_no
-from ..language.speak_numbers import say
+from ..core.phrases import say
 from ..models import Action, Event, Member
-from ..schemas import ActionAnswerIn, ActionAnswerOut, ApiError, AskIn, AskOut
-from ..settings import Settings
+from ..core.errors import ApiError
+from ..schemas import ActionAnswerIn, ActionAnswerOut, AskIn, AskOut
+from ..core.settings import Settings
 from .common import get_session, get_settings, phrase
+from ..core.time import now
 
 router = APIRouter()
 
@@ -30,7 +31,7 @@ def ask_route(body: AskIn, request: Request, session: Session = Depends(get_sess
 
 
 @router.post("/assistant/actions/{action_id}/answer", response_model=ActionAnswerOut)
-def answer_action(action_id: int, body: ActionAnswerIn, session: Session = Depends(get_session)) -> ActionAnswerOut:
+def answer_action(action_id: str, body: ActionAnswerIn, session: Session = Depends(get_session)) -> ActionAnswerOut:
     """The reply to a read-back: "haan" moves the money, "nahi" cancels, anything else asks again."""
     action = session.get(Action, action_id)
     if action is None:
@@ -50,7 +51,7 @@ def answer_action(action_id: int, body: ActionAnswerIn, session: Session = Depen
         else:
             line, result = say("action_say_yes_no"), "unclear"
         if result != "unclear":
-            action.decided_at = datetime.now(timezone.utc)
+            action.decided_at = now()
             session.add(action)
             session.add(Event(meeting_id=action.meeting_id, member_id=action.member_id, kind=f"fund_action_{action.status}",
                               detail=json.dumps({"action": action.id, "kind": action.kind, "amount": action.amount,

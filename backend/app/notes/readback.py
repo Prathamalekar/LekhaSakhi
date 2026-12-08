@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from datetime import date
 
-from ..language.speak_numbers import Line, say, to_hindi_words
+from ..core.phrases import Line, say
+from ..language.speak_numbers import to_hindi_words
 from .schema import MeetingNotes
 
 MONTHS_HI = ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"]

@@ -1,7 +1,7 @@
 import { Trash2, UserPlus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { ApiError } from '../api/client'
-import type { Group, MemberIn } from '../api/types'
+import type { Group, Id, MemberIn } from '../api/types'
 import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
 import { Avatar } from '../components/Avatar'
 import { Button, Card, ErrorNote, Field, inputClass, rupees } from '../components/ui'
@@ -12,7 +12,7 @@ const EMPTY = { name_roman: '', name_devanagari: '', savings_total: '', loan_pri
 export function Members({ group, onAdd, onRemove, onNav }: {
   group: Group
   onAdd: (member: MemberIn) => Promise<void>
-  onRemove: (id: number) => Promise<void>
+  onRemove: (id: Id) => Promise<void>
   onNav: (target: NavTarget) => void
 }) {
   const [form, setForm] = useState(EMPTY)
@@ -38,7 +38,7 @@ export function Members({ group, onAdd, onRemove, onNav }: {
     }
   }
 
-  async function remove(id: number, name: string) {
+  async function remove(id: Id, name: string) {
     if (!window.confirm(`${name} ko samooh se hataayein?`)) return
     setError(null)
     try {

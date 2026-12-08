@@ -1,7 +1,7 @@
 // One member's turn as a pure reducer: (state, event) -> state. No browser code, so it is fully testable.
 // The state carries the next `effect` (speak, listen, call the API); useMeetingFlow runs it and
 // reports back with an event stamped with the effect's `seq`, so stale replies are ignored.
-import type { Alternative, Amounts, Expect, Field, Line, Phrases, Source, Transaction, Understood } from '../api/types'
+import type { Alternative, Amounts, Expect, Field, Id, Line, Phrases, Source, Transaction, Understood } from '../api/types'
 import { LISTEN_MS, MAX_TRIES, NOISY_TO_KEYPAD, type Mode, type Outcome, type Status } from './states'
 
 export type Effect =
@@ -10,8 +10,8 @@ export type Effect =
   | { kind: 'listen'; expect: Expect; timeoutMs: number }
   | { kind: 'understand'; expect: Expect; alternatives: Alternative[]; source: Source }
   | { kind: 'create'; amounts: Amounts; source: Source; transcript: string; alternatives: Alternative[] }
-  | { kind: 'confirm'; id: number }
-  | { kind: 'correct'; id: number; field: Field; amount: number }
+  | { kind: 'confirm'; id: Id }
+  | { kind: 'correct'; id: Id; field: Field; amount: number }
   | { kind: 'finish'; outcome: Outcome }
 
 export interface TurnState {

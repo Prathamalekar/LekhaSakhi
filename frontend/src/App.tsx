@@ -4,7 +4,7 @@
 import { LoaderCircle } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, ApiError } from './api/client'
-import type { Alternative, CashCount, Group, GroupIn, Line, Meeting, MeetingListItem, MemberIn, Phrases, Summary, UtteranceKind } from './api/types'
+import type { Alternative, CashCount, Group, GroupIn, Id, Line, Meeting, MeetingListItem, MemberIn, Phrases, Summary, UtteranceKind } from './api/types'
 import type { NavTarget } from './components/AppShell'
 import { phrase } from './flow/machine'
 import type { Outcome } from './flow/states'
@@ -42,21 +42,21 @@ export default function App() {
   const [meetings, setMeetings] = useState<MeetingListItem[]>([])
   const [meeting, setMeeting] = useState<Meeting | null>(null)
   const [summary, setSummary] = useState<Summary | null>(null)
-  const [memberId, setMemberId] = useState<number | null>(null)
-  const [recheck, setRecheck] = useState<Set<number>>(new Set())
+  const [memberId, setMemberId] = useState<Id | null>(null)
+  const [recheck, setRecheck] = useState<Set<Id>>(new Set())
   const [demoHelper, setDemoHelper] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [banner, setBanner] = useState<Line | null>(null)
-  const [notesFor, setNotesFor] = useState<{ id: number; fresh: boolean } | null>(null)
+  const [notesFor, setNotesFor] = useState<{ id: Id; fresh: boolean } | null>(null)
 
   // ---- Discussion recording (docs/NOTES_ARCHITECTURE.md): text only, never audio ----
   const [rec, setRec] = useState<{ state: RecorderState; interim: string; lastSaved: string | null; error?: string }>(
     { state: 'off', interim: '', lastSaved: null })
-  const [speakerTag, setSpeakerTag] = useState<number | null>(null)
+  const [speakerTag, setSpeakerTag] = useState<Id | null>(null)
   const [closing, setClosing] = useState<{ active: boolean; saved: string[] }>({ active: false, saved: [] })
-  const meetingRef = useRef<number | null>(null)
-  const tagRef = useRef<number | null>(null)
+  const meetingRef = useRef<Id | null>(null)
+  const tagRef = useRef<Id | null>(null)
   const kindRef = useRef<UtteranceKind>('discussion')
   const closingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   meetingRef.current = meeting?.id ?? null
@@ -188,13 +188,13 @@ export default function App() {
     setClosing((c) => ({ ...c, saved: [...c.saved, text] }))
   }
 
-  function openNotes(id: number, fresh: boolean) {
+  function openNotes(id: Id, fresh: boolean) {
     stopClosing()
     setNotesFor({ id, fresh })
     setScreen('notes')
   }
 
-  const refreshMeeting = useCallback(async (meetingId: number) => {
+  const refreshMeeting = useCallback(async (meetingId: Id) => {
     const [g, s] = await Promise.all([api.group(), api.summary(meetingId)])
     setGroup(g)
     setSummary(s)
@@ -243,7 +243,7 @@ export default function App() {
     })
   }
 
-  function saveAttendance(ids: number[]) {
+  function saveAttendance(ids: Id[]) {
     if (!meeting) return
     speaker.cancel()
     void run(async () => {
@@ -271,7 +271,7 @@ export default function App() {
     setGroup(await api.group())
   }
 
-  async function removeMember(id: number) {
+  async function removeMember(id: Id) {
     await api.removeMember(id)
     setGroup(await api.group())
   }
@@ -313,7 +313,7 @@ export default function App() {
   }, [memberId, meeting, refreshMeeting])
 
   /** Start her turn. If she was marked absent, she arrived late: mark her present first. */
-  async function pickMember(id: number) {
+  async function pickMember(id: Id) {
     if (!meeting) return
     const absent = summary?.members.find((m) => m.member_id === id)?.status === 'absent'
     if (absent) {

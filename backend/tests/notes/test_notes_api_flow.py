@@ -1,17 +1,19 @@
 """The whole notes flow through the API: record, draft, read back, approve, correct, final approval, export."""
 
 from .conftest import FakeModel, golden, start_meeting
+from tests.helpers import member_ids
 
 
 def test_payment_turns_go_into_the_transcript(app_with):
     client = app_with(None)
     meeting_id = start_meeting(client, [])
-    client.post("/api/understand", json={"meeting_id": meeting_id, "member_id": 1, "expect": "amounts",
+    sunita = member_ids(client)["Sunita"]
+    client.post("/api/understand", json={"meeting_id": meeting_id, "member_id": sunita, "expect": "amounts",
                                          "alternatives": [{"text": "सौ बचत पाँच सौ किस्त", "confidence": 0.9}]})
     client.post(f"/api/meetings/{meeting_id}/utterances", json={"kind": "discussion", "text": "हैंडपंप खराब है"})
     lines = client.get(f"/api/meetings/{meeting_id}/utterances").json()
     assert [(u["id"], u["kind"]) for u in lines] == [("u1", "payment_turn"), ("u2", "discussion")]
-    assert lines[0]["member_id"] == 1
+    assert lines[0]["member_id"] == sunita
 
 
 def test_notes_action_intent():

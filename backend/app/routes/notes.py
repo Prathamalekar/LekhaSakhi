@@ -1,20 +1,22 @@
 """Meeting notes: draft (Gemini or template), read back, approve section by section, correct, export."""
 
 import json
-from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
 from sqlmodel import Session, select
 
-from ..language.speak_numbers import format_rupees, say
+from ..core.phrases import say
+from ..language.speak_numbers import format_rupees
 from ..models import Member, MeetingNotes as NotesRow
 from ..notes import builder
 from ..notes.readback import script
 from ..notes.schema import SECTION_KEYS, MeetingNotes
-from ..schemas import ApiError, DraftIn, NoteCorrectIn, NotesOut
-from ..settings import Settings
+from ..core.errors import ApiError
+from ..schemas import DraftIn, NoteCorrectIn, NotesOut
+from ..core.settings import Settings
 from .common import get_session, get_settings, log_event, phrase, the_meeting
+from ..core.time import now
 
 router = APIRouter()
 
@@ -32,14 +34,14 @@ def _out(row: NotesRow) -> NotesOut:
                     notes=notes, line=phrase(say("notes_simple")) if failed and row.drafted_by == "template" else None)
 
 
-def _latest(session: Session, meeting_id: int) -> NotesRow:
+def _latest(session: Session, meeting_id: str) -> NotesRow:
     row = builder.latest(session, meeting_id)
     if row is None:
         raise ApiError(404, "no_notes", "Is meeting ke notes abhi nahi bane.")
     return row
 
 
-def _editable(session: Session, meeting_id: int) -> tuple[NotesRow, MeetingNotes]:
+def _editable(session: Session, meeting_id: str) -> tuple[NotesRow, MeetingNotes]:
     row = _latest(session, meeting_id)
     if row.status != "draft":
         raise ApiError(409, "notes_approved", "Yeh notes pakke ho chuke hain. Badalne ke liye naya draft banaiye.")
@@ -51,13 +53,13 @@ def _save(session: Session, row: NotesRow, notes: MeetingNotes) -> None:
     session.add(row)
 
 
-def _names(session: Session, notes: MeetingNotes, group_id: int) -> dict[str, tuple[str, str]]:
+def _names(session: Session, notes: MeetingNotes, group_id: str) -> dict[str, tuple[str, str]]:
     members = session.exec(select(Member).where(Member.group_id == group_id)).all()
     return {m.name_roman: (m.name_devanagari, m.name_roman) for m in members}
 
 
 @router.post("/meetings/{meeting_id}/notes/draft", response_model=NotesOut)
-def draft(meeting_id: int, request: Request, body: DraftIn | None = None, session: Session = Depends(get_session),
+def draft(meeting_id: str, request: Request, body: DraftIn | None = None, session: Session = Depends(get_session),
           settings: Settings = Depends(get_settings)) -> NotesOut:
     """Gemini drafts (or the template, with no key or on failure). Returns the existing draft if nothing new was said."""
     meeting = the_meeting(session, meeting_id)
@@ -69,13 +71,13 @@ def draft(meeting_id: int, request: Request, body: DraftIn | None = None, sessio
 
 
 @router.get("/meetings/{meeting_id}/notes", response_model=NotesOut)
-def get_notes(meeting_id: int, session: Session = Depends(get_session)) -> NotesOut:
+def get_notes(meeting_id: str, session: Session = Depends(get_session)) -> NotesOut:
     the_meeting(session, meeting_id)
     return _out(_latest(session, meeting_id))
 
 
 @router.get("/meetings/{meeting_id}/notes/readback")
-def readback(meeting_id: int, session: Session = Depends(get_session)) -> dict:
+def readback(meeting_id: str, session: Session = Depends(get_session)) -> dict:
     """Per section: the Devanagari to speak, the Roman to show, and its numbered items."""
     meeting = the_meeting(session, meeting_id)
     row = _latest(session, meeting_id)
@@ -85,7 +87,7 @@ def readback(meeting_id: int, session: Session = Depends(get_session)) -> dict:
 
 
 @router.post("/meetings/{meeting_id}/notes/sections/{key}/approve", response_model=NotesOut)
-def approve_section(meeting_id: int, key: str, session: Session = Depends(get_session)) -> NotesOut:
+def approve_section(meeting_id: str, key: str, session: Session = Depends(get_session)) -> NotesOut:
     if key not in SECTION_KEYS:
         raise ApiError(404, "unknown_section", f"No notes section {key}.")
     row, notes = _editable(session, meeting_id)
@@ -97,7 +99,7 @@ def approve_section(meeting_id: int, key: str, session: Session = Depends(get_se
 
 
 @router.post("/meetings/{meeting_id}/notes/items/{item_id}/correct")
-def correct_item(meeting_id: int, item_id: str, body: NoteCorrectIn, session: Session = Depends(get_session)) -> dict:
+def correct_item(meeting_id: str, item_id: str, body: NoteCorrectIn, session: Session = Depends(get_session)) -> dict:
     """Remove an item, or replace its text with the group's own words. Gemini is not called again."""
     meeting = the_meeting(session, meeting_id)
     row, notes = _editable(session, meeting_id)
@@ -140,7 +142,7 @@ def correct_item(meeting_id: int, item_id: str, body: NoteCorrectIn, session: Se
 
 
 @router.post("/meetings/{meeting_id}/notes/approve", response_model=NotesOut)
-def approve(meeting_id: int, session: Session = Depends(get_session)) -> NotesOut:
+def approve(meeting_id: str, session: Session = Depends(get_session)) -> NotesOut:
     """The final "haan": save as approved. Earlier approved versions become superseded."""
     row, notes = _editable(session, meeting_id)
     for old in session.exec(select(NotesRow).where(NotesRow.meeting_id == meeting_id,
@@ -148,7 +150,7 @@ def approve(meeting_id: int, session: Session = Depends(get_session)) -> NotesOu
         old.status = "superseded"
         session.add(old)
     row.status = "approved"
-    row.approved_at = datetime.now(timezone.utc)
+    row.approved_at = now()
     session.add(row)
     log_event(session, "notes_approved", meeting_id, None, version=row.version, drafted_by=row.drafted_by)
     session.commit()
@@ -193,7 +195,7 @@ def _markdown(notes: MeetingNotes, row: NotesRow) -> str:
 
 
 @router.get("/meetings/{meeting_id}/notes/export")
-def export(meeting_id: int, format: str = "md", session: Session = Depends(get_session)) -> Response:
+def export(meeting_id: str, format: str = "md", session: Session = Depends(get_session)) -> Response:
     the_meeting(session, meeting_id)
     row = _latest(session, meeting_id)
     notes = MeetingNotes.model_validate_json(row.notes_json)

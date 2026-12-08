@@ -6,10 +6,12 @@ from sqlmodel import Session, select
 from ..language import intents
 from ..language.amounts import (CLEAR, ONLY_TOTAL, TOO_NOISY, TWO_SPEAKERS, Alternative,
                                 AmountsResult, parse_best)
-from ..language.speak_numbers import Line, heard_amounts, read_back, say
+from ..core.phrases import Line, say
+from ..language.speak_numbers import heard_amounts, read_back
 from ..ledger.engine import Payment, normalise_payment, payment_from_total, unusual_reasons
 from ..models import Member
-from ..schemas import ApiError, UnderstandIn, UnderstandOut
+from ..core.errors import ApiError
+from ..schemas import UnderstandIn, UnderstandOut
 from .utterances import add_utterance
 from .common import (aliases_of, balance_line, balance_of, get_session, log_event, name_of, phrase,
                      rules_of, the_group, the_meeting, the_member)

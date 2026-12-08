@@ -1,6 +1,6 @@
 import { ArrowLeft, Check, UserCheck } from 'lucide-react'
 import { useState } from 'react'
-import type { Line, Member } from '../api/types'
+import type { Id, Line, Member } from '../api/types'
 import { AppShell, PageTitle } from '../components/AppShell'
 import { Avatar } from '../components/Avatar'
 import { SpokenLine } from '../components/SpokenLine'
@@ -10,14 +10,14 @@ import { Button } from '../components/ui'
 export function Attendance({ groupName, members, initial, line, busy, onDone, onBack }: {
   groupName: string
   members: Member[]
-  initial: number[]
+  initial: Id[]
   line: Line | null
   busy: boolean
-  onDone: (presentIds: number[]) => void
+  onDone: (presentIds: Id[]) => void
   onBack: () => void
 }) {
-  const [present, setPresent] = useState<Set<number>>(new Set(initial))
-  const toggle = (id: number) => {
+  const [present, setPresent] = useState<Set<Id>>(new Set(initial))
+  const toggle = (id: Id) => {
     const next = new Set(present)
     if (next.has(id)) next.delete(id)
     else next.add(id)

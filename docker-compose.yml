@@ -1,10 +1,34 @@
+# docker compose up --build            the app and its database, at http://localhost:8080
+# docker compose --profile dev up -d dev-db     a local database on 127.0.0.1:5433 for tests and uvicorn
+# docker compose --profile vault up -d openbao  an OpenBao dev server (development only: keeps nothing)
+#
+# Every variable is optional; with no .env the defaults below are used. The default database
+# password only works inside this Compose network (the db port is not published). Set
+# POSTGRES_PASSWORD for anything beyond a laptop.
+
+x-postgres: &postgres
+  image: postgres:18.4-alpine
+  environment:
+    POSTGRES_USER: lekhasakhi
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lekhasakhi}
+    POSTGRES_DB: lekhasakhi
+    TZ: ${TZ:-Asia/Kolkata}
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U lekhasakhi -d lekhasakhi"]
+    interval: 5s
+    timeout: 5s
+    retries: 10
+
 services:
   app:
     build: .
     ports:
       - "${APP_PORT:-8080}:8080"
     environment:
-      DATA_DIR: /data
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://lekhasakhi:${POSTGRES_PASSWORD:-lekhasakhi}@db:5432/lekhasakhi}
+      OPENBAO_ADDR: ${OPENBAO_ADDR:-}
+      OPENBAO_TOKEN: ${OPENBAO_TOKEN:-}
+      OPENBAO_SECRET_PATH: ${OPENBAO_SECRET_PATH:-}
       TZ: ${TZ:-Asia/Kolkata}
       SEED_ON_START: ${SEED_ON_START:-false}
       STT_PROVIDER: ${STT_PROVIDER:-browser}
@@ -19,15 +43,44 @@ services:
       GEMINI_FALLBACK_MODEL: ${GEMINI_FALLBACK_MODEL:-gemini-3.5-flash-lite}
       NOTES_TIMEOUT_SECONDS: ${NOTES_TIMEOUT_SECONDS:-30}
       NOTES_MAX_UTTERANCES: ${NOTES_MAX_UTTERANCES:-2000}
-    volumes:
-      - bolti-data:/data
+    depends_on:
+      db:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/health', timeout=3)"]
       interval: 10s
       timeout: 5s
       retries: 3
-      start_period: 15s
+      start_period: 20s
     restart: unless-stopped
 
+  db:
+    <<: *postgres
+    volumes:
+      - lekhasakhi-db:/var/lib/postgresql
+    restart: unless-stopped
+
+  # Local development and the backend tests (they make their own lekhasakhi_test database here).
+  dev-db:
+    <<: *postgres
+    profiles: [dev]
+    ports:
+      - "127.0.0.1:${DEV_DB_PORT:-5433}:5432"
+    volumes:
+      - lekhasakhi-dev-db:/var/lib/postgresql
+
+  # Development only: an in-memory OpenBao with a fixed root token, to try reading secrets from a
+  # vault. Point the app at it with OPENBAO_ADDR=http://openbao:8200 and OPENBAO_TOKEN.
+  openbao:
+    image: openbao/openbao:2.7.0
+    profiles: [vault]
+    command: ["server", "-dev", "-dev-listen-address=0.0.0.0:8200"]
+    environment:
+      BAO_DEV_ROOT_TOKEN_ID: ${OPENBAO_DEV_TOKEN:-dev-only-root-token}
+    cap_add: [IPC_LOCK]
+    ports:
+      - "127.0.0.1:8200:8200"
+
 volumes:
-  bolti-data:
+  lekhasakhi-db:
+  lekhasakhi-dev-db:

@@ -14,7 +14,8 @@ from typing import Any
 from sqlmodel import Session, select
 
 from ..language.names import NameIndex, person_from_row
-from ..language.speak_numbers import Line, say, to_hindi_words
+from ..core.phrases import Line, say
+from ..language.speak_numbers import to_hindi_words
 from ..ledger.engine import CONFIRMED, DEPOSIT, LOAN, WITHDRAWAL, Balance, field_totals, plan_fund_action
 from ..models import Action, Attendance, Group, Meeting, Member, Transaction
 from ..ledger.engine import Entry
@@ -32,7 +33,7 @@ class Ctx:
     members: list[Member]
     meeting: Meeting | None           # the meeting in focus: the one given, else the open one, else the latest
     index: NameIndex
-    context_member_id: int | None = None
+    context_member_id: str | None = None
     summarizer: Any = None            # assistant.summarizer.Summarizer, or None (no key): template summary
     notes_used: list[str] = field(default_factory=list)
 
@@ -57,11 +58,11 @@ class Answer:
     tool: str
     args: dict[str, Any]
     data: dict[str, Any] = field(default_factory=dict)
-    member_id: int | None = None
+    member_id: str | None = None
     pending_action: dict[str, Any] | None = None    # a loan/withdrawal/deposit waiting for "haan"
 
 
-def build_ctx(session: Session, meeting_id: int | None, context_member_id: int | None) -> Ctx | None:
+def build_ctx(session: Session, meeting_id: str | None, context_member_id: str | None) -> Ctx | None:
     group = session.exec(select(Group)).first()
     if group is None:
         return None

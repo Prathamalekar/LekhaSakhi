@@ -136,7 +136,7 @@ def name_key(text: str) -> str:
 
 @dataclass(frozen=True)
 class Person:
-    id: int
+    id: str
     name_roman: str
     name_devanagari: str
     aliases: tuple[str, ...] = ()
@@ -194,7 +194,7 @@ class NameIndex:
         """Every member named in a sentence, in order, each once."""
         tokens = tokenize(text)
         found: list[Mention] = []
-        seen: set[int] = set()
+        seen: set[str] = set()
         i = 0
         while i < len(tokens):
             hit = None

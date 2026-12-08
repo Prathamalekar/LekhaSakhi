@@ -17,21 +17,13 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Iterable
 
+from ..core.money import rupees
+
 SAVINGS, INTEREST, PRINCIPAL, FINE = "savings", "interest", "principal", "fine"
 PENDING, CONFIRMED, CORRECTED = "pending", "confirmed", "corrected"
 # Which spoken field each stored row type comes from.
 FIELD_OF_TYPE = {SAVINGS: "savings", INTEREST: "repayment", PRINCIPAL: "repayment", FINE: "fine"}
 MAX_AMOUNT = 50_000
-
-
-def rupees(value: object, what: str = "amount") -> int:
-    """Accept only whole, non-negative rupees as int. No floats anywhere in the money path."""
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise TypeError(f"{what} must be whole rupees as int, got {value!r}")
-    if value < 0:
-        raise ValueError(f"{what} cannot be negative: {value}")
-    return value
-
 
 MEETINGS_PER_MONTH = {"monthly": 1, "fortnightly": 2, "weekly": 4}
 
@@ -80,7 +72,7 @@ class Entry:
     type: str
     amount: int
     status: str = PENDING
-    member_id: int | None = None
+    member_id: str | None = None
 
     def __post_init__(self) -> None:
         rupees(self.amount, self.type)
@@ -109,7 +101,7 @@ def split_repayment(repayment: int, principal: int, rate_percent: int, meetings_
 
 
 def plan_entries(payment: Payment, balance: Balance, rules: GroupRules,
-                 member_id: int | None = None) -> list[Entry]:
+                 member_id: str | None = None) -> list[Entry]:
     """The pending rows for one payment: savings, interest, principal, fine (zeros skipped)."""
     entries: list[Entry] = []
     if payment.savings:
@@ -206,7 +198,7 @@ def type_totals(entries: Iterable[Entry], status: str | None = None) -> dict[str
 
 
 def correct(entries: Iterable[Entry], field: str, new_amount: int, balance: Balance,
-            rules: GroupRules, member_id: int | None = None) -> list[Entry]:
+            rules: GroupRules, member_id: str | None = None) -> list[Entry]:
     """'nahi' -> 'kisht' -> 'chaar sau': mark that field's pending rows corrected, add new pending rows.
 
     The old rows stay in the list (and in the database) as history.

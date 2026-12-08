@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable
 
-from .engine import CONFIRMED, CORRECTED, Entry, rupees
+from ..core.money import rupees
+from .engine import CONFIRMED, CORRECTED, Entry
 
 
 @dataclass(frozen=True)
@@ -14,7 +15,7 @@ class CashCheck:
     counted: int
     difference: int              # expected - counted: positive = cash short, negative = extra cash
     matches: bool
-    recheck_member_ids: list[int]  # members with corrections turn yellow when cash differs
+    recheck_member_ids: list[str]  # members with corrections turn yellow when cash differs
 
 
 def expected_cash(entries: Iterable[Entry]) -> int:
@@ -27,7 +28,7 @@ def check_cash(entries: Iterable[Entry], counted: int) -> CashCheck:
     rupees(counted, "counted cash")
     expected = expected_cash(entries)
     difference = expected - counted
-    recheck: list[int] = []
+    recheck: list[str] = []
     if difference:
         recheck = sorted({e.member_id for e in entries
                           if e.status == CORRECTED and e.member_id is not None})

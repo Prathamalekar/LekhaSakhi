@@ -1,5 +1,6 @@
 import { Calculator, FileText, Mic, Sparkles, UserCheck } from 'lucide-react'
 import { RecordingBanner } from '../components/RecordingBanner'
+import type { ReactNode } from 'react'
 import type { Group, Id, MemberStatus, Summary } from '../api/types'
 import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
 import { MemberTile } from '../components/MemberTile'
@@ -8,7 +9,7 @@ import { Button, Card, rupees } from '../components/ui'
 
 /** Tap a member to start her turn. Green = saved, yellow = needs a recheck. */
 export function MemberGrid({ group, summary, recheck, problems, demoHelper, onToggleDemoHelper, onPick, onAttendance, onClose, onNav,
-  recording, canRecord, onToggleRecording, onTagSpeaker, onNotes }: {
+  recording, canRecord, onToggleRecording, onTagSpeaker, onNotes, proposals }: {
   group: Group
   summary: Summary | null
   recheck: Set<Id>
@@ -24,6 +25,7 @@ export function MemberGrid({ group, summary, recheck, problems, demoHelper, onTo
   onToggleRecording: () => void
   onTagSpeaker: (memberId: Id) => void
   onNotes: () => void
+  proposals?: ReactNode   // requests waiting for the office bearers' fingerprints
 }) {
   const isRecording = recording.state !== 'off'
   const statusOf = (id: Id): MemberStatus => {
@@ -37,7 +39,7 @@ export function MemberGrid({ group, summary, recheck, problems, demoHelper, onTo
 
   return (
     <AppShell groupName={group.name} active="home" onNav={onNav}>
-      <PageTitle title="Kiski baari hai?" subtitle={summary ? `Meeting · ${summary.meeting.date}` : undefined}
+      <PageTitle title="Kiski baari hai?" subtitle={summary ? `Baithak ${summary.meeting.number} · ${summary.meeting.date}${summary.meeting.verified ? '' : ' · do se khuli'}` : undefined}
         actions={<Button kind="secondary" icon={UserCheck} onClick={onAttendance}>Haazri</Button>} />
 
       <Card className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
@@ -62,6 +64,8 @@ export function MemberGrid({ group, summary, recheck, problems, demoHelper, onTo
           lastSaved={recording.lastSaved} speaker={recording.speaker} error={recording.error} onStop={onToggleRecording} />
       )}
       {isRecording && <p className="text-stone-500">Recording ke dauraan tile dabane se pata chalta hai kaun bol rahi hai. Kisi ki baari shuru karne ke liye pehle recording band kijiye.</p>}
+
+      {proposals}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {present.map((m) => (

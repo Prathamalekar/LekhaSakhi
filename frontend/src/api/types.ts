@@ -52,20 +52,33 @@ export interface Khata {
   available: number
 }
 
+/** opening: waiting for the office bearers' fingerprints · open · closed: cash counted · sealed */
+export type MeetingStatus = 'opening' | 'open' | 'closed' | 'sealed'
+
 export interface Meeting {
   id: Id
+  number: number
+  type: 'regular' | 'cutoff'
   date: string
-  status: 'open' | 'closed'
+  status: MeetingStatus
+  verified: boolean            // three office bearers opened it
+  opening_reason: string       // why it opened with two
   expected_cash: number | null
   counted_cash: number | null
+  cash_reason: string
   resumed: boolean
   present_member_ids: Id[]
+  opening_proposal_id: Id | null
+  seal_proposal_id: Id | null
+  waiting_proposals: number
 }
 
 export interface MeetingListItem {
   id: Id
+  number: number
   date: string
-  status: 'open' | 'closed'
+  status: MeetingStatus
+  verified: boolean
   expected_cash: number | null
   counted_cash: number | null
   confirmed_total: number
@@ -161,8 +174,95 @@ export interface CashCount {
   expected: number
   counted: number
   difference: number // expected - counted: positive = cash short
+  explained: boolean // a difference came with its reason
+  closed: boolean    // the money part is over: next, the seal
+  waiting_proposals: number
   recheck_member_ids: Id[]
   line: Line
+}
+
+/** The note counter: how many of each note, and coins in rupees. */
+export type NoteKey = '500' | '200' | '100' | '50' | '20' | '10' | 'coins'
+export type NoteCounts = Partial<Record<NoteKey, number>>
+
+// ---- Office bearers, passkeys and approvals ----
+
+export type Role = 'president' | 'secretary' | 'treasurer'
+
+export interface OfficeBearer {
+  role: Role
+  person_id: Id
+  name: string
+  member_id: Id | null
+  has_passkey: boolean
+}
+
+export interface OfficeBearers {
+  locked: boolean // once anyone has a passkey, only the office bearers can change the posts
+  office_bearers: OfficeBearer[]
+}
+
+export type ProposalKind = 'meeting_open' | 'meeting_seal' | 'loan' | 'withdrawal' | 'deposit' | 'correction'
+  | 'office_bearers' | 'pause_money' | 'resume_money'
+export type ProposalStatus = 'draft' | 'waiting' | 'approved' | 'executed' | 'rejected' | 'expired' | 'cancelled' | 'failed'
+
+export interface Signed {
+  person_id: Id
+  name: string
+  role: Role
+  decision: 'approve' | 'reject'
+  reason: string
+  signed_at: string
+}
+
+export interface Signer {
+  person_id: Id
+  name: string
+  role: Role
+  member_id: Id | null
+  can_sign: boolean
+  why_not: string | null // no_passkey | own_request | signed_already | not_present | not_waiting | ...
+}
+
+export interface Proposal {
+  id: Id
+  kind: ProposalKind
+  status: ProposalStatus
+  meeting_id: Id | null
+  for_member_id: Id | null
+  payload: Record<string, unknown>
+  payload_hash: string
+  required_count: number
+  approvals: number
+  signed: Signed[]
+  signers: Signer[]
+  read_back: Line   // what is being decided, said before anyone signs
+  status_line: Line // where it stands now
+  reason: string
+  result: Record<string, unknown>
+  expires_at: string
+}
+
+/** "Hisaab jaanchiye": fine, or the first problem in plain words. */
+export interface BooksCheck {
+  ok: boolean
+  entries: number
+  seals: number
+  problem: string | null
+  seq: number | null
+  line: Line
+}
+
+export interface JournalRow {
+  id: Id
+  seq: number
+  kind: string // opening | turn | proposal | reversal | adjustment
+  narration: string
+  meeting_id: Id | null
+  member_id: Id | null
+  amount: number
+  created_at: string
+  reversed_by: Id | null
 }
 
 export interface ProviderInfo {
@@ -280,11 +380,13 @@ export interface PendingAction {
 }
 
 export interface ActionAnswer {
-  result: 'confirmed' | 'cancelled' | 'unclear' | 'refused'
+  result: 'submitted' | 'cancelled' | 'unclear' | 'refused'
   answer: Line
   action_id: Id
   member_id: Id
   fund_balance: number
   savings_total: number
   loan_principal: number
+  status: ProposalStatus // waiting: the office bearers' fingerprints come next
+  needs: number
 }

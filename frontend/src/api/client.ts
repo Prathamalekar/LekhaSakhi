@@ -1,8 +1,8 @@
 // Typed calls to every endpoint the screens use. Errors come back in one shape.
 import type {
-  ActionAnswer, Alternative, Amounts, AskOut, CashCount, Config, Confirmed, Expect, Field, Group, GroupIn, Id, Line, Meeting,
-  MeetingListItem, Member, MemberIn, NotesOut, Phrases, Readback, Utterance, UtteranceKind,
-  Source, Summary, Transaction, Understood,
+  ActionAnswer, Alternative, Amounts, AskOut, BooksCheck, CashCount, Config, Confirmed, Expect, Field, Group, GroupIn, Id,
+  JournalRow, Line, Meeting, MeetingListItem, Member, MemberIn, NoteCounts, NotesOut, OfficeBearers, Phrases, Proposal,
+  Readback, Role, Utterance, UtteranceKind, Source, Summary, Transaction, Understood,
 } from './types'
 
 export class ApiError extends Error {
@@ -72,9 +72,39 @@ export const api = {
   confirm: (id: Id) => call<Confirmed>('POST', `/transactions/${id}/confirm`),
   correct: (id: Id, field: Field, amount: number) =>
     call<Transaction>('POST', `/transactions/${id}/correct`, { field, amount }),
+  meeting: (meetingId: Id) => call<Meeting>('GET', `/meetings/${meetingId}`),
+  openWithReason: (meetingId: Id, reason: string) =>
+    call<Meeting>('POST', `/meetings/${meetingId}/open-with-reason`, { reason }),
   summary: (meetingId: Id) => call<Summary>('GET', `/meetings/${meetingId}/summary`),
-  cashCount: (meetingId: Id, counted: number) =>
-    call<CashCount>('POST', `/meetings/${meetingId}/cash-count`, { counted }),
+  /** The treasurer's count: a total, the note counter's notes, or both (they must agree); and why it differs. */
+  cashCount: (meetingId: Id, body: { counted?: number; notes?: NoteCounts; reason?: string }) =>
+    call<CashCount>('POST', `/meetings/${meetingId}/cash-count`, body),
+  seal: (meetingId: Id) => call<Proposal>('POST', `/meetings/${meetingId}/seal`),
+
+  // Office bearers, their passkeys, and proposals they sign
+  officeBearers: () => call<OfficeBearers>('GET', '/office-bearers'),
+  setOfficeBearers: (posts: Record<Role, Id>, resolution = '') =>
+    call<OfficeBearers>('PUT', '/office-bearers', { ...posts, resolution }),
+  proposeOfficeBearers: (posts: Record<Role, Id>, resolution = '') =>
+    call<Proposal>('POST', '/office-bearers/proposals', { ...posts, resolution }),
+  passkeyOptions: (personId: Id) => call<Record<string, unknown>>('POST', `/people/${personId}/passkeys/options`),
+  addPasskey: (personId: Id, credential: Record<string, unknown>, deviceLabel = '') =>
+    call<Line>('POST', `/people/${personId}/passkeys`, { credential, device_label: deviceLabel }),
+  proposals: (meetingId?: Id | null) =>
+    call<Proposal[]>('GET', meetingId ? `/proposals?meeting_id=${meetingId}` : '/proposals'),
+  proposal: (id: Id) => call<Proposal>('GET', `/proposals/${id}`),
+  why: (id: Id) => call<Line>('GET', `/proposals/${id}/why`),
+  signatureOptions: (id: Id, personId: Id) =>
+    call<Record<string, unknown>>('POST', `/proposals/${id}/signatures/options`, { person_id: personId }),
+  sign: (id: Id, credential: Record<string, unknown>, decision: 'approve' | 'reject' = 'approve', reason = '') =>
+    call<Proposal>('POST', `/proposals/${id}/signatures`, { credential, decision, reason }),
+  retryProposal: (id: Id) => call<Proposal>('POST', `/proposals/${id}/execute`),
+  cancelProposal: (id: Id) => call<Proposal>('POST', `/proposals/${id}/cancel`),
+
+  // The books
+  booksCheck: () => call<BooksCheck>('GET', '/books/check'),
+  journal: (limit = 50) => call<JournalRow[]>('GET', `/ledger/entries?limit=${limit}`),
+  correction: (entryId: Id, reason: string) => call<Proposal>('POST', '/corrections', { entry_id: entryId, reason }),
   exportUrl: (meetingId: Id) => `/api/meetings/${meetingId}/export.csv`,
   addUtterance: (meetingId: Id, body: {
     kind: UtteranceKind

@@ -1,4 +1,4 @@
-import { CircleCheck, FileText, History, Vault, Landmark, Mic, PiggyBank, Play, Plus, TriangleAlert, UserPlus, Users } from 'lucide-react'
+import { CircleCheck, FileText, History, Vault, Landmark, Mic, PiggyBank, Play, Plus, Stamp, TriangleAlert, UserPlus, Users } from 'lucide-react'
 import type { Group, Id, MeetingListItem } from '../api/types'
 import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
 import { StatusBanner } from '../components/StatusBanner'
@@ -9,7 +9,7 @@ function prettyDate(iso: string): string {
 }
 
 /** The dashboard: group totals, the open meeting (resume or start a new one), and past meetings. */
-export function Home({ group, meetings, problems, busy, error, onStart, onNav, onNotes }: {
+export function Home({ group, meetings, problems, busy, error, onStart, onNav, onNotes, onSeal }: {
   group: Group
   meetings: MeetingListItem[]
   problems: string[]
@@ -18,9 +18,10 @@ export function Home({ group, meetings, problems, busy, error, onStart, onNav, o
   onStart: (startNew: boolean) => void
   onNav: (target: NavTarget) => void
   onNotes: (meetingId: Id) => void
+  onSeal: (meetingId: Id) => void
 }) {
-  const open = meetings.find((m) => m.status === 'open')
-  const past = meetings.filter((m) => m.status === 'closed')
+  const open = meetings.find((m) => m.status === 'open' || m.status === 'opening')
+  const past = meetings.filter((m) => m.status === 'closed' || m.status === 'sealed')
   const savings = group.members.reduce((t, m) => t + m.savings_total, 0)
   const loans = group.members.reduce((t, m) => t + m.loan_principal, 0)
   const noMembers = group.members.length === 0
@@ -58,8 +59,8 @@ export function Home({ group, meetings, problems, busy, error, onStart, onNav, o
           <div className="relative space-y-4">
             {open ? (
               <>
-                <Badge tone="amber">● Meeting chal rahi hai</Badge>
-                <h2 className="text-3xl font-bold">{prettyDate(open.date)} ki meeting</h2>
+                <Badge tone="amber">{open.status === 'opening' ? '● Padadhikari ke angoothe ka intezaar' : '● Meeting chal rahi hai'}</Badge>
+                <h2 className="text-3xl font-bold">Baithak {open.number} · {prettyDate(open.date)}</h2>
                 <p className="text-lg text-emerald-50">{open.members_paid} didi ne jama kiya · {rupees(open.confirmed_total)} pakka</p>
                 <div className="flex flex-wrap gap-3">
                   <Button kind="accent" icon={Play} className="py-4 text-xl" disabled={busy} onClick={() => onStart(false)}>
@@ -94,13 +95,16 @@ export function Home({ group, meetings, problems, busy, error, onStart, onNav, o
               return (
                 <Card key={m.id} className="flex items-center justify-between gap-3 animate-fade-up">
                   <div>
-                    <p className="font-semibold text-stone-900">{prettyDate(m.date)}</p>
+                    <p className="font-semibold text-stone-900">Baithak {m.number} · {prettyDate(m.date)}</p>
                     <p className="text-sm text-stone-500">{m.members_paid} didi · {rupees(m.confirmed_total)} jama</p>
                   </div>
                   <div className="flex flex-col items-end gap-2">
                   {matched ? <Badge tone="green"><CircleCheck className="size-4" aria-hidden /> Hisaab mila</Badge>
                     : counted ? <Badge tone="amber"><TriangleAlert className="size-4" aria-hidden /> Antar {rupees(Math.abs((m.expected_cash ?? 0) - (m.counted_cash ?? 0)))}</Badge>
                     : <Badge>Ginti nahi hui</Badge>}
+                  {m.status === 'sealed'
+                    ? <Badge tone={m.verified ? 'green' : 'amber'}><Stamp className="size-4" aria-hidden /> Muhar lagi{m.verified ? '' : ' · do se khuli'}</Badge>
+                    : <Button kind="secondary" icon={Stamp} className="px-3 py-1.5 text-base" onClick={() => onSeal(m.id)}>Muhar lagaiye</Button>}
                   <Button kind="ghost" icon={FileText} className="px-3 py-1.5 text-base" onClick={() => onNotes(m.id)}>Notes</Button>
                   </div>
                 </Card>

@@ -78,7 +78,7 @@ export function AssistantDock() {
           m.answer?.pending_action?.id === action.id ? { ...m, decided: res.result } : m) })
       }
       push({ role: 'sakhi', text: res.answer.show })
-      if (res.result === 'confirmed') getAssistant().onMoneyChanged?.()
+      if (res.result === 'submitted') getAssistant().onMoneyChanged?.()   // it now waits for fingerprints
       setStatus('speaking')
       env.listener?.abort()
       await env.speaker?.speak(res.answer)
@@ -197,8 +197,8 @@ export function AssistantDock() {
                       <p className="flex items-center gap-1.5 text-stone-700">Samooh ka khaata {rupees(a.fund_before)} <ArrowRight className="size-4" aria-hidden /> <b>{rupees(a.fund_after)}</b></p>
                       <p className="text-sm text-stone-600">{a.kind === 'loan' ? `${a.member} ka baaki loan: ${rupees(a.loan_after)}` : `${a.member} ki bachat: ${rupees(a.savings_after)}`}</p>
                       {m.decided ? (
-                        <p className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-semibold ${m.decided === 'confirmed' ? 'bg-emerald-600 text-white' : 'bg-stone-200 text-stone-700'}`}>
-                          {m.decided === 'confirmed' ? <><Check className="size-4" aria-hidden /> Ho gaya</> : m.decided === 'cancelled' ? 'Radd kiya' : 'Nahi ho saka'}
+                        <p className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-semibold ${m.decided === 'submitted' ? 'bg-amber-500 text-white' : 'bg-stone-200 text-stone-700'}`}>
+                          {m.decided === 'submitted' ? <><Check className="size-4" aria-hidden /> Padadhikari ke angoothe ka intezaar</> : m.decided === 'cancelled' ? 'Radd kiya' : 'Nahi ho saka'}
                         </p>
                       ) : (
                         <div className="grid grid-cols-2 gap-2 pt-1">

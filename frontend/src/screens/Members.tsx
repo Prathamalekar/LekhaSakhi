@@ -1,4 +1,4 @@
-import { Trash2, UserPlus, Users } from 'lucide-react'
+import { Trash2, UserCog, UserPlus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { ApiError } from '../api/client'
 import type { Group, Id, MemberIn } from '../api/types'
@@ -9,11 +9,12 @@ import { Button, Card, ErrorNote, Field, inputClass, rupees } from '../component
 const EMPTY = { name_roman: '', name_devanagari: '', savings_total: '', loan_principal: '' }
 
 /** Add the group's members with their opening savings and loan; remove one added by mistake. */
-export function Members({ group, onAdd, onRemove, onNav }: {
+export function Members({ group, onAdd, onRemove, onNav, onOfficeBearers }: {
   group: Group
   onAdd: (member: MemberIn) => Promise<void>
   onRemove: (id: Id) => Promise<void>
   onNav: (target: NavTarget) => void
+  onOfficeBearers: () => void
 }) {
   const [form, setForm] = useState(EMPTY)
   const [error, setError] = useState<string | null>(null)
@@ -50,7 +51,8 @@ export function Members({ group, onAdd, onRemove, onNav }: {
 
   return (
     <AppShell groupName={group.name} active="members" onNav={onNav}>
-      <PageTitle title="Sadasya" subtitle={`${group.members.length} didi is samooh mein`} />
+      <PageTitle title="Sadasya" subtitle={`${group.members.length} didi is samooh mein`}
+        actions={group.members.length >= 3 && <Button kind="secondary" icon={UserCog} onClick={onOfficeBearers}>Padadhikari aur angootha</Button>} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card className="h-fit space-y-4 animate-pop lg:sticky lg:top-24">
           <h2 className="flex items-center gap-2 text-xl font-bold"><UserPlus className="size-5 text-emerald-700" aria-hidden /> Naya sadasya jodiye</h2>

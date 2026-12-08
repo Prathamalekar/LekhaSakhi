@@ -3,10 +3,19 @@ import { api } from '../api/client'
 import type { Group, Summary } from '../api/types'
 import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
 import { Avatar } from '../components/Avatar'
+import { BooksCheckCard } from '../components/BooksCheckCard'
+import { Journal } from '../components/Journal'
+import type { Speaker } from '../voice/types'
 import { Card, rupees, Stat } from '../components/ui'
 
 /** Each member's balances, the latest meeting's confirmed amounts, and the LokOS-style CSV. */
-export function Ledger({ group, summary, onNav }: { group: Group; summary: Summary | null; onNav: (target: NavTarget) => void }) {
+export function Ledger({ group, summary, onNav, speaker, meetingOpen }: {
+  group: Group
+  summary: Summary | null
+  onNav: (target: NavTarget) => void
+  speaker: Speaker
+  meetingOpen: boolean
+}) {
   const today = new Map(summary?.members.map((m) => [m.member_id, m]) ?? [])
   const savings = group.members.reduce((t, m) => t + m.savings_total, 0)
   const loans = group.members.reduce((t, m) => t + m.loan_principal, 0)
@@ -69,6 +78,8 @@ export function Ledger({ group, summary, onNav }: { group: Group; summary: Summa
         {group.members.length === 0 && <p className="p-6 text-center text-stone-500">Abhi koi sadasya nahi.</p>}
       </Card>
       <p className="text-stone-500">Sirf "haan" se pakki hui entries gini jaati hain. Har sudhaar purani entry ko itihaas mein rakhta hai.</p>
+      <BooksCheckCard speaker={speaker} />
+      <Journal group={group} speaker={speaker} meetingOpen={meetingOpen} />
     </AppShell>
   )
 }

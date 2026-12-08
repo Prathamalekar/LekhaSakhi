@@ -1,11 +1,14 @@
 // Shows the screen for where the app is. First run: Setup (create a group or load the demo).
-// Then Home -> Attendance -> Member grid -> Turn -> back to grid -> Summary (cash count).
+// Then Home -> Quorum (three fingerprints open it) -> Attendance -> Member grid -> Turn -> back to grid
+// -> Summary (cash count, closes it) -> Seal (three fingerprints).
 // The server is the source of truth: "Meeting jaari rakhein" resumes an open meeting after a reload.
 import { LoaderCircle } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, ApiError } from './api/client'
 import type { Alternative, CashCount, Group, GroupIn, Id, Line, Meeting, MeetingListItem, MemberIn, Phrases, Summary, UtteranceKind } from './api/types'
 import type { NavTarget } from './components/AppShell'
+import { ProposalsPanel } from './components/ProposalsPanel'
+import { stageOf } from './flow/approvals'
 import { phrase } from './flow/machine'
 import type { Outcome } from './flow/states'
 import { Attendance } from './screens/Attendance'
@@ -14,6 +17,9 @@ import { Ledger } from './screens/Ledger'
 import { MemberGrid } from './screens/MemberGrid'
 import { Members } from './screens/Members'
 import { NotesScreen } from './screens/NotesScreen'
+import { OfficeBearers } from './screens/OfficeBearers'
+import { Quorum } from './screens/Quorum'
+import { Seal } from './screens/Seal'
 import { Settings } from './screens/Settings'
 import { Setup } from './screens/Setup'
 import { Summary as SummaryScreen } from './screens/Summary'
@@ -25,7 +31,7 @@ import { setAssistant } from './voice/assistantStore'
 import { createDiscussionRecorder, type RecorderState } from './voice/discussionRecorder'
 import { createBrowserSpeaker } from './voice/speaker'
 
-type Screen = 'loading' | 'setup' | NavTarget | 'attendance' | 'grid' | 'turn' | 'summary' | 'notes'
+type Screen = 'loading' | 'setup' | NavTarget | 'officeBearers' | 'quorum' | 'attendance' | 'grid' | 'turn' | 'summary' | 'seal' | 'notes'
 
 const speaker = createBrowserSpeaker()
 const browserListener = createBrowserListener('hi-IN')
@@ -49,6 +55,8 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const [banner, setBanner] = useState<Line | null>(null)
   const [notesFor, setNotesFor] = useState<{ id: Id; fresh: boolean } | null>(null)
+  const [sealFor, setSealFor] = useState<Id | null>(null)
+  const [proposalsKey, setProposalsKey] = useState(0)      // reload the waiting proposals
 
   // ---- Discussion recording (docs/NOTES_ARCHITECTURE.md): text only, never audio ----
   const [rec, setRec] = useState<{ state: RecorderState; interim: string; lastSaved: string | null; error?: string }>(
@@ -139,6 +147,7 @@ export default function App() {
       listener,
       speaker,
       onMoneyChanged: () => {
+        setProposalsKey((k) => k + 1)
         void loadAll().catch(() => {})
         if (meeting) void api.summary(meeting.id).then(setSummary).catch(() => {})
       },
@@ -228,19 +237,41 @@ export default function App() {
       const m = await api.startMeeting(startNew)
       setMeeting(m)
       setRecheck(new Set())
-      await refreshMeeting(m.id)
-      if (m.resumed && m.present_member_ids.length) {
-        setScreen('grid')
-      } else {
-        const start = phrase(phrases, 'start_meeting')
-        const notice = phrase(phrases, 'recording_notice')
-        const line = { speak: `${start.speak} ${notice.speak}`, show: `${start.show} ${notice.show}` }
-        setBanner(line)
-        setClosing({ active: false, saved: [] })
-        setScreen('attendance')
-        void speaker.speak(line)        // nothing is listening on this screen: taps only
+      if (stageOf(m) === 'quorum') {     // the office bearers open it with their fingerprints first
+        setScreen('quorum')
+        return
       }
+      await refreshMeeting(m.id)
+      if (m.resumed && m.present_member_ids.length) setScreen('grid')
+      else toAttendance()
     })
+  }
+
+  function toAttendance() {
+    const start = phrase(phrases, 'start_meeting')
+    const notice = phrase(phrases, 'recording_notice')
+    const line = { speak: `${start.speak} ${notice.speak}`, show: `${start.show} ${notice.show}` }
+    setBanner(line)
+    setClosing({ active: false, saved: [] })
+    setScreen('attendance')
+    void speaker.speak(line)        // nothing is listening on this screen: taps only
+  }
+
+  /** The opening quorum is complete (or two opened it with a reason): take attendance. */
+  function opened(m: Meeting) {
+    setMeeting(m)
+    void run(async () => {
+      setMeetings(await api.meetings())
+      await refreshMeeting(m.id)
+      toAttendance()
+    })
+  }
+
+  function toSeal(meetingId: Id) {
+    speaker.cancel()
+    stopClosing()
+    setSealFor(meetingId)
+    setScreen('seal')
   }
 
   function saveAttendance(ids: Id[]) {
@@ -341,8 +372,8 @@ export default function App() {
 
   function counted(result: CashCount) {
     if (!meeting) return
-    if (result.matches) setMeeting({ ...meeting, status: 'closed' })
-    else setRecheck((prev) => new Set([...prev, ...result.recheck_member_ids]))
+    if (result.closed) setMeeting({ ...meeting, status: 'closed' })
+    if (!result.matches && !result.explained) setRecheck((prev) => new Set([...prev, ...result.recheck_member_ids]))
     void refreshMeeting(meeting.id).catch((err) => setError(message(err)))
   }
 
@@ -372,10 +403,24 @@ export default function App() {
     )
   }
   if (screen === 'members') {
-    return <Members group={group} onAdd={addMember} onRemove={removeMember} onNav={nav} />
+    return <Members group={group} onAdd={addMember} onRemove={removeMember} onNav={nav}
+      onOfficeBearers={() => setScreen('officeBearers')} />
+  }
+  if (screen === 'officeBearers') {
+    return <OfficeBearers group={group} speaker={speaker} onNav={nav}
+      onBack={() => setScreen(meeting?.status === 'opening' ? 'quorum' : 'members')} />
+  }
+  if (screen === 'quorum' && meeting) {
+    return <Quorum key={meeting.id} group={group} meeting={meeting} speaker={speaker} listener={listener} onOpened={opened}
+      onBack={goHome} onRestart={() => start(true)} onOfficeBearers={() => setScreen('officeBearers')} />
+  }
+  if (screen === 'seal' && sealFor) {
+    return <Seal key={sealFor} group={group} meetingId={sealFor} speaker={speaker} onHome={goHome}
+      onLedger={() => nav('ledger')} />
   }
   if (screen === 'ledger') {
-    return <Ledger group={group} summary={summary} onNav={nav} />
+    return <Ledger group={group} summary={summary} onNav={nav} speaker={speaker}
+      meetingOpen={meeting?.status === 'open' || meetings.some((m) => m.status === 'open')} />
   }
   if (screen === 'settings') {
     return <Settings group={group} caps={caps} busy={busy} onSaveGroup={saveGroup} onReset={reset} onNav={nav}
@@ -397,7 +442,9 @@ export default function App() {
         onClose={closeMeeting} onNav={nav}
         recording={{ ...rec, speaker: group.members.find((m) => m.id === speakerTag)?.name_roman ?? null }}
         canRecord={Boolean(listener)} onToggleRecording={toggleRecording} onTagSpeaker={setSpeakerTag}
-        onNotes={() => { recorder.stop(); flushRef.current(); openNotes(meeting.id, true) }} />
+        onNotes={() => { recorder.stop(); flushRef.current(); openNotes(meeting.id, true) }}
+        proposals={<ProposalsPanel meetingId={meeting.id} speaker={speaker} refreshKey={proposalsKey}
+          skip={['meeting_open', 'meeting_seal']} onDecided={() => void refreshMeeting(meeting.id).then(() => loadAll())} />} />
     )
   }
   if (screen === 'turn' && meeting && member) {
@@ -411,10 +458,11 @@ export default function App() {
     return (
       <SummaryScreen summary={summary} group={group} listener={listener} speaker={speaker} demoHelper={demoHelper}
         onCounted={counted} onBack={() => setScreen('grid')} onLedger={() => setScreen('ledger')} onHome={goHome}
+        onSeal={() => toSeal(summary.meeting.id)}
         closing={{ ...closing, interim: closing.active ? rec.interim : '' }} onClosingQuestion={closingQuestion}
         onStopClosing={stopClosing} onTypeClosing={typeClosing} onNotes={() => meeting && openNotes(meeting.id, true)} />
     )
   }
   return <Home group={group} meetings={meetings} problems={issues} busy={busy} error={error} onStart={start} onNav={nav}
-    onNotes={(id) => openNotes(id, false)} />
+    onNotes={(id) => openNotes(id, false)} onSeal={toSeal} />
 }

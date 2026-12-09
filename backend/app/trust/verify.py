@@ -35,7 +35,7 @@ class BooksCheck:
 
 
 def _count(n: int) -> Line:
-    from ..language.speak_numbers import to_hindi_words
+    from ..voice.readback import to_hindi_words
     return Line(to_hindi_words(n), str(n))
 
 

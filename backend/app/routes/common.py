@@ -80,19 +80,19 @@ def balance_of(session: Session, member: Member) -> Balance:
 
 def name_of(member: Member) -> tuple[str, str]:
     """(spoken, shown). A name typed only in English is spoken from its Devanagari transliteration."""
-    from ..language.names import person_from_row
+    from ..voice.parse.names import person_from_row
     return person_from_row(member).name_devanagari, member.name_roman
 
 
 def aliases_of(member: Member, variants: list[str] | None = None) -> list[str]:
-    from ..language.names import person_from_row
+    from ..voice.parse.names import person_from_row
     p = person_from_row(member, variants or ())
     return [p.name_devanagari, member.name_roman, *p.aliases]
 
 
 def member_out(session: Session, member: Member, group: Group, position: Position | None = None,
                rules: GroupRules | None = None) -> MemberOut:
-    from ..language.names import person_from_row
+    from ..voice.parse.names import person_from_row
     devanagari = person_from_row(member).name_devanagari      # members added in English get a Hindi spelling
     position = position if position is not None else position_of(session, group.id, member.id)
     rules = rules or rules_of(session, group)

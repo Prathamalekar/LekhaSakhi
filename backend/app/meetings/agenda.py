@@ -22,7 +22,7 @@ from sqlmodel import Session, select
 from ..approvals.models import WAITING, Proposal
 from ..core.errors import fail
 from ..core.phrases import Line, say
-from ..language.speak_numbers import date_line
+from ..voice.readback import date_line
 from ..ledger.accounts import BORROWING, accounts_by_code
 from ..ledger.engine import CONFIRMED, interest_due
 from ..ledger.positions import balance_of, positions

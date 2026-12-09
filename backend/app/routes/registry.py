@@ -237,7 +237,7 @@ def get_locations(q: str = "", codes: list[str] = Query(default=[]), level: str 
 # ---- Member profiles -------------------------------------------------------------------------
 
 def _member_profile(session: Session, m: Member) -> MemberProfileOut:
-    from ..language.names import person_from_row
+    from ..voice.parse.names import person_from_row
 
     check = aadhaar_status(session, m.id)
     return MemberProfileOut(

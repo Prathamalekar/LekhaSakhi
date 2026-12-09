@@ -17,7 +17,7 @@ def test_payment_turns_go_into_the_transcript(app_with):
 
 
 def test_notes_action_intent():
-    from app.language.intents import notes_action
+    from app.voice.parse.intents import notes_action
     assert notes_action("हटा दो") == "remove"
     assert notes_action("सही करो") == "correct"
     assert notes_action("हाँ") is None

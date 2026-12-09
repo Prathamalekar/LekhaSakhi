@@ -10,7 +10,7 @@ export interface Line {
 
 export type Field = 'savings' | 'repayment' | 'fine'
 export type Expect = 'amounts' | 'yes_no' | 'field' | 'one_amount' | 'cash_count' | 'balance_question' | 'notes_action'
-export type Source = 'browser' | 'sarvam' | 'vosk' | 'keypad'
+export type Source = 'browser' | 'server' | 'sarvam' | 'wispr' | 'keypad'
 
 export interface Alternative {
   text: string
@@ -290,7 +290,10 @@ export interface ProviderInfo {
 
 export interface Config {
   version: string
-  providers: { stt: ProviderInfo; tts: ProviderInfo; llm_helper: ProviderInfo; notes?: ProviderInfo & { model?: string } }
+  providers: {
+    stt: ProviderInfo; tts: ProviderInfo; dictate?: ProviderInfo; llm_helper: ProviderInfo
+    notes?: ProviderInfo & { model?: string }
+  }
 }
 
 export type Phrases = Record<string, Line>

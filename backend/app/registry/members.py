@@ -102,7 +102,7 @@ def add_member(session: Session, group_id: str, name_roman: str, *, consent: dic
                settings: Settings | None = None) -> Member:
     """Add a member after her spoken consent. Her consent to keep_records is required."""
     from ..identity.consent import check_answer, record_consent
-    from ..language.names import roman_to_devanagari
+    from ..voice.parse.names import roman_to_devanagari
 
     purposes, said = check_answer(list(consent.get("purposes") or []), str(consent.get("said") or ""),
                                   notice_version=str(consent.get("notice_version") or ""),
@@ -243,7 +243,7 @@ def member_directory(session: Session, group_id: str) -> tuple[str, list[Directo
     """Members for the phone's offline name matching: (version, entries). The version is a hash,
     so the phone re-downloads only when something changed."""
     from ..identity.models import Role
-    from ..language.names import person_from_row
+    from ..voice.parse.names import person_from_row
 
     variants = variants_by_member(session, group_id)
     roles: dict[str, list[str]] = {}

@@ -1,6 +1,6 @@
 """Names across scripts (language/names.py), using what Chrome really returned for this group."""
 
-from app.language.names import NameIndex, Person, devanagari_to_roman, roman_to_devanagari, spelled_letters
+from app.voice.parse.names import NameIndex, Person, devanagari_to_roman, roman_to_devanagari, spelled_letters
 
 GROUP = [Person(1, "sangeeta", "sangeeta"), Person(2, "anita", "anita")]   # typed in English only
 

@@ -184,7 +184,7 @@ def row_line(row: dict[str, Any]) -> Line:
 
 def totals_line(sheet: CutoffSheet) -> Line:
     t = _totals(sheet)
-    from ..language.speak_numbers import date_line
+    from ..voice.readback import date_line
 
     return say("cutoff_totals", members=count_line(t.members), savings=t.savings, loan=t.loan_outstanding,
                earnings=t.earnings, date=date_line(sheet.cutoff_date))
@@ -192,7 +192,7 @@ def totals_line(sheet: CutoffSheet) -> Line:
 
 def confirm_row(session: Session, sheet: CutoffSheet, row: int, said: str) -> CutoffSheet:
     """Her (or the CRP's) "haan" after the row is read back. A "nahi" means the sheet is wrong."""
-    from ..language.intents import NO, YES, yes_no
+    from ..voice.parse.intents import NO, YES, yes_no
 
     if sheet.status != DRAFT:
         fail("cutoff_not_draft", "cutoff_not_draft", 409)

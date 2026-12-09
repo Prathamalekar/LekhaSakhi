@@ -58,8 +58,11 @@
   "fields": {
     "savings": "बचत|बचात|बजट|जमा|सेविंग|सेविंग्स|bachat|bachaat|budget|jama|saving|savings",
     "repayment": "किस्त|किश्त|किस्ते|किश्ते|ईएमआई|इंस्टॉलमेंट|इंस्टालमेंट|लोन|kisht|kist|kishat|qist|emi|installment|instalment|loan",
-    "fine": "जुर्माना|जुरमाना|फाइन|पेनल्टी|दंड|jurmana|jurmaana|fine|penalty|dand"
+    "fine": "जुर्माना|जुरमाना|फाइन|पेनल्टी|दंड|jurmana|jurmaana|fine|penalty|dand",
+    "voluntary": "स्वैच्छिक|ऐच्छिक|एक्स्ट्रा|अतिरिक्त|extra|voluntary|swaichhik|aichhik|atirikt",
+    "other": "फीस|शुल्क|सदस्यता|पासबुक|दाखिला|चंदा|fee|fees|shulk|passbook|membership|dakhila|chanda"
   },
+  "_voluntary_other_note": "voluntary: savings above the compulsory amount; a voluntary word next to a savings word (एक्स्ट्रा बचत) is one voluntary keyword. other: receipts that are not savings, repayment or a fine (fees); they are recorded as group money in, not in her turn.",
   "_fields_note": "बजट/budget is in savings on purpose: Chrome's hi-IN recogniser heard 'बचत' as 'बजट' in our own voice-check recordings (tests/fixtures/utterances.json). बचे (remaining) and बच्चे (children) are NOT savings words.",
 
   "yes": "हाँ|हा|जी|सही|ठीक|हाँजी|haan|haa|ha|ji|sahi|theek|thik|yes|ok|okay",
@@ -90,5 +93,17 @@
     ["तीस", "तीन सौ"],
     ["सत्तर", "सत्रह"],
     ["चालीस", "चार सौ"]
-  ]
+  ],
+
+  "_intents_about": "classify_intent (voice/parse/classify.py): what she wants. Multi-word entries match as a phrase. Payment, yes and no come from the field words, the numbers and the yes/no lists; a loan needs a loan word AND a request word, so 'मेरा लोन कितना बाकी है' stays a question.",
+  "intents": {
+    "correction": "गलत|बदलो|बदलिए|बदल दो|बदलना|सुधारो|सुधारिए|सुधार दो|ठीक करो|ठीक कीजिए|galat|badlo|badaliye|badal do|sudharo|sudhar do|theek karo|wrong|change|correct it",
+    "question": "क्या|कितना|कितनी|कितने|कब|कौन|कहाँ|क्यों|कैसे|बताओ|बताइए|बताना|बता दो|kya|kitna|kitni|kitne|kab|kaun|kahan|kyon|kaise|batao|bataiye|bata do|what|how|when|who|where|why|tell",
+    "loan": "लोन|कर्ज|कर्जा|उधार|ऋण|loan|karz|karza|udhaar|rin",
+    "request": "चाहिए|चाहती|चाहते|दे दो|दीजिए|दिलाओ|दिला दो|लेना|लेनी|मांगना|मांग|chahiye|chahti|de do|dijiye|dilao|lena|leni|maang|mang|need|want|give",
+    "withdrawal": "निकालना|निकालनी|निकालो|निकाल दो|निकालिए|निकासी|withdraw|withdrawal|nikalna|nikalni|nikalo|nikal do|nikasi",
+    "goal": "लक्ष्य|सपना|गोल|टारगेट|जोड़ना|जोड़ने|जोड़नी|बचाना|बचाने|lakshya|sapna|goal|target|jodna|jodne|bachana|bachane",
+    "complaint": "शिकायत|धोखा|गड़बड़|गड़बड़ी|परेशानी|दिक्कत|समस्या|नाराज़|shikayat|dhokha|gadbad|pareshani|dikkat|samasya|naraz|complaint|problem|cheat",
+    "help": "मदद|सहायता|समझ नहीं|समझ नहीं आया|समझाओ|समझाइए|सिखाओ|madad|sahayata|samajh nahi|samjhao|samjhaiye|sikhao|help"
+  }
 }

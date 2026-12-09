@@ -63,7 +63,7 @@ class Transaction(SQLModel, table=True):
     transcript: str | None = None
     alternatives: str | None = None  # JSON list of {text, confidence}
     confidence: float | None = None  # recogniser confidence, not money
-    source: str = "browser"  # browser | sarvam | vosk | keypad
+    source: str = "browser"  # browser | server | sarvam | wispr | keypad (vosk in older rows)
     entry_id: str | None = _ref("journal_entry", optional=True)  # the ledger entry her "haan" posted
     turn_id: str | None = _ref("turn", index=True, optional=True)  # the turn it was said in
     created_at: datetime = _stamp()

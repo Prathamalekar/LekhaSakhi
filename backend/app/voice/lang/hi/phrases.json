@@ -1406,5 +1406,81 @@
   "practice_unknown": {
     "speak": "यह अभ्यास बैठक नहीं मिली।",
     "show": "Yeh abhyaas baithak nahi mili."
+  },
+  "voice_language_unknown": {
+    "speak": "यह भाषा अभी नहीं है।",
+    "show": "Yeh bhasha abhi nahi hai."
+  },
+  "voice_unknown": {
+    "speak": "यह आवाज़ अभी नहीं है।",
+    "show": "Yeh awaaz abhi nahi hai."
+  },
+  "voice_listen_not_set": {
+    "speak": "सर्वर पर सुनना चालू नहीं है, फ़ोन ही सुनेगा।",
+    "show": "Server par sunna chalu nahi hai (key not set). Phone hi sunega."
+  },
+  "voice_listen_failed": {
+    "speak": "अभी सुन नहीं पाई, दोबारा बोलिए।",
+    "show": "Abhi sun nahi paayi, dobara boliye."
+  },
+  "voice_speak_not_set": {
+    "speak": "सर्वर की आवाज़ चालू नहीं है, फ़ोन की आवाज़ बोलेगी।",
+    "show": "Server ki awaaz chalu nahi hai (key not set). Phone ki awaaz bolegi."
+  },
+  "voice_speak_failed": {
+    "speak": "अभी बोल नहीं पाई, फ़ोन की आवाज़ बोलेगी।",
+    "show": "Abhi bol nahi paayi, phone ki awaaz bolegi."
+  },
+  "voice_dictate_not_set": {
+    "speak": "बोलकर लिखना चालू नहीं है।",
+    "show": "Bolkar likhna chalu nahi hai (key not set)."
+  },
+  "voice_audio_empty": {
+    "speak": "कोई आवाज़ नहीं मिली, दोबारा बोलिए।",
+    "show": "Koi awaaz nahi mili, dobara boliye."
+  },
+  "voice_audio_too_long": {
+    "speak": "बात बहुत लंबी है, छोटे हिस्सों में बोलिए।",
+    "show": "Baat bahut lambi hai, chhote hisson mein boliye."
+  },
+  "voice_text_too_long": {
+    "speak": "यह वाक्य बोलने के लिए बहुत लंबा है।",
+    "show": "Yeh vaakya bolne ke liye bahut lamba hai."
+  },
+  "voice_pace_range": {
+    "speak": "बोलने की रफ़्तार आधे से दुगने तक ही हो सकती है।",
+    "show": "Bolne ki raftaar 0.5 se 2 tak hi ho sakti hai."
+  },
+  "voice_who_again": {
+    "speak": "किसका नाम लिया? नाम दोबारा बोलिए।",
+    "show": "Kiska naam liya? Naam dobara boliye."
+  },
+  "voice_which_member": {
+    "speak": "{first} या {second}? नाम पूरा बोलिए।",
+    "show": "{first} ya {second}? Naam poora boliye."
+  },
+  "voice_member_heard": {
+    "speak": "{name} जी। सही है?",
+    "show": "{name} ji. Sahi hai?"
+  },
+  "rb_voluntary_note": {
+    "speak": "इसमें {amount} रुपये स्वैच्छिक बचत है।",
+    "show": "Ismein {amount} swaichhik bachat hai."
+  },
+  "rb_other_separately": {
+    "speak": "{amount} रुपये की दूसरी रकम समूह की आमदनी में अलग से लिखिए।",
+    "show": "{amount} ki doosri rakam samooh ki aamdani mein alag se likhiye."
+  },
+  "rb_draft_request": {
+    "speak": "{name} जी, {what} {amount} रुपये। सही है?",
+    "show": "{name} ji, {what} {amount}. Sahi hai?"
+  },
+  "rb_what_loan": {
+    "speak": "लोन",
+    "show": "loan"
+  },
+  "rb_what_withdrawal": {
+    "speak": "बचत से निकासी",
+    "show": "bachat se nikasi"
   }
 }

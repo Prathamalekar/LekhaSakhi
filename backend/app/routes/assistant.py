@@ -10,7 +10,7 @@ from ..approvals.models import DRAFT, Proposal
 from ..approvals.proposals import _count, cancel, refresh, submit
 from ..assistant.tools import build_ctx
 from ..identity import Person, current_person
-from ..language.intents import yes_no
+from ..voice.parse.intents import yes_no
 from ..core.phrases import say
 from ..models import Event, Member
 from ..core.errors import ApiError

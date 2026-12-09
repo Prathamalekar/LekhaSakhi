@@ -1,9 +1,8 @@
 """Every sentence the app speaks, built from a language's phrase file.
 
-Moved here from language/speak_numbers.py. The phrase files still live in app/language/
-(phrases_<lang>.json) until the voice stage gives each language its own folder, and the
-number words still come from language/speak_numbers.py: `say` imports them when it runs,
-so core does not depend on language at import time.
+Each language's phrases live in its voice pack, app/voice/lang/<code>/phrases.json, and the
+number words come from voice/readback.py: `say` imports them when it runs, so core does not
+depend on voice at import time.
 """
 
 from __future__ import annotations
@@ -14,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 
 DEFAULT_LANGUAGE = "hi"
-PHRASES_DIR = Path(__file__).resolve().parent.parent / "language"
+LANG_DIR = Path(__file__).resolve().parent.parent / "voice" / "lang"     # one folder per language
 
 
 @dataclass(frozen=True)
@@ -27,7 +26,7 @@ Name = tuple[str, str]  # (devanagari, roman), e.g. ("सुनीता", "Suni
 
 
 def phrases_file(lang: str = DEFAULT_LANGUAGE) -> Path:
-    return PHRASES_DIR / f"phrases_{lang}.json"
+    return LANG_DIR / lang / "phrases.json"
 
 
 @lru_cache(maxsize=8)
@@ -41,7 +40,7 @@ def say(key: str, *, lang: str = DEFAULT_LANGUAGE, name: Name | None = None, **v
     """Fill a phrase. Ints become words (speak) and ₹ digits (show)."""
     if lang != DEFAULT_LANGUAGE:
         raise ValueError(f"only {DEFAULT_LANGUAGE!r} number words exist so far, not {lang!r}")
-    from ..language.speak_numbers import format_rupees, to_hindi_words
+    from ..voice.readback import format_rupees, to_hindi_words
 
     template = phrases(lang)[key]
     speak_values: dict[str, str] = {}
@@ -58,6 +57,6 @@ def say(key: str, *, lang: str = DEFAULT_LANGUAGE, name: Name | None = None, **v
 
 def count_line(n: int) -> Line:
     """A plain count (not rupees) to drop into a phrase: words to speak, digits to show."""
-    from ..language.speak_numbers import to_hindi_words
+    from ..voice.readback import to_hindi_words
 
     return Line(to_hindi_words(n), str(n))

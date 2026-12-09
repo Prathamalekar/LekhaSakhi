@@ -13,7 +13,11 @@ import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
-LEXICON_FILE = Path(__file__).with_name("lexicon_hi.json")
+LANG_DIR = Path(__file__).resolve().parent.parent / "lang"      # voice/lang/<code>/lexicon.json
+DEFAULT_LANGUAGE = "hi"
+# Languages whose number, fraction and field rules are written and pass their corpus. A new
+# language adds its folder first, then joins this list once tests/voice passes for it.
+PARSER_LANGUAGES = ("hi",)
 
 _DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 _CHANDRABINDU, _ANUSVARA, _VISARGA, _NUKTA = "ँ", "ं", "ः", "़"
@@ -69,6 +73,19 @@ def tokenize(text: str) -> list[str]:
     return [_token(raw, variants) for raw in _clean(text or "").split()]
 
 
+def check_language(lang: str) -> None:
+    """Refuse a language the parsers can't read yet (spoken reason: "यह भाषा अभी नहीं है")."""
+    if lang not in PARSER_LANGUAGES:
+        from ...core.errors import fail
+        fail("language_unknown", "voice_language_unknown", 422)
+
+
+def normalize(text: str, lang: str = DEFAULT_LANGUAGE) -> list[str]:
+    """`normalize`: text in a language -> clean, comparable tokens."""
+    check_language(lang)
+    return tokenize(text)
+
+
 def normalize_text(text: str) -> str:
     return " ".join(tokenize(text))
 
@@ -78,9 +95,10 @@ def normalize_word(word: str) -> str:
     return normalize_text(word)
 
 
-@lru_cache(maxsize=1)
-def lexicon() -> dict:
-    with LEXICON_FILE.open(encoding="utf-8") as f:
+@lru_cache(maxsize=8)
+def lexicon(lang: str = DEFAULT_LANGUAGE) -> dict:
+    """The language pack's lexicon: number words, field words, yes and no, variants, intents."""
+    with (LANG_DIR / lang / "lexicon.json").open(encoding="utf-8") as f:
         return json.load(f)
 
 

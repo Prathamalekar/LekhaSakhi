@@ -57,7 +57,7 @@ models, functions, tests and router, and other modules call its functions, never
 | `approvals/` | proposals, quorum policy, signatures, the executor, pause and resume | Built |
 | `meetings/` | calendar from the bylaws, opening quorum, attendance with reasons, agenda and dues, turns (one per device, paid through another member, corrected after "haan"), group transactions, cash count, close, seal, practice meetings | Built (online only; no new screens yet) |
 | `trust/` | "Hisaab jaanchiye": re-check chain, seals and signatures | Built |
-| `language/` | parsing numbers, amounts, names and intents; phrase and lexicon files | Becomes `voice/` |
+| `voice/` | listen, speak, dictate; language packs (`lang/<code>/` phrases, lexicon, voices); parsing numbers, amounts, names and intents (`parse/`); read-back and number words; `llm_extract` (Gemini drafts, read back); provider adapters (own speech server, Sarvam, Wispr Flow, Gemini) | Built (API only; Hindi only; no Bhashini or on-device listening yet) |
 | `notes/`, `assistant/` | meeting notes and Ask Sakhi | Kept; the assistant only drafts proposals |
 | `routes/` | thin HTTP layer over the modules | Moves to `routes/v1/` later |
 | `models.py` | today's transaction, event, utterance and notes tables (group and member moved to `registry/`, meeting and attendance to `meetings/`) | Splits by module later |

@@ -10,8 +10,8 @@ import { VoicePicker } from '../components/VoicePicker'
 import type { Line } from '../api/types'
 
 const NAMES: Record<string, string> = {
-  browser: 'Browser (Chrome / Edge)', sarvam: 'Sarvam', vosk: 'Vosk (offline)', anthropic: 'AI helper',
-  gemini: 'Gemini', template: 'Template (bina AI)',
+  browser: 'Browser (Chrome / Edge)', server: 'Apna server (IndicConformer)', sarvam: 'Sarvam', wispr: 'Wispr Flow',
+  gemini: 'Gemini', template: 'Template (bina AI)', none: 'Band',
 }
 
 function Status({ value }: { value: string }) {
@@ -60,8 +60,8 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speak
     ['Hindi awaaz', caps.hindiVoice ?? (caps.mic === 'unknown' ? 'meeting shuru karne par' : 'nahi mili: line screen par')],
   ]
   const engines: Array<[string, keyof Config['providers']]> = [
-    ['Sunna (speech-to-text)', 'stt'], ['Bolna (text-to-speech)', 'tts'], ['Ulajhe vaakya ke liye AI helper', 'llm_helper'],
-    ['Baithak ke notes (Gemini)', 'notes'],
+    ['Sunna (speech-to-text)', 'stt'], ['Bolna (text-to-speech)', 'tts'], ['Bolkar notes likhna', 'dictate'],
+    ['Ulajhe vaakya ke liye AI helper', 'llm_helper'], ['Baithak ke notes (Gemini)', 'notes'],
   ]
 
   return (

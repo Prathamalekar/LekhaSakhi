@@ -16,7 +16,7 @@ from sqlmodel import Session, select
 from ..core.errors import fail
 from ..core.phrases import Line, say
 from ..core.time import now
-from ..language.speak_numbers import read_back
+from ..voice.readback import read_back
 from ..ledger.engine import Balance, GroupRules, Payment, apply_confirmed, confirm, normalise_payment, plan_entries
 from ..ledger.positions import positions
 from ..registry.bylaws import bylaws_on
@@ -101,7 +101,7 @@ def practice_turn(session: Session, pm: PracticeMeeting, member_id: str, payment
 
 def practice_confirm(session: Session, pm: PracticeMeeting, said: str) -> Line:
     """"haan" changes the copy's balances; "nahi" drops it so she can say it again."""
-    from ..language.intents import NO, YES, yes_no
+    from ..voice.parse.intents import NO, YES, yes_no
 
     state = _open(pm)
     waiting = state.get("waiting")

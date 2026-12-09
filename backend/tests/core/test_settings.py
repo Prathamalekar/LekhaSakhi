@@ -6,7 +6,7 @@ import pytest
 from app.core import settings as settings_module
 from app.core.settings import DEFAULT_DATABASE_URL, KEY_NOT_SET, READY, Settings, read_vault
 
-SECRETS = ("DATABASE_URL", "SARVAM_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY")
+SECRETS = ("DATABASE_URL", "SARVAM_API_KEY", "WISPR_API_KEY", "GEMINI_API_KEY")
 
 
 @pytest.fixture

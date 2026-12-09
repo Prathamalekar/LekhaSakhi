@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from datetime import date
 
-from ..language.normalize import tokenize, word_set
-from ..language.numbers import find_numbers
+from ..voice.parse.normalize import tokenize, word_set
+from ..voice.parse.numbers import find_numbers
 from .checker import Checker, CheckResult
 from .prompt import Line
 from .schema import DiscussionLine, StoredLoanRequest, StoredNextMeeting

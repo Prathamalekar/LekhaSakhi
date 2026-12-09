@@ -1,4 +1,4 @@
-"""Integers into words the hi-IN voice can say, and every sentence the app speaks.
+"""`to_words` and `read_back`: integers into words the voice can say, and the confirmation lines.
 
 4550 -> "चार हज़ार पाँच सौ पचास" (spoken) and "₹4,550" (shown). Amounts are
 always spoken as whole Hindi words, never digit by digit, and every spoken
@@ -11,7 +11,7 @@ from datetime import date
 from functools import lru_cache
 
 from ..core.phrases import Line, Name, say
-from .normalize import lexicon
+from .parse.normalize import DEFAULT_LANGUAGE, check_language, lexicon
 
 MAX_SPEAKABLE = 99_99_999  # 99 lakh: far above any SHG amount
 
@@ -56,6 +56,13 @@ def _to_words(n: int, script: str) -> str:
     if rest:
         parts.append(units[rest])
     return " ".join(parts)
+
+
+def to_words(n: int, lang: str = DEFAULT_LANGUAGE, *, roman: bool = False) -> str:
+    """`to_words`: a whole number in the language's words (4550 -> 'चार हज़ार पाँच सौ पचास'),
+    or in Roman letters with roman=True. One set of number words per language pack."""
+    check_language(lang)
+    return _to_words(n, "roman" if roman else "dev")
 
 
 def to_hindi_words(n: int) -> str:
@@ -111,10 +118,22 @@ def heard_amounts(savings: int | None = None, repayment: int | None = None,
 
 
 def read_back(name: Name, savings: int | None = None, repayment: int | None = None,
-              fine: int | None = None) -> Line:
-    """'सुनीता जी, बचत सौ रुपये, किस्त पाँच सौ रुपये, कुल छह सौ रुपये। सही है?'"""
+              fine: int | None = None, *, voluntary: int | None = None, lang: str = DEFAULT_LANGUAGE) -> Line:
+    """`read_back`: 'सुनीता जी, बचत सौ रुपये, किस्त पाँच सौ रुपये, कुल छह सौ रुपये। सही है?'
+    Numbers in words to hear and in digits to see. `voluntary` is the part of the savings above
+    the compulsory amount, said after the amounts ("इसमें पचास रुपये स्वैच्छिक बचत है")."""
+    check_language(lang)
     who = say("rb_name", name=name)
     amounts = heard_amounts(savings, repayment, fine)
+    if voluntary:
+        note = say("rb_voluntary_note", amount=voluntary)
+        amounts = Line(f"{amounts.speak}। {note.speak}", f"{amounts.show}. {note.show}")
     question = say("rb_question")
     return Line(f"{who.speak}, {amounts.speak}। {question.speak}",
                 f"{who.show}, {amounts.show}. {question.show}")
+
+
+def read_back_request(name: Name, kind: str, amount: int, lang: str = DEFAULT_LANGUAGE) -> Line:
+    """A drafted request read back before anything happens: 'सुनीता जी, लोन दस हज़ार रुपये। सही है?'"""
+    check_language(lang)
+    return say("rb_draft_request", name=name, what=say(f"rb_what_{kind}"), amount=amount)

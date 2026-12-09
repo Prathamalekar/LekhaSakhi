@@ -5,6 +5,8 @@
 "₹150 किश्त है और बजट ₹250"         -> clear: repayment 150, savings 250 (real Chrome output)
 "पाँच सौ"                           -> only_total: 500 (ask how it splits)
 "सौ बचत, दो सौ बचत"                 -> two_speakers (two different savings)
+"सौ बचत, पचास एक्स्ट्रा बचत"          -> clear: savings 100, voluntary 50 ("extra" makes it voluntary)
+"सौ बचत, बीस रुपये पासबुक फीस"       -> clear: savings 100, other 20 (another receipt)
 ""                                  -> too_noisy
 
 No AI here and no money maths: this only reads the sentence. Validation
@@ -17,7 +19,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Iterable, Sequence
 
-from .normalize import lexicon, tokenize, word_set
+from .normalize import DEFAULT_LANGUAGE, check_language, lexicon, tokenize, word_set
 from .numbers import NumberSpan, find_numbers
 
 MAX_AMOUNT = 50_000          # whole rupees, per the guide's validation rule
@@ -26,7 +28,8 @@ LOW_CONFIDENCE = 0.7         # Chrome's 0 means "unknown", not low
 
 CLEAR, ONLY_TOTAL, UNCLEAR, TWO_SPEAKERS, TOO_NOISY = (
     "clear", "only_total", "unclear", "two_speakers", "too_noisy")
-FIELDS = ("savings", "repayment", "fine")
+TURN_FIELDS = ("savings", "repayment", "fine")          # what a meeting turn records today
+FIELDS = (*TURN_FIELDS, "voluntary", "other")            # voluntary savings, other receipts (fees and the like)
 
 
 @dataclass
@@ -35,6 +38,8 @@ class AmountsResult:
     savings: int | None = None
     repayment: int | None = None
     fine: int | None = None
+    voluntary: int | None = None
+    other: int | None = None
     total: int | None = None
     warnings: list[str] = field(default_factory=list)
     transcript: str = ""
@@ -70,6 +75,14 @@ def _distance(tokens: list[str], a: int, b: int) -> int:
     return 1 + sum(1 for t in tokens[lo + 1:hi] if t not in _fillers())
 
 
+def _keywords(tokens: list[str]) -> list[tuple[int, str]]:
+    """Field words and their positions. A voluntary word next to a savings word ("एक्स्ट्रा बचत")
+    is one keyword: voluntary."""
+    found = [(i, f) for i, t in enumerate(tokens) if (f := field_of(t))]
+    voluntary = {i for i, f in found if f == "voluntary"}
+    return [(i, f) for i, f in found if not (f == "savings" and (i - 1 in voluntary or i + 1 in voluntary))]
+
+
 def _assign_fields(tokens: list[str], spans: list[NumberSpan]) -> list[str | None]:
     """Give each number the keyword next to it.
 
@@ -80,7 +93,7 @@ def _assign_fields(tokens: list[str], spans: list[NumberSpan]) -> list[str | Non
     ("बचत सौ, किस्त डेढ़ सौ") numbers take the keyword on their left,
     otherwise ("सौ बचत, पाँच सौ किस्त") the one on their right.
     """
-    keywords = [(i, f) for i, t in enumerate(tokens) if (f := field_of(t))]
+    keywords = _keywords(tokens)
     n = len(spans)
     # gaps[g] = keywords between number g-1 and number g (gap 0 = before the first number)
     gaps: list[list[tuple[int, str]]] = [[] for _ in range(n + 1)]
@@ -127,8 +140,9 @@ def _member_mentions(tokens: list[str], members: Sequence[Iterable[str]]) -> int
                if any(set(t.split()) <= present for t in (" ".join(tokenize(a)) for a in aliases)))
 
 
-def parse_amounts(text: str, members: Sequence[Iterable[str]] = ()) -> AmountsResult:
+def parse_amounts(text: str, members: Sequence[Iterable[str]] = (), lang: str = DEFAULT_LANGUAGE) -> AmountsResult:
     """Read one transcript. `members` is a list of alias lists, to spot two people talking."""
+    check_language(lang)
     tokens = tokenize(text)
     result = AmountsResult(kind=UNCLEAR, transcript=text or "")
     if not tokens:
@@ -161,7 +175,7 @@ def parse_amounts(text: str, members: Sequence[Iterable[str]] = ()) -> AmountsRe
         result.kind = TWO_SPEAKERS
         result.warnings.append("two_savings_amounts")
         return result
-    for f in ("repayment", "fine"):
+    for f in FIELDS[1:]:
         if len(found[f]) > 1:
             result.warnings.append(f"conflicting_{f}")
             return result
@@ -193,7 +207,8 @@ class Alternative:
     confidence: float = 0.0
 
 
-def parse_best(alternatives: Sequence[Alternative], members: Sequence[Iterable[str]] = ()) -> AmountsResult:
+def parse_best(alternatives: Sequence[Alternative], members: Sequence[Iterable[str]] = (),
+               lang: str = DEFAULT_LANGUAGE) -> AmountsResult:
     """Use the first alternative that makes a valid result; flag sound-alikes and low confidence.
 
     Chrome returns up to five guesses. If two valid guesses disagree on an
@@ -202,13 +217,13 @@ def parse_best(alternatives: Sequence[Alternative], members: Sequence[Iterable[s
     """
     if not alternatives:
         return AmountsResult(kind=TOO_NOISY)
-    parsed = [(alt, parse_amounts(alt.text, members)) for alt in alternatives]
+    parsed = [(alt, parse_amounts(alt.text, members, lang)) for alt in alternatives]
     valid = [(alt, r) for alt, r in parsed if r.valid]
     if not valid:
         return parsed[0][1]
     alt, best = valid[0]
-    key = (best.savings, best.repayment, best.fine, best.total)
-    if any((r.savings, r.repayment, r.fine, r.total) != key for _, r in valid[1:]):
+    key = (best.savings, best.repayment, best.fine, best.voluntary, best.other, best.total)
+    if any((r.savings, r.repayment, r.fine, r.voluntary, r.other, r.total) != key for _, r in valid[1:]):
         best.warnings.append("sound_alike")
     if 0 < alt.confidence < LOW_CONFIDENCE:
         best.warnings.append("low_confidence")

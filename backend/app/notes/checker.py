@@ -11,10 +11,10 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from ..language.amounts import field_of
-from ..language.normalize import lexicon, tokenize, word_set
-from ..language.names import NameIndex, Person
-from ..language.numbers import find_numbers
+from ..voice.parse.amounts import field_of
+from ..voice.parse.normalize import lexicon, tokenize, word_set
+from ..voice.parse.names import NameIndex, Person
+from ..voice.parse.numbers import find_numbers
 from .prompt import MemberFact
 from .schema import (MAX_ITEMS, NotesDraft, StoredActionItem, StoredDecision, StoredIssue,
                      StoredLoanRequest, StoredNextMeeting, StoredUncertain)

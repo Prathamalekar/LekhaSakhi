@@ -24,7 +24,7 @@ from ..approvals.proposals import create_proposal, executor, payload_of
 from ..core.errors import fail
 from ..core.phrases import Line, say
 from ..core.time import now
-from ..language.speak_numbers import read_back
+from ..voice.readback import read_back
 from ..ledger.engine import (CONFIRMED, CORRECTED, PENDING, Balance, Entry, GroupRules, Payment, RepaymentSplit,
                              apply_confirmed, confirm, field_totals, normalise_payment, plan_entries,
                              split_repayment, unusual_reasons)
@@ -59,7 +59,7 @@ def balance_now(session: Session, member: Member) -> Balance:
 
 
 def name_of(member: Member) -> tuple[str, str]:
-    from ..language.names import person_from_row
+    from ..voice.parse.names import person_from_row
     return person_from_row(member).name_devanagari, member.name_roman
 
 
@@ -200,7 +200,7 @@ def _answer(said: str | None) -> None:
     """The app may pass what she said; it must be a "haan"."""
     if said is None:
         return
-    from ..language.intents import NO, YES, yes_no
+    from ..voice.parse.intents import NO, YES, yes_no
 
     answer = yes_no(said)
     if answer == NO:

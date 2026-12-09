@@ -51,7 +51,7 @@ def test_starts_with_no_keys(client):
     cfg = client.get("/api/config").json()
     assert cfg["providers"]["stt"]["active"] == "browser"
     assert cfg["providers"]["stt"]["options"]["sarvam"] == "key not set"
-    assert cfg["providers"]["llm_helper"]["options"]["anthropic"] == "key not set"
+    assert cfg["providers"]["llm_helper"]["options"]["gemini"] == "key not set"
     assert "सही है?" in client.get("/api/phrases").json()["rb_question"]["speak"]
     assert len(_members(client)) == 10
 

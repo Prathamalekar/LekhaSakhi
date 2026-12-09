@@ -8,7 +8,7 @@ from __future__ import annotations
 
 
 from ..core.phrases import Line, say
-from ..language.speak_numbers import date_line, to_hindi_words
+from ..voice.readback import date_line, to_hindi_words
 from .schema import MeetingNotes
 
 ORDER = ("decisions", "loan_requests", "issues", "action_items", "next_meeting", "discussion")

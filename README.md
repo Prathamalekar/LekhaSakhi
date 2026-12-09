@@ -102,7 +102,7 @@ It is a standard cascaded voice agent, built to spend as few tokens as possible:
    member names, and returns a tool name plus a member name (a few output tokens). It never sees a
    balance. An overloaded model is skipped for two minutes, so the fallback answers in about a second.
 4. **Our code runs the tool** (read-only: ledger, attendance, notes) and writes the Hindi answer from
-   `phrases_hi.json`, so **every rupee in an answer comes from the ledger, not the model**.
+   the Hindi phrase file (`backend/app/voice/lang/hi/phrases.json`), so **every rupee in an answer comes from the ledger, not the model**.
 5. **Browser text-to-speech** reads it aloud. Each answer shows "Rules · 0 tokens" or "Gemini · model".
 
 ## Books anyone can check
@@ -149,9 +149,10 @@ than ₹100, a repayment above loan + interest, not a multiple of ₹10) are ask
 |---|---|---|
 | Browser speech recognition and voice (Chrome/Edge, `hi-IN`) | None | **Default, working** |
 | Number keypad and Haan/Nahi buttons | None | **Working fallback** |
-| Sarvam speech-to-text / text-to-speech | `SARVAM_API_KEY` | Slot ready, adapter not built; Settings shows "key not set" |
-| Vosk offline (`--profile offline`) | None | Slot ready, not built; Settings shows "not running" |
-| AI helper for unclear sentences | `ANTHROPIC_API_KEY` | Slot ready, not built; it would only suggest amounts, still read back for "haan" |
+| Our own listening server (IndicConformer behind `POST <url>/transcribe`) | `SPEECH_SERVER_URL` | **Adapter built** (`/api/stt` tries it first); the server itself is not in this repo. Settings shows "not running" |
+| Sarvam listening (saaras:v4), speaking (bulbul:v3, the "Sakhi" voice) and dictation | `SARVAM_API_KEY` | **Adapter built** (`/api/stt`, `/api/tts`, dictation fallback); fixed prompts cached in memory. Settings shows "key not set" |
+| Wispr Flow, dictated notes only (never amounts) | `WISPR_API_KEY` | **Adapter built** (`/api/meetings/{id}/dictate`); needs 16 kHz mono WAV, otherwise Sarvam takes it |
+| Gemini for messy payment sentences | `LLM_PROVIDER=gemini` + `GEMINI_API_KEY` | **Built, off by default.** Only when the rules fail; it may only label numbers our parser heard, never sees a balance, and the draft is read back for "haan" |
 | Gemini meeting-notes drafting | `GEMINI_API_KEY` | **Working**; without a key, template notes. Settings shows "key not set" / "key rejected" |
 
 All variables are optional; see [.env.example](.env.example). Keys stay on the server and are
@@ -185,7 +186,12 @@ endpoint and main screen: the fresh-clone test, automated.
 
 ## Known limits
 
-- Voice needs Chrome or Edge; their Hindi recognition usually needs internet.
+- Voice needs Chrome or Edge; their Hindi recognition usually needs internet. The server's voice
+  functions (`/api/stt`, `/api/tts`, `/api/meetings/{id}/dictate`, `expect: "intent"` and
+  `"member"` in `/api/understand`) are API only: today's screens still use the browser's own voice.
+  On-device listening (sherpa-onnx) and pre-recorded prompts come with the offline app. Bhashini is
+  not built. Only Hindi has a language pack; the voice corpus (`backend/tests/fixtures/voice/hi/`)
+  has no noisy recordings yet, and its 95% bar is ours until the group agrees one.
 - One group. Signing is real (passkeys). Phones can bind a device key and sign in with tokens
   (`/api/devices`, `/api/sessions`), but the web screens do not sign in yet: without a token the
   local development user answers while `DEV_SIGN_IN` is on (the default). Passkeys need
@@ -217,7 +223,8 @@ backend/   FastAPI + PostgreSQL: core/ (settings, ids, money, database, audit), 
            import), ledger/ (double-entry books, chain, seals), approvals/ (proposals and
            signatures), meetings/ (calendar, quorum, attendance, agenda and dues, turns, group
            transactions, cash count, close, seal, practice), trust/ (Hisaab jaanchiye),
-           language/ (understanding), routes/ (API), migrations/ (Alembic), tests/
+           voice/ (listen, speak, dictate, language packs in lang/<code>/, parse/, read-back,
+           llm_extract, provider adapters), routes/ (API), migrations/ (Alembic), tests/
 frontend/  React + Vite + TypeScript + Tailwind: api/ (client, passkeys), flow/ (turn, approvals and
            cash-count machines), voice/, screens/, components/
 docs/      PRODUCT_SPEC.md (the product and build plan), ARCHITECTURE.md (hackathon version),

@@ -14,10 +14,10 @@ from typing import Any
 
 from sqlmodel import Session, select
 
-from ..language.names import NameIndex, person_from_row
+from ..voice.parse.names import NameIndex, person_from_row
 from ..registry.members import variants_by_member
 from ..core.phrases import Line, say
-from ..language.speak_numbers import to_hindi_words
+from ..voice.readback import to_hindi_words
 from ..ledger.engine import CONFIRMED, DEPOSIT, LOAN, WITHDRAWAL, Balance, field_totals, plan_fund_action
 from ..ledger.positions import group_totals, position_of
 from ..models import Attendance, Group, Meeting, Member, Transaction
@@ -251,7 +251,7 @@ def meeting_summary(ctx: Ctx, question: str | None = None) -> Answer:
     Gemini (if there's a key) answers from the notes JSON without the ledger figures."""
     from ..models import MeetingNotes as NotesRow
     from ..notes.checker import Checker
-    from ..language.speak_numbers import date_line
+    from ..voice.readback import date_line
     from .summarizer import cached_answer
     from ..notes.gemini_client import DraftError
 

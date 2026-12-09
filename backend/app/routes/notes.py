@@ -7,7 +7,7 @@ from fastapi.responses import Response
 from sqlmodel import Session, select
 
 from ..core.phrases import say
-from ..language.speak_numbers import format_rupees
+from ..voice.readback import format_rupees
 from ..models import Member, MeetingNotes as NotesRow
 from ..notes import builder
 from ..notes.readback import script

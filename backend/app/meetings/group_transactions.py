@@ -149,7 +149,7 @@ def get_group_transaction(session: Session, row_id: str) -> GroupTransaction:
 def confirm_group_transaction(session: Session, row: GroupTransaction, *, said: str,
                               confirmed_by: str) -> GroupTransaction:
     """After the read-back: "haan" posts money in, or asks the office bearers for money out; "nahi" cancels."""
-    from ..language.intents import NO, YES, yes_no
+    from ..voice.parse.intents import NO, YES, yes_no
 
     if row.status != PENDING:
         fail("not_pending", "group_tx_not_pending", 409)

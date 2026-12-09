@@ -1,0 +1,75 @@
+"""`speak`: a line to audio in the warm female "Sakhi" voice.
+
+Fixed prompts (a phrase with no name or amount in it) are kept in memory after the first time, so
+"सही है?" is never paid for twice. Lines with a name or an amount are never cached: they are
+spoken for one person once. On the phone, pre-recorded clips do this job (the offline app stage).
+"""
+
+from __future__ import annotations
+
+import logging
+from collections import OrderedDict
+from dataclasses import dataclass
+from threading import Lock
+
+from ..core.errors import fail
+from .language_pack import language_pack
+from .providers.base import ProviderError
+
+MAX_TEXT = 500                 # one spoken line; Sarvam allows 2,500
+CACHE_SIZE = 256
+MIN_PACE, MAX_PACE = 0.5, 2.0
+log = logging.getLogger("lekhasakhi.voice")
+
+_cache: "OrderedDict[tuple, bytes]" = OrderedDict()
+_lock = Lock()
+
+
+@dataclass(frozen=True)
+class Spoken:
+    audio: bytes
+    mime: str
+    provider: str
+    voice: str
+    cached: bool
+
+
+def clear_cache() -> None:
+    with _lock:
+        _cache.clear()
+
+
+def speak(text: str, language: str = "hi", voice: str | None = None, *, speaker, fixed: bool = False,
+          pace: float = 1.0) -> Spoken:
+    """Line, language and voice -> WAV audio. `fixed` marks a fixed prompt that may be cached."""
+    pack = language_pack(language)
+    text = " ".join((text or "").split())
+    if not text:
+        fail("text_empty", "voice_audio_empty", 422)
+    if len(text) > MAX_TEXT:
+        fail("text_too_long", "voice_text_too_long", 422)
+    if not MIN_PACE <= pace <= MAX_PACE:
+        fail("pace_out_of_range", "voice_pace_range", 422)
+    name = voice or pack.default_voice
+    settings = pack.voice(name).get("sarvam")
+    if not settings:
+        fail("voice_unknown", "voice_unknown", 422)
+    key = (pack.code, name, round(pace, 2), text)
+    if fixed:
+        with _lock:
+            if key in _cache:
+                _cache.move_to_end(key)
+                return Spoken(_cache[key], "audio/wav", "cache", name, True)
+    if speaker is None:
+        fail("key_not_set", "voice_speak_not_set", 503)
+    try:
+        audio = speaker.synthesize(text, pack.speech_code, settings["model"], settings["speaker"], pace)
+    except ProviderError as exc:
+        log.warning("speak: %s failed (%s)", speaker.name, exc.kind)
+        fail("speak_failed", "voice_speak_failed", 502)
+    if fixed:
+        with _lock:
+            _cache[key] = audio
+            while len(_cache) > CACHE_SIZE:
+                _cache.popitem(last=False)
+    return Spoken(audio, "audio/wav", speaker.name, name, False)

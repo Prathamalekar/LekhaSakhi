@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..language.names import NameIndex
-from ..language.normalize import tokenize, word_set
-from ..language.numbers import find_numbers
+from ..voice.parse.names import NameIndex
+from ..voice.parse.normalize import tokenize, word_set
+from ..voice.parse.numbers import find_numbers
 
 _SAVINGS = word_set("जमा|बचत|सेविंग|सेविंग्स|jama|bachat|saving|savings")
 _LOAN = word_set("लोन|बाकी|बकाया|उधार|कर्ज|कर्जा|loan|baaki|baki|bakaya|udhaar|karz")

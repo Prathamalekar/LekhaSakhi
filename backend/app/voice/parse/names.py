@@ -172,22 +172,38 @@ class NameIndex:
         """(person, exact). Tries exact names and aliases, then spelled letters and fuzzy keys."""
         if not text or not text.strip():
             return None, True
-        cleaned = " ".join(t for t in tokenize(text) if t not in ("जी", "ji", "didi", "दीदी"))
-        if cleaned in self._exact:
-            return self._exact[cleaned], True
-        if text.lower().strip() in self._exact:
-            return self._exact[text.lower().strip()], True
-        key = name_key(cleaned or text)
+        scored = self.score(text)
+        return scored.member, scored.member is not None and scored.confidence == 1.0
+
+    def score(self, text: str | None) -> "MemberMatch":
+        """The best member for a name, with a confidence: 1.0 for an exact name or alias, else the
+        fuzzy similarity. Below FUZZY, or with two members almost equally close, no member."""
+        heard = (text or "").strip()
+        if not heard:
+            return MemberMatch(None, 0.0, heard)
+        cleaned = " ".join(t for t in tokenize(heard) if t not in ("जी", "ji", "didi", "दीदी"))
+        for form in (cleaned, heard.lower()):
+            if form in self._exact:
+                return MemberMatch(self._exact[form], 1.0, heard)
+        key = name_key(cleaned or heard)
         if not key or len(key.replace(" ", "")) < 3:
-            return None, False
-        scored = sorted(((SequenceMatcher(None, key, k).ratio(), p) for k, p in self._keys), key=lambda x: -x[0])
-        if not scored or scored[0][0] < self.FUZZY:
-            return None, False
-        best = scored[0]
-        runner_up = next((s for s in scored[1:] if s[1].id != best[1].id), None)
-        if runner_up and runner_up[0] > best[0] - 0.05:
-            return None, False                         # two members almost equally close: don't guess
-        return best[1], False
+            return MemberMatch(None, 0.0, heard)
+        best: dict[str, tuple[float, Person]] = {}
+        for k, p in self._keys:
+            ratio = SequenceMatcher(None, key, k).ratio()
+            if ratio > best.get(p.id, (-1.0, p))[0]:
+                best[p.id] = (ratio, p)
+        scored = sorted(best.values(), key=lambda x: -x[0])
+        if not scored:
+            return MemberMatch(None, 0.0, heard)
+        top = scored[0]
+        confidence = round(top[0], 3)
+        if top[0] < self.FUZZY:
+            return MemberMatch(None, confidence, heard)
+        if len(scored) > 1 and scored[1][0] > top[0] - 0.05:
+            # two members almost equally close: don't guess, ask which one
+            return MemberMatch(None, confidence, heard, (top[1], scored[1][1]))
+        return MemberMatch(top[1], confidence, heard)
 
     def mentions(self, text: str) -> list[Mention]:
         """Every member named in a sentence, in order, each once."""
@@ -213,6 +229,37 @@ class NameIndex:
             else:
                 i += 1
         return found
+
+
+@dataclass(frozen=True)
+class MemberMatch:
+    """`match_member`'s answer. No member means ask again; `candidates` are the two names it
+    could not choose between ("सुनीता या सुनैना?")."""
+    member: Person | None
+    confidence: float
+    heard: str
+    candidates: tuple[Person, ...] = ()
+
+    @property
+    def ask_again(self) -> bool:
+        return self.member is None
+
+
+def match_member(text: str, directory: "NameIndex | Iterable[Person]") -> MemberMatch:
+    """`match_member`: who was named. The whole text as a name first ("सुनीता जी"), then the one
+    member named inside a sentence ("सुनीता जी सौ बचत"). Two members named, or none above the
+    threshold: no member, so the app asks again."""
+    index = directory if isinstance(directory, NameIndex) else NameIndex(directory)
+    whole = index.score(text)
+    if whole.member is not None or whole.candidates:
+        return whole
+    found = index.mentions(text or "")
+    if len(found) == 1:
+        named = index.score(found[0].heard)
+        return MemberMatch(found[0].member, named.confidence, found[0].heard)
+    if len(found) > 1:
+        return MemberMatch(None, 0.0, (text or "").strip(), tuple(m.member for m in found[:2]))
+    return whole
 
 
 def person_from_row(member, variants: list[str] | tuple[str, ...] = ()) -> Person:

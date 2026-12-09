@@ -285,12 +285,12 @@ def open_proposals(session: Session, group_id: str, meeting_id: str | None = Non
 # ---- What she hears --------------------------------------------------------------------------
 
 def _count(n: int) -> Line:
-    from ..language.speak_numbers import to_hindi_words
+    from ..voice.readback import to_hindi_words
     return Line(to_hindi_words(n), str(n))
 
 
 def _member_name(session: Session, member_id: str | None) -> tuple[str, str]:
-    from ..language.names import person_from_row
+    from ..voice.parse.names import person_from_row
     from ..models import Member
 
     member = session.get(Member, member_id) if member_id else None
@@ -319,13 +319,13 @@ def describe(session: Session, p: Proposal) -> Line:
         from ..meetings.group_transactions import describe_payment
         return describe_payment(p)
     if kind == "meeting_open":
-        from ..language.speak_numbers import date_line
+        from ..voice.readback import date_line
         return say("proposal_meeting_open", number=_count(data["number"]), date=date_line(data["date"]))
     if kind == "meeting_seal":
         return say("proposal_meeting_seal", number=_count(data["number"]), total=data["collected"],
                    counted=data["counted_cash"])
     if kind == "cutoff":
-        from ..language.speak_numbers import date_line
+        from ..voice.readback import date_line
 
         totals = data["totals"]
         return say("proposal_cutoff", members=_count(totals["members"]), savings=totals["savings"],

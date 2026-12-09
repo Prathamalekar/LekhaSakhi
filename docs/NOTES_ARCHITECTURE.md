@@ -103,7 +103,7 @@ and that audio is not kept.
 | alternatives | the other guesses | Kept for checking, not sent to Gemini |
 | confidence | 0.82 | 0 means unknown |
 | spoken_at | 2026-11-30 11:42 India time |  |
-| source | browser | browser, sarvam, vosk or keypad |
+| source | browser | browser, server, sarvam, wispr or keypad (vosk in older rows) |
 
 ## The notes structure
 
@@ -281,7 +281,7 @@ back.
 The app reads the notes aloud one section at a time and skips empty
 sections. The group approves each with "haan", or fixes one item.
 Nothing is saved as approved until the final "haan". Amounts are spoken
-as whole Hindi words by speak_numbers.py, exactly like the ledger
+as whole Hindi words by voice/readback.py, exactly like the ledger
 read-back.
 
 | Step | App says (Devanagari) | Listens for | Then |
@@ -417,7 +417,7 @@ retry, key status\
 │ ├── utterances.py\
 │ └── notes.py\
 ├── models.py + utterance and meeting_notes tables\
-└── language/phrases_hi.json + every notes sentence from the read-back
+└── voice/lang/hi/phrases.json + every notes sentence from the read-back
 table\
 \
 backend/tests/notes/\
@@ -541,7 +541,7 @@ its code.
 > Read docs/NOTES_ARCHITECTURE.md, the sections on capturing speech and
 > on storage and the API. Add the utterance and meeting_notes tables,
 > routes/utterances.py and routes/notes.py with the nine endpoints, the
-> notes sentences in phrases_hi.json, and Gemini status in /api/config.
+> notes sentences in voice/lang/hi/phrases.json, and Gemini status in /api/config.
 > Add GEMINI_API_KEY, GEMINI_MODEL, NOTES_TIMEOUT_SECONDS and
 > NOTES_MAX_UTTERANCES to docker-compose.yml with empty or default
 > values, and to .env.example. Write an API test for the whole notes

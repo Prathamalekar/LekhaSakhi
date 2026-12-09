@@ -66,7 +66,7 @@ def check_answer(purposes: list[str], said: str, *, notice_version: str = NOTICE
                  language: str = "hi") -> tuple[list[str], str]:
     """Her answer, checked before anything about her is saved: known purposes, today's notice,
     a known language and a clear "haan". Returns (purposes, her words)."""
-    from ..language.intents import YES, yes_no
+    from ..voice.parse.intents import YES, yes_no
 
     clean = _check_purposes(purposes)
     if notice_version != NOTICE_VERSION:

@@ -22,7 +22,7 @@ from .gemini_client import DraftError, GeminiClient, NotesModel
 from .prompt import PROMPT_VERSION, SYSTEM_INSTRUCTION, Line, MemberFact, build_request
 from .schema import (Attendance as AttendanceOut, Correction, MeetingNotes, Meta, MoneySummary,
                      NotesDraft, SECTION_KEYS)
-from ..language.names import person_from_row
+from ..voice.parse.names import person_from_row
 from ..registry.members import variants_by_member
 from .template import build_template
 from ..core.time import now

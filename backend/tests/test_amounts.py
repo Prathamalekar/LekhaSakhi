@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app.language.amounts import Alternative, parse_amounts, parse_best
+from app.voice.parse.amounts import Alternative, parse_amounts, parse_best
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

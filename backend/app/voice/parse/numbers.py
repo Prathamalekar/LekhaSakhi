@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import lru_cache
 
-from .normalize import lexicon, normalize_word, tokenize, word_set
+from .normalize import DEFAULT_LANGUAGE, check_language, lexicon, normalize_word, tokenize, word_set
 
 UNIT, MULT, FRAC_FIXED, FRAC_MOD, CONNECTOR = "unit", "mult", "frac_fixed", "frac_mod", "connector"
 # Quarters added by each modifier: साढ़े n = n + 2/4, सवा n = n + 1/4, पौने n = n - 1/4.
@@ -98,8 +98,9 @@ class _Builder:
         self.last = word
 
 
-def find_numbers(tokens: list[str]) -> tuple[list[NumberSpan], list[str]]:
+def find_numbers(tokens: list[str], lang: str = DEFAULT_LANGUAGE) -> tuple[list[NumberSpan], list[str]]:
     """Return every number in the tokens, plus warnings (e.g. a fraction with no सौ after it)."""
+    check_language(lang)
     spans: list[NumberSpan] = []
     warnings: list[str] = []
     b = _Builder()

@@ -13,8 +13,9 @@ from pydantic import BaseModel, Field
 
 Rupees = Annotated[int, Field(ge=0, le=50_000, strict=True)]
 CashRupees = Annotated[int, Field(ge=0, le=10_00_000, strict=True)]
-Expect = Literal["amounts", "yes_no", "field", "one_amount", "cash_count", "balance_question", "notes_action"]
-Source = Literal["browser", "sarvam", "vosk", "keypad"]
+Expect = Literal["amounts", "yes_no", "field", "one_amount", "cash_count", "balance_question", "notes_action",
+                 "intent", "member"]
+Source = Literal["browser", "server", "sarvam", "wispr", "keypad", "vosk"]   # vosk: older rows
 FieldName = Literal["savings", "repayment", "fine"]
 
 
@@ -140,6 +141,8 @@ class UnderstandIn(BaseModel):
     alternatives: list[AlternativeIn] = []
     confidence: float | None = None
     source: Source = "browser"
+    # for expect="intent": what the app was waiting for (confirm after a read-back, turn for money)
+    waiting_for: Literal["confirm", "turn"] | None = None
 
 
 class UnderstandOut(BaseModel):
@@ -147,8 +150,12 @@ class UnderstandOut(BaseModel):
     savings: int | None = None
     repayment: int | None = None
     fine: int | None = None
+    voluntary: int | None = None      # the part of savings above the compulsory amount (already in savings)
+    other: int | None = None          # another receipt (a fee): recorded as group money in, not in her turn
     total: int | None = None
-    answer: str | int | None = None   # for yes_no / field / one_amount / cash_count / balance_question
+    answer: str | int | None = None   # yes_no / field / one_amount / cash_count / balance_question / intent / member id
+    confidence: float | None = None   # for expect="member": how sure the name match is
+    candidates: list[str] = []        # for expect="member": the two members it could not choose between
     line: PhraseOut | None = None     # what to say next; None = repeat the last question
     warnings: list[str] = []
     unusual: list[str] = []
@@ -285,8 +292,36 @@ class BalanceOut(BaseModel):
 
 
 class TtsIn(BaseModel):
-    text: str
-    provider: str = "sarvam"
+    """A fixed phrase by its key (cached after the first time), or a line of text."""
+    text: Annotated[str, Field(max_length=500)] = ""
+    phrase_key: str | None = None
+    language: str = "hi"
+    voice: str | None = None          # default: the language's "sakhi" voice
+    pace: float = 1.0                 # 0.5 to 2.0
+
+
+class HeardOut(BaseModel):
+    alternatives: list[AlternativeIn]
+    provider: str
+    language: str
+
+
+class SpokenOut(BaseModel):
+    audio_base64: str
+    mime: str
+    provider: str                     # sarvam | cache
+    voice: str
+    cached: bool
+
+
+class LanguageOut(BaseModel):
+    code: str
+    name: str
+    name_roman: str
+    script: str
+    speech_code: str
+    voices: list[str]
+    default_voice: str
 
 
 # ---- Meeting notes (docs/NOTES_ARCHITECTURE.md) -------------------------------------------
@@ -312,6 +347,11 @@ class UtteranceOut(BaseModel):
     confidence: float | None
     spoken_at: str
     source: str
+
+
+class DictateOut(BaseModel):
+    utterance: UtteranceOut
+    provider: str
 
 
 class DraftIn(BaseModel):

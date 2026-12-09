@@ -28,7 +28,7 @@ DEFAULT_GEMINI_FALLBACK = "gemini-3.5-flash-lite"
 DEFAULT_DATABASE_URL = "postgresql+psycopg://lekhasakhi:lekhasakhi@localhost:5433/lekhasakhi"
 DEFAULT_VAULT_PATH = "secret/data/lekhasakhi"
 DEFAULT_WEBAUTHN_ORIGINS = ("http://localhost:8080", "http://localhost:5173")   # KV v2: <mount>/data/<name>
-SECRET_NAMES = ("DATABASE_URL", "SARVAM_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "FIELD_ENCRYPTION_KEY")
+SECRET_NAMES = ("DATABASE_URL", "SARVAM_API_KEY", "WISPR_API_KEY", "GEMINI_API_KEY", "FIELD_ENCRYPTION_KEY")
 log = logging.getLogger("lekhasakhi.settings")
 
 
@@ -84,9 +84,13 @@ class Settings:
     stt_provider: str = "browser"
     tts_provider: str = "browser"
     sarvam_api_key: str = field(default="", repr=False)
+    # Gemini for messy sentences (`llm_extract`): "none" (default) or "gemini", with GEMINI_API_KEY.
     llm_provider: str = "none"
-    anthropic_api_key: str = field(default="", repr=False)
-    vosk_url: str = ""
+    # Our own listening server (IndicConformer behind POST <url>/transcribe), tried before Sarvam.
+    speech_server_url: str = ""
+    # Wispr Flow for dictated notes only, never for money.
+    wispr_api_key: str = field(default="", repr=False)
+    voice_timeout_seconds: int = 15
     log_level: str = "info"
     gemini_api_key: str = field(default="", repr=False)
     gemini_model: str = DEFAULT_GEMINI_MODEL
@@ -117,8 +121,9 @@ class Settings:
             tts_provider=_env("TTS_PROVIDER", "browser").lower(),
             sarvam_api_key=secrets["SARVAM_API_KEY"],
             llm_provider=_env("LLM_PROVIDER", "none").lower(),
-            anthropic_api_key=secrets["ANTHROPIC_API_KEY"],
-            vosk_url=_env("VOSK_URL", ""),
+            speech_server_url=_env("SPEECH_SERVER_URL", "").rstrip("/"),
+            wispr_api_key=secrets["WISPR_API_KEY"],
+            voice_timeout_seconds=_int("VOICE_TIMEOUT_SECONDS", 15, 3, 60),
             log_level=_env("LOG_LEVEL", "info").lower(),
             gemini_api_key=secrets["GEMINI_API_KEY"],
             gemini_model=_env("GEMINI_MODEL", DEFAULT_GEMINI_MODEL),
@@ -138,27 +143,34 @@ class Settings:
             return READY
         if provider == "sarvam":
             return READY if self.sarvam_api_key else KEY_NOT_SET
-        if provider == "vosk":
-            return READY if self.vosk_url else NOT_RUNNING
-        if provider == "anthropic":
-            return READY if self.anthropic_api_key else KEY_NOT_SET
+        if provider == "server":
+            return READY if self.speech_server_url else NOT_RUNNING
+        if provider == "wispr":
+            return READY if self.wispr_api_key else KEY_NOT_SET
         if provider == "gemini":
             return READY if self.gemini_api_key else KEY_NOT_SET
         return NOT_RUNNING
+
+    @property
+    def llm_ready(self) -> bool:
+        """`llm_extract` runs only when chosen (LLM_PROVIDER=gemini) and the key is set."""
+        return self.llm_provider == "gemini" and self.status("gemini") == READY
 
     def _active(self, chosen: str, options: tuple[str, ...]) -> str:
         return chosen if chosen in options and self.status(chosen) == READY else "browser"
 
     def providers(self) -> dict:
-        stt_options, tts_options = ("browser", "sarvam", "vosk"), ("browser", "sarvam")
-        llm_ready = self.llm_provider == "anthropic" and self.status("anthropic") == READY
+        stt_options, tts_options = ("browser", "server", "sarvam"), ("browser", "sarvam")
+        dictate_options = ("wispr", "sarvam")
         return {
             "stt": {"chosen": self.stt_provider, "active": self._active(self.stt_provider, stt_options),
                     "options": {p: self.status(p) for p in stt_options}},
             "tts": {"chosen": self.tts_provider, "active": self._active(self.tts_provider, tts_options),
                     "options": {p: self.status(p) for p in tts_options}},
-            "llm_helper": {"chosen": self.llm_provider, "active": "anthropic" if llm_ready else "none",
-                           "options": {"anthropic": self.status("anthropic")}},
+            "dictate": {"chosen": "wispr", "active": next((p for p in dictate_options if self.status(p) == READY), "none"),
+                        "options": {p: self.status(p) for p in dictate_options}},
+            "llm_helper": {"chosen": self.llm_provider, "active": "gemini" if self.llm_ready else "none",
+                           "options": {"gemini": self.status("gemini")}},
             "notes": {"chosen": "gemini" if self.gemini_api_key else "template",
                       "active": "gemini" if self.gemini_api_key else "template",
                       "model": self.gemini_model,

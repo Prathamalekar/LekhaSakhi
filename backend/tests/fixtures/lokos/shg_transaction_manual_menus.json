@@ -1,0 +1,11 @@
+{
+  "source": "LokOS SHG Transaction user manual v2.3.5, contents (sections 5 and 6)",
+  "read_on": "2026-12-09",
+  "meeting_types": ["Regular", "Cut-off"],
+  "meeting_menu": ["Attendance", "Member Transaction", "Group Transaction", "Bank Transaction"],
+  "member_screens": ["Compulsory Savings", "Voluntary Savings", "Loan Repayment", "Other Receipts", "Other Payments", "Loan Request", "Loan Disbursement", "Member Loan Rescheduling", "Saving Withdrawal", "Member Summary"],
+  "group_screens": ["Group Investments", "New Borrowings", "Group Loan Rescheduling", "CC Limit", "Receipt & Income", "Fund/Grant/Advance Received", "Loan Repayment", "Expenditure & Payment", "Group Summary", "Correction Screen"],
+  "bank_screens": ["Bank", "Cash Box", "Bank Reconciliation Statement", "Inter Bank Amount Transfer", "Cash Withdrawal/Deposit"],
+  "modes": ["Cash", "Bank", "Online"],
+  "institutions": ["VO", "CLF", "SRLM", "Bank", "Others"]
+}

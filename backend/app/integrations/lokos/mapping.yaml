@@ -1,0 +1,348 @@
+# The LokOS field map: every column of every LokOS export, with the LokOS label it carries and
+# where that label comes from. One file, versioned; the exporter refuses a field that is not here,
+# and a value that is not in its list (integrations.lokos.mapping).
+#
+# LokOS's data dictionary and API are not public. Until a state partner gives them, the labels
+# come from public documents, named in `sources`; a column marked `ours` holds something LokOS
+# does not show, or a label we chose. Ask the state partner for the data dictionary and re-check
+# every `ours` label against it: then raise `version` and `checked_against`.
+
+version: 1
+checked_against: "LokOS SHG Transaction user manual v2.3.5 (app 2.3.5); Uttarakhand SRLM cut-off sheet (2019)"
+date_format: "%d-%m-%Y"
+
+sources:
+  manual: "LokOS SHG Transaction user manual v2.3.5 (https://cdn.lokos.in/lokos-in/documents/SHGTransactionV2.3.5.pdf)"
+  cutoff_sheet: "Uttarakhand SRLM member cut-off sheet (https://uksrlm.uk.gov.in/wp-content/uploads/2019/09/Cut-off-Trans-Sheet-Final.pdf)"
+  profile_manual: "LokOS web manual, CBO profile approval, as summarised in docs/PRODUCT_SPEC.md (LokOS-ready data model)"
+  ours: "Lekha Sakhi's own label, to be checked against the LokOS data dictionary"
+
+# Value lists: our value -> the label LokOS shows. `open: true` lets a value outside the list
+# through as its own words ("health_savings" -> "Health Savings"); every other list refuses it.
+values:
+  meeting_type: {source: manual, map: {regular: Regular, cutoff: Cut-off}}
+  attendance: {source: manual, map: {present: Present, absent: Absent}}
+  mode: {source: manual, map: {cash: Cash, bank: Bank, online: Online}}
+  institution: {source: manual, map: {VO: VO, CLF: CLF, SRLM: SRLM, Bank: Bank, Others: Others}}
+  meeting_frequency: {source: profile_manual, map: {weekly: Weekly, fortnightly: Fortnightly, monthly: Monthly}}
+  repayment_frequency: {source: manual, map: {weekly: Weekly, fortnightly: Fortnightly, monthly: Monthly}}
+  shg_type: {source: profile_manual, map: {new: New, revived: Revived, pre_nrlm: Pre-NRLM}}
+  approval_state: {source: profile_manual, map: {draft: Draft, uploaded: Uploaded, approved: Approved, rejected: Rejected}}
+  group_status: {source: ours, map: {active: Active, inactive: Inactive, closed: Closed}}
+  member_status: {source: ours, map: {active: Active, inactive: Inactive, left: Left, deceased: Deceased}}
+  gender: {source: ours, map: {female: Female, male: Male, other: Other}}
+  relation_type: {source: ours, map: {husband: Husband, father: Father, mother: Mother, other: Other}}
+  designation: {source: profile_manual, map: {president: President, secretary: Secretary, treasurer: Treasurer}}
+  yes_no: {source: ours, map: {"yes": "Yes", "no": "No"}}
+  loan_category:
+    source: ours
+    map: {income: Income, consumption: Consumption, emergency: Emergency, education: Education, health: Health,
+          housing: Housing, other: Other}
+  fund_source: {source: ours, map: {group_fund: Group Fund, cif: CIF, rf: RF, bank_loan: Bank Loan, other: Other}}
+  group_loan_type: {source: ours, map: {cif: CIF, rf: RF, term: Term Loan, cash_credit: Cash Credit, other: Other}}
+  member_screen:
+    source: manual
+    map: {compulsory_savings: Compulsory Savings, voluntary_savings: Voluntary Savings, loan_repayment: Loan Repayment,
+          other_receipts: Other Receipts, other_payments: Other Payments, loan_disbursement: Loan Disbursement,
+          saving_withdrawal: Saving Withdrawal, adjustment: Adjustment (no LokOS screen)}
+  group_screen:
+    source: manual
+    map: {group_investments: Group Investments, new_borrowings: New Borrowings, receipt_income: Receipt & Income,
+          fund_received: Fund/Grant/Advance Received, group_loan_repayment: Loan Repayment,
+          expenditure: Expenditure & Payment, inter_bank_transfer: Inter Bank Amount Transfer,
+          cash_transfer: Cash Withdrawal/Deposit, adjustment: Adjustment (no LokOS screen)}
+  transaction_type:
+    source: ours
+    open: true
+    map: {compulsory: Compulsory, voluntary: Voluntary, fine: Penalty, other_income: Other Receipt,
+          dividend: Dividend Payment, loan: Loan, write_off: Write-off, bank_interest: Bank Interest,
+          interest_income: Interest, earnings: Earnings brought forward, grant: Grant, revolving_fund: Revolving Fund,
+          expense: Expense, bank_charges: Bank Charges, interest_paid: Interest, investment: Investment,
+          investment_returned: Investment returned, cash_deposit: Cash Deposit, cash_withdrawal: Cash Withdrawal,
+          transfer: Transfer, borrowing: Borrowing, principal: Principal}
+  cutoff_head:
+    source: ours
+    map: {cash_in_hand: Cash in Hand, cash_at_bank: Cash at Bank, investments: Group Investments,
+          member_loans: Loans with Members, total_assets: Total (money held and lent),
+          member_savings: Members' Savings, dividend_payable: Dividend Payable, borrowings: Group Borrowings,
+          revolving_fund: Revolving Fund, grants: Fund/Grant/Advance Received,
+          surplus: Surplus (income less expenditure), total_funds: Total (owed and owned)}
+
+workbooks:
+  cutoff:
+    sheets:
+      - key: members
+        name: Member cut-off
+        source: cutoff_sheet
+        title: "MEMBER LEVEL CUT OFF INFORMATION OF A SHG TO START CURRENT MONTH/MEETING TRANSACTIONS ENTRY (SHG CODE: {group_code})"
+        subtitle: "{group_name}, balances at the end of {on}"
+        notes:
+          - "# Saving amount needs to calculate from date of formation. If any member withdrawn saving that needs to deduct."
+          - "Signature (SHG Book-Keeper) | Signature (SHG Leader) | Signature (Verified By VO Book Keeper) | Signature (Block Coordinator)"
+        total: [compulsory_savings, voluntary_savings, health_savings, food_security_savings, other_savings,
+                closed_loans, closed_loan_amount, loan_amount, loan_repaid_principal, loan_repaid_interest,
+                loan_outstanding, loan_overdue_principal, loan_overdue_interest]
+        columns:
+          - {label: SN, field: sn}
+          - {label: Member Name, field: member_name}
+          - {label: Member Code, field: member_code, source: ours}
+          - {label: "Compulsory/ Regular Saving#", field: compulsory_savings}
+          - {label: "Optional/ Voluntary Savings", field: voluntary_savings}
+          - {label: Health Savings, field: health_savings}
+          - {label: Food Security Savings, field: food_security_savings}
+          - {label: Other Savings, field: other_savings, source: ours}
+          - {label: "Closed loan: No", field: closed_loans}
+          - {label: "Closed loan: Amount", field: closed_loan_amount}
+          - {label: Loan Date, field: loan_date}
+          - {label: Loan A/c No, field: loan_account_no}
+          - {label: Loan Amount, field: loan_amount}
+          - {label: Rate of Interest (Yr), field: loan_rate_per_year}
+          - {label: No of Installment, field: loan_instalments}
+          - {label: Installment Amount (EMI), field: loan_emi}
+          - {label: First Repayment Month, field: loan_first_repayment_month}
+          - {label: Purpose, field: loan_purpose}
+          - {label: "Total Repaid: Principal", field: loan_repaid_principal}
+          - {label: "Total Repaid: Interest", field: loan_repaid_interest}
+          - {label: Principal Outstanding, field: loan_outstanding}
+          - {label: "Over Due if any: Principal", field: loan_overdue_principal}
+          - {label: "Over Due if any: Interest", field: loan_overdue_interest}
+      - key: group
+        name: SHG cut-off
+        source: ours
+        title: "SHG LEVEL CUT OFF BALANCES (SHG CODE: {group_code})"
+        subtitle: "{group_name}, balances at the end of {on}"
+        columns:
+          - {label: Head, field: head, values: cutoff_head}
+          - {label: Institution / Account, field: detail}
+          - {label: Amount, field: amount}
+
+  meeting:
+    sheets:
+      - key: meeting
+        name: Meeting
+        source: manual
+        columns:
+          - {label: SHG Name, field: group_name}
+          - {label: Group Code, field: group_code, source: profile_manual}
+          - {label: Meeting Number, field: meeting_number}
+          - {label: Meeting Date, field: meeting_date}
+          - {label: Meeting Type, field: meeting_type, values: meeting_type}
+          - {label: Present, field: present}
+          - {label: Absent, field: absent}
+          - {label: "Cash in Hand: Opening", field: cash_opening}
+          - {label: "Cash in Hand: Closing", field: cash_closing}
+          - {label: "Cash at Bank: Opening", field: bank_opening}
+          - {label: "Cash at Bank: Closing", field: bank_closing}
+          - {label: Sealed, field: sealed, values: yes_no, source: ours}
+      - key: attendance
+        name: Attendance
+        source: manual
+        columns:
+          - {label: SN, field: sn}
+          - {label: Member Name, field: member_name}
+          - {label: Member Code, field: member_code, source: profile_manual}
+          - {label: Attendance, field: attendance, values: attendance}
+          - {label: Reason, field: reason, source: ours}
+      - key: member_transactions
+        name: Member Transaction
+        source: manual
+        total: [amount, principal, interest]
+        columns:
+          - {label: SN, field: sn}
+          - {label: Member Name, field: member_name}
+          - {label: Member Code, field: member_code, source: profile_manual}
+          - {label: Screen, field: screen, values: member_screen}
+          - {label: Type, field: type, values: transaction_type}
+          - {label: Amount, field: amount}
+          - {label: Principal, field: principal}
+          - {label: Interest, field: interest}
+          - {label: Mode, field: mode, values: mode}
+          - {label: Bank, field: bank}
+          - {label: Cheque/Transaction No, field: reference}
+      - key: member_summary
+        name: Member Summary
+        source: manual
+        total: [compulsory_savings, voluntary_savings, other_receipts, loan_repayment_principal, loan_repayment_interest,
+                saving_withdrawal, loan_disbursement, other_payments]
+        columns:
+          - {label: SN, field: sn}
+          - {label: Member Name, field: member_name}
+          - {label: Member Code, field: member_code, source: profile_manual}
+          - {label: Compulsory Savings, field: compulsory_savings}
+          - {label: Voluntary Savings, field: voluntary_savings}
+          - {label: Other Receipts, field: other_receipts}
+          - {label: "Loan Repayment: Principal", field: loan_repayment_principal}
+          - {label: "Loan Repayment: Interest", field: loan_repayment_interest}
+          - {label: Saving Withdrawal, field: saving_withdrawal}
+          - {label: Loan Disbursement, field: loan_disbursement}
+          - {label: Other Payments, field: other_payments}
+      - key: loan_requests
+        name: Loan Request
+        source: manual
+        total: [amount]
+        columns:
+          - {label: SN, field: sn}
+          - {label: Member Name, field: member_name}
+          - {label: Member Code, field: member_code, source: profile_manual}
+          - {label: Loan Amount, field: amount}
+          - {label: Loan Period (months), field: period_months}
+          - {label: Loan Category, field: category, values: loan_category}
+          - {label: Loan Purpose, field: purpose}
+          - {label: Validity Date, field: valid_until}
+          - {label: Status, field: status, source: ours}
+      - key: loan_disbursements
+        name: Loan Disbursement
+        source: manual
+        total: [amount]
+        columns:
+          - {label: SN, field: sn}
+          - {label: Member Name, field: member_name}
+          - {label: Member Code, field: member_code, source: profile_manual}
+          - {label: Fund Source, field: fund_source, values: fund_source}
+          - {label: Amount Disbursed, field: amount}
+          - {label: Loan Period (months), field: period_months}
+          - {label: Moratorium Period (months), field: moratorium_months}
+          - {label: Rate of Interest (Yr), field: rate_per_year, source: cutoff_sheet}
+          - {label: Repayment Frequency, field: frequency, values: repayment_frequency}
+          - {label: First Repayment Date, field: first_due_on, source: ours}
+          - {label: Mode, field: mode, values: mode}
+      - key: group_transactions
+        name: Group Transaction
+        source: manual
+        total: [amount, principal, interest]
+        columns:
+          - {label: SN, field: sn}
+          - {label: Screen, field: screen, values: group_screen}
+          - {label: Institution, field: institution, values: institution}
+          - {label: Type, field: type, values: transaction_type}
+          - {label: Amount, field: amount}
+          - {label: Principal, field: principal}
+          - {label: Interest, field: interest}
+          - {label: Mode, field: mode, values: mode}
+          - {label: Bank, field: bank}
+          - {label: Cheque/Transaction No, field: reference}
+          - {label: Narration, field: narration, source: ours}
+      - key: new_borrowings
+        name: New Borrowings
+        source: manual
+        total: [amount]
+        columns:
+          - {label: SN, field: sn}
+          - {label: Institution, field: institution, values: institution}
+          - {label: Lender, field: lender_name, source: ours}
+          - {label: "SHG's loan account No", field: account_no}
+          - {label: Effective Date, field: effective_on}
+          - {label: Fund Source, field: fund_source}
+          - {label: Type of Loan, field: loan_type, values: group_loan_type}
+          - {label: Loan Disbursal Date, field: disbursed_on}
+          - {label: Loan Amount, field: amount}
+          - {label: Interest Rate (Yr), field: rate_per_year}
+          - {label: Loan Period (months), field: period_months}
+          - {label: Loan Repayment Frequency, field: frequency, values: repayment_frequency}
+          - {label: Moratorium Period (months), field: moratorium_months}
+          - {label: Sanction Limit, field: credit_limit}
+          - {label: Renewal Date, field: renewal_on}
+      - key: bank
+        name: Bank
+        source: manual
+        total: [opening, received, paid, closing]
+        columns:
+          - {label: Bank, field: bank_name}
+          - {label: Account Number, field: account}
+          - {label: Opening Balance, field: opening}
+          - {label: Amount Received, field: received}
+          - {label: Amount Paid, field: paid}
+          - {label: Closing Balance, field: closing}
+      - key: cash_box
+        name: Cash Box
+        source: manual
+        columns:
+          - {label: Opening Cash Balance, field: opening}
+          - {label: Total Incoming, field: received}
+          - {label: Total Outgoing, field: paid}
+          - {label: Closing Balance, field: closing}
+          - {label: Cash Counted, field: counted, source: ours}
+      - key: corrections
+        name: Correction
+        source: manual
+        total: [amount]
+        columns:
+          - {label: SN, field: sn}
+          - {label: Member Name, field: member_name}
+          - {label: "From: Head", field: head}
+          - {label: Amount, field: amount}
+          - {label: Corrects Meeting Number, field: corrects_meeting, source: ours}
+          - {label: Narration, field: narration}
+
+  profiles:
+    sheets:
+      - key: shg
+        name: SHG Profile
+        source: profile_manual
+        columns:
+          - {label: SHG Name, field: name}
+          - {label: Group Code, field: group_code}
+          - {label: SHG Type, field: shg_type, values: shg_type}
+          - {label: Special Type Tags, field: special_tags, source: ours}
+          - {label: Formation Date, field: formation_date}
+          - {label: Promoted By, field: promoted_by}
+          - {label: Status, field: status, values: group_status}
+          - {label: Approval State, field: approval_state, values: approval_state}
+          - {label: System Tag (other Id), field: system_tag}
+          - {label: Address, field: address}
+          - {label: State, field: state}
+          - {label: District, field: district}
+          - {label: Block, field: block}
+          - {label: Gram Panchayat, field: gram_panchayat}
+          - {label: Village, field: village}
+          - {label: Village LGD Code, field: lgd_code}
+          - {label: Parent VO Code, field: parent_code}
+          - {label: Meeting Frequency, field: meeting_frequency, values: meeting_frequency}
+          - {label: Meeting Day, field: meeting_day}
+          - {label: Compulsory Savings Amount, field: compulsory_savings}
+          - {label: Voluntary Savings Amount, field: voluntary_savings}
+          - {label: Interest Rate on Savings (Yr), field: savings_interest}
+          - {label: Profile Version, field: version, source: ours}
+      - key: members
+        name: Members
+        source: profile_manual
+        columns:
+          - {label: SN, field: sn}
+          - {label: Member Name, field: member_name}
+          - {label: Member Name (Hindi), field: member_name_local, source: ours}
+          - {label: Member Code, field: member_code}
+          - {label: Relation, field: relation_type, values: relation_type}
+          - {label: "Relation's Name", field: relation_name}
+          - {label: Gender, field: gender, values: gender}
+          - {label: Date of Birth, field: date_of_birth}
+          - {label: Age, field: age}
+          - {label: Document Type, field: kyc_document_type}
+          - {label: ID type, field: kyc_id_type}
+          - {label: Insurance, field: insurance_type}
+          - {label: Validity/Maturity Date, field: insurance_valid_until}
+          - {label: Cadre category, field: cadre_category}
+          - {label: Cadre Role, field: cadre_role}
+          - {label: Joining Date, field: joined_on}
+          - {label: Leaving Date, field: left_on}
+          - {label: Status, field: status, values: member_status}
+      - key: bank_accounts
+        name: Bank Accounts
+        source: profile_manual
+        columns:
+          - {label: SN, field: sn}
+          - {label: Bank, field: bank_name}
+          - {label: Branch, field: branch}
+          - {label: IFSC, field: ifsc}
+          - {label: Account Number, field: account}
+          - {label: Opening Date, field: opened_on}
+          - {label: Primary Account, field: primary, values: yes_no}
+      - key: office_bearers
+        name: Office Bearers
+        source: profile_manual
+        columns:
+          - {label: SN, field: sn}
+          - {label: Designation, field: designation, values: designation}
+          - {label: Member Name, field: member_name}
+          - {label: Member Code, field: member_code}
+          - {label: Signatory, field: signatory, values: yes_no}
+          - {label: From Date, field: since}

@@ -1,0 +1,9 @@
+{
+  "source": "Uttarakhand SRLM, 'Cut-off-Trans-Sheet-Final.pdf' (2019): MEMBER LEVEL CUT OFF INFORMATION OF A SHG TO START CURRENT MONTH/MEETING TRANSACTIONS ENTRY",
+  "read_on": "2026-12-09",
+  "note": "Column headings as printed, left to right; a heading over two sub-columns is written 'Heading: Sub'. The sheet prints 'Voluneer' for Voluntary.",
+  "groups": {"Members cut off Information": ["SN", "Member Name", "Compulsory/ Regular Saving#", "Optional/ Voluntary Savings", "Health Savings", "Food Security Savings", "Closed loan: No", "Closed loan: Amount"],
+             "Members active/running loan details": ["Loan Date", "Loan A/c No", "Loan Amount", "Rate of Interest (Yr)", "No of Installment", "Installment Amount (EMI)", "First Repayment Month", "Purpose", "Total Repaid: Principal", "Total Repaid: Interest", "Principal Outstanding", "Over Due if any: Principal", "Over Due if any: Interest"]},
+  "footnote": "# Saving amount needs to calculate from date of formation. If any member withdrawn saving that needs to deduct.",
+  "signatures": ["SHG Book-Keeper", "SHG Leader", "Verified By VO Book Keeper", "Block Coordinator"]
+}

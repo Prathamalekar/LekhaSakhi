@@ -248,6 +248,16 @@ def requests_of(session: Session, group_id: str, *, today: date, status: str | N
     return [r for r in rows if status is None or r.status == status]
 
 
+def requests_in_meeting(session: Session, group_id: str, meeting_id: str, day: date) -> list[LoanRequest]:
+    """The loan requests a meeting saw: made on its day, or decided in it. Read only: nothing lapses here."""
+    from ..ledger.dates import entry_day
+
+    rows = session.exec(select(LoanRequest).where(LoanRequest.group_id == group_id)
+                        .order_by(LoanRequest.created_at, LoanRequest.id)).all()
+    return [r for r in rows if r.decision_meeting_id == meeting_id or
+            (r.decision_meeting_id is None and entry_day(r.created_at) == day)]
+
+
 def appraisal_of(row: LoanRequest) -> dict[str, Any] | None:
     return json.loads(row.appraisal) if row.appraisal else None
 

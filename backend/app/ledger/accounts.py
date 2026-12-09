@@ -26,6 +26,8 @@
 
 from __future__ import annotations
 
+import re
+
 from sqlmodel import Session, select
 
 from .models import ASSET, EQUITY, EXPENSE, INCOME, LIABILITY, Account
@@ -39,6 +41,7 @@ BORROWING = {"VO": "borrowing:vo", "CLF": "borrowing:clf"}
 BANK_LOAN = "borrowing:bank"
 COMPULSORY, VOLUNTARY = "compulsory", "voluntary"
 SAVINGS_TYPES = (COMPULSORY, VOLUNTARY)
+_SAVINGS_TYPE = re.compile(r"^[a-z][a-z_]{1,29}$")   # the same rule as the cut-off sheet's types
 LIQUID_HEADS = ("cash", "bank")           # money in hand: the cash box and the bank
 GROUP_ACCOUNTS = (
     (CASH, ASSET, "cash", "Cash box"),
@@ -137,5 +140,12 @@ def ensure_accounts(session: Session, group_id: str, codes: list[str]) -> dict[s
             if member is None or member.group_id != group_id:
                 raise ValueError(f"no member {member_id!r} in this group")
             open_member_accounts(session, group_id, member_id, existing)
+        parts = code.split(":")
+        if code not in existing and member_id is not None and parts[0] == "savings" and _SAVINGS_TYPE.match(parts[1]):
+            # A state's own savings type, such as health or food-security savings (registry cut-off sheet).
+            existing[code] = Account(group_id=group_id, code=code, kind=LIABILITY, head="savings",
+                                     member_id=member_id, savings_type=parts[1],
+                                     name=parts[1].replace("_", " ").capitalize()[:120])
+            session.add(existing[code])
     session.flush()
     return existing

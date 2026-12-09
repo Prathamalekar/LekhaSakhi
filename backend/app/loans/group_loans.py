@@ -195,6 +195,13 @@ def due_on(session: Session, row: GroupLoan, day: date) -> GroupDue:
                     principal_due, overdue, days, bucket(days))
 
 
+def borrowings_of(session: Session, meeting_id: str) -> list[GroupLoan]:
+    """The group loans recorded in this meeting that came in ("haan" said), in order."""
+    came_in = GroupLoan.status.in_((ACTIVE, CLOSED))  # type: ignore[attr-defined]
+    return list(session.exec(select(GroupLoan).where(GroupLoan.meeting_id == meeting_id, came_in)
+                             .order_by(GroupLoan.created_at, GroupLoan.id)).all())
+
+
 def active_group_loans(session: Session, group_id: str) -> list[GroupLoan]:
     return list(session.exec(select(GroupLoan).where(GroupLoan.group_id == group_id, GroupLoan.status == ACTIVE)
                              .order_by(GroupLoan.disbursed_on, GroupLoan.created_at)).all())

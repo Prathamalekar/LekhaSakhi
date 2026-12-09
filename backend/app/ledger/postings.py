@@ -175,14 +175,19 @@ def fund_action_lines(kind: str, member_id: str, amount: int) -> list[Line]:
     raise ValueError(f"unknown fund action {kind!r}")
 
 
-def member_opening_lines(member_id: str, savings: int, loan: int) -> list[Line]:
-    """Her balances from before the app: savings the group owes her, a loan she owes the group.
-    The difference is cash the group already holds (or, for a loan larger than her savings, gave out)."""
+def member_opening_lines(member_id: str, savings: int | dict[str, int], loan: int) -> list[Line]:
+    """Her balances from before the app: savings the group owes her (one amount, compulsory; or by
+    type, such as {"compulsory": 2400, "voluntary": 300, "health_savings": 120}), a loan she owes
+    the group. The difference is cash the group already holds (or, for a loan larger than her
+    savings, gave out)."""
+    by_type = savings if isinstance(savings, dict) else {"compulsory": savings}
+    savings = sum(by_type.values())
     lines = []
     if loan:
         lines.append(debit(loan_code(member_id), loan))
-    if savings:
-        lines.append(credit(savings_code(member_id), savings))
+    for savings_type, amount in sorted(by_type.items()):
+        if amount:
+            lines.append(credit(savings_code(member_id, savings_type), amount))
     if savings > loan:
         lines.insert(0, debit(CASH, savings - loan))
     elif loan > savings:

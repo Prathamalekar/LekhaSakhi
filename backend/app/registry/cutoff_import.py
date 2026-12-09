@@ -271,10 +271,9 @@ def apply_cutoff(session: Session, sheet_id: str, sheet_hash: str, proposal_id: 
     session.flush()
     open_accounts(session, sheet.group_id)
     for row in rows_of(sheet):
-        savings = sum(row["savings"].values())
         loan = sum(x["outstanding"] for x in row["loans"])
-        if savings or loan:
-            post(session, sheet.group_id, member_opening_lines(row["member_id"], savings, loan),
+        if any(row["savings"].values()) or loan:
+            post(session, sheet.group_id, member_opening_lines(row["member_id"], row["savings"], loan),
                  key=f"cutoff:{sheet.id}:{row['member_id']}", kind=OPENING, created_by=f"proposal:{proposal_id}",
                  narration="Cut-off balance", meeting_id=meeting.id, member_id=row["member_id"],
                  proposal_id=proposal_id)
@@ -288,6 +287,12 @@ def apply_cutoff(session: Session, sheet_id: str, sheet_hash: str, proposal_id: 
     session.flush()
     seal = propose_seal(session, meeting, requested_by=f"proposal:{proposal_id}")
     return {"meeting_id": meeting.id, "seal_proposal_id": seal.id}
+
+
+def verified_sheet(session: Session, group_id: str) -> CutoffSheet | None:
+    """The group's cut-off sheet that reached the books, if it came in that way."""
+    return session.exec(select(CutoffSheet).where(CutoffSheet.group_id == group_id,
+                                                  CutoffSheet.status == VERIFIED)).first()
 
 
 def sheet_for_meeting(session: Session, meeting_id: str) -> CutoffSheet | None:

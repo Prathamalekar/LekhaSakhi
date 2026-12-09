@@ -32,6 +32,13 @@ from .turns import end_turns
 TWO_WITH_REASON = 2
 
 
+def get_meeting(session: Session, meeting_id: str) -> Meeting:
+    meeting = session.get(Meeting, meeting_id)
+    if meeting is None:
+        fail("unknown_meeting", "meeting_unknown", 404)
+    return meeting
+
+
 def current_meeting(session: Session, group_id: str) -> Meeting | None:
     """The meeting being opened or held now. Only one per group."""
     return session.exec(select(Meeting).where(Meeting.group_id == group_id,

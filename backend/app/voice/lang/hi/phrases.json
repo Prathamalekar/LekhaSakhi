@@ -1970,5 +1970,13 @@
   "why_bank_transfer": {
     "speak": "बैंक से दूसरे खाते में पैसा भेजने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
     "show": "Bank se doosre khaate mein paisa bhejne ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "meeting_unknown": {
+    "speak": "यह बैठक नहीं मिली।",
+    "show": "Yeh baithak nahi mili."
+  },
+  "lokos_date_ahead": {
+    "speak": "आगे की तारीख़ का हिसाब नहीं बनता। आज या पहले की तारीख़ बताइए।",
+    "show": "Aage ki tareekh ka hisaab nahi banta. Aaj ya pehle ki tareekh bataiye."
   }
 }

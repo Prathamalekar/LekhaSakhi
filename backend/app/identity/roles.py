@@ -7,6 +7,7 @@ meetings. A role is never deleted: ending it stamps `ended_at`, so who held it w
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 
 from sqlmodel import Session, select
 
@@ -100,6 +101,7 @@ class OfficeBearer:
     name: str
     member_id: str | None
     has_passkey: bool
+    since: datetime | None = None       # when the role began
 
 
 SIGNING_ORDER = (*OFFICE_BEARER_ROLES, "crp")
@@ -114,7 +116,8 @@ def signers(session: Session, group_id: str, roles: tuple[str, ...] | list[str] 
         person = session.get(PersonRecord, r.person_id)
         keys = session.exec(select(Passkey).where(Passkey.person_id == r.person_id,
                                                   Passkey.revoked_at.is_(None))).first()  # type: ignore[union-attr]
-        out.append(OfficeBearer(r.role, r.person_id, person.name if person else "", r.member_id, keys is not None))
+        out.append(OfficeBearer(r.role, r.person_id, person.name if person else "", r.member_id, keys is not None,
+                                r.started_at))
     return out
 
 

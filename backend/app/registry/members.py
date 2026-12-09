@@ -248,6 +248,11 @@ class DirectoryEntry:
     lokos_code: str | None
 
 
+def members_of(session: Session, group_id: str) -> list[Member]:
+    """Every member of the group, those who left included, in the order they were added."""
+    return list(session.exec(select(Member).where(Member.group_id == group_id).order_by(Member.id)).all())
+
+
 def member_directory(session: Session, group_id: str) -> tuple[str, list[DirectoryEntry]]:
     """Members for the phone's offline name matching: (version, entries). The version is a hash,
     so the phone re-downloads only when something changed."""

@@ -55,11 +55,17 @@ class ChainCheck:
     problem: str | None = None     # missing | out_of_order | changed | unbalanced
 
 
-def entries_with_lines(session: Session, group_id: str, upto_seq: int | None = None):
-    """Every entry of the group in order, each with its (code, debit, credit) lines."""
+def entries_with_lines(session: Session, group_id: str, upto_seq: int | None = None, *,
+                       meeting_id: str | None = None, ids: list[str] | None = None):
+    """Every entry of the group in order (only one meeting's, or only these, if asked), each with
+    its (code, debit, credit) lines."""
     query = select(JournalEntry).where(JournalEntry.group_id == group_id)
     if upto_seq is not None:
         query = query.where(JournalEntry.seq <= upto_seq)
+    if meeting_id is not None:
+        query = query.where(JournalEntry.meeting_id == meeting_id)
+    if ids is not None:
+        query = query.where(JournalEntry.id.in_(ids))  # type: ignore[attr-defined]
     entries = list(session.exec(query.order_by(JournalEntry.seq)).all())
     codes = {a.id: a.code for a in session.exec(select(Account).where(Account.group_id == group_id)).all()}
     lines: dict[str, list[tuple[int, str, int, int]]] = {e.id: [] for e in entries}

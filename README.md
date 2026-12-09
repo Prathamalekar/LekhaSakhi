@@ -128,6 +128,13 @@ It is a standard cascaded voice agent, built to spend as few tokens as possible:
   reconciliation statement; every bank row the books do not have, and any balance that differs,
   becomes a task for the treasurer. A member can pay by UPI to the SHG's account (only where the
   bank gives it a UPI address); the money counts after she hears it and says "haan".
+- **LokOS workbooks.** `GET /api/lokos/cutoff.xlsx?on=<date>` gives the member cut-off sheet in the
+  layout of the public SRLM sheet (savings by type, every running loan) and the SHG's balances;
+  `/api/lokos/meetings/{id}.xlsx` gives one meeting in LokOS's menus (attendance, member and
+  group transactions, bank, cash box, corrections); `/api/lokos/profiles.xlsx` the profile,
+  members, bank accounts and office bearers. Every column's LokOS label is in
+  `backend/app/integrations/lokos/mapping.yaml`. Account numbers leave masked and ID numbers
+  not at all. Only the bookkeeper, CRP and office bearers may download them.
 - **"Hisaab jaanchiye"** walks the whole chain, every seal and every stored signature again, and
   names the first entry or meeting that does not match.
 
@@ -232,7 +239,10 @@ endpoint and main screen: the fresh-clone test, automated.
   first draw only; the subvention figure is an estimate.
 - A repayment above loan + interest is flagged; if confirmed anyway, the extra is not recorded
   and will show up as a difference in the cash check.
-- The CSV is "LokOS-style": LokOS's real import format is not confirmed.
+- The CSV and the LokOS workbooks follow LokOS's public manuals and a state's public cut-off
+  sheet; LokOS's data dictionary and upload format are not public. Labels marked `ours` in
+  `mapping.yaml` are to be checked against the data dictionary once a state partner gives it.
+  There is no LokOS API adapter (push, pull, nightly compare) until access is granted.
 - Balance questions ("मेरा कितना जमा है?") are in the API but not yet on screen.
 
 ## Project layout
@@ -247,7 +257,8 @@ backend/   FastAPI + PostgreSQL: core/ (settings, ids, money, database, audit), 
            signatures), meetings/ (calendar, quorum, attendance, agenda and dues, turns, group
            transactions, cash count, close, seal, practice), trust/ (Hisaab jaanchiye),
            voice/ (listen, speak, dictate, language packs in lang/<code>/, parse/, read-back,
-           llm_extract, provider adapters), routes/ (API), migrations/ (Alembic), tests/
+           llm_extract, provider adapters), integrations/lokos/ (field map and LokOS workbooks),
+           routes/ (API), migrations/ (Alembic), tests/
 frontend/  React + Vite + TypeScript + Tailwind: api/ (client, passkeys), flow/ (turn, approvals and
            cash-count machines), voice/, screens/, components/
 docs/      PRODUCT_SPEC.md (the product and build plan), ARCHITECTURE.md (hackathon version),

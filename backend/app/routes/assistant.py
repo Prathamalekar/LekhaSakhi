@@ -47,7 +47,7 @@ def answer_action(action_id: str, body: ActionAnswerIn, session: Session = Depen
     else:
         decision = body.decision or next((d for d in (yes_no(t) for t in [body.text, *body.alternatives] if t) if d), None)
         if decision == "yes":
-            submit(session, proposal)
+            submit(session, proposal, consent="said:haan")        # her own yes to the read-back
             line, result = say("action_submitted", count=_count(proposal.required_count)), "submitted"
         elif decision == "no":
             cancel(session, proposal, body.text or "nahi")

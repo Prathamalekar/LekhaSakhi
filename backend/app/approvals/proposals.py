@@ -3,8 +3,13 @@
 The life of a proposal:
 
     draft ──"haan"──▶ waiting ──enough signatures──▶ approved ──executor──▶ executed
-      │                  │  └──one signed "no"──▶ rejected                 └──▶ failed (a rule refused it now)
-      └──"nahi"──▶ cancelled      └──too late──▶ expired
+      │                  │  └──one signed "no", with its reason──▶ rejected └──▶ failed (a rule refused it now)
+      └──"nahi"──▶ cancelled      └──too late──▶ expired (`expire_old`, and the job in `run_expiry`)
+
+A proposal about a member's own money or terms (the rule's `consent`) stays a draft until she
+says "haan" herself (`give_consent`); a rule with `resolution` needs the group's resolution in
+the payload. The count is read from the rules table and the group's bylaws when it is made, and
+kept on it.
 
 Each proposal has a hash over its full content (`document`), made when it is created. A
 signature is a passkey assertion over that hash (identity.passkeys), so it cannot be moved
@@ -17,6 +22,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from sqlmodel import Session, select
@@ -25,14 +31,14 @@ from ..core.errors import ApiError, fail
 from ..core.hashing import canonical_json, sha256_hex
 from ..core.phrases import Line, say
 from ..core.settings import Settings
-from ..core.time import now
+from ..core.time import now, today
 from ..identity.passkeys import begin_signature, verify_signature
 from ..identity.roles import signing_role
 from ..identity.models import Role
 from ..ledger.chain import stamp
 from .models import (APPROVE, APPROVED, CANCELLED, DRAFT, EXECUTED, EXPIRED, FAILED, OPEN_STATUSES, REJECT,
                      REJECTED, WAITING, Proposal, Signature)
-from .policy import MONEY_KINDS, RULES_VERSION, approved_by, required_approvals, rule_for, still_needed
+from .policy import MONEY_KINDS, RULES_VERSION, Requirement, left_to_sign, required_approvals, rule_for
 
 Executor = Callable[[Session, Proposal], dict[str, Any]]
 EXECUTORS: dict[str, Executor] = {}
@@ -63,10 +69,14 @@ def payload_of(p: Proposal) -> dict[str, Any]:
 
 
 def document(p: Proposal) -> dict[str, Any]:
-    """Everything a signature covers."""
-    return {"v": 1, "id": p.id, "group_id": p.group_id, "meeting_id": p.meeting_id, "kind": p.kind,
-            "payload": payload_of(p), "for_member_id": p.for_member_id, "requested_by": p.requested_by,
-            "required_count": p.required_count, "rules_version": p.rules_version, "expires_at": stamp(p.expires_at)}
+    """Everything a signature covers. Version 2 adds the bylaws version and whether her own consent
+    is needed; a proposal with neither keeps version 1, so its stored hash still matches."""
+    doc = {"v": 1, "id": p.id, "group_id": p.group_id, "meeting_id": p.meeting_id, "kind": p.kind,
+           "payload": payload_of(p), "for_member_id": p.for_member_id, "requested_by": p.requested_by,
+           "required_count": p.required_count, "rules_version": p.rules_version, "expires_at": stamp(p.expires_at)}
+    if p.bylaws_version is not None or p.needs_consent:
+        doc.update(v=2, bylaws_version=p.bylaws_version, needs_consent=p.needs_consent)
+    return doc
 
 
 def document_hash(p: Proposal) -> str:
@@ -85,25 +95,55 @@ def is_paused(session: Session, group_id: str) -> bool:
 
 # ---- Making and deciding ----------------------------------------------------------------------
 
+def bylaws_in_force(session: Session, group_id: str, day) -> tuple[Any, int | None]:
+    """The group's rules on the day and their version, or (None, None) for a group without bylaws."""
+    from ..registry.bylaws import bylaws_on, history
+
+    if not history(session, group_id):
+        return None, None
+    version = bylaws_on(session, group_id, day)
+    return version.rules, version.version
+
+
+def requirement_of(session: Session, p: Proposal) -> Requirement:
+    """The requirement as it was read when the proposal was made (its bylaws version)."""
+    from ..registry.bylaws import history
+
+    rules = None
+    if p.bylaws_version is not None:
+        rules = next((v.rules for v in history(session, p.group_id) if v.version == p.bylaws_version), None)
+    return required_approvals(p.kind, payload_of(p), rules, p.bylaws_version)
+
+
 def create_proposal(session: Session, group_id: str, kind: str, payload: dict[str, Any], *, requested_by: str,
                     meeting_id: str | None = None, for_member_id: str | None = None,
-                    submit: bool = True) -> Proposal:
-    """Ask for approval. Money needs an open meeting, and a group whose money is not paused."""
+                    submit: bool = True, consent: str | None = None) -> Proposal:
+    """`create_proposal`: ask for approval. Money needs an open meeting, and a group whose money is
+    not paused. A rule needing her consent leaves it a draft until she says "haan", unless `consent`
+    says how she already did (a loan request she confirmed)."""
     from ..models import Meeting
 
     rule = rule_for(kind)
+    meeting = session.get(Meeting, meeting_id) if meeting_id else None
     if kind in MONEY_KINDS:
-        meeting = session.get(Meeting, meeting_id) if meeting_id else None
         if meeting is None or meeting.status != "open" or meeting.group_id != group_id:
             fail("needs_meeting", "approval_needs_meeting", 409)
         if is_paused(session, group_id):
             fail("money_paused", "money_paused", 423)
-    requirement = required_approvals(kind, payload)
+    rules, version = bylaws_in_force(session, group_id, meeting.date if meeting is not None else today())
+    requirement = required_approvals(kind, payload, rules, version)
+    if requirement.resolution and not " ".join(str(payload.get("resolution", "")).split()):
+        fail("resolution_required", "bylaws_resolution_required", 422)
+    needs_consent = requirement.member_consent and for_member_id is not None
+    waiting = submit and (not needs_consent or bool(consent))
     proposal = Proposal(group_id=group_id, meeting_id=meeting_id, kind=kind,
                         payload=canonical_json(payload).decode("utf-8"), payload_hash="",
                         for_member_id=for_member_id, requested_by=requested_by, required_count=requirement.count,
                         required_roles=json.dumps(list(requirement.roles)), rules_version=RULES_VERSION,
-                        status=WAITING if submit else DRAFT, expires_at=now() + rule.lasts)
+                        bylaws_version=version, needs_consent=needs_consent,
+                        consent=(consent or "")[:120] if needs_consent else "",
+                        consent_at=now() if needs_consent and consent else None,
+                        status=WAITING if waiting else DRAFT, expires_at=now() + rule.lasts)
     proposal.payload_hash = document_hash(proposal)
     session.add(proposal)
     session.flush()
@@ -126,23 +166,53 @@ def refresh(session: Session, p: Proposal) -> Proposal:
     return p
 
 
-def expire_old(session: Session, group_id: str) -> list[Proposal]:
-    """Clear stale proposals (a job will run this every few minutes; reads also do it)."""
-    stale = session.exec(select(Proposal).where(Proposal.group_id == group_id,
-                                                Proposal.status.in_((DRAFT, WAITING)),  # type: ignore[attr-defined]
-                                                Proposal.expires_at < now())).all()
-    return [refresh(session, p) for p in stale]
+def expire_old(session: Session, group_id: str | None = None) -> list[Proposal]:
+    """`expire_old`: mark unsigned proposals past their time expired, in one group or (for the job,
+    `run_expiry`) in every group the session can see. Reads do it for their group too."""
+    query = select(Proposal).where(Proposal.status.in_((DRAFT, WAITING)),  # type: ignore[attr-defined]
+                                   Proposal.expires_at < now())
+    if group_id is not None:
+        query = query.where(Proposal.group_id == group_id)
+    return [refresh(session, p) for p in session.exec(query).all()]
 
 
-def submit(session: Session, p: Proposal) -> Proposal:
-    """Her "haan" to the read-back: the proposal now waits for the office bearers."""
+def run_expiry(engine) -> int:
+    """The expiry job's one run, as the system (every group). Returns how many expired."""
+    from ..core.database import SYSTEM, scoped_session
+
+    with scoped_session(engine, SYSTEM) as session:
+        expired = expire_old(session)
+        session.commit()
+        return len(expired)
+
+
+def submit(session: Session, p: Proposal, consent: str | None = None) -> Proposal:
+    """Her "haan" to the read-back: the proposal now waits for the office bearers. A proposal that
+    needs her own consent records how she gave it (`consent`), or is refused without it."""
     refresh(session, p)
     if p.status != DRAFT:
         fail("not_draft", "proposal_already_decided", 409)
+    if p.needs_consent and not p.consent:
+        if not consent:
+            fail("needs_consent", "approval_needs_consent", 409)
+        p.consent, p.consent_at = consent[:120], now()
     p.status = WAITING
     session.add(p)
     session.flush()
     return p
+
+
+def give_consent(session: Session, p: Proposal, said: str) -> Proposal:
+    """The member it is for answers the read-back herself: "haan" sends it to the office bearers,
+    "nahi" cancels it, anything else asks again."""
+    from ..voice.parse.intents import NO, YES, yes_no
+
+    answer = yes_no(said)
+    if answer == YES:
+        return submit(session, p, consent="said:haan")
+    if answer == NO:
+        return cancel(session, p, "nahi")
+    fail("say_again", "turn_say_again", 422)
 
 
 def cancel(session: Session, p: Proposal, reason: str = "") -> Proposal:
@@ -217,6 +287,8 @@ def add_signature(session: Session, proposal_id: str, credential: dict, settings
     """Accept one office bearer's signed yes or no. Enough yeses approve and execute it; one no rejects it."""
     if decision not in (APPROVE, REJECT):
         raise ValueError("decision is approve or reject")
+    if decision == REJECT and not " ".join(reason.split()):
+        fail("reason_needed", "approval_reject_reason", 422)      # the group hears why
     p = get_proposal(session, proposal_id)
     if p.status != WAITING:
         fail("not_waiting", "proposal_already_decided", 409)
@@ -232,7 +304,7 @@ def add_signature(session: Session, proposal_id: str, credential: dict, settings
     session.flush()
     if decision == REJECT:
         p.status, p.reason, p.decided_at = REJECTED, " ".join(reason.split())[:500], now()
-    elif approved_by(p.kind, payload_of(p), _approver_roles(session, p)):
+    elif left_of(session, p) == 0:
         p.status, p.decided_at = APPROVED, now()
     session.add(p)
     session.flush()
@@ -241,12 +313,35 @@ def add_signature(session: Session, proposal_id: str, credential: dict, settings
     return p
 
 
+def reject(session: Session, proposal_id: str, credential: dict, settings: Settings, *, reason: str) -> Proposal:
+    """`reject`: one office bearer's signed no, with the reason the group hears (`status_line`)."""
+    return add_signature(session, proposal_id, credential, settings, decision=REJECT, reason=reason)
+
+
 def _approver_roles(session: Session, p: Proposal) -> list[str]:
     return [s.role for s in signatures_of(session, p) if s.decision == APPROVE]
 
 
+def left_of(session: Session, p: Proposal) -> int:
+    """How many more yeses this proposal needs, by the count kept on it when it was made."""
+    return left_to_sign(p.required_count, rule_for(p.kind).must_include, _approver_roles(session, p))
+
+
+def _lock(session: Session, p: Proposal) -> Proposal:
+    """Hold this proposal's row until the transaction ends, and read its status afresh: a second
+    execute of the same proposal waits here, then finds it executed."""
+    return session.exec(select(Proposal).where(Proposal.id == p.id).with_for_update()
+                        .execution_options(populate_existing=True)).one()
+
+
 def execute(session: Session, p: Proposal) -> Proposal:
-    """Do the approved thing, once. Safe to retry: an executed proposal is returned as it is."""
+    """`execute`: do the approved thing, once. Safe to retry, even at the same moment: the row is
+    locked first, and an executed proposal is returned as it is."""
+    if p.status == EXECUTED:
+        return p
+    session.add(p)
+    session.flush()                     # what this session already decided is kept when the row is read again
+    p = _lock(session, p)
     if p.status == EXECUTED:
         return p
     if p.status != APPROVED:
@@ -356,7 +451,7 @@ def describe(session: Session, p: Proposal) -> Line:
 
 
 def needs_line(session: Session, p: Proposal) -> Line:
-    left = still_needed(p.kind, payload_of(p), _approver_roles(session, p))
+    left = left_of(session, p)
     return say("approval_needs", count=_count(left)) if left else say("approval_complete")
 
 
@@ -364,16 +459,77 @@ def status_line(session: Session, p: Proposal) -> Line:
     """Spoken on every phone involved: where the proposal stands now."""
     if p.status == WAITING:
         return needs_line(session, p)
+    if p.status == DRAFT and p.needs_consent and not p.consent:
+        return say("approval_waiting_consent", name=_member_name(session, p.for_member_id))
     if p.status in (REJECTED, FAILED) and p.reason:
         shown = json.loads(p.result or "{}").get("reason_show", p.reason)
         return say(f"proposal_status_{p.status}_because", reason=Line(p.reason, shown))
     return say(f"proposal_status_{p.status}")
 
 
-def explain(p: Proposal) -> Line:
-    """"Kyun?": why the rules ask for this many signatures."""
-    requirement = required_approvals(p.kind, payload_of(p))
-    return say(requirement.reason, count=_count(requirement.count))
+def explain(session: Session, p: Proposal) -> Line:
+    """`explain`, "kyun?": why the rules decided this. How many must sign and why; that the
+    group's bylaws set the limit; her own "haan" and the group's resolution when they are needed;
+    and, once decided, what decided it."""
+    requirement = requirement_of(session, p)
+    lines = [say(requirement.reason, count=_count(p.required_count))]
+    if requirement.large_loan_from is not None:
+        key = "approval_why_bylaws" if p.bylaws_version is not None else "approval_why_default_limit"
+        lines.append(say(key, amount=requirement.large_loan_from))
+    if p.needs_consent:
+        lines.append(say("approval_why_consent", name=_member_name(session, p.for_member_id)))
+    if requirement.resolution:
+        lines.append(say("approval_why_resolution"))
+    if p.status not in (DRAFT, WAITING):
+        lines.append(status_line(session, p))
+    return Line(" ".join(x.speak for x in lines), " ".join(x.show for x in lines))
+
+
+# ---- Where it stands, for every phone involved ---------------------------------------------------
+
+@dataclass(frozen=True)
+class ProposalStatus:
+    id: str
+    kind: str
+    status: str                 # draft | waiting | approved | executed | rejected | expired | cancelled | failed
+    approvals: int
+    left: int                   # yeses still needed (0 once decided)
+    needs_consent: bool
+    consented: bool
+    line: Line                  # said on every phone involved
+    expires_at: Any
+
+
+def proposal_status(session: Session, p: Proposal) -> ProposalStatus:
+    """`proposal_status`: where it stands, with the line every phone involved says."""
+    refresh(session, p)
+    approvals = len(_approver_roles(session, p))
+    return ProposalStatus(p.id, p.kind, p.status, approvals, left_of(session, p) if p.status == WAITING else 0,
+                          p.needs_consent, bool(p.consent), status_line(session, p), p.expires_at)
+
+
+def involving(session: Session, group_id: str, person_id: str, *, open_only: bool = True) -> list[tuple[Proposal, str]]:
+    """The proposals this person is part of, and how: she asked (requester), it is about her own
+    money (member), or she is one of those who may sign it (signer). Open ones only, by default."""
+    from ..identity.roles import roles_of
+
+    expire_old(session, group_id)
+    mine = {r.member_id for r in session.exec(select(Role).where(
+        Role.person_id == person_id, Role.group_id == group_id, Role.ended_at.is_(None))).all()  # type: ignore[union-attr]
+        if r.member_id}
+    held = roles_of(session, person_id, group_id)
+    query = select(Proposal).where(Proposal.group_id == group_id)
+    if open_only:
+        query = query.where(Proposal.status.in_(OPEN_STATUSES))  # type: ignore[attr-defined]
+    out = []
+    for p in session.exec(query.order_by(Proposal.created_at)).all():
+        if p.requested_by == person_id:
+            out.append((p, "requester"))
+        elif p.for_member_id is not None and p.for_member_id in mine:
+            out.append((p, "member"))
+        elif held & set(json.loads(p.required_roles)):
+            out.append((p, "signer"))
+    return out
 
 
 def who_can_sign(session: Session, p: Proposal) -> list[tuple[Any, str | None]]:

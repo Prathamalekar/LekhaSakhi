@@ -108,10 +108,14 @@ It is a standard cascaded voice agent, built to spend as few tokens as possible:
 ## Books anyone can check
 
 - **No single person moves money.** A loan, withdrawal, deposit or correction asked for by voice
-  becomes a proposal: "haan" sends it to the office bearers, and it runs only after enough of
-  them sign on their own passkeys (two; three for a loan above ₹10,000). Each signature covers the
-  proposal's hash, so a signed request cannot be changed. The requester and the member it is for
-  cannot approve it. One office bearer can pause all money moves in an emergency; resuming takes two.
+  becomes a proposal: her own "haan" sends it to the office bearers, and it runs only after enough
+  of them sign on their own passkeys (two; three for a loan of the bylaws' large-loan limit or more,
+  ₹10,000 unless the group sets its own). Each signature covers the proposal's hash, so a signed
+  request cannot be changed, and the count it was made with never changes. The requester and the
+  member it is for cannot approve it. A "no" needs a reason, which the group hears. Changing office
+  bearers and writing off a loan also need the group's resolution. Unsigned proposals expire (a job
+  checks every five minutes). One office bearer can pause all money moves in an emergency; resuming
+  takes two.
 - **Double-entry books with a hash chain.** Every rupee is a journal entry whose debits equal its
   credits, numbered per group, each hashed with the one before it. Balances are always computed
   from the entries; nothing is edited, a mistake is reversed.

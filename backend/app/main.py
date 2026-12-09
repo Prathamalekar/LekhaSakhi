@@ -1,5 +1,7 @@
 """Creates the app, adds the /api routes, serves the built screens, seeds data on first start."""
 
+import asyncio
+import contextlib
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -7,6 +9,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
+from .approvals.expiry import expiry_loop
 from .core.audit import install_audit
 from .core.database import make_engine, migrate
 from .core.errors import install_error_handlers
@@ -37,7 +40,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             log.warning("DEV_SIGN_IN is on: requests without a token run as the local development user.")
         else:
             log.info("Sign-in: phones with a device key and a token; office bearers sign with passkeys.")
+        job = asyncio.create_task(expiry_loop(engine, settings.proposal_expiry_seconds)) \
+            if settings.proposal_expiry_seconds else None
         yield
+        if job is not None:
+            job.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await job
         engine.dispose()
 
     app = FastAPI(title="LekhaSakhi", version=APP_VERSION, lifespan=lifespan)

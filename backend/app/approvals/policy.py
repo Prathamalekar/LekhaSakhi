@@ -1,5 +1,10 @@
-"""Who must sign what: one versioned rules table. The group's bylaws will override the numbers
-(the approvals stage that reads registry.bylaws_on); until then these defaults apply to every group.
+"""Who must sign what: one versioned rules table, with the group's bylaws where they set a limit.
+
+`required_approvals(kind, payload, bylaws)` gives the roles, the count, whether the member the
+money belongs to must say "haan" herself (member consent), and whether a group resolution is
+needed. The bylaws in force on the day decide the large-loan limit (registry.Rules.large_loan_from);
+without bylaws, registry's defaults apply. A proposal keeps the count, the rules version and the
+bylaws version it was made with, so a later change never moves the goalposts on it.
 
 Most rules need office bearers (president, secretary, treasurer), each on her own passkey.
 Revoking a phone, recovering a lost one and verifying a cut-off sheet need two office bearers
@@ -11,11 +16,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import timedelta
+from typing import Any
 
 from ..identity.roles import OFFICE_BEARER_ROLES
 
-RULES_VERSION = "2026-12-09.5"
-LARGE_LOAN = 10_000          # a loan above this needs all three office bearers
+RULES_VERSION = "2026-12-09.6"
+LARGE_LOAN = 10_000          # without bylaws: a loan this size or more needs all three office bearers
 
 
 @dataclass(frozen=True)
@@ -25,6 +31,8 @@ class Rule:
     lasts: timedelta                 # unsigned after this, it expires
     roles: tuple[str, ...] = OFFICE_BEARER_ROLES
     must_include: tuple[str, ...] = ()   # roles that must be among the approvers
+    consent: bool = False            # the member it is for says "haan" herself before anyone signs
+    resolution: bool = False         # the payload carries the group's resolution, in words
 
 
 DAY = timedelta(days=1)
@@ -32,17 +40,17 @@ WITH_CRP = (*OFFICE_BEARER_ROLES, "crp")
 POLICY: dict[str, Rule] = {
     "meeting_open": Rule(3, moves_money=False, lasts=timedelta(hours=6)),
     "meeting_seal": Rule(3, moves_money=False, lasts=7 * DAY),
-    "loan": Rule(2, moves_money=True, lasts=7 * DAY),
-    "withdrawal": Rule(2, moves_money=True, lasts=7 * DAY),
-    "deposit": Rule(1, moves_money=True, lasts=7 * DAY),
+    "loan": Rule(2, moves_money=True, lasts=7 * DAY, consent=True),
+    "withdrawal": Rule(2, moves_money=True, lasts=7 * DAY, consent=True),
+    "deposit": Rule(1, moves_money=True, lasts=7 * DAY, consent=True),
     "correction": Rule(2, moves_money=True, lasts=7 * DAY),
     "group_payment": Rule(2, moves_money=True, lasts=7 * DAY),     # group money out of the cash box or bank
     "share_out": Rule(3, moves_money=True, lasts=14 * DAY),         # the year-end dividend (ledger.share_out)
     "settlement": Rule(2, moves_money=True, lasts=7 * DAY),         # a leaving member's final account
-    "loan_reschedule": Rule(2, moves_money=False, lasts=7 * DAY),   # new terms for what she owes (loans.changes)
-    "loan_write_off": Rule(3, moves_money=True, lasts=14 * DAY),    # all three office bearers and a resolution
+    "loan_reschedule": Rule(2, moves_money=False, lasts=7 * DAY, consent=True),   # new terms (loans.changes)
+    "loan_write_off": Rule(3, moves_money=True, lasts=14 * DAY, resolution=True),  # all three and a resolution
     "group_loan_repayment": Rule(2, moves_money=True, lasts=7 * DAY),   # paying back the VO, CLF or bank
-    "office_bearers": Rule(2, moves_money=False, lasts=7 * DAY),
+    "office_bearers": Rule(2, moves_money=False, lasts=7 * DAY, resolution=True),
     "pause_money": Rule(1, moves_money=False, lasts=DAY),
     "resume_money": Rule(2, moves_money=False, lasts=DAY),
     "revoke_device": Rule(3, moves_money=False, lasts=7 * DAY, roles=WITH_CRP, must_include=("crp",)),
@@ -58,6 +66,10 @@ class Requirement:
     roles: tuple[str, ...]
     reason: str                      # a phrase key: why this many
     must_include: tuple[str, ...] = ()
+    member_consent: bool = False     # she says "haan" herself first
+    resolution: bool = False         # a group resolution in the payload
+    bylaws_version: int | None = None
+    large_loan_from: int | None = None   # the limit that made a loan large, when it did
 
 
 def rule_for(kind: str) -> Rule:
@@ -66,22 +78,30 @@ def rule_for(kind: str) -> Rule:
     return POLICY[kind]
 
 
-def required_approvals(kind: str, payload: dict) -> Requirement:
-    """How many office bearers must sign this proposal, and why (spoken on "kyun?")."""
+def required_approvals(kind: str, payload: dict, bylaws: Any = None, bylaws_version: int | None = None) -> Requirement:
+    """`required_approvals`: who must sign this proposal and how many, whether she must consent and
+    whether a resolution is needed, and why (spoken on "kyun?"). `bylaws` is the group's
+    registry.Rules in force, or None for registry's defaults."""
     rule = rule_for(kind)
-    if kind == "loan" and int(payload.get("amount", 0)) > LARGE_LOAN:
-        return Requirement(3, rule.roles, "why_large_loan")
-    return Requirement(rule.count, rule.roles, f"why_{kind}", rule.must_include)
+    common = {"member_consent": rule.consent, "resolution": rule.resolution, "bylaws_version": bylaws_version}
+    limit = bylaws.large_loan_from if bylaws is not None else LARGE_LOAN
+    if kind == "loan" and limit and int(payload.get("amount", 0)) >= limit:
+        return Requirement(3, rule.roles, "why_large_loan", large_loan_from=limit, **common)
+    return Requirement(rule.count, rule.roles, f"why_{kind}", rule.must_include, **common)
 
 
-def still_needed(kind: str, payload: dict, approver_roles: list[str]) -> int:
+def left_to_sign(count: int, must_include: tuple[str, ...], approver_roles: list[str]) -> int:
     """How many more yeses: each required role once, and the rest from the other roles."""
-    need = required_approvals(kind, payload)
-    missing = sum(r not in approver_roles for r in need.must_include)
-    others = sum(r not in need.must_include for r in approver_roles)
-    return missing + max(need.count - len(need.must_include) - others, 0)
+    missing = sum(r not in approver_roles for r in must_include)
+    others = sum(r not in must_include for r in approver_roles)
+    return missing + max(count - len(must_include) - others, 0)
 
 
-def approved_by(kind: str, payload: dict, approver_roles: list[str]) -> bool:
+def still_needed(kind: str, payload: dict, approver_roles: list[str], bylaws: Any = None) -> int:
+    need = required_approvals(kind, payload, bylaws)
+    return left_to_sign(need.count, need.must_include, approver_roles)
+
+
+def approved_by(kind: str, payload: dict, approver_roles: list[str], bylaws: Any = None) -> bool:
     """Enough yeses, including every role the rule must have."""
-    return still_needed(kind, payload, approver_roles) == 0
+    return still_needed(kind, payload, approver_roles, bylaws) == 0

@@ -572,8 +572,8 @@
     "show": "Loan ke liye {count} padadhikari ki manzoori chahiye, taaki koi akele paisa na de sake."
   },
   "why_large_loan": {
-    "speak": "दस हज़ार रुपये से बड़े लोन के लिए तीनों पदाधिकारी की मंज़ूरी चाहिए।",
-    "show": "₹10,000 se bade loan ke liye teeno padadhikari ki manzoori chahiye."
+    "speak": "बड़े लोन के लिए तीनों पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Bade loan ke liye teeno padadhikari ki manzoori chahiye."
   },
   "why_withdrawal": {
     "speak": "बचत वापस देने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
@@ -1774,5 +1774,33 @@
   "agenda_loan_request": {
     "speak": "{name} जी का {amount} रुपये के कर्ज़ का आवेदन, {purpose} के लिए, फ़ैसले के लिए।",
     "show": "{name} ji ka {amount} ke karz ka aavedan, {purpose} ke liye, faisle ke liye."
+  },
+  "approval_needs_consent": {
+    "speak": "पहले सदस्य को खुद हाँ कहना है।",
+    "show": "Pehle sadasya ko khud haan kehna hai."
+  },
+  "approval_reject_reason": {
+    "speak": "मना करने का कारण बताइए, समूह को सुनाया जाएगा।",
+    "show": "Mana karne ka kaaran bataiye, samooh ko sunaya jayega."
+  },
+  "approval_waiting_consent": {
+    "speak": "{name} जी की अपनी हाँ का इंतज़ार है।",
+    "show": "{name} ji ki apni haan ka intezaar hai."
+  },
+  "approval_why_bylaws": {
+    "speak": "समूह के नियम में {amount} रुपये या उससे बड़ा लोन बड़ा माना गया है।",
+    "show": "Samooh ke niyam mein {amount} ya usse bada loan bada maana gaya hai."
+  },
+  "approval_why_default_limit": {
+    "speak": "{amount} रुपये या उससे बड़ा लोन बड़ा माना जाता है।",
+    "show": "{amount} ya usse bada loan bada maana jaata hai."
+  },
+  "approval_why_consent": {
+    "speak": "{name} जी को भी खुद हाँ कहना है, क्योंकि पैसा उनका है।",
+    "show": "{name} ji ko bhi khud haan kehna hai, kyunki paisa unka hai."
+  },
+  "approval_why_resolution": {
+    "speak": "इसके लिए समूह का प्रस्ताव भी चाहिए।",
+    "show": "Iske liye samooh ka prastaav bhi chahiye."
   }
 }

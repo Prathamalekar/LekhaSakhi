@@ -114,7 +114,8 @@ def propose_disbursement(session: Session, request_id: str, *, fund_source: str 
                         {"member_id": row.member_id, "amount": row.amount, "request_id": row.id,
                          "fund_source": fund_source, "paid_from": paid_from, "terms": chosen.as_dict(),
                          "purpose": row.purpose},
-                        requested_by=requested_by, meeting_id=meeting_id, for_member_id=row.member_id)
+                        requested_by=requested_by, meeting_id=meeting_id, for_member_id=row.member_id,
+                        consent=f"loan_request:{row.id}")         # she said "haan" to her request's read-back
     row.status, row.proposal_id = PROPOSED, p.id
     session.add(row)
     session.flush()

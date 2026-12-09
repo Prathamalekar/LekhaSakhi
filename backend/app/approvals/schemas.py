@@ -45,6 +45,31 @@ class ProposalOut(BaseModel):
     reason: str
     result: dict[str, Any]
     expires_at: datetime
+    rules_version: str = ""
+    bylaws_version: int | None = None
+    needs_consent: bool = False     # the member it is for must say "haan" herself first
+    consented: bool = False
+
+
+class ConsentIn(BaseModel):
+    said: str = Field(max_length=200)
+
+
+class StatusOut(BaseModel):
+    id: str
+    kind: str
+    status: str
+    approvals: int
+    left: int
+    needs_consent: bool
+    consented: bool
+    line: PhraseOut
+    expires_at: datetime
+
+
+class InvolvedOut(BaseModel):
+    proposal: ProposalOut
+    as_: str = Field(serialization_alias="as")    # requester | member | signer
 
 
 class SignatureOptionsIn(BaseModel):

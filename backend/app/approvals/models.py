@@ -39,6 +39,10 @@ class Proposal(SQLModel, table=True):
     required_count: int
     required_roles: str               # JSON list
     rules_version: str
+    bylaws_version: int | None = None   # the group's bylaws version the requirement was read from
+    needs_consent: bool = False       # the member it is for must say "haan" herself before anyone signs
+    consent: str = ""                 # how she said it: "said:haan", or "loan_request:<id>" she confirmed
+    consent_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     status: str = DRAFT
     reason: str = ""                  # why it was rejected or failed, as said
     result: str = "{}"                # JSON: what the executor did

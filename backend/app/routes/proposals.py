@@ -8,10 +8,11 @@ from sqlmodel import Session
 
 from ..approvals.models import APPROVE, Proposal
 from ..approvals.pause import pause_money, resume_money
-from ..approvals.proposals import (add_signature, begin_proposal_signature, cancel, create_proposal, describe,
-                                   execute, explain, get_proposal, is_paused, open_proposals, payload_of,
-                                   signatures_of, status_line, who_can_sign)
-from ..approvals.schemas import PauseIn, ProposalOut, SignatureIn, SignatureOptionsIn, SignedOut, SignerOut
+from ..approvals.proposals import (add_signature, begin_proposal_signature, cancel, describe, execute, explain,
+                                   get_proposal, give_consent, involving, is_paused, open_proposals, payload_of,
+                                   proposal_status, signatures_of, status_line, who_can_sign)
+from ..approvals.schemas import (ConsentIn, InvolvedOut, PauseIn, ProposalOut, SignatureIn, SignatureOptionsIn,
+                                 SignedOut, SignerOut, StatusOut)
 from ..core.audit import audit
 from ..core.settings import Settings
 from ..identity import Person, current_person
@@ -36,7 +37,8 @@ def proposal_out(session: Session, p: Proposal) -> ProposalOut:
         signers=[SignerOut(person_id=ob.person_id, name=ob.name, role=ob.role, member_id=ob.member_id,
                            can_sign=why is None, why_not=why) for ob, why in who_can_sign(session, p)],
         read_back=phrase(describe(session, p)), status_line=phrase(status_line(session, p)), reason=p.reason,
-        result=json.loads(p.result or "{}"), expires_at=p.expires_at)
+        result=json.loads(p.result or "{}"), expires_at=p.expires_at, rules_version=p.rules_version,
+        bylaws_version=p.bylaws_version, needs_consent=p.needs_consent, consented=bool(p.consent))
 
 
 @router.get("/proposals", response_model=list[ProposalOut])
@@ -45,6 +47,15 @@ def list_open(meeting_id: str | None = None, session: Session = Depends(get_sess
     group = the_group(session)
     out = [proposal_out(session, p) for p in open_proposals(session, group.id, meeting_id)]
     session.commit()                    # expired ones were marked
+    return out
+
+
+@router.get("/proposals/mine", response_model=list[InvolvedOut], response_model_by_alias=True)
+def mine(person: Person = Depends(current_person), session: Session = Depends(get_session)) -> list[InvolvedOut]:
+    """The open proposals this person is part of, each with the line her phone says."""
+    group = the_group(session)
+    out = [InvolvedOut(proposal=proposal_out(session, p), as_=how) for p, how in involving(session, group.id, person.id)]
+    session.commit()
     return out
 
 
@@ -58,7 +69,25 @@ def one(proposal_id: str, session: Session = Depends(get_session)) -> ProposalOu
 @router.get("/proposals/{proposal_id}/why", response_model=PhraseOut)
 def why(proposal_id: str, session: Session = Depends(get_session)) -> PhraseOut:
     """"Kyun?": why this proposal needs the signatures it needs."""
-    return phrase(explain(get_proposal(session, proposal_id)))
+    return phrase(explain(session, get_proposal(session, proposal_id)))
+
+
+@router.get("/proposals/{proposal_id}/status", response_model=StatusOut)
+def status(proposal_id: str, session: Session = Depends(get_session)) -> StatusOut:
+    """`proposal_status`: where it stands, and the line every phone involved says."""
+    s = proposal_status(session, get_proposal(session, proposal_id))
+    session.commit()
+    return StatusOut(id=s.id, kind=s.kind, status=s.status, approvals=s.approvals, left=s.left,
+                     needs_consent=s.needs_consent, consented=s.consented, line=phrase(s.line), expires_at=s.expires_at)
+
+
+@router.post("/proposals/{proposal_id}/consent", response_model=ProposalOut)
+def consent(proposal_id: str, body: ConsentIn, session: Session = Depends(get_session)) -> ProposalOut:
+    """The member it is for answers its read-back herself: "haan" sends it on, "nahi" cancels it."""
+    p = give_consent(session, get_proposal(session, proposal_id), body.said)
+    out = proposal_out(session, p)
+    session.commit()
+    return out
 
 
 @router.post("/proposals/{proposal_id}/signatures/options")

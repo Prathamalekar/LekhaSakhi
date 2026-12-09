@@ -52,7 +52,8 @@ def _int(value: Any, low: int, top: int) -> int:
 def propose_reschedule(session: Session, loan_id: str, *, months: int, moratorium_months: int = 0,
                        method: str | None = None, frequency: str | None = None, reason: str, requested_by: str,
                        meeting_id: str | None = None, today: date) -> Proposal:
-    """`reschedule`: new terms for what she owes, asked of two office bearers with the reason."""
+    """`reschedule`: new terms for what she owes, asked of two office bearers with the reason. It
+    waits as a draft for her own "haan" to the new terms (approvals.give_consent)."""
     from ..registry.bylaws import bylaws_on
 
     loan = get_loan(session, loan_id)

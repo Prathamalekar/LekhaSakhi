@@ -56,6 +56,7 @@ models, functions, tests and router, and other modules call its functions, never
 | `loans/` | products; requests (read back, "haan"), appraisal, the group's decision; disbursement as a proposal; schedules (declining or flat, moratorium) by version; the repayment split (overdue, then interest, then principal) and overdue buckets, replayed from the journal; reschedule, close, write-off; group loans from VO, CLF or bank, their dues and repayment; cash credit; subvention estimate; Micro Credit Plan | Built (API only; no income diary, so repayment capacity is not checked) |
 | `registry/` | SHG, VO and CLF profiles with versions, LokOS codes, members and name variants, bylaws by date, bank accounts, LGD places, federation links, member directory, cut-off sheet import | Built (no screens yet) |
 | `approvals/` | proposals; the rules table with each group's bylaws (large-loan limit), her own consent and resolutions; signatures; a reason for every no; status for every phone involved; the executor (row-locked, exactly once); the expiry job; pause and resume; "kyun?" | Built (the expiry job runs inside the app until the jobs module) |
+| `bank/` | bank transactions (deposits, charges and interest on "haan"; withdrawals and transfers as proposals); passbook scan (our own OCR server, then a date and amount parser; each row read back); statement import (CSV; Account Aggregator later, only through a licensed partner); reconcile (matched, unmatched, the reconciliation statement with cheque type and status); balance check; tasks for the treasurer; UPI request link and credit match (her "haan") | Built (API only; OCR needs `OCR_SERVER_URL`; no QR image, the phone draws it) |
 | `meetings/` | calendar from the bylaws, opening quorum, attendance with reasons, agenda and dues, turns (one per device, paid through another member, corrected after "haan"), group transactions, cash count, close, seal, practice meetings | Built (online only; no new screens yet) |
 | `trust/` | "Hisaab jaanchiye": re-check chain, seals and signatures | Built |
 | `voice/` | listen, speak, dictate; language packs (`lang/<code>/` phrases, lexicon, voices); parsing numbers, amounts, names and intents (`parse/`); read-back and number words; `llm_extract` (Gemini drafts, read back); provider adapters (own speech server, Sarvam, Wispr Flow, Gemini) | Built (API only; Hindi only; no Bhashini or on-device listening yet) |
@@ -65,11 +66,14 @@ models, functions, tests and router, and other modules call its functions, never
 
 Money moves only through `approvals` executors that post to `ledger`; nothing else writes postings
 except a confirmed turn, group money coming in after its "haan" (`meetings.group_transactions` and
-a group loan received, `loans.record_group_borrowing`; money going out is a proposal), opening balances (refused after a group's first seal) and a year
+a group loan received, `loans.record_group_borrowing`; money going out is a proposal), a bank
+deposit from the cash box, bank interest, the bank's own charges and a member's UPI payment after
+her "haan" (`bank`; a bank withdrawal or transfer is a proposal), opening balances (refused after a group's first seal) and a year
 close's transfer of income less expenses to surplus (`ledger.close_period`). Nothing posts inside a
 closed period, and a sealed entry is reversed only with an approval. A member's loans share her
-one `loan:<member>` account; `loans` says which loan each rupee belongs to. Bank, sync and the rest
-do not exist yet; see the spec's function map.
+one `loan:<member>` account; `loans` says which loan each rupee belongs to. The primary bank
+account's money is the books' `bank`; every other bank account has its own `bank:<id>`. Sync and
+the rest do not exist yet; see the spec's function map.
 Frontend code lives in `frontend/src` (`api/`, `flow/`, `voice/`, `screens/`, `components/`).
 Passkeys use the browser's WebAuthn directly (`api/passkey.ts`, no library).
 

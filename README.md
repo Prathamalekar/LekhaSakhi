@@ -122,6 +122,12 @@ It is a standard cascaded voice agent, built to spend as few tokens as possible:
 - **Opening quorum and seal.** A meeting opens when three office bearers sign (or two with a
   spoken reason), closes when the cash count matches or its difference is explained and no
   proposal waits, and is sealed by three signatures over its totals and the books' latest hash.
+- **The bank, checked against the books.** A passbook photo (read by our own OCR server) or the
+  bank's CSV statement becomes rows, each passbook row read back first. Reconciling matches them
+  to the books by cheque or reference, then by amount within seven days, and builds the
+  reconciliation statement; every bank row the books do not have, and any balance that differs,
+  becomes a task for the treasurer. A member can pay by UPI to the SHG's account (only where the
+  bank gives it a UPI address); the money counts after she hears it and says "haan".
 - **"Hisaab jaanchiye"** walks the whole chain, every seal and every stored signature again, and
   names the first entry or meeting that does not match.
 
@@ -156,6 +162,7 @@ than ₹100, a repayment above loan + interest, not a multiple of ₹10) are ask
 | Browser speech recognition and voice (Chrome/Edge, `hi-IN`) | None | **Default, working** |
 | Number keypad and Haan/Nahi buttons | None | **Working fallback** |
 | Our own listening server (IndicConformer behind `POST <url>/transcribe`) | `SPEECH_SERVER_URL` | **Adapter built** (`/api/stt` tries it first); the server itself is not in this repo. Settings shows "not running" |
+| Our own passbook reader (Tesseract with Hindi data, or PaddleOCR, behind `POST <url>/ocr`) | `OCR_SERVER_URL` | **Adapter built** (`/api/bank/accounts/{id}/passbook`); the server itself is not in this repo. Without it the photo is "not running"; text the phone read still works |
 | Sarvam listening (saaras:v4), speaking (bulbul:v3, the "Sakhi" voice) and dictation | `SARVAM_API_KEY` | **Adapter built** (`/api/stt`, `/api/tts`, dictation fallback); fixed prompts cached in memory. Settings shows "key not set" |
 | Wispr Flow, dictated notes only (never amounts) | `WISPR_API_KEY` | **Adapter built** (`/api/meetings/{id}/dictate`); needs 16 kHz mono WAV, otherwise Sarvam takes it |
 | Gemini for messy payment sentences | `LLM_PROVIDER=gemini` + `GEMINI_API_KEY` | **Built, off by default.** Only when the rules fail; it may only label numbers our parser heard, never sees a balance, and the draft is read back for "haan" |

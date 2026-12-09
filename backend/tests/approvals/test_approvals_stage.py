@@ -62,7 +62,7 @@ def test_the_rules_table_reads_the_bylaws_limit():
 def test_the_group_bylaws_set_the_count_and_a_later_change_does_not_move_it(c):
     _set_large_loan(c, 300)
     p = loan(c)                                            # ₹500: large by these bylaws
-    assert (p["required_count"], p["bylaws_version"], p["rules_version"]) == (3, 2, "2026-12-09.6")
+    assert (p["required_count"], p["bylaws_version"], p["rules_version"]) == (3, 2, "2026-12-09.7")
     why = c.get(f"/api/proposals/{p['id']}/why").json()["speak"]
     assert why.startswith("बड़े लोन के लिए तीनों पदाधिकारी") and "समूह के नियम में तीन सौ रुपये" in why
     assert "अनीता जी को भी खुद हाँ कहना है" in why

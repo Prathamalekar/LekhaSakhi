@@ -164,6 +164,7 @@ class BankAccount(SQLModel, table=True):
     opened_on: date | None = None
     is_primary: bool = False
     passbook_checked: bool = False
+    upi_address: str | None = None             # only where the bank gives the account one (bank.upi)
     added_by: str
     created_at: datetime = _stamp()
     closed_at: datetime | None = _optional_stamp()

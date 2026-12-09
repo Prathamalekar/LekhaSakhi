@@ -47,7 +47,7 @@ EXECUTOR_MODULES = ("app.ledger.fund_actions", "app.approvals.pause", "app.ident
                     "app.meetings.lifecycle", "app.meetings.turns", "app.meetings.seal",
                     "app.meetings.group_transactions", "app.registry.approval_executors",
                     "app.ledger.share_out", "app.ledger.settlement", "app.loans.disburse", "app.loans.changes",
-                    "app.loans.group_loans")
+                    "app.loans.group_loans", "app.bank.transactions")
 
 
 def executor(kind: str) -> Callable[[Executor], Executor]:
@@ -421,6 +421,9 @@ def describe(session: Session, p: Proposal) -> Line:
     if kind == "group_loan_repayment":
         from ..loans.group_loans import describe_repayment
         return describe_repayment(p)
+    if kind in ("bank_withdrawal", "bank_transfer"):
+        from ..bank.transactions import describe_proposal
+        return describe_proposal(session, p)
     if kind == "share_out":
         from ..ledger.share_out import describe_share_out
         return describe_share_out(p)

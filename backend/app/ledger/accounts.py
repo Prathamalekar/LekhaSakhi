@@ -7,12 +7,14 @@
     income:interest              income     interest paid on members' loans
     income:fine                  income     fines
     income:other                 income     other receipts (meetings.group_transactions)
+    income:bank_interest         income     interest the bank paid on the group's accounts (bank)
     equity:earnings              equity     interest and fines earned before the group used the app
     equity:grants                equity     funds, grants and advances received
     equity:revolving_fund        equity     the revolving fund from the VO or the mission
     equity:surplus               equity     surplus carried forward: each year's income less expenses, at year end
     expense:general              expense    the group's expenses
     expense:interest             expense    interest the group pays on its own loans
+    expense:bank_charges         expense    charges the bank took from the group's accounts (bank)
     expense:written_off          expense    members' loan principal written off (loans.changes.write_off)
     borrowing:vo, borrowing:clf  liability  what the group owes its VO (CIF) or CLF
     borrowing:bank               liability  what the group owes its bank (term loan or cash credit)
@@ -31,6 +33,7 @@ from .models import ASSET, EQUITY, EXPENSE, INCOME, LIABILITY, Account
 CASH, INTEREST, FINE, EARNINGS = "cash", "income:interest", "income:fine", "equity:earnings"
 BANK, OTHER_INCOME, GRANTS = "bank", "income:other", "equity:grants"
 EXPENSES, INTEREST_PAID, WRITE_OFF = "expense:general", "expense:interest", "expense:written_off"
+BANK_INTEREST, BANK_CHARGES = "income:bank_interest", "expense:bank_charges"
 REVOLVING_FUND, SURPLUS, INVESTMENT = "equity:revolving_fund", "equity:surplus", "investment"
 BORROWING = {"VO": "borrowing:vo", "CLF": "borrowing:clf"}
 BANK_LOAN = "borrowing:bank"
@@ -43,11 +46,13 @@ GROUP_ACCOUNTS = (
     (INTEREST, INCOME, "interest_income", "Interest on loans"),
     (FINE, INCOME, "fine_income", "Fines"),
     (OTHER_INCOME, INCOME, "other_income", "Other receipts"),
+    (BANK_INTEREST, INCOME, "bank_interest", "Interest from the bank"),
     (EARNINGS, EQUITY, "earnings", "Earnings brought forward"),
     (GRANTS, EQUITY, "grants", "Funds and grants received"),
     (EXPENSES, EXPENSE, "expense", "Expenses"),
     (INTEREST_PAID, EXPENSE, "interest_paid", "Interest paid on group loans"),
     (WRITE_OFF, EXPENSE, "write_off", "Loans written off"),
+    (BANK_CHARGES, EXPENSE, "bank_charges", "Bank charges"),
     (BORROWING["VO"], LIABILITY, "borrowing", "Loan from the VO"),
     (BORROWING["CLF"], LIABILITY, "borrowing", "Loan from the CLF"),
     (BANK_LOAN, LIABILITY, "borrowing", "Loan from the bank"),

@@ -88,6 +88,8 @@ class Settings:
     llm_provider: str = "none"
     # Our own listening server (IndicConformer behind POST <url>/transcribe), tried before Sarvam.
     speech_server_url: str = ""
+    # Our own passbook reader (Tesseract with Hindi data, or PaddleOCR, behind POST <url>/ocr).
+    ocr_server_url: str = ""
     # Wispr Flow for dictated notes only, never for money.
     wispr_api_key: str = field(default="", repr=False)
     voice_timeout_seconds: int = 15
@@ -123,6 +125,7 @@ class Settings:
             sarvam_api_key=secrets["SARVAM_API_KEY"],
             llm_provider=_env("LLM_PROVIDER", "none").lower(),
             speech_server_url=_env("SPEECH_SERVER_URL", "").rstrip("/"),
+            ocr_server_url=_env("OCR_SERVER_URL", "").rstrip("/"),
             wispr_api_key=secrets["WISPR_API_KEY"],
             voice_timeout_seconds=_int("VOICE_TIMEOUT_SECONDS", 15, 3, 60),
             proposal_expiry_seconds=_int("PROPOSAL_EXPIRY_SECONDS", 300, 0, 3600),

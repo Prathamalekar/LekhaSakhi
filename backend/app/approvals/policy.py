@@ -20,7 +20,7 @@ from typing import Any
 
 from ..identity.roles import OFFICE_BEARER_ROLES
 
-RULES_VERSION = "2026-12-09.6"
+RULES_VERSION = "2026-12-09.7"
 LARGE_LOAN = 10_000          # without bylaws: a loan this size or more needs all three office bearers
 
 
@@ -50,6 +50,8 @@ POLICY: dict[str, Rule] = {
     "loan_reschedule": Rule(2, moves_money=False, lasts=7 * DAY, consent=True),   # new terms (loans.changes)
     "loan_write_off": Rule(3, moves_money=True, lasts=14 * DAY, resolution=True),  # all three and a resolution
     "group_loan_repayment": Rule(2, moves_money=True, lasts=7 * DAY),   # paying back the VO, CLF or bank
+    "bank_withdrawal": Rule(2, moves_money=True, lasts=7 * DAY),    # bank to the cash box (bank.transactions)
+    "bank_transfer": Rule(2, moves_money=True, lasts=7 * DAY),      # to another of the group's bank accounts
     "office_bearers": Rule(2, moves_money=False, lasts=7 * DAY, resolution=True),
     "pause_money": Rule(1, moves_money=False, lasts=DAY),
     "resume_money": Rule(2, moves_money=False, lasts=DAY),

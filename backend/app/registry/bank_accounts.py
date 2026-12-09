@@ -31,6 +31,7 @@ class AccountView:
     opened_on: date | None
     is_primary: bool
     passbook_checked: bool
+    upi_address: str | None = None
 
 
 def masked(last4: str) -> str:
@@ -39,7 +40,7 @@ def masked(last4: str) -> str:
 
 def view(row: BankAccount) -> AccountView:
     return AccountView(row.id, row.member_id, row.bank_name, row.branch, row.ifsc, masked(row.number_last4),
-                       row.opened_on, row.is_primary, row.passbook_checked)
+                       row.opened_on, row.is_primary, row.passbook_checked, row.upi_address)
 
 
 def _context(account_id: str) -> str:
@@ -102,3 +103,22 @@ def set_primary_account(session: Session, account: BankAccount) -> BankAccount:
 def full_number(settings: Settings, account: BankAccount) -> str:
     """The unmasked number, only for an export that must carry it (LokOS, the bank)."""
     return open_field(settings, account.number_sealed, _context(account.id)).decode()
+
+
+_UPI = re.compile(r"^[A-Za-z0-9.\-_]{2,256}@[A-Za-z][A-Za-z0-9]{1,63}$")
+
+
+def set_upi_address(session: Session, account: BankAccount, address: str | None) -> BankAccount:
+    """The UPI address the bank gave this account (bank.upi_request pays into it), or None to remove it.
+    Only a group account takes one: members pay the group, never a member's own account."""
+    if account.closed_at is not None:
+        fail("account_closed", "bank_account_closed", 409)
+    if account.member_id is not None:
+        fail("upi_group_only", "bank_upi_group_only", 422)
+    clean = "".join((address or "").split())
+    if clean and not _UPI.match(clean):
+        fail("upi_address_bad", "bank_upi_address_bad", 422)
+    account.upi_address = clean or None
+    session.add(account)
+    session.flush()
+    return account

@@ -103,6 +103,7 @@ class BankAccountOut(BaseModel):
     opened_on: date | None
     is_primary: bool
     passbook_checked: bool
+    upi_address: str | None = None
 
 
 class MemberProfileIn(BaseModel):

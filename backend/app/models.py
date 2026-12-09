@@ -118,3 +118,4 @@ from .identity import models as _identity_models  # noqa: E402,F401
 from .ledger import models as _ledger_models  # noqa: E402,F401
 from .approvals import models as _approvals_models  # noqa: E402,F401
 from .loans import models as _loans_models  # noqa: E402,F401
+from .bank import models as _bank_models  # noqa: E402,F401

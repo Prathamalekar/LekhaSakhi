@@ -1802,5 +1802,169 @@
   "approval_why_resolution": {
     "speak": "इसके लिए समूह का प्रस्ताव भी चाहिए।",
     "show": "Iske liye samooh ka prastaav bhi chahiye."
+  },
+  "bank_upi_group_only": {
+    "speak": "UPI पता सिर्फ़ समूह के खाते का होता है।",
+    "show": "UPI pata sirf samooh ke khaate ka hota hai."
+  },
+  "bank_upi_address_bad": {
+    "speak": "यह UPI पता सही नहीं लगता। जैसे: samooh@bank",
+    "show": "Yeh UPI pata sahi nahi lagta. Jaise: samooh@bank"
+  },
+  "bank_tx_kind": {
+    "speak": "बैंक का यह काम नहीं पहचाना: जमा, निकासी, ट्रांसफ़र, शुल्क या ब्याज बोलिए।",
+    "show": "Bank ka yeh kaam nahi pehchaana: jama, nikaasi, transfer, shulk ya byaaj boliye."
+  },
+  "bank_tx_future": {
+    "speak": "आगे की तारीख़ नहीं चलेगी।",
+    "show": "Aage ki taareekh nahi chalegi."
+  },
+  "bank_tx_transfer_to": {
+    "speak": "पैसा समूह के किस दूसरे खाते में जाना है, बताइए।",
+    "show": "Paisa samooh ke kis doosre khaate mein jaana hai, bataiye."
+  },
+  "bank_tx_unknown": {
+    "speak": "बैंक का यह लेन-देन नहीं मिला।",
+    "show": "Bank ka yeh len-den nahi mila."
+  },
+  "bank_tx_deposit": {
+    "speak": "{amount} रुपये नकद, खाते {account} में जमा।",
+    "show": "{amount} nakad, khaate {account} mein jama."
+  },
+  "bank_tx_withdrawal": {
+    "speak": "खाते {account} से {amount} रुपये नकद निकाले।",
+    "show": "Khaate {account} se {amount} nakad nikaale."
+  },
+  "bank_tx_transfer": {
+    "speak": "खाते {account} से {amount} रुपये खाते {to} में भेजे।",
+    "show": "Khaate {account} se {amount} khaate {to} mein bheje."
+  },
+  "bank_tx_charge": {
+    "speak": "बैंक ने खाते {account} से {amount} रुपये शुल्क काटा।",
+    "show": "Bank ne khaate {account} se {amount} shulk kaata."
+  },
+  "bank_tx_interest": {
+    "speak": "बैंक ने खाते {account} में {amount} रुपये ब्याज दिया।",
+    "show": "Bank ne khaate {account} mein {amount} byaaj diya."
+  },
+  "bank_photo_type": {
+    "speak": "पासबुक की फ़ोटो JPG, PNG या WEBP में भेजिए।",
+    "show": "Passbook ki photo JPG, PNG ya WEBP mein bhejiye."
+  },
+  "bank_photo_size": {
+    "speak": "फ़ोटो बहुत बड़ी या खाली है। फिर से खींचिए।",
+    "show": "Photo bahut badi ya khaali hai. Phir se kheenchiye."
+  },
+  "bank_ocr_not_running": {
+    "speak": "पासबुक पढ़ने वाला सर्वर अभी नहीं चल रहा।",
+    "show": "Passbook padhne wala server abhi nahi chal raha."
+  },
+  "bank_ocr_failed": {
+    "speak": "पासबुक अभी पढ़ी नहीं जा सकी। थोड़ी देर बाद कोशिश करें।",
+    "show": "Passbook abhi padhi nahi ja saki. Thodi der baad koshish karein."
+  },
+  "bank_nothing_read": {
+    "speak": "पासबुक में कोई तारीख़ और रकम नहीं मिली। साफ़ फ़ोटो खींचिए।",
+    "show": "Passbook mein koi taareekh aur rakam nahi mili. Saaf photo kheenchiye."
+  },
+  "bank_row_in": {
+    "speak": "{date} को खाते में {amount} रुपये आए।",
+    "show": "{date} ko khaate mein {amount} aaye."
+  },
+  "bank_row_out": {
+    "speak": "{date} को खाते से {amount} रुपये गए।",
+    "show": "{date} ko khaate se {amount} gaye."
+  },
+  "bank_row_which": {
+    "speak": "{date} को {amount} रुपये। पैसा आया या गया?",
+    "show": "{date} ko {amount}. Paisa aaya ya gaya?"
+  },
+  "bank_row_paise": {
+    "speak": "पैसे पूरे रुपये में गिने।",
+    "show": "Paise poore rupaye mein gine."
+  },
+  "bank_row_direction": {
+    "speak": "बताइए, पैसा खाते में आया या खाते से गया।",
+    "show": "Bataiye, paisa khaate mein aaya ya khaate se gaya."
+  },
+  "bank_file_size": {
+    "speak": "फ़ाइल बहुत बड़ी है। एक बार में दो MB तक भेजिए।",
+    "show": "File bahut badi hai. Ek baar mein do MB tak bhejiye."
+  },
+  "bank_file_unreadable": {
+    "speak": "इस फ़ाइल में बैंक की तारीख़ और रकम के कॉलम नहीं मिले।",
+    "show": "Is file mein bank ki taareekh aur rakam ke column nahi mile."
+  },
+  "bank_statement_added": {
+    "speak": "{added} नई पंक्तियाँ जुड़ीं, {skipped} पहले से थीं।",
+    "show": "{added} nayi panktiyan judin, {skipped} pehle se thin."
+  },
+  "bank_task_done": {
+    "speak": "यह काम पहले ही पूरा हो चुका है।",
+    "show": "Yeh kaam pehle hi poora ho chuka hai."
+  },
+  "bank_task_note": {
+    "speak": "क्या मिला, एक-दो शब्दों में बताइए।",
+    "show": "Kya mila, ek-do shabdon mein bataiye."
+  },
+  "bank_balance_whole": {
+    "speak": "बैंक की रकम पूरे रुपये में बताइए।",
+    "show": "Bank ki rakam poore rupaye mein bataiye."
+  },
+  "bank_balance_agrees": {
+    "speak": "बैंक और हिसाब दोनों में {books} रुपये। सब ठीक है।",
+    "show": "Bank aur hisaab dono mein {books}. Sab theek hai."
+  },
+  "bank_balance_more": {
+    "speak": "बैंक में हिसाब से {difference} रुपये ज़्यादा हैं। खजांची जाँच करेंगी।",
+    "show": "Bank mein hisaab se {difference} zyaada hain. Khajanchi jaanch karengi."
+  },
+  "bank_balance_less": {
+    "speak": "बैंक में हिसाब से {difference} रुपये कम हैं। खजांची जाँच करेंगी।",
+    "show": "Bank mein hisaab se {difference} kam hain. Khajanchi jaanch karengi."
+  },
+  "bank_reconciled": {
+    "speak": "{matched} पंक्तियाँ हिसाब से मिल गईं, {unmatched} नहीं मिलीं।",
+    "show": "{matched} panktiyan hisaab se mil gayin, {unmatched} nahi milin."
+  },
+  "bank_upi_purpose": {
+    "speak": "UPI से बचत या किस्त ही ली जाती है।",
+    "show": "UPI se bachat ya kisht hi li jaati hai."
+  },
+  "bank_upi_none": {
+    "speak": "इस खाते का UPI पता नहीं है। बैंक से पूछकर जोड़िए।",
+    "show": "Is khaate ka UPI pata nahi hai. Bank se poochhkar jodiye."
+  },
+  "bank_upi_no_loan": {
+    "speak": "इनके नाम कोई कर्ज़ नहीं है।",
+    "show": "Inke naam koi karz nahi hai."
+  },
+  "bank_upi_credit_unknown": {
+    "speak": "इस नंबर का कोई जमा बैंक की पंक्तियों में नहीं मिला।",
+    "show": "Is number ka koi jama bank ki panktiyon mein nahi mila."
+  },
+  "bank_upi_no_request": {
+    "speak": "इतनी रकम की कोई UPI माँग खुली नहीं है।",
+    "show": "Itni rakam ki koi UPI maang khuli nahi hai."
+  },
+  "bank_upi_ambiguous": {
+    "speak": "इतनी रकम की कई माँगें खुली हैं। सदस्य का नाम बताइए।",
+    "show": "Itni rakam ki kai maangen khuli hain. Sadasya ka naam bataiye."
+  },
+  "upi_credit_savings": {
+    "speak": "{name} जी के {amount} रुपये UPI से समूह के खाते में आए, बचत में जमा होंगे।",
+    "show": "{name} ji ke {amount} UPI se samooh ke khaate mein aaye, bachat mein jama honge."
+  },
+  "upi_credit_repayment": {
+    "speak": "{name} जी के {amount} रुपये UPI से आए: ब्याज {interest} रुपये, कर्ज़ में {principal} रुपये।",
+    "show": "{name} ji ke {amount} UPI se aaye: byaaj {interest}, karz mein {principal}."
+  },
+  "why_bank_withdrawal": {
+    "speak": "बैंक से पैसा निकालने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Bank se paisa nikaalne ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "why_bank_transfer": {
+    "speak": "बैंक से दूसरे खाते में पैसा भेजने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Bank se doosre khaate mein paisa bhejne ke liye {count} padadhikari ki manzoori chahiye."
   }
 }

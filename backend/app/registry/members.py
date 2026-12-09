@@ -186,6 +186,15 @@ def set_member_status(session: Session, member: Member, status: str, *, reason: 
     return member
 
 
+def settlement_done(session: Session, member_id: str) -> None:
+    """Her final account is settled (ledger.settle_member's executor): nothing more is due."""
+    member = session.get(Member, member_id)
+    if member is not None and member.settlement_pending:
+        member.settlement_pending = False
+        session.add(member)
+        session.flush()
+
+
 def _variant_text(text: str) -> str:
     return " ".join(text.split())[:60]
 

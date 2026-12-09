@@ -9,7 +9,7 @@ refuses UPDATE and DELETE, and a mistake is fixed by a reversing entry.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import CheckConstraint, DateTime, UniqueConstraint
 from sqlmodel import Field, SQLModel
@@ -101,4 +101,38 @@ class Seal(SQLModel, table=True):
     payload_hash: str                 # sha256 of payload
     prev_seal_hash: str               # the previous seal's payload_hash; 64 zeros for the first
     proposal_id: str = Field(max_length=ID_LENGTH)   # the meeting_seal proposal whose signatures seal it
+    created_at: datetime = Field(default_factory=now, sa_type=DateTime(timezone=True))
+
+
+class Period(SQLModel, table=True):
+    """A month or a financial year, closed (`close_period`): nothing can be posted inside it again.
+    It keeps the books' head at closing and the statements as they stood, with their hash."""
+    __tablename__ = "ledger_period"  # type: ignore[assignment]
+    __table_args__ = (UniqueConstraint("group_id", "kind", "start", name="ledger_period_unique"),
+                      CheckConstraint("start <= \"end\"", name="ledger_period_dates"))
+
+    id: str = _id()
+    group_id: str = _ref("group")
+    kind: str                         # month | year (April to March)
+    start: date
+    end: date
+    last_entry_seq: int
+    last_entry_hash: str
+    statements: str                   # canonical JSON: trial balance, R&P, I&E, balance sheet
+    statements_hash: str
+    closing_entry_id: str | None = Field(default=None, max_length=ID_LENGTH)   # a year's transfer to surplus
+    closed_by: str
+    closed_at: datetime = Field(default_factory=now, sa_type=DateTime(timezone=True))
+
+
+class DailyFingerprint(SQLModel, table=True):
+    """`daily_fingerprint`: one Merkle root over every seal made that day, in every group. Holds
+    only hashes, so it can be sent to federations and published."""
+    __tablename__ = "daily_fingerprint"  # type: ignore[assignment]
+
+    id: str = _id()
+    day: date = Field(unique=True)
+    root: str
+    seal_count: int
+    leaves: str                       # JSON list of the seals' payload hashes, in order
     created_at: datetime = Field(default_factory=now, sa_type=DateTime(timezone=True))

@@ -12,8 +12,8 @@ from .core.database import make_engine, migrate
 from .core.errors import install_error_handlers
 from .core.settings import APP_VERSION, Settings, get_settings
 from .identity import current_person
-from .routes import (assistant, books, config, demo, group, health, identity, meetings, members, notes, people,
-                     proposals, registry, sign_in, speech, transactions, understand, utterances)
+from .routes import (assistant, books, config, demo, group, health, identity, ledger, meetings, members, notes,
+                     people, proposals, registry, sign_in, speech, transactions, understand, utterances)
 from .seed import seed_if_empty
 
 # The Dockerfile copies the built screens to /app/static.
@@ -52,7 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Health stays open (Docker and CI call it); every other route needs the current person.
     app.include_router(health.router, prefix="/api")
     for module in (config, group, meetings, understand, transactions, members, speech, demo,
-                   utterances, notes, assistant, people, proposals, books, identity, registry):
+                   utterances, notes, assistant, people, proposals, books, ledger, identity, registry):
         app.include_router(module.router, prefix="/api", dependencies=[Depends(current_person)])
     app.include_router(sign_in.router, prefix="/api")       # makes the token, so it cannot need one
 

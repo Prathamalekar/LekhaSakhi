@@ -1482,5 +1482,113 @@
   "rb_what_withdrawal": {
     "speak": "बचत से निकासी",
     "show": "bachat se nikasi"
+  },
+  "why_share_out": {
+    "speak": "लाभ बाँटने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Laabh baantne ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "why_settlement": {
+    "speak": "सदस्य का अंतिम हिसाब करने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Sadasya ka antim hisaab karne ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "proposal_share_out": {
+    "speak": "साल का लाभ {total} रुपये, {members} सदस्यों में बँटेगा।",
+    "show": "Saal ka laabh {total}, {members} sadasyon mein bantega."
+  },
+  "proposal_settlement": {
+    "speak": "{name} जी का अंतिम हिसाब: बचत और लाभ {savings} रुपये, बाकी {owed} रुपये, उन्हें {net} रुपये मिलेंगे।",
+    "show": "{name} ji ka antim hisaab: bachat aur laabh {savings}, baaki {owed}, unhe {net} milenge."
+  },
+  "ledger_bad_dates": {
+    "speak": "शुरू की तारीख आख़िरी तारीख से पहले होनी चाहिए।",
+    "show": "Shuru ki tareekh aakhiri tareekh se pehle honi chahiye."
+  },
+  "ledger_unknown_account": {
+    "speak": "यह खाता नहीं मिला।",
+    "show": "Yeh khaata nahi mila."
+  },
+  "ledger_unknown_member": {
+    "speak": "यह सदस्य नहीं मिलीं।",
+    "show": "Yeh sadasya nahi mili."
+  },
+  "ledger_period_start": {
+    "speak": "महीना पहली तारीख से, और साल एक अप्रैल से ही बंद होता है।",
+    "show": "Mahina pehli tareekh se, aur saal 1 April se hi band hota hai."
+  },
+  "ledger_period_not_over": {
+    "speak": "यह अवधि अभी ख़त्म नहीं हुई, इसे बंद नहीं कर सकते।",
+    "show": "Yeh avadhi abhi khatm nahi hui, ise band nahi kar sakte."
+  },
+  "ledger_period_already_closed": {
+    "speak": "यह अवधि पहले ही बंद हो चुकी है।",
+    "show": "Yeh avadhi pehle hi band ho chuki hai."
+  },
+  "ledger_period_unsealed": {
+    "speak": "इस अवधि की किसी बैठक पर मुहर नहीं लगी है। पहले मुहर लगाइए।",
+    "show": "Is avadhi ki kisi baithak par muhar nahi lagi hai. Pehle muhar lagaiye."
+  },
+  "ledger_close_previous_year": {
+    "speak": "पहले पिछला साल बंद कीजिए।",
+    "show": "Pehle pichhla saal band kijiye."
+  },
+  "ledger_closed_period": {
+    "speak": "यह तारीख बंद हिसाब में है, इसमें कुछ नहीं लिखा जा सकता।",
+    "show": "Yeh tareekh band hisaab mein hai, ismein kuchh nahi likha ja sakta."
+  },
+  "ledger_reverse_needs_approval": {
+    "speak": "मुहर लगी बैठक का जमा पदाधिकारियों की मंज़ूरी से ही बदलेगा।",
+    "show": "Muhar lagi baithak ka jama padadhikariyon ki manzoori se hi badlega."
+  },
+  "ledger_day_not_over": {
+    "speak": "आज का दिन अभी ख़त्म नहीं हुआ। कल देखिए।",
+    "show": "Aaj ka din abhi khatm nahi hua. Kal dekhiye."
+  },
+  "ledger_no_fingerprint": {
+    "speak": "उस दिन की छाप अभी नहीं बनी।",
+    "show": "Us din ki chhaap abhi nahi bani."
+  },
+  "ledger_not_in_fingerprint": {
+    "speak": "यह मुहर उस दिन की छाप में नहीं है।",
+    "show": "Yeh muhar us din ki chhaap mein nahi hai."
+  },
+  "ledger_year_not_closed": {
+    "speak": "पहले साल बंद कीजिए, फिर लाभ बँटेगा।",
+    "show": "Pehle saal band kijiye, phir laabh bantega."
+  },
+  "ledger_no_surplus": {
+    "speak": "बाँटने के लिए कोई लाभ नहीं है।",
+    "show": "Baantne ke liye koi laabh nahi hai."
+  },
+  "ledger_share_out_exists": {
+    "speak": "इस साल का लाभ बाँटने का प्रस्ताव पहले से है।",
+    "show": "Is saal ka laabh baantne ka prastaav pehle se hai."
+  },
+  "ledger_share_out_paid_in": {
+    "speak": "लाभ नकद या बचत में ही दिया जा सकता है।",
+    "show": "Laabh nakad ya bachat mein hi diya ja sakta hai."
+  },
+  "ledger_share_out_changed": {
+    "speak": "लाभ की रकम बदल गई है। प्रस्ताव फिर से बनाइए।",
+    "show": "Laabh ki rakam badal gayi hai. Prastaav phir se banaiye."
+  },
+  "ledger_not_enough_cash": {
+    "speak": "बक्से में {amount} रुपये नहीं हैं।",
+    "show": "Bakse mein {amount} nahi hain."
+  },
+  "ledger_settlement_not_due": {
+    "speak": "इनका अंतिम हिसाब बाकी नहीं है।",
+    "show": "Inka antim hisaab baaki nahi hai."
+  },
+  "ledger_settlement_exists": {
+    "speak": "इनके अंतिम हिसाब का प्रस्ताव पहले से है।",
+    "show": "Inke antim hisaab ka prastaav pehle se hai."
+  },
+  "ledger_settlement_owes": {
+    "speak": "{name} जी को पहले {amount} रुपये चुकाने हैं।",
+    "show": "{name} ji ko pehle {amount} chukaane hain."
+  },
+  "ledger_settlement_changed": {
+    "speak": "हिसाब बदल गया है। अंतिम हिसाब फिर से बनाइए।",
+    "show": "Hisaab badal gaya hai. Antim hisaab phir se banaiye."
   }
 }

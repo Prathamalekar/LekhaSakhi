@@ -163,5 +163,15 @@ def last_unsealed(session: Session, group_id: str, before: Meeting) -> Meeting |
                         .order_by(Meeting.number.desc())).first()  # type: ignore[attr-defined]
 
 
+def unsealed_between(session: Session, group_id: str, start, end) -> list[Meeting]:
+    """Meetings dated in this range that hold money and are not sealed yet (open or closed).
+    ledger.close_period refuses to close a period while any remain."""
+    return list(session.exec(select(Meeting).where(Meeting.group_id == group_id, Meeting.date >= start,
+                                                   Meeting.date <= end,
+                                                   Meeting.status.in_((OPEN, CLOSED)))  # type: ignore[attr-defined]
+                             .order_by(Meeting.number)).all())
+
+
 __all__ = ["OPENING", "OPEN", "CLOSED", "SEALED", "REGULAR", "CUTOFF", "current_meeting", "proposal_for",
-           "open_meeting", "confirm_opening", "abandon", "close_meeting", "held_meetings", "last_unsealed"]
+           "open_meeting", "confirm_opening", "abandon", "close_meeting", "held_meetings", "last_unsealed",
+           "unsealed_between"]

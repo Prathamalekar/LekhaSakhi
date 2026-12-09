@@ -117,6 +117,23 @@ def _arrears(session: Session, meeting: Meeting, members: list[Member]) -> dict[
             + max(fines_owed[member.id] - paid[member.id]["fine"], 0) for member in members}
 
 
+def fines_owed(session: Session, group_id: str, member_id: str, on: date) -> int:
+    """Late and absence fines from the meetings held on or before `on`, less the fines she paid in
+    them. Feeds ledger.position_of's "fines due"."""
+    member = session.get(Member, member_id)
+    if member is None or member.group_id != group_id:
+        return 0
+    held = [m for m in held_meetings(session, group_id) if m.date <= on and _belongs(member, m.date)]
+    if not held:
+        return 0
+    rules = _rules_on(session, group_id)
+    marks = {a.meeting_id: a for a in session.exec(select(Attendance).where(
+        Attendance.member_id == member_id, Attendance.meeting_id.in_([m.id for m in held]))).all()}  # type: ignore[attr-defined]
+    owed = sum(_fine_for(rules(m.date), marks.get(m.id)) for m in held)
+    paid = _paid(session, [m.id for m in held], [member_id])[member_id]["fine"]
+    return max(owed - paid, 0)
+
+
 def _dues(session: Session, meeting: Meeting, members: list[Member]) -> dict[str, Dues]:
     rules = bylaws_on(session, meeting.group_id, meeting.date).rules
     marks = marks_of(session, meeting)

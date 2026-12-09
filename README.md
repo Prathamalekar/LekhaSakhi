@@ -207,8 +207,12 @@ endpoint and main screen: the fresh-clone test, automated.
 - The registry has API endpoints (`/api/groups`, `/api/members/{id}/profile`, `/api/directory`,
   `/api/cutoff-sheets`, ...) but no screens yet beyond the consent step when adding a member.
 - No LGD place list ships: load one with `python -m app.registry.locations places.csv`.
-- A member who leaves with a balance is marked "settlement pending"; the settlement itself comes
-  with the loans module. A member photo is only a stored reference (no file storage yet).
+- A member who leaves with a balance is marked "settlement pending"; her settlement
+  (`POST /api/members/{id}/settlement`) is a proposal of two office bearers. A member photo is
+  only a stored reference (no file storage yet).
+- The ledger's books and statements, closed periods, the daily fingerprint, the share-out and the
+  rebuild are API endpoints under `/api/ledger/...`, with no screens yet. Entries are dated by the
+  day they were posted (India time); loans are one account per member until the loans module.
 - A repayment above loan + interest is flagged; if confirmed anyway, the extra is not recorded
   and will show up as a difference in the cash check.
 - The CSV is "LokOS-style": LokOS's real import format is not confirmed.
@@ -220,7 +224,8 @@ endpoint and main screen: the fresh-clone test, automated.
 backend/   FastAPI + PostgreSQL: core/ (settings, ids, money, database, audit), identity/ (people,
            roles, passkeys, phones and sign-in, consent, PINs, voice match, Aadhaar check, recovery),
            registry/ (SHG, VO and CLF profiles, members, bylaws, bank accounts, LGD places, cut-off
-           import), ledger/ (double-entry books, chain, seals), approvals/ (proposals and
+           import), ledger/ (double-entry books, chain, seals, books and statements, periods,
+           share-out, settlement), approvals/ (proposals and
            signatures), meetings/ (calendar, quorum, attendance, agenda and dues, turns, group
            transactions, cash count, close, seal, practice), trust/ (Hisaab jaanchiye),
            voice/ (listen, speak, dictate, language packs in lang/<code>/, parse/, read-back,

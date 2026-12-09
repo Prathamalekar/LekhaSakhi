@@ -6,8 +6,11 @@ Rules `post` enforces:
 3. Every account belongs to the group and is open.
 4. One entry per idempotency key: posting the same key again returns the first entry, and the
    same key with different lines is refused. A retried request never posts twice.
-5. The entry gets the group's next number and the previous entry's hash (ledger.chain).
-Entries are never changed or deleted (a database trigger refuses it); `reverse` undoes one.
+5. Nothing is posted inside a closed period (ledger.periods): not today, if a period somehow ends
+   today, and not for a meeting whose date is inside one.
+6. The entry gets the group's next number and the previous entry's hash (ledger.chain).
+Entries are never changed or deleted (a database trigger refuses it); `reverse` undoes one, and
+an entry a seal covers is reversed only with an approval.
 """
 
 from __future__ import annotations
@@ -20,13 +23,14 @@ from sqlmodel import Session, select
 
 from ..core.errors import fail
 from ..core.money import rupees
-from ..core.time import now
+from ..core.time import now, today
 from .accounts import CASH, EARNINGS, FINE, INTEREST, ensure_accounts, loan_code, savings_code
 from .chain import GENESIS, entry_hash
 from .engine import DEPOSIT, FINE as FINE_ROW, INTEREST as INTEREST_ROW, LOAN, PRINCIPAL, SAVINGS, WITHDRAWAL, Entry
-from .models import JournalEntry, Posting
+from .models import JournalEntry, Period, Posting
 
 OPENING, TURN, REVERSAL, ADJUSTMENT = "opening", "turn", "reversal", "adjustment"
+CLOSING, DIVIDEND, SETTLEMENT = "closing", "dividend", "settlement"
 
 
 @dataclass(frozen=True)
@@ -58,6 +62,26 @@ def _lock(session: Session, group_id: str) -> None:
     session.execute(text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": f"ledger:{group_id}"})
 
 
+def closed_until(session: Session, group_id: str):
+    """The last date of the group's latest closed period, or None."""
+    row = session.exec(select(Period).where(Period.group_id == group_id)
+                       .order_by(Period.end.desc()).limit(1)).first()  # type: ignore[attr-defined]
+    return row.end if row else None
+
+
+def _not_closed(session: Session, group_id: str, meeting_id: str | None) -> None:
+    until = closed_until(session, group_id)
+    if until is None:
+        return
+    if today() <= until:
+        fail("period_closed", "ledger_closed_period", 409)
+    if meeting_id is not None:
+        from ..models import Meeting
+        meeting = session.get(Meeting, meeting_id)
+        if meeting is not None and meeting.date <= until:
+            fail("period_closed", "ledger_closed_period", 409)
+
+
 def entry_lines(session: Session, entry: JournalEntry) -> list[Line]:
     from .models import Account
     rows = session.exec(select(Posting, Account).where(Posting.entry_id == entry.id, Posting.account_id == Account.id)
@@ -81,6 +105,7 @@ def post(session: Session, group_id: str, lines: Iterable[Line], *, key: str, ki
         if entry_lines(session, existing) != lines:
             fail("already_posted", "ledger_already_posted", 409)
         return existing
+    _not_closed(session, group_id, meeting_id)
     accounts = ensure_accounts(session, group_id, [line.account for line in lines])
     for line in lines:
         account = accounts.get(line.account)
@@ -109,12 +134,18 @@ def post(session: Session, group_id: str, lines: Iterable[Line], *, key: str, ki
 
 def reverse(session: Session, entry_id: str, *, reason: str, created_by: str,
             proposal_id: str | None = None) -> JournalEntry:
-    """Undo an entry with its mirror image. The original stays; an entry is reversed only once."""
+    """`reverse`: undo an entry with its mirror image. The original stays; an entry is reversed only
+    once; an entry a seal covers needs the approval that allowed it (`proposal_id`)."""
+    from .seals import last_seal, payload_of
+
     original = session.get(JournalEntry, entry_id)
     if original is None:
         fail("unknown_entry", "ledger_unknown_entry", 404)
     if original.kind == REVERSAL:
         fail("cannot_reverse", "ledger_cannot_reverse", 409)
+    seal = last_seal(session, original.group_id)
+    if proposal_id is None and seal is not None and original.seq <= payload_of(seal)["last_entry_seq"]:
+        fail("needs_approval", "ledger_reverse_needs_approval", 409)
     return post(session, original.group_id, [line.flipped() for line in entry_lines(session, original)],
                 key=f"reverse:{original.id}", kind=REVERSAL, created_by=created_by, narration=reason,
                 meeting_id=original.meeting_id, member_id=original.member_id, proposal_id=proposal_id,

@@ -4,11 +4,11 @@ from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
 
 from ..models import Group, Member
-from ..schemas import GroupIn, GroupOut, KhataOut
+from ..schemas import GroupIn, GroupOut, GroupTotalsOut, KhataOut
 from ..identity import Person, current_person
 from ..ledger.accounts import open_accounts
 from ..ledger.opening import earnings_brought_forward, set_earnings_brought_forward
-from ..ledger.positions import Position, positions
+from ..ledger.positions import Position, group_totals, positions
 from ..core.time import today
 from ..registry.bylaws import bylaws_on, set_bylaws
 from ..registry.shg_vo_clf import create_group, update_group
@@ -40,6 +40,17 @@ def _khata_out(session: Session, group) -> KhataOut:
 def get_group(session: Session = Depends(get_session)) -> GroupOut:
     """Group rules and members with balances. 404 no_group until the first group is created."""
     return group_out(session)
+
+
+@router.get("/group/totals", response_model=GroupTotalsOut)
+def totals(session: Session = Depends(get_session)) -> GroupTotalsOut:
+    """The group's money with no names, for every member: savings, loans out, earnings, cash and bank."""
+    group = the_group(session)
+    t = group_totals(session, group.id)
+    active = select(Member.id).where(Member.group_id == group.id, Member.status == "active")
+    count = len(session.exec(active).all())
+    return GroupTotalsOut(group_id=group.id, name=group.name, members=count, savings=t.savings,
+                          loans_out=t.loans_out, earnings=t.earnings, cash=t.cash)
 
 
 @router.post("/group", response_model=GroupOut)

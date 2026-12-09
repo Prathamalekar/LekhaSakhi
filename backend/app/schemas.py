@@ -45,6 +45,17 @@ class GroupOut(BaseModel):
     members: list[MemberOut]
 
 
+class GroupTotalsOut(BaseModel):
+    """What any member may know of the group's money: totals, never a name or another's balance."""
+    group_id: str
+    name: str
+    members: int                # active members
+    savings: int
+    loans_out: int
+    earnings: int
+    cash: int                   # in the cash box and the bank
+
+
 class KhataOut(BaseModel):
     """The group's money, computed: total bachat + earnings - loans out = available."""
     savings: int

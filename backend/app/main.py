@@ -14,9 +14,9 @@ from .core.audit import install_audit
 from .core.database import make_engine, migrate
 from .core.errors import install_error_handlers
 from .core.settings import APP_VERSION, Settings, get_settings
-from .identity import current_person
 from .routes import (assistant, bank, books, config, demo, group, health, identity, ledger, loans, lokos, meetings,
                      members, notes, people, proposals, registry, sign_in, speech, transactions, understand, utterances)
+from .routes.access import check_access
 from .seed import seed_if_empty
 
 # The Dockerfile copies the built screens to /app/static.
@@ -25,6 +25,9 @@ log = logging.getLogger("lekhasakhi")
 
 
 LOCAL_SITES = ("localhost", "127.0.0.1")
+# Every routes module behind sign-in and routes.access (health and sign_in are not).
+API_MODULES = (config, group, meetings, understand, transactions, members, speech, demo, utterances, notes,
+               assistant, people, proposals, books, ledger, loans, bank, identity, registry, lokos)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -64,12 +67,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_error_handlers(app)
     install_audit(app)
 
-    # Health stays open (Docker and CI call it); every other route needs the current person.
+    # Health stays open (Docker and CI call it); every other route needs the current person, and
+    # her role allows it (routes.access: one rule per route, and none means no).
     app.include_router(health.router, prefix="/api")
-    for module in (config, group, meetings, understand, transactions, members, speech, demo,
-                   utterances, notes, assistant, people, proposals, books, ledger, loans, bank, identity,
-                   registry, lokos):
-        app.include_router(module.router, prefix="/api", dependencies=[Depends(current_person)])
+    for module in API_MODULES:
+        app.include_router(module.router, prefix="/api", dependencies=[Depends(check_access)])
     app.include_router(sign_in.router, prefix="/api")       # makes the token, so it cannot need one
 
     # Keep this route LAST: it serves the screens and falls back to index.html.

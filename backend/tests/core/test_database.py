@@ -18,6 +18,7 @@ from app.registry.bylaws import set_bylaws
 from app.core.database import SYSTEM, Scope, alembic_config, make_engine, migrate, scope_for, scoped_session
 from app.core.settings import Settings
 from app.identity import DEV_PERSON, Person, current_person
+from app.identity.roles import grant_role, register_person
 from app.main import create_app
 from app.models import Event, Group, Meeting, Member, Transaction
 
@@ -100,7 +101,12 @@ def test_through_the_api_a_person_sees_only_their_groups(fresh_db, owner_engine)
         app.dependency_overrides[current_person] = lambda: Person(id="p1", name="Other", group_ids=("NONE",))
         r = c.get("/api/group")
         assert (r.status_code, r.json()["error"]["code"]) == (404, "no_group")
-        app.dependency_overrides[current_person] = lambda: Person(id="p2", name="Pragati", group_ids=(pragati,))
+        with Session(owner_engine) as s:          # her bookkeeper's role in Pragati lets her read its group
+            keeper = register_person(s, "Pragati")
+            grant_role(s, keeper.id, pragati, "bookkeeper", granted_by="test")
+            s.commit()
+            keeper_id = keeper.id
+        app.dependency_overrides[current_person] = lambda: Person(id=keeper_id, name="Pragati", group_ids=(pragati,))
         assert c.get("/api/group").json()["name"] == "Pragati SHG"
 
 

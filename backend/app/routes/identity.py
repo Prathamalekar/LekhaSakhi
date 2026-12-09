@@ -19,12 +19,14 @@ from ..identity.devices import GROUP_PHONE, bind_device, get_device, request_dev
 from ..identity.models import Consent, Device, PersonRecord, Recovery, Role
 from ..identity.pins import check_pin, set_pin, tries_left
 from ..identity.recovery import begin_recovery, finish_recovery, get_recovery
-from ..identity.roles import OFFICE_BEARER_ROLES, end_role, grant_role, register_person, require
+from ..identity.roles import (OFFICE_BEARER_ROLES, end_role, grant_role, own_members, register_person, require,
+                              roles_of)
 from ..identity.schemas import (AadhaarIn, AadhaarOut, ConsentIn, ConsentOut, ConsentsOut, DeviceIn, DeviceOut,
-                                NoticeOut, PersonIn, PinCheckOut, PinIn, ReasonIn, RecoveryFinishIn, RecoveryIn,
-                                RecoveryOut, RoleIn, RoleOut, VoiceCheckOut, VoiceClipIn, VoiceEnrolIn,
-                                VoiceprintOut, WithdrawIn)
+                                MeDeviceOut, MeOut, NoticeOut, PersonIn, PinCheckOut, PinIn, ReasonIn,
+                                RecoveryFinishIn, RecoveryIn, RecoveryOut, RoleIn, RoleOut, VoiceCheckOut,
+                                VoiceClipIn, VoiceEnrolIn, VoiceprintOut, WithdrawIn)
 from ..identity.voice import check_voice, enrol_voice
+from ..models import Group
 from ..schemas import PhraseOut
 from .common import get_session, get_settings, name_of, phrase, the_group, the_member
 from .proposals import proposal_out
@@ -43,6 +45,17 @@ def _role_out(session: Session, r: Role) -> RoleOut:
     person = session.get(PersonRecord, r.person_id)
     return RoleOut(id=r.id, person_id=r.person_id, name=person.name if person else "", role=r.role,
                    member_id=r.member_id, started_at=r.started_at, ended_at=r.ended_at)
+
+
+@router.get("/me", response_model=MeOut)
+def me(session: Session = Depends(get_session), person: Person = Depends(current_person)) -> MeOut:
+    """Who is signed in, in which group, as which member, with which roles, on which phone."""
+    group = session.exec(select(Group).where(Group.kind == "shg").order_by(Group.id)).first()
+    roles = sorted(roles_of(session, person.id, group.id)) if group else []
+    members = sorted(own_members(session, person.id, group.id)) if group else []
+    device = MeDeviceOut(id=person.device_id, kind=person.device_kind or "personal") if person.device_id else None
+    return MeOut(person_id=person.id, name=person.name, group_id=group.id if group else None,
+                 member_id=members[0] if members else None, roles=roles, admin=person.admin, device=device)
 
 
 @router.post("/people", response_model=dict[str, str])

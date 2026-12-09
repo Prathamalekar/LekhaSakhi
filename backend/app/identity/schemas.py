@@ -77,6 +77,22 @@ class DeviceOut(BaseModel):
     revoked_at: datetime | None
 
 
+class MeDeviceOut(BaseModel):
+    id: str
+    kind: str                   # personal | group_phone
+
+
+class MeOut(BaseModel):
+    """Who this phone is signed in as: the app picks its mode (meeting, her space, console) from it."""
+    person_id: str
+    name: str
+    group_id: str | None        # the SHG this app runs (none until one is created)
+    member_id: str | None       # the member she is in that group, if she is one
+    roles: list[str]            # her roles there today
+    admin: bool                 # the local development user only
+    device: MeDeviceOut | None  # the phone the token belongs to (none for the development user)
+
+
 class ReasonIn(BaseModel):
     reason: str = Field(min_length=1, max_length=300)
 

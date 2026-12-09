@@ -26,6 +26,9 @@ PERMISSIONS: dict[str, frozenset[str]] = {
     "sign": frozenset(OFFICE_BEARER_ROLES),
     "run_meeting": frozenset({*OFFICE_BEARER_ROLES, "bookkeeper"}),
     "manage_people": frozenset({"bookkeeper", "crp", *OFFICE_BEARER_ROLES}),
+    # Everyone's money: the books, each member's balance and loans, bank rows. Never a member's,
+    # except her own (routes.access).
+    "see_books": frozenset({*OFFICE_BEARER_ROLES, "bookkeeper", "crp"}),
     "read_group": frozenset(ROLES),
 }
 ADMIN_MAY_NOT = frozenset({"sign"})
@@ -77,6 +80,13 @@ def end_role(session: Session, role: Role, *, ended_by: str) -> Role:
 def roles_of(session: Session, person_id: str, group_id: str) -> set[str]:
     rows = session.exec(_active(session, group_id).where(Role.person_id == person_id)).all()
     return {r.role for r in rows}
+
+
+def own_members(session: Session, person_id: str, group_id: str) -> set[str]:
+    """The member records this person is, in this group (through her roles held today)."""
+    rows = session.exec(_active(session, group_id).where(Role.person_id == person_id,
+                                                         Role.member_id.is_not(None))).all()  # type: ignore[union-attr]
+    return {r.member_id for r in rows if r.member_id}
 
 
 def can(session: Session, person: Person, action: str, group_id: str) -> bool:

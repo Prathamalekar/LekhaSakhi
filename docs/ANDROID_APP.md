@@ -206,47 +206,55 @@ These are server parts. Build each one in `backend/app/<module>` under CLAUDE.md
 Alembic migration for any table, an audit row on writes, a `fail(code, phrase_key)` on every
 refusal, and tests.
 
-### S1. A role check on every route, and `GET /api/me` [server: to build]. Blocks member phones.
+### S1. A role check on every route, and `GET /api/me` [server: built]
 
-Today 118 routes check only that someone is signed in and that row-level security allows the
-group. That is safe while only the dev user signs in. It stops being safe the day a member's
-phone signs in.
+Built on 10 December 2026. Before it, 118 routes checked only that someone was signed in and
+that row-level security allowed the group. Now every `/api` route but health and sign-in passes
+through one check, `backend/app/routes/access.py`, before it runs:
 
-For example, any signed-in member could:
+- `RULES` gives each route (`"METHOD /path"`) one rule:
+  - an action from `identity.roles.PERMISSIONS`;
+  - the record that names its group (`of`, for example the meeting in the path);
+  - how to find the member it is about, when she may call it about herself (`own`).
+- A route with no rule is refused. `tests/identity/test_access.py` fails when a route has no
+  rule, or a rule has no route.
+- The development user (localhost, `DEV_SIGN_IN`) may do anything but sign, as before.
 
-- record and confirm another member's turn (`POST /api/transactions`, `/api/turns/*`);
-- add or remove members (`POST /api/members`);
-- read everyone's balances (`GET /api/group`, `GET /api/ledger/positions/{member_id}`);
-- close a period (`POST /api/ledger/periods`).
+| Action | Who holds it | Used for |
+| --- | --- | --- |
+| `run_meeting` | office bearers, bookkeeper | Every write in a meeting: turns, attendance, group money, loans, corrections, bank work, cash count, close, seal; the agenda and summary (each member's dues and payments); period close, share-out, settlement; pause and resume (each is still a proposal) |
+| `see_books` | office bearers, bookkeeper, CRP | Every read of everyone's money: the books and statements, positions and balances, loans, proposals, bank rows and accounts |
+| `manage_people` | office bearers, bookkeeper, CRP | Members and profiles, roles, phones, consent, PINs, voiceprints, Aadhaar checks, recovery, bylaws, bank accounts, the cut-off sheet, LokOS workbooks |
+| `read_group` | every role, members included | Meetings and attendance, notes, group transactions, `GET /api/group/totals`, office bearers, roles, the directory, products, bylaws, `/proposals/mine`, signing (her passkey proves who she is), practice meetings, speech |
+| signed in | anyone with a token | `/me`, config, phrases, languages, the consent notice, places; `POST /groups` (the route lets only a CRP or bookkeeper create) |
+| admin | the development user only | `/demo/reset`, `/ledger/rebuild`, `/ledger/fingerprints/{day}` |
 
-Signatures themselves are safe: `add_signature` checks the office-bearer role and her passkey.
+**Her own.** A member may also call these about herself, where her role holds `member_id`:
 
-Add `require(...)` with the role below. "Her own" means the member herself, through
-`identity.roles.person_for_member`, or someone with the role named.
+- her balance, position, dues, member profile and consents;
+- her loans (`/loans?member_id=` and `/loans/{id}*`);
+- her loan request's answer;
+- her proposals (read, why, status, consent);
+- the assistant's action for her;
+- her UPI requests and their answers.
 
-| Routes (Appendix A) | Role to require |
-| --- | --- |
-| Meeting writes: `POST /meetings/{id}/open-with-reason`, `PUT/POST .../attendance`, `POST /meetings/{id}/turns`, `/turns/{id}/record\|confirm\|correct`, `/transactions*`, `/understand`, `/utterances`, `/dictate`, `/cash-count`, `/seal`, notes writes, `POST /group-transactions/*` | `run_meeting` |
-| Meeting reads: `GET /meetings*`, `/agenda`, `/summary`, `/totals`, `/attendance`, notes reads | `read_group`; a member sees her own dues only (`/dues/{member_id}` is her own) |
-| Money and loan requests in a meeting: `POST /loans/requests*`, `/appraise`, `/decision`, `/disbursement`, `POST /group-loans*`, `POST /corrections` | `run_meeting` |
-| Positions and balances: `GET /ledger/positions/{member_id}`, `GET /members/{id}/balance`, `GET /loans?member_id=`, `GET /loans/{id}*` | Her own, or `run_meeting` |
-| Group-wide books: `GET /ledger/*` (books, statements, trial balance, rebuild), `GET /ledger/entries`, `GET /books/check` | `run_meeting` or `manage_people`; members see totals only (S1 adds `GET /api/group/totals`) |
-| `GET /api/group` (members with balances) | `run_meeting`; members get the S1 `GET /api/me` instead |
-| People and profiles: `POST /members`, `DELETE /members/{id}`, `PATCH .../profile`, `/status`, `/name-variants`, `/lokos-code`, `POST /groups*`, `PATCH /groups/{id}`, `/bylaws`, `/bank-accounts` | `manage_people` |
-| Period close, share-out, settlement, loan reschedule, close, write-off | `run_meeting` (each is still a proposal or a rule-checked step) |
-| Her own answers: `POST /proposals/{id}/consent`, `POST /bank/upi-requests/{id}/answer`, `POST /assistant/actions/{id}/answer` | Her own, or `run_meeting` at the meeting |
-| `POST /money/pause`, `/money/resume` | `sign` (office bearers; each is a proposal) |
-| `POST /demo/reset`, `POST /ledger/fingerprints/{day}`, `GET /ledger/rebuild` | Admin only, refused outside localhost (as `DEV_SIGN_IN` is) |
-| `GET /config`, `/phrases`, `/voice/languages`, `/consent-notice`, `/directory`, `/office-bearers`, `/proposals/mine`, `/proposals/{id}/status\|why` | Any signed-in person in the group |
+Appendix A's "Who" column lists every route's rule.
 
-Also add:
+Two routes are new:
 
-- **`GET /api/me`**: `{person_id, name, member_id?, group_id, roles[], device: {id, kind}}`. The
-  app's mode switch depends on it.
-- **`GET /api/group/totals`**: savings, loans out and cash with no names, for members.
+- **`GET /api/me`**: `{person_id, name, group_id, member_id, roles[], admin, device: {id, kind}}`.
+  The app's mode switch depends on it.
+- **`GET /api/group/totals`**: `{group_id, name, members, savings, loans_out, earnings, cash}`,
+  with no names, for every member. `GET /api/group` (each member's balance) is `run_meeting`.
 
-**Done when:** API tests sign in as a member, a bookkeeper and an office bearer (with
-`tests/identity/phones.py`) and get 403 or 200 for every row above.
+**Tested:** a member, a bookkeeper, a CRP and the president sign in with phones
+(`tests/identity/phones.py`) and call every route. Each gets "not allowed" (403 `not_allowed`)
+exactly where its role does not reach. A member reads her own balance, position, loans,
+profile and consents, and gets 403 for another member's. She answers her own loan request and
+not another member's.
+
+**Still open (decision D6):** a member sees meeting lists, attendance and notes. If she should
+see only totals, change those rules to `run_meeting`.
 
 ### S2. The `sync` module [server: to build]. The heart of offline.
 
@@ -911,7 +919,7 @@ S4 passkeys origin + enrolment ─▶ A4 Capacitor shell ─▶ A5 passkeys + QR
 
 | Part | Builds | Needs | Done when |
 | --- | --- | --- | --- |
-| **S1** Roles and `/me` | Section 4, S1 | none | Role tests for member, bookkeeper and office bearer pass on every route; `GET /api/me`, `GET /api/group/totals` |
+| **S1** Roles and `/me` (built) | Section 4, S1 | none | Built: role tests for member, bookkeeper, CRP and office bearer pass on every route; `GET /api/me`, `GET /api/group/totals` |
 | **S2** Sync | Section 4, S2 and Appendix B; a migration for `device_event`, `change` and client ids | S1 | Section 4, S2 "Done when"; a whole meeting replayed from events equals the same meeting done online |
 | **S3** Offline signatures | Section 4, S3; a migration for `offline_nonce` | S2 | Section 4, S3 "Done when" |
 | **S4** Android passkeys and enrolment | Settings, `assetlinks.json`, enrolment routes and migration | S1 | A test with `tests/authenticator.py` using an `android:apk-key-hash:` origin; an enrolment test for single use, expiry and tries |
@@ -963,12 +971,14 @@ Each needs a person's answer before its part starts. The recommended choice is f
 
 ## Appendix A: every API endpoint today
 
-Generated on 9 December 2026 from the server's OpenAPI spec, with each route's role read from
-its code.
+Generated on 9 December 2026 from the server's OpenAPI spec. The Who column was regenerated
+on 10 December 2026 from `routes/access.py`.
 
-- **Who:** the role checked (`run_meeting`, `manage_people`, `read_group`). "signed in" means
-  no role check beyond row-level security; section 4, S1 fixes each of those. "no token" means
-  open: health and sign-in only.
+- **Who:** the action `backend/app/routes/access.py` checks for the route (S1):
+  `run_meeting`, `manage_people`, `see_books` or `read_group`, as `identity.roles.PERMISSIONS`
+  defines them. "or her own" means a member may also call it about herself. "signed in" means
+  anyone signed in (nothing of a group's, or the route checks for itself). "admin (local only)"
+  means only the development user on localhost. "no token" means open: health and sign-in only.
 - **Body:** the request model and its fields; `?` marks optional.
 - **Returns:** the response model; `JSON` means an untyped `dict` today (S5).
 
@@ -978,8 +988,8 @@ script in S5 instead of editing it by hand.
 
 | Method and path | Who | Query | Body | Returns |
 | --- | --- | --- | --- | --- |
-| `POST /api/assistant/actions/{action_id}/answer` | signed in |  | `ActionAnswerIn` {text?: str, alternatives?: str[], decision?: yes\|no \| null} | ActionAnswerOut |
-| `POST /api/assistant/ask` | signed in |  | `AskIn` {question: str, alternatives?: str[], meeting_id?: str \| null, context_member_id?: str \| null} | AskOut |
+| `POST /api/assistant/actions/{action_id}/answer` | run_meeting or her own |  | `ActionAnswerIn` {text?: str, alternatives?: str[], decision?: yes\|no \| null} | ActionAnswerOut |
+| `POST /api/assistant/ask` | run_meeting |  | `AskIn` {question: str, alternatives?: str[], meeting_id?: str \| null, context_member_id?: str \| null} | AskOut |
 
 ### `routes/bank.py`
 
@@ -988,29 +998,29 @@ script in S5 instead of editing it by hand.
 | `POST /api/bank/accounts/{account_id}/statement` | run_meeting |  | multipart: file: str | JSON |
 | `POST /api/bank/accounts/{account_id}/passbook` | run_meeting |  | multipart: photo: str | JSON |
 | `PUT /api/bank-accounts/{account_id}/upi` | manage_people |  | `UpiAddressIn` {address?: str \| null} | JSON |
-| `GET /api/bank/accounts` | read_group |  |  | object[] |
+| `GET /api/bank/accounts` | see_books |  |  | object[] |
 | `POST /api/bank/accounts/{account_id}/balance-check` | run_meeting |  | `BalanceIn` {stated: int, on?: str \| null} | JSON |
 | `POST /api/bank/accounts/{account_id}/passbook-text` | run_meeting |  | `TextIn` {text: str} | JSON |
 | `POST /api/bank/accounts/{account_id}/reconcile` | run_meeting |  | `app__routes__bank__PeriodIn` {start: str, end: str} | JSON |
-| `GET /api/bank/accounts/{account_id}/rows` | read_group | status? |  | object[] |
+| `GET /api/bank/accounts/{account_id}/rows` | see_books | status? |  | object[] |
 | `POST /api/bank/rows/{row_id}/answer` | run_meeting |  | `RowAnswerIn` {said: str, direction?: str \| null} | JSON |
-| `GET /api/bank/tasks` | read_group | status? |  | object[] |
+| `GET /api/bank/tasks` | see_books | status? |  | object[] |
 | `POST /api/bank/tasks/{task_id}/done` | run_meeting |  | `TaskDoneIn` {note: str} | JSON |
-| `GET /api/bank/transactions` | read_group | account_id? |  | object[] |
+| `GET /api/bank/transactions` | see_books | account_id? |  | object[] |
 | `POST /api/bank/transactions` | run_meeting |  | `TransactionIn` {account_id: str, kind: str, amount: int, value_date?: str \| null, mode?: str, reference?: str, cheque_no?: str, to_account_id?: str \| null, meeting_id?: str \| null} | JSON |
 | `POST /api/bank/transactions/{row_id}/answer` | run_meeting |  | `AnswerIn` {said: str} | JSON |
 | `POST /api/bank/upi-credits/match` | run_meeting |  | `ReferenceIn` {reference: str} | JSON |
-| `GET /api/bank/upi-requests` | read_group | member_id? |  | object[] |
-| `POST /api/bank/upi-requests` | her-own, run_meeting |  | `UpiRequestIn` {member_id: str, amount: int, purpose?: str, account_id?: str \| null} | JSON |
-| `POST /api/bank/upi-requests/{request_id}/answer` | her-own, run_meeting |  | `AnswerIn` {said: str} | JSON |
+| `GET /api/bank/upi-requests` | see_books or her own | member_id? |  | object[] |
+| `POST /api/bank/upi-requests` | read_group |  | `UpiRequestIn` {member_id: str, amount: int, purpose?: str, account_id?: str \| null} | JSON |
+| `POST /api/bank/upi-requests/{request_id}/answer` | run_meeting or her own |  | `AnswerIn` {said: str} | JSON |
 
 ### `routes/books.py`
 
 | Method and path | Who | Query | Body | Returns |
 | --- | --- | --- | --- | --- |
-| `GET /api/books/check` | signed in |  |  | BooksCheckOut |
-| `POST /api/corrections` | signed in |  | `CorrectionIn` {entry_id: str, reason: str} | ProposalOut |
-| `GET /api/ledger/entries` | signed in | limit? |  | EntryRowOut[] |
+| `GET /api/books/check` | see_books |  |  | BooksCheckOut |
+| `POST /api/corrections` | run_meeting |  | `CorrectionIn` {entry_id: str, reason: str} | ProposalOut |
+| `GET /api/ledger/entries` | see_books | limit? |  | EntryRowOut[] |
 
 ### `routes/config.py`
 
@@ -1023,14 +1033,15 @@ script in S5 instead of editing it by hand.
 
 | Method and path | Who | Query | Body | Returns |
 | --- | --- | --- | --- | --- |
-| `POST /api/demo/reset` | signed in |  | ResetIn \| null | GroupOut \| null |
+| `POST /api/demo/reset` | admin (local only) |  | ResetIn \| null | GroupOut \| null |
 
 ### `routes/group.py`
 
 | Method and path | Who | Query | Body | Returns |
 | --- | --- | --- | --- | --- |
-| `GET /api/group` | signed in |  |  | GroupOut |
-| `POST /api/group` | signed in |  | `GroupIn` {name: str, savings_per_meeting?: int, interest_rate_percent_per_month?: int, meeting_frequency?: weekly\|fortnightly\|monthly, opening_earnings?: int \| null} | GroupOut |
+| `GET /api/group/totals` | read_group |  |  | GroupTotalsOut {group_id, name, members, savings, loans_out, earnings, cash} |
+| `GET /api/group` | run_meeting |  |  | GroupOut |
+| `POST /api/group` | manage_people |  | `GroupIn` {name: str, savings_per_meeting?: int, interest_rate_percent_per_month?: int, meeting_frequency?: weekly\|fortnightly\|monthly, opening_earnings?: int \| null} | GroupOut |
 
 ### `routes/health.py`
 
@@ -1042,12 +1053,13 @@ script in S5 instead of editing it by hand.
 
 | Method and path | Who | Query | Body | Returns |
 | --- | --- | --- | --- | --- |
+| `GET /api/me` | signed in |  |  | MeOut {person_id, name, group_id, member_id, roles, admin, device {id, kind}} |
 | `GET /api/consent-notice` | signed in |  |  | NoticeOut |
-| `GET /api/devices` | manage_people | person_id? |  | DeviceOut[] |
-| `POST /api/devices` | manage_people |  | `DeviceIn` {person_id: str, public_key: str, app_version: str, kind?: str, label?: str, integrity_token?: str \| null} | DeviceOut |
-| `POST /api/devices/{device_id}/revocations` | manage_people |  | `ReasonIn` {reason: str} | ProposalOut |
+| `GET /api/devices` | read_group | person_id? |  | DeviceOut[] |
+| `POST /api/devices` | read_group |  | `DeviceIn` {person_id: str, public_key: str, app_version: str, kind?: str, label?: str, integrity_token?: str \| null} | DeviceOut |
+| `POST /api/devices/{device_id}/revocations` | read_group |  | `ReasonIn` {reason: str} | ProposalOut |
 | `POST /api/members/{member_id}/aadhaar-check` | manage_people |  | `AadhaarIn` {token: str, method: str} | AadhaarOut |
-| `GET /api/members/{member_id}/consents` | signed in |  |  | ConsentsOut |
+| `GET /api/members/{member_id}/consents` | manage_people or her own |  |  | ConsentsOut |
 | `POST /api/members/{member_id}/consents` | manage_people |  | `app__identity__schemas__ConsentIn` {purposes: str[], said: str, notice_version: str, language?: str} | ConsentsOut |
 | `POST /api/members/{member_id}/consents/{purpose}/withdraw` | manage_people |  | `WithdrawIn` {said?: str} | ConsentsOut |
 | `PUT /api/members/{member_id}/pin` | manage_people |  | `PinIn` {pin: str} | PhraseOut |
@@ -1057,60 +1069,60 @@ script in S5 instead of editing it by hand.
 | `POST /api/people` | manage_people |  | `PersonIn` {name: str, phone?: str \| null} | JSON |
 | `POST /api/people/{person_id}/roles` | manage_people |  | `RoleIn` {role: str, member_id?: str \| null, resolution?: str} | RoleOut |
 | `POST /api/recoveries` | manage_people |  | `RecoveryIn` {person_id: str, reason: str} | RecoveryOut |
-| `GET /api/recoveries/{recovery_id}` | signed in |  |  | RecoveryOut |
+| `GET /api/recoveries/{recovery_id}` | manage_people |  |  | RecoveryOut |
 | `POST /api/recoveries/{recovery_id}/finish` | manage_people |  | `RecoveryFinishIn` {public_key: str, app_version: str, label?: str, integrity_token?: str \| null} | DeviceOut |
-| `GET /api/roles` | signed in |  |  | RoleOut[] |
+| `GET /api/roles` | read_group |  |  | RoleOut[] |
 | `POST /api/roles/{role_id}/end` | manage_people |  |  | RoleOut |
 
 ### `routes/ledger.py`
 
 | Method and path | Who | Query | Body | Returns |
 | --- | --- | --- | --- | --- |
-| `GET /api/ledger/accounts` | signed in | on? |  | object[] |
-| `GET /api/ledger/balance-sheet` | signed in | on? |  | JSON |
-| `GET /api/ledger/bank-book` | signed in | start?, end? |  | JSON |
-| `GET /api/ledger/cash-book` | signed in | start?, end? |  | JSON |
-| `POST /api/ledger/fingerprints/{day}` | signed in |  |  | JSON |
-| `GET /api/ledger/general-ledger` | signed in | start?, end?, account? |  | object[] |
-| `GET /api/ledger/income-and-expenditure` | signed in | start?, end? |  | JSON |
-| `GET /api/ledger/loan-ledger` | signed in | start?, end?, member_id? |  | JSON |
-| `GET /api/ledger/periods` | signed in |  |  | object[] |
-| `POST /api/ledger/periods` | signed in |  | `app__routes__ledger__PeriodIn` {kind: str, start: str} | JSON |
-| `GET /api/ledger/positions/{member_id}` | signed in | on? |  | JSON |
-| `GET /api/ledger/rebuild` | signed in |  |  | JSON |
-| `GET /api/ledger/receipts-and-payments` | signed in | start?, end? |  | JSON |
-| `GET /api/ledger/seals/{seal_id}/proof` | signed in |  |  | JSON |
-| `POST /api/ledger/share-out` | signed in |  | `ShareOutIn` {year_start: str, meeting_id: str, paid_in?: str} | ProposalOut |
-| `GET /api/ledger/trial-balance` | signed in | on? |  | JSON |
-| `POST /api/members/{member_id}/settlement` | signed in |  | `SettlementIn` {meeting_id: str} | ProposalOut |
+| `GET /api/ledger/accounts` | see_books | on? |  | object[] |
+| `GET /api/ledger/balance-sheet` | see_books | on? |  | JSON |
+| `GET /api/ledger/bank-book` | see_books | start?, end? |  | JSON |
+| `GET /api/ledger/cash-book` | see_books | start?, end? |  | JSON |
+| `POST /api/ledger/fingerprints/{day}` | admin (local only) |  |  | JSON |
+| `GET /api/ledger/general-ledger` | see_books | start?, end?, account? |  | object[] |
+| `GET /api/ledger/income-and-expenditure` | see_books | start?, end? |  | JSON |
+| `GET /api/ledger/loan-ledger` | see_books | start?, end?, member_id? |  | JSON |
+| `GET /api/ledger/periods` | see_books |  |  | object[] |
+| `POST /api/ledger/periods` | run_meeting |  | `app__routes__ledger__PeriodIn` {kind: str, start: str} | JSON |
+| `GET /api/ledger/positions/{member_id}` | see_books or her own | on? |  | JSON |
+| `GET /api/ledger/rebuild` | admin (local only) |  |  | JSON |
+| `GET /api/ledger/receipts-and-payments` | see_books | start?, end? |  | JSON |
+| `GET /api/ledger/seals/{seal_id}/proof` | read_group |  |  | JSON |
+| `POST /api/ledger/share-out` | run_meeting |  | `ShareOutIn` {year_start: str, meeting_id: str, paid_in?: str} | ProposalOut |
+| `GET /api/ledger/trial-balance` | see_books | on? |  | JSON |
+| `POST /api/members/{member_id}/settlement` | run_meeting |  | `SettlementIn` {meeting_id: str} | ProposalOut |
 
 ### `routes/loans.py`
 
 | Method and path | Who | Query | Body | Returns |
 | --- | --- | --- | --- | --- |
-| `GET /api/group-loans` | signed in |  |  | object[] |
-| `POST /api/group-loans` | signed in |  | `GroupLoanIn` {meeting_id: str, institution: str, loan_type: str, amount: int, rate_bp_per_year: int, period_months: int, disbursed_on: str, effective_on?: str \| null, moratorium_months?: int, method?: str, frequency?: str, lender_name?: str, account_number?: str, fund_source?: str, credit_limit?: int, drawing_power?: int, renewal_on?: str \| null, mode?: str, reference?: str} | JSON |
-| `GET /api/group-loans/dues` | signed in | day? |  | JSON |
-| `GET /api/group-loans/subvention` | signed in | start?, end? |  | JSON |
-| `POST /api/group-loans/{group_loan_id}/answer` | signed in |  | `AnswerIn` {said: str} | JSON |
-| `GET /api/group-loans/{group_loan_id}/cash-credit` | signed in | day? |  | JSON |
-| `POST /api/group-loans/{group_loan_id}/repayment` | signed in |  | `GroupRepayIn` {meeting_id: str, amount: int, mode?: str, interest?: int \| null, reference?: str} | ProposalOut |
-| `GET /api/loans` | signed in | member_id? |  | object[] |
-| `GET /api/loans/credit-plan` | signed in |  |  | JSON |
-| `GET /api/loans/products` | signed in |  |  | object[] |
-| `GET /api/loans/requests` | signed in | status? |  | object[] |
-| `POST /api/loans/requests` | signed in |  | `RequestIn` {member_id: str, amount: int, purpose: str, period_months: int, category?: str, valid_until?: str \| null, utterance?: str} | JSON |
-| `POST /api/loans/requests/{request_id}/answer` | signed in |  | `AnswerIn` {said: str} | JSON |
-| `POST /api/loans/requests/{request_id}/appraise` | signed in |  |  | JSON |
-| `POST /api/loans/requests/{request_id}/decision` | signed in |  | `DecisionIn` {meeting_id: str, decision: str, yes: int, no: int, abstain?: int} | JSON |
-| `POST /api/loans/requests/{request_id}/disbursement` | signed in |  | `DisbursementIn` {meeting_id: str, fund_source?: str, paid_from?: str, terms?: TermsIn} | ProposalOut |
-| `POST /api/loans/schedule-preview` | signed in |  | `PreviewIn` {amount: int, months: int, rate_percent_per_month?: int \| null, rate_bp_per_year?: int \| null, method?: str, frequency?: str, moratorium_months?: int, starts_on: str} | JSON |
-| `GET /api/loans/{loan_id}` | signed in |  |  | JSON |
-| `POST /api/loans/{loan_id}/close` | signed in |  |  | JSON |
-| `GET /api/loans/{loan_id}/overdue` | signed in | day? |  | JSON |
-| `POST /api/loans/{loan_id}/reschedule` | signed in |  | `RescheduleIn` {months: int, moratorium_months?: int, method?: str \| null, frequency?: str \| null, reason: str, meeting_id?: str \| null} | ProposalOut |
-| `GET /api/loans/{loan_id}/split` | signed in | amount, day? |  | JSON |
-| `POST /api/loans/{loan_id}/write-off` | signed in |  | `WriteOffIn` {meeting_id: str, resolution: str} | ProposalOut |
+| `GET /api/group-loans` | see_books |  |  | object[] |
+| `POST /api/group-loans` | run_meeting |  | `GroupLoanIn` {meeting_id: str, institution: str, loan_type: str, amount: int, rate_bp_per_year: int, period_months: int, disbursed_on: str, effective_on?: str \| null, moratorium_months?: int, method?: str, frequency?: str, lender_name?: str, account_number?: str, fund_source?: str, credit_limit?: int, drawing_power?: int, renewal_on?: str \| null, mode?: str, reference?: str} | JSON |
+| `GET /api/group-loans/dues` | see_books | day? |  | JSON |
+| `GET /api/group-loans/subvention` | see_books | start?, end? |  | JSON |
+| `POST /api/group-loans/{group_loan_id}/answer` | run_meeting |  | `AnswerIn` {said: str} | JSON |
+| `GET /api/group-loans/{group_loan_id}/cash-credit` | see_books | day? |  | JSON |
+| `POST /api/group-loans/{group_loan_id}/repayment` | run_meeting |  | `GroupRepayIn` {meeting_id: str, amount: int, mode?: str, interest?: int \| null, reference?: str} | ProposalOut |
+| `GET /api/loans` | see_books or her own | member_id? |  | object[] |
+| `GET /api/loans/credit-plan` | see_books |  |  | JSON |
+| `GET /api/loans/products` | read_group |  |  | object[] |
+| `GET /api/loans/requests` | see_books | status? |  | object[] |
+| `POST /api/loans/requests` | run_meeting |  | `RequestIn` {member_id: str, amount: int, purpose: str, period_months: int, category?: str, valid_until?: str \| null, utterance?: str} | JSON |
+| `POST /api/loans/requests/{request_id}/answer` | run_meeting or her own |  | `AnswerIn` {said: str} | JSON |
+| `POST /api/loans/requests/{request_id}/appraise` | run_meeting |  |  | JSON |
+| `POST /api/loans/requests/{request_id}/decision` | run_meeting |  | `DecisionIn` {meeting_id: str, decision: str, yes: int, no: int, abstain?: int} | JSON |
+| `POST /api/loans/requests/{request_id}/disbursement` | run_meeting |  | `DisbursementIn` {meeting_id: str, fund_source?: str, paid_from?: str, terms?: TermsIn} | ProposalOut |
+| `POST /api/loans/schedule-preview` | read_group |  | `PreviewIn` {amount: int, months: int, rate_percent_per_month?: int \| null, rate_bp_per_year?: int \| null, method?: str, frequency?: str, moratorium_months?: int, starts_on: str} | JSON |
+| `GET /api/loans/{loan_id}` | see_books or her own |  |  | JSON |
+| `POST /api/loans/{loan_id}/close` | run_meeting |  |  | JSON |
+| `GET /api/loans/{loan_id}/overdue` | see_books or her own | day? |  | JSON |
+| `POST /api/loans/{loan_id}/reschedule` | run_meeting |  | `RescheduleIn` {months: int, moratorium_months?: int, method?: str \| null, frequency?: str \| null, reason: str, meeting_id?: str \| null} | ProposalOut |
+| `GET /api/loans/{loan_id}/split` | see_books or her own | amount, day? |  | JSON |
+| `POST /api/loans/{loan_id}/write-off` | run_meeting |  | `WriteOffIn` {meeting_id: str, resolution: str} | ProposalOut |
 
 ### `routes/lokos.py`
 
@@ -1125,55 +1137,55 @@ script in S5 instead of editing it by hand.
 | Method and path | Who | Query | Body | Returns |
 | --- | --- | --- | --- | --- |
 | `POST /api/group-transactions/{row_id}/confirm` | run_meeting |  | `SaidIn` {said: str} | GroupTransactionOut |
-| `GET /api/meetings` | signed in |  |  | MeetingListItem[] |
+| `GET /api/meetings` | read_group |  |  | MeetingListItem[] |
 | `POST /api/meetings` | run_meeting |  | MeetingCreate \| null | MeetingOut |
-| `GET /api/meetings/plan` | signed in | start, end |  | PlannedOut[] |
-| `GET /api/meetings/{meeting_id}` | signed in |  |  | MeetingOut |
-| `GET /api/meetings/{meeting_id}/agenda` | signed in |  |  | AgendaOut |
-| `GET /api/meetings/{meeting_id}/attendance` | signed in |  |  | MarkOut[] |
-| `PUT /api/meetings/{meeting_id}/attendance` | signed in |  | `AttendanceIn` {present_member_ids: str[]} | JSON |
+| `GET /api/meetings/plan` | read_group | start, end |  | PlannedOut[] |
+| `GET /api/meetings/{meeting_id}` | read_group |  |  | MeetingOut |
+| `GET /api/meetings/{meeting_id}/agenda` | run_meeting |  |  | AgendaOut |
+| `GET /api/meetings/{meeting_id}/attendance` | read_group |  |  | MarkOut[] |
+| `PUT /api/meetings/{meeting_id}/attendance` | run_meeting |  | `AttendanceIn` {present_member_ids: str[]} | JSON |
 | `POST /api/meetings/{meeting_id}/attendance/marks` | run_meeting |  | `MarksIn` {marks: MarkIn[]} | MarkOut[] |
-| `POST /api/meetings/{meeting_id}/cash-count` | signed in |  | `CashCountIn` {counted?: int \| null, notes?: object \| null, reason?: str} | CashCountOut |
+| `POST /api/meetings/{meeting_id}/cash-count` | run_meeting |  | `CashCountIn` {counted?: int \| null, notes?: object \| null, reason?: str} | CashCountOut |
 | `POST /api/meetings/{meeting_id}/close` | run_meeting |  |  | CloseOut |
-| `GET /api/meetings/{meeting_id}/dues/{member_id}` | signed in |  |  | DuesOut |
-| `GET /api/meetings/{meeting_id}/export.csv` | signed in |  |  | JSON |
-| `GET /api/meetings/{meeting_id}/group-transactions` | signed in |  |  | GroupTransactionOut[] |
+| `GET /api/meetings/{meeting_id}/dues/{member_id}` | run_meeting or her own |  |  | DuesOut |
+| `GET /api/meetings/{meeting_id}/export.csv` | run_meeting |  |  | JSON |
+| `GET /api/meetings/{meeting_id}/group-transactions` | read_group |  |  | GroupTransactionOut[] |
 | `POST /api/meetings/{meeting_id}/group-transactions` | run_meeting |  | `GroupTransactionIn` {kind: bank_deposit\|bank_withdrawal\|vo_repayment\|expense\|grant\|other_receipt, amount: int, interest?: int, mode?: cash\|bank\|online, institution?: \|VO\|CLF\|SRLM\|Bank\|Others, reference?: str, purpose?: str} | GroupTransactionOut |
-| `POST /api/meetings/{meeting_id}/open-with-reason` | signed in |  | `OpenWithReasonIn` {reason: str} | MeetingOut |
-| `POST /api/meetings/{meeting_id}/seal` | signed in |  |  | ProposalOut |
-| `GET /api/meetings/{meeting_id}/summary` | signed in |  |  | SummaryOut |
-| `GET /api/meetings/{meeting_id}/totals` | signed in |  |  | JSON |
+| `POST /api/meetings/{meeting_id}/open-with-reason` | run_meeting |  | `OpenWithReasonIn` {reason: str} | MeetingOut |
+| `POST /api/meetings/{meeting_id}/seal` | run_meeting |  |  | ProposalOut |
+| `GET /api/meetings/{meeting_id}/summary` | run_meeting |  |  | SummaryOut |
+| `GET /api/meetings/{meeting_id}/totals` | read_group |  |  | JSON |
 | `POST /api/practice-meetings` | read_group |  |  | PracticeOut |
-| `GET /api/practice-meetings/{practice_id}` | signed in |  |  | PracticeOut |
-| `POST /api/practice-meetings/{practice_id}/confirm` | signed in |  | `SaidIn` {said: str} | PracticeOut |
-| `POST /api/practice-meetings/{practice_id}/end` | signed in |  |  | PracticeOut |
-| `POST /api/practice-meetings/{practice_id}/turns` | signed in |  | `PracticeTurnIn` {savings?: int, repayment?: int, fine?: int, transcript?: str \| null, alternatives?: AlternativeIn[], confidence?: num \| null, source?: browser\|server\|sarvam\|wispr\|keypad\|vosk, member_id: str} | PracticeOut |
+| `GET /api/practice-meetings/{practice_id}` | read_group |  |  | PracticeOut |
+| `POST /api/practice-meetings/{practice_id}/confirm` | read_group |  | `SaidIn` {said: str} | PracticeOut |
+| `POST /api/practice-meetings/{practice_id}/end` | read_group |  |  | PracticeOut |
+| `POST /api/practice-meetings/{practice_id}/turns` | read_group |  | `PracticeTurnIn` {savings?: int, repayment?: int, fine?: int, transcript?: str \| null, alternatives?: AlternativeIn[], confidence?: num \| null, source?: browser\|server\|sarvam\|wispr\|keypad\|vosk, member_id: str} | PracticeOut |
 
 ### `routes/members.py`
 
 | Method and path | Who | Query | Body | Returns |
 | --- | --- | --- | --- | --- |
-| `POST /api/members` | signed in |  | `MemberIn` {name_roman: str, name_devanagari?: str, savings_total?: int, loan_principal?: int, aliases?: str[], consent?: ConsentAnswer \| null} | MemberOut |
-| `DELETE /api/members/{member_id}` | her-own |  |  | JSON |
-| `GET /api/members/{member_id}/balance` | signed in | kind? |  | BalanceOut |
+| `POST /api/members` | manage_people |  | `MemberIn` {name_roman: str, name_devanagari?: str, savings_total?: int, loan_principal?: int, aliases?: str[], consent?: ConsentAnswer \| null} | MemberOut |
+| `DELETE /api/members/{member_id}` | manage_people |  |  | JSON |
+| `GET /api/members/{member_id}/balance` | see_books or her own | kind? |  | BalanceOut |
 
 ### `routes/notes.py`
 
 | Method and path | Who | Query | Body | Returns |
 | --- | --- | --- | --- | --- |
-| `GET /api/meetings/{meeting_id}/notes` | signed in |  |  | NotesOut |
-| `POST /api/meetings/{meeting_id}/notes/approve` | signed in |  |  | NotesOut |
-| `POST /api/meetings/{meeting_id}/notes/draft` | signed in |  | DraftIn \| null | NotesOut |
-| `GET /api/meetings/{meeting_id}/notes/export` | signed in | format? |  | JSON |
-| `POST /api/meetings/{meeting_id}/notes/items/{item_id}/correct` | signed in |  | `NoteCorrectIn` {action: remove\|replace, text_hi?: str} | JSON |
-| `GET /api/meetings/{meeting_id}/notes/readback` | signed in |  |  | JSON |
-| `POST /api/meetings/{meeting_id}/notes/sections/{key}/approve` | signed in |  |  | NotesOut |
+| `GET /api/meetings/{meeting_id}/notes` | read_group |  |  | NotesOut |
+| `POST /api/meetings/{meeting_id}/notes/approve` | run_meeting |  |  | NotesOut |
+| `POST /api/meetings/{meeting_id}/notes/draft` | run_meeting |  | DraftIn \| null | NotesOut |
+| `GET /api/meetings/{meeting_id}/notes/export` | read_group | format? |  | JSON |
+| `POST /api/meetings/{meeting_id}/notes/items/{item_id}/correct` | run_meeting |  | `NoteCorrectIn` {action: remove\|replace, text_hi?: str} | JSON |
+| `GET /api/meetings/{meeting_id}/notes/readback` | read_group |  |  | JSON |
+| `POST /api/meetings/{meeting_id}/notes/sections/{key}/approve` | run_meeting |  |  | NotesOut |
 
 ### `routes/people.py`
 
 | Method and path | Who | Query | Body | Returns |
 | --- | --- | --- | --- | --- |
-| `GET /api/office-bearers` | signed in |  |  | OfficeBearersOut |
+| `GET /api/office-bearers` | read_group |  |  | OfficeBearersOut |
 | `PUT /api/office-bearers` | manage_people |  | `OfficeBearersIn` {president: str, secretary: str, treasurer: str, resolution?: str} | OfficeBearersOut |
 | `POST /api/people/{person_id}/passkeys` | manage_people |  | `PasskeyIn` {credential: object, device_label?: str} | PhraseOut |
 | `POST /api/people/{person_id}/passkeys/options` | manage_people |  |  | JSON |
@@ -1182,20 +1194,20 @@ script in S5 instead of editing it by hand.
 
 | Method and path | Who | Query | Body | Returns |
 | --- | --- | --- | --- | --- |
-| `GET /api/money` | signed in |  |  | JSON |
-| `POST /api/money/pause` | signed in |  | `PauseIn` {reason?: str} | ProposalOut |
-| `POST /api/money/resume` | signed in |  |  | ProposalOut |
+| `GET /api/money` | read_group |  |  | JSON |
+| `POST /api/money/pause` | run_meeting |  | `PauseIn` {reason?: str} | ProposalOut |
+| `POST /api/money/resume` | run_meeting |  |  | ProposalOut |
 | `POST /api/office-bearers/proposals` | manage_people |  | `OfficeBearersIn` {president: str, secretary: str, treasurer: str, resolution?: str} | ProposalOut |
-| `GET /api/proposals` | signed in | meeting_id? |  | ProposalOut[] |
-| `GET /api/proposals/mine` | signed in |  |  | InvolvedOut[] |
-| `GET /api/proposals/{proposal_id}` | signed in |  |  | ProposalOut |
-| `POST /api/proposals/{proposal_id}/cancel` | signed in |  |  | ProposalOut |
-| `POST /api/proposals/{proposal_id}/consent` | signed in |  | `app__approvals__schemas__ConsentIn` {said: str} | ProposalOut |
-| `POST /api/proposals/{proposal_id}/execute` | signed in |  |  | ProposalOut |
-| `POST /api/proposals/{proposal_id}/signatures` | signed in |  | `SignatureIn` {credential: object, decision?: approve\|reject, reason?: str} | ProposalOut |
-| `POST /api/proposals/{proposal_id}/signatures/options` | signed in |  | `SignatureOptionsIn` {person_id: str} | JSON |
-| `GET /api/proposals/{proposal_id}/status` | signed in |  |  | StatusOut |
-| `GET /api/proposals/{proposal_id}/why` | signed in |  |  | PhraseOut |
+| `GET /api/proposals` | see_books | meeting_id? |  | ProposalOut[] |
+| `GET /api/proposals/mine` | read_group |  |  | InvolvedOut[] |
+| `GET /api/proposals/{proposal_id}` | see_books or her own |  |  | ProposalOut |
+| `POST /api/proposals/{proposal_id}/cancel` | run_meeting |  |  | ProposalOut |
+| `POST /api/proposals/{proposal_id}/consent` | run_meeting or her own |  | `app__approvals__schemas__ConsentIn` {said: str} | ProposalOut |
+| `POST /api/proposals/{proposal_id}/execute` | run_meeting |  |  | ProposalOut |
+| `POST /api/proposals/{proposal_id}/signatures` | read_group |  | `SignatureIn` {credential: object, decision?: approve\|reject, reason?: str} | ProposalOut |
+| `POST /api/proposals/{proposal_id}/signatures/options` | read_group |  | `SignatureOptionsIn` {person_id: str} | JSON |
+| `GET /api/proposals/{proposal_id}/status` | see_books or her own |  |  | StatusOut |
+| `GET /api/proposals/{proposal_id}/why` | see_books or her own |  |  | PhraseOut |
 
 ### `routes/registry.py`
 
@@ -1207,11 +1219,11 @@ script in S5 instead of editing it by hand.
 | `POST /api/cutoff-sheets/{sheet_id}/cancel` | manage_people |  |  | PhraseOut |
 | `POST /api/cutoff-sheets/{sheet_id}/rows/{row}/confirm` | manage_people |  | `SaidIn` {said: str} | CutoffOut |
 | `POST /api/cutoff-sheets/{sheet_id}/submit` | manage_people |  |  | ProposalOut |
-| `GET /api/directory` | signed in |  |  | DirectoryOut |
+| `GET /api/directory` | read_group |  |  | DirectoryOut |
 | `POST /api/groups` | signed in |  | `GroupCreateIn` {name: str, shg_type?: str \| null, special_tags?: str[] \| null, formation_date?: str \| null, promoted_by?: str \| null, status?: str \| null, system_tag?: str \| null, address?: str \| null, lgd_code?: str \| null, kind?: str} | ProfileOut |
 | `GET /api/groups/{group_id}` | read_group |  |  | ProfileOut |
 | `PATCH /api/groups/{group_id}` | manage_people |  | `GroupUpdateIn` {name?: str \| null, shg_type?: str \| null, special_tags?: str[] \| null, formation_date?: str \| null, promoted_by?: str \| null, status?: str \| null, system_tag?: str \| null, address?: str \| null, lgd_code?: str \| null, reason?: str} | ProfileOut |
-| `GET /api/groups/{group_id}/bank-accounts` | read_group | member_id? |  | BankAccountOut[] |
+| `GET /api/groups/{group_id}/bank-accounts` | see_books or her own | member_id? |  | BankAccountOut[] |
 | `POST /api/groups/{group_id}/bank-accounts` | manage_people |  | `BankAccountIn` {member_id?: str \| null, bank_name: str, branch: str, ifsc: str, number: str, opened_on?: str \| null, passbook_checked?: bool} | BankAccountOut |
 | `GET /api/groups/{group_id}/bylaws` | read_group |  |  | BylawsOut[] |
 | `POST /api/groups/{group_id}/bylaws` | manage_people |  | `BylawsIn` {rules: object, effective_from: str, resolution: str} | BylawsOut |
@@ -1223,8 +1235,8 @@ script in S5 instead of editing it by hand.
 | `GET /api/groups/{group_id}/versions` | read_group |  |  | VersionOut[] |
 | `GET /api/locations` | signed in | q?, codes?, level?, parent?, limit? |  | PlaceOut[] |
 | `POST /api/members/{member_id}/lokos-code` | manage_people |  | `LokosCodeIn` {code: str, on: str} | MemberProfileOut |
-| `POST /api/members/{member_id}/name-variants` | run_meeting |  | `VariantIn` {text: str} | MemberProfileOut |
-| `GET /api/members/{member_id}/profile` | read_group |  |  | MemberProfileOut |
+| `POST /api/members/{member_id}/name-variants` | manage_people |  | `VariantIn` {text: str} | MemberProfileOut |
+| `GET /api/members/{member_id}/profile` | manage_people or her own |  |  | MemberProfileOut |
 | `PATCH /api/members/{member_id}/profile` | manage_people |  | `MemberProfileIn` {name_roman?: str \| null, name_devanagari?: str \| null, relation_name?: str \| null, relation_type?: str \| null, gender?: str \| null, date_of_birth?: str \| null, age_years?: int \| null, language?: str \| null, phones?: str[] \| null, kyc_document_type?: str \| null, kyc_id_type?: str \| null, kyc_id_number?: str \| null, insurance_type?: str \| null, insurance_valid_until?: str \| null, cadre_category?: str \| null, cadre_role?: str \| null, nominee_name?: str \| null, nominee_relation?: str \| null, photo_key?: str \| null, joined_on?: str \| null} | MemberProfileOut |
 | `POST /api/members/{member_id}/status` | manage_people |  | `MemberStatusIn` {status: str, reason?: str, on?: str \| null} | MemberProfileOut |
 
@@ -1241,36 +1253,36 @@ script in S5 instead of editing it by hand.
 
 | Method and path | Who | Query | Body | Returns |
 | --- | --- | --- | --- | --- |
-| `POST /api/stt` | signed in |  | multipart: audio?: str \| null, language?: str, expect?: str | HeardOut |
-| `POST /api/meetings/{meeting_id}/dictate` | signed in |  | multipart: audio?: str \| null, language?: str, member_id?: str \| null | DictateOut |
-| `POST /api/tts` | signed in |  | `TtsIn` {text?: str, phrase_key?: str \| null, language?: str, voice?: str \| null, pace?: num} | SpokenOut |
+| `POST /api/stt` | read_group |  | multipart: audio?: str \| null, language?: str, expect?: str | HeardOut |
+| `POST /api/meetings/{meeting_id}/dictate` | run_meeting |  | multipart: audio?: str \| null, language?: str, member_id?: str \| null | DictateOut |
+| `POST /api/tts` | read_group |  | `TtsIn` {text?: str, phrase_key?: str \| null, language?: str, voice?: str \| null, pace?: num} | SpokenOut |
 | `GET /api/voice/languages` | signed in |  |  | LanguageOut[] |
 
 ### `routes/transactions.py`
 
 | Method and path | Who | Query | Body | Returns |
 | --- | --- | --- | --- | --- |
-| `POST /api/meetings/{meeting_id}/turns` | signed in |  | `TurnIn` {member_id: str, paid_by_member_id?: str \| null} | TurnOut |
-| `POST /api/transactions` | signed in |  | `TransactionCreate` {meeting_id: str, member_id: str, savings?: int, repayment?: int, fine?: int, transcript?: str \| null, alternatives?: AlternativeIn[], confidence?: num \| null, source?: browser\|server\|sarvam\|wispr\|keypad\|vosk} | TransactionOut |
-| `POST /api/transactions/{transaction_id}/confirm` | signed in |  |  | ConfirmOut |
-| `POST /api/transactions/{transaction_id}/correct` | signed in |  | `CorrectIn` {field: savings\|repayment\|fine, amount: int} | TransactionOut |
-| `GET /api/turns/{turn_id}` | signed in |  |  | TurnOut |
-| `POST /api/turns/{turn_id}/confirm` | signed in |  | `ConfirmTurnIn` {said?: str \| null} | ConfirmOut |
-| `POST /api/turns/{turn_id}/correct` | signed in |  | `CorrectTurnIn` {field: savings\|repayment\|fine, amount: int, reason?: str} | CorrectTurnOut |
-| `POST /api/turns/{turn_id}/record` | signed in |  | `RecordIn` {savings?: int, repayment?: int, fine?: int, transcript?: str \| null, alternatives?: AlternativeIn[], confidence?: num \| null, source?: browser\|server\|sarvam\|wispr\|keypad\|vosk} | TransactionOut |
+| `POST /api/meetings/{meeting_id}/turns` | run_meeting |  | `TurnIn` {member_id: str, paid_by_member_id?: str \| null} | TurnOut |
+| `POST /api/transactions` | run_meeting |  | `TransactionCreate` {meeting_id: str, member_id: str, savings?: int, repayment?: int, fine?: int, transcript?: str \| null, alternatives?: AlternativeIn[], confidence?: num \| null, source?: browser\|server\|sarvam\|wispr\|keypad\|vosk} | TransactionOut |
+| `POST /api/transactions/{transaction_id}/confirm` | run_meeting |  |  | ConfirmOut |
+| `POST /api/transactions/{transaction_id}/correct` | run_meeting |  | `CorrectIn` {field: savings\|repayment\|fine, amount: int} | TransactionOut |
+| `GET /api/turns/{turn_id}` | run_meeting |  |  | TurnOut |
+| `POST /api/turns/{turn_id}/confirm` | run_meeting |  | `ConfirmTurnIn` {said?: str \| null} | ConfirmOut |
+| `POST /api/turns/{turn_id}/correct` | run_meeting |  | `CorrectTurnIn` {field: savings\|repayment\|fine, amount: int, reason?: str} | CorrectTurnOut |
+| `POST /api/turns/{turn_id}/record` | run_meeting |  | `RecordIn` {savings?: int, repayment?: int, fine?: int, transcript?: str \| null, alternatives?: AlternativeIn[], confidence?: num \| null, source?: browser\|server\|sarvam\|wispr\|keypad\|vosk} | TransactionOut |
 
 ### `routes/understand.py`
 
 | Method and path | Who | Query | Body | Returns |
 | --- | --- | --- | --- | --- |
-| `POST /api/understand` | signed in |  | `UnderstandIn` {meeting_id: str, member_id?: str \| null, expect: amounts\|yes_no\|field\|one_amount\|cash_count\|balance_question\|notes_action\|intent\|member, transcript?: str, alternatives?: AlternativeIn[], confidence?: num \| null, source?: browser\|server\|sarvam\|wispr\|keypad\|vosk, waiting_for?: confirm\|turn \| null} | UnderstandOut |
+| `POST /api/understand` | run_meeting |  | `UnderstandIn` {meeting_id: str, member_id?: str \| null, expect: amounts\|yes_no\|field\|one_amount\|cash_count\|balance_question\|notes_action\|intent\|member, transcript?: str, alternatives?: AlternativeIn[], confidence?: num \| null, source?: browser\|server\|sarvam\|wispr\|keypad\|vosk, waiting_for?: confirm\|turn \| null} | UnderstandOut |
 
 ### `routes/utterances.py`
 
 | Method and path | Who | Query | Body | Returns |
 | --- | --- | --- | --- | --- |
-| `GET /api/meetings/{meeting_id}/utterances` | signed in |  |  | UtteranceOut[] |
-| `POST /api/meetings/{meeting_id}/utterances` | signed in |  | `UtteranceIn` {kind?: payment_turn\|discussion\|closing_question, member_id?: str \| null, text: str, alternatives?: AlternativeIn[], confidence?: num \| null, source?: browser\|server\|sarvam\|wispr\|keypad\|vosk} | UtteranceOut |
+| `GET /api/meetings/{meeting_id}/utterances` | run_meeting |  |  | UtteranceOut[] |
+| `POST /api/meetings/{meeting_id}/utterances` | run_meeting |  | `UtteranceIn` {kind?: payment_turn\|discussion\|closing_question, member_id?: str \| null, text: str, alternatives?: AlternativeIn[], confidence?: num \| null, source?: browser\|server\|sarvam\|wispr\|keypad\|vosk} | UtteranceOut |
 
 ---
 

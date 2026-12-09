@@ -1,0 +1,1344 @@
+# Lekha Sakhi Android app: the build guide
+
+This is the function-level plan for the build-order stage "Offline Android app", plus the screens
+that ride on it. It is written for the coding agents who will build the app, and for the person
+handing them the work. It complements [PRODUCT_SPEC.md](PRODUCT_SPEC.md); where the two disagree,
+the spec wins and this file gets fixed.
+
+Checked against the code on 9 December 2026 (branch `books-and-approvals`, commit `441f4d7`). The
+API reference in Appendix A was generated from the server's own OpenAPI spec that day.
+
+## Contents
+
+0. How to use this document
+1. What the app is
+2. The six rules, as app requirements
+3. What exists today
+4. Server work the app needs
+5. App architecture
+6. Native layer (`native/`)
+7. Offline layer (`offline/`)
+8. Stores: the one place screens get and change data
+9. Voice on the phone (`voice/`)
+10. Flow machines (`flow/`)
+11. Screens and their workflows
+12. End-to-end workflows
+13. Errors, retries and what she hears
+14. Security checklist for the app
+15. Build plan: parts for agents
+16. Open decisions
+- Appendix A: every API endpoint today
+- Appendix B: sync events (to build)
+- Appendix C: proposal kinds and who signs
+
+---
+
+## 0. How to use this document
+
+**One agent, one part.** Section 15 cuts the work into parts (S1 to S6 on the server, A1 to A8
+in the app). Each part names what it needs, what it builds and when it is done. Give an agent
+one part, plus sections 1 to 3 and the sections that part names.
+
+**Before writing code, every agent reads:**
+
+1. [CLAUDE.md](../CLAUDE.md): the six rules, conventions and module boundaries.
+2. This document's sections 1 to 3, then its own part in section 15.
+3. The code it will touch. This document says what to build; the code says what is there.
+
+**Tags used below.**
+
+- **[built]**: on the server today; call it as Appendix A says.
+- **[server: to build]**: server work in section 4, needed first.
+- **[app: to build]**: new app code.
+- **[blocked]**: waits for a server module that does not exist yet (planner, livelihoods,
+  notify, reports, federation, help, jobs).
+
+**Words.**
+
+| Word | Meaning |
+| --- | --- |
+| Group phone | The one phone that runs a meeting. It is the only writer of that meeting. It holds no passkeys. |
+| Her phone | A member's or office bearer's own phone. Office bearers sign approvals here, with their fingerprint. |
+| Console | The same app in a browser, for the bookkeeper and the CRP. |
+| "haan" | Her spoken (or tapped) yes after a read-back. Nothing counts before it. |
+| Proposal | A request that needs office bearers' signatures before it runs (`approvals`). All money going out is one. |
+| Event | One signed, append-only record in the phone's local log, synced to the server (section 7). |
+| Line | `{speak, show}`: `speak` is Devanagari for the voice, `show` is Roman Hindi for the screen. Most server responses carry one. |
+
+---
+
+## 1. What the app is
+
+One React, Vite and TypeScript codebase, wrapped by Capacitor into one Android app, in three modes:
+
+| Mode | Runs on | Who | What it does |
+| --- | --- | --- | --- |
+| Meeting mode | The group phone (device kind `group_phone`) | Bookkeeper or the office bearer running the meeting | Opens the meeting, takes attendance, runs each member's turn by voice, records group money, counts cash, closes and asks for the seal. Works with no internet. |
+| Her space | Her own phone (device kind `personal`) | Every member; office bearers also sign here | Her khata (spoken only to her), her loan, approvals to sign with her fingerprint, consent and privacy, Ask Sakhi. |
+| Console | A browser (no Capacitor) | Bookkeeper, CRP | Members and profiles, bylaws, bank accounts and reconciliation, passbook review, cut-off import, loans admin, books and reports, LokOS exports. |
+
+The mode comes from the bound device's kind and the person's roles (section 5.3).
+
+**Targets** (spec, "Targets to test"):
+
+- Android 9 or later on entry-level phones.
+- Read-back starts within 1.5 s of her finishing.
+- A 20-member meeting's turns take under 30 minutes.
+- One meeting syncs in under 10 s on a 2G-quality link.
+
+**Stage acceptance** (spec, "Build order"): a meeting held in airplane mode syncs later with no
+double entries.
+
+---
+
+## 2. The six rules, as app requirements
+
+| Rule | The app must | The app must never |
+| --- | --- | --- |
+| 1. Voice first | Speak each screen's main point when it opens; make every number tappable to hear it; read back every amount in words before anything is saved; offer the keypad on every voice step | Save an amount before her "haan" |
+| 2. The AI proposes, the women decide | Send what she said to the server's rules (online) or the local parser (offline); show the server's read-back | Let an LLM output become an amount, an attendance mark or a signature. LLM help (`/api/understand?extractor=llm`, Ask Sakhi) is online only, and only drafts. |
+| 3. No single person moves money | Turn money going out into a proposal; collect signatures on each signer's own phone (online) or by QR (offline) | Hold a passkey on the group phone; let the requester sign her own proposal; post money that the server has not verified |
+| 4. Offline first | Run a whole meeting from the local encrypted log and sync later, safely twice | Lose an event, or apply one twice |
+| 5. LokOS-shaped | Use the server's names: meeting types `regular`/`cutoff`, modes `cash`/`bank`/`online`, institutions `VO`/`CLF`/`SRLM`/`Bank`/`Others` | Invent its own codes for these |
+| 6. Private by default | Speak a member's balance on the group phone only during her own turn; block screenshots (`FLAG_SECURE`) on screens with balances; encrypt everything stored | Store an Aadhaar number; log a name together with an amount; show one member's balance to another |
+
+**Conventions carried into TypeScript.**
+
+- **Money:** whole rupees as `number`. Every amount passes `isWholeRupees(n)`, which means
+  `Number.isSafeInteger(n) && n >= 0`. Never use a decimal or a float anywhere on the money path,
+  including the event body.
+- **Ids:** ULIDs, 26 characters, made on the phone. Pin one ULID library, or port
+  `app.core.ids.new_id`. Ids made on the phone become the server's ids (section 4, S2).
+- **Time:** ISO 8601 with offset, India time (`+05:30`). A meeting's date is fixed when it opens.
+- **Hashes:** SHA-256 over canonical JSON. Canonical JSON means keys sorted, no spaces (`,` and `:`
+  separators), UTF-8, non-ASCII left as is, and integers only. That is exactly
+  `app.core.hashing.canonical_json`. One shared fixture file must give the same hex on both sides.
+- **Speech:** every spoken line comes from a phrase file in Devanagari. Server lines arrive as
+  `Line`. Lines made on the phone come from the cached `GET /api/phrases` plus the app's own
+  `i18n/hi.json`, which is Devanagari too.
+
+---
+
+## 3. What exists today
+
+### 3.1 Server [built]
+
+FastAPI over PostgreSQL. It has 188 operations under `/api` (Appendix A), one router per module,
+and every route except health and sign-in sits behind `current_person`. Row-level security limits
+each person to their groups.
+
+| Module | What the app uses it for |
+| --- | --- |
+| `identity` | Device binding, device-key sign-in (15-minute access token, 30-day refresh token), passkeys, roles, consent, PINs, recovery of a lost phone |
+| `registry` | Group profile, members, name variants, the offline member directory (`GET /api/directory`, versioned), bylaws, bank accounts, cut-off sheets |
+| `meetings` | Start, opening quorum, attendance, agenda and dues, turns, group money, cash count, close, seal, practice meetings |
+| `voice` | `POST /api/understand` (the Python parser and referee), `POST /api/stt`, `POST /api/tts`, dictation, `GET /api/phrases` |
+| `ledger` | Positions, books, statements, corrections, "Hisaab jaanchiye" (`GET /api/books/check`) |
+| `loans` | Requests, appraisal, the group's decision, disbursement as a proposal, schedules, overdue, group loans |
+| `approvals` | Proposals, signature options, signatures, her consent, "kyun?", status lines, pause and resume |
+| `bank` | Bank transactions, passbook and statement rows, reconcile, treasurer tasks, UPI requests |
+| `integrations/lokos` | The cut-off, meeting and profile workbooks (`.xlsx`) |
+
+**Device sign-in, exactly as built.** It is how the app gets a token.
+
+1. **Make a key.** The phone makes an ECDSA P-256 key. The public key is SPKI DER, base64url.
+2. **Bind the phone.** Someone with `manage_people` calls `POST /api/devices` with
+   `{person_id, public_key, app_version, kind: "personal"|"group_phone", label?, integrity_token?}`.
+   The response is `DeviceOut` (`id`, ...). There is one group phone per group.
+3. **Get a challenge.** `POST /api/sessions/challenge` with `{device_id}`. The response is
+   `{challenge, expires_in}`.
+4. **Sign it.** The signature is ECDSA-SHA256 over the bytes `"lekhasakhi:device:"` followed by
+   `base64url_decode(challenge)`. Send it as DER, or as raw `r||s`, base64url.
+5. **Sign in.** `POST /api/sessions` with `{device_id, challenge, signature}`. The response is
+   `TokensOut`:
+   `{access_token, access_expires_at, refresh_token, refresh_expires_at, person_id, device_id, token_type: "Bearer"}`.
+6. **Refresh.** `POST /api/sessions/refresh` with `{refresh_token, challenge, signature}`, using a
+   fresh challenge. Refresh tokens rotate.
+7. **Sign out.** `POST /api/sessions/end`.
+
+`backend/tests/identity/phones.py` is a working client of this contract. Copy it.
+
+**Signing a proposal, exactly as built.**
+
+1. **Ask for options.** `POST /api/proposals/{id}/signatures/options` with `{person_id}`. The
+   response holds WebAuthn request options. Their challenge is single-use and bound to the
+   proposal's `payload_hash`.
+2. **Fingerprint.** The passkey's `get()` runs, with user verification required.
+3. **Send it.** `POST /api/proposals/{id}/signatures` with `{credential, decision: "approve"|"reject", reason?}`.
+   A reject needs a reason. The response is `ProposalOut`. The last yes that is needed runs the
+   proposal, exactly once.
+
+`backend/tests/authenticator.py` is a software passkey that shows the exact shapes.
+
+**WebAuthn settings.**
+
+- `WEBAUTHN_RP_ID` (default `localhost`).
+- `WEBAUTHN_ORIGINS`, a comma-separated list. It can hold an Android origin, see S4.
+
+### 3.2 Frontend today [built]
+
+These files live in `frontend/src`, about 6,000 lines in all.
+
+| Path | What it is | Keep or change |
+| --- | --- | --- |
+| `App.tsx` | One component that switches screens with `useState<Screen>` | Becomes `app/` with routing by mode (section 5) |
+| `api/client.ts` | Hand-written `fetch` calls, `ApiError` with `speak`/`show`, no token | Replace with a generated client plus a token-aware wrapper (A1) |
+| `api/types.ts` | Hand-written types | Generated from OpenAPI (S5, A1) |
+| `api/passkey.ts` | Browser WebAuthn (`navigator.credentials`), no library | Kept for the console; on Android the native plugin replaces it (A5) |
+| `flow/machine.ts` | The turn machine: a pure reducer `(state, event) -> state` whose `effect` field says what to do next (speak, listen, understand, create, confirm, correct) | Keep the pattern for every new machine. Its `create`/`confirm`/`correct` effects call the legacy `/api/transactions` routes and must move to `/api/turns/*` (A1) |
+| `flow/approvals.ts`, `cashCount.ts`, `notesMachine.ts` | Small machines with tests | Keep |
+| `screens/*` | Setup, Home, Members, OfficeBearers, Quorum, Attendance, MemberGrid, Turn, Summary, Seal, NotesScreen, Ledger, Settings | Regroup into `meeting/`, `me/`, `console/`, `shared/` (section 11) |
+| `voice/browserListener.ts` | The Web Speech API | Console and browser only |
+| `voice/speaker.ts` | Server TTS (`POST /api/tts`) with an in-memory cache, browser fallback | Gains cached clips and Android TTS (A6) |
+| `components/*` | AmountCard, Keypad, MicButton, MemberTile, NoteCounter, SignPanel, ProposalsPanel, ... | Keep; restyle later on design tokens |
+
+**What today's app does not do.**
+
+- **No sign-in screen.** It works only because `DEV_SIGN_IN` is on for localhost.
+- **No offline mode, and no routing by role.**
+- **No phone-side parser.** Amounts are understood only by `POST /api/understand`.
+
+---
+
+## 4. Server work the app needs
+
+These are server parts. Build each one in `backend/app/<module>` under CLAUDE.md's rules: a new
+Alembic migration for any table, an audit row on writes, a `fail(code, phrase_key)` on every
+refusal, and tests.
+
+### S1. A role check on every route, and `GET /api/me` [server: to build]. Blocks member phones.
+
+Today 118 routes check only that someone is signed in and that row-level security allows the
+group. That is safe while only the dev user signs in. It stops being safe the day a member's
+phone signs in.
+
+For example, any signed-in member could:
+
+- record and confirm another member's turn (`POST /api/transactions`, `/api/turns/*`);
+- add or remove members (`POST /api/members`);
+- read everyone's balances (`GET /api/group`, `GET /api/ledger/positions/{member_id}`);
+- close a period (`POST /api/ledger/periods`).
+
+Signatures themselves are safe: `add_signature` checks the office-bearer role and her passkey.
+
+Add `require(...)` with the role below. "Her own" means the member herself, through
+`identity.roles.person_for_member`, or someone with the role named.
+
+| Routes (Appendix A) | Role to require |
+| --- | --- |
+| Meeting writes: `POST /meetings/{id}/open-with-reason`, `PUT/POST .../attendance`, `POST /meetings/{id}/turns`, `/turns/{id}/record\|confirm\|correct`, `/transactions*`, `/understand`, `/utterances`, `/dictate`, `/cash-count`, `/seal`, notes writes, `POST /group-transactions/*` | `run_meeting` |
+| Meeting reads: `GET /meetings*`, `/agenda`, `/summary`, `/totals`, `/attendance`, notes reads | `read_group`; a member sees her own dues only (`/dues/{member_id}` is her own) |
+| Money and loan requests in a meeting: `POST /loans/requests*`, `/appraise`, `/decision`, `/disbursement`, `POST /group-loans*`, `POST /corrections` | `run_meeting` |
+| Positions and balances: `GET /ledger/positions/{member_id}`, `GET /members/{id}/balance`, `GET /loans?member_id=`, `GET /loans/{id}*` | Her own, or `run_meeting` |
+| Group-wide books: `GET /ledger/*` (books, statements, trial balance, rebuild), `GET /ledger/entries`, `GET /books/check` | `run_meeting` or `manage_people`; members see totals only (S1 adds `GET /api/group/totals`) |
+| `GET /api/group` (members with balances) | `run_meeting`; members get the S1 `GET /api/me` instead |
+| People and profiles: `POST /members`, `DELETE /members/{id}`, `PATCH .../profile`, `/status`, `/name-variants`, `/lokos-code`, `POST /groups*`, `PATCH /groups/{id}`, `/bylaws`, `/bank-accounts` | `manage_people` |
+| Period close, share-out, settlement, loan reschedule, close, write-off | `run_meeting` (each is still a proposal or a rule-checked step) |
+| Her own answers: `POST /proposals/{id}/consent`, `POST /bank/upi-requests/{id}/answer`, `POST /assistant/actions/{id}/answer` | Her own, or `run_meeting` at the meeting |
+| `POST /money/pause`, `/money/resume` | `sign` (office bearers; each is a proposal) |
+| `POST /demo/reset`, `POST /ledger/fingerprints/{day}`, `GET /ledger/rebuild` | Admin only, refused outside localhost (as `DEV_SIGN_IN` is) |
+| `GET /config`, `/phrases`, `/voice/languages`, `/consent-notice`, `/directory`, `/office-bearers`, `/proposals/mine`, `/proposals/{id}/status\|why` | Any signed-in person in the group |
+
+Also add:
+
+- **`GET /api/me`**: `{person_id, name, member_id?, group_id, roles[], device: {id, kind}}`. The
+  app's mode switch depends on it.
+- **`GET /api/group/totals`**: savings, loans out and cash with no names, for members.
+
+**Done when:** API tests sign in as a member, a bookkeeper and an office bearer (with
+`tests/identity/phones.py`) and get 403 or 200 for every row above.
+
+### S2. The `sync` module [server: to build]. The heart of offline.
+
+This is the spec's `sync` table, as `backend/app/sync/`.
+
+| Function | Route | Job |
+| --- | --- | --- |
+| `accept_events` | `POST /api/sync/events` with `{device_id, events: Event[]}` (at most 50 events or 256 KB) | Check, store and apply a batch. Returns one result per event: `accepted` (with the ids and lines the service returned), `duplicate` (the stored result again), or `refused` (`code`, `speak`, `show`). |
+| `apply_event` | none (internal) | Call the same service function the online route calls (Appendix B), with the same role check |
+| `changes_since` | `GET /api/sync/changes?cursor=<int>` | What changed in her groups since the cursor: members (directory version), meetings, proposals and their status lines, her own positions, refused events needing attention. Returns `{cursor, changes[]}`. |
+| `device_snapshot` | `GET /api/sync/snapshot` | A new phone's starting state: directory, bylaws in force, open meeting if any, each member's dues for the next planned meeting, open proposals, phrases version. Only for a bound device. |
+| `resolve_conflict` | none | Money events never merge: a refused one becomes "needs attention" for office bearers. Profile edits carry a version; a stale one returns `profile_changed`. |
+
+**The event envelope.** The phone builds this; the server checks every field.
+
+```json
+{
+  "id": "01JF...",              // ULID made on the phone; the idempotency key
+  "device_id": "01JE...",
+  "seq": 42,                    // per device, from 1, no gaps
+  "prev_hash": "ab12...",       // hash of this device's previous event; 64 zeros for seq 1
+  "type": "turn.recorded",      // Appendix B
+  "group_id": "01JD...",
+  "meeting_id": "01JF...",      // or null
+  "at": "2026-12-09T10:31:02+05:30",   // device time; server receipt order decides across devices
+  "body": { },                  // integers only for money
+  "hash": "9f3c...",            // sha256(canonical_json(every field above))
+  "signature": "MEUCIQ..."      // ECDSA P-256 over b"lekhasakhi:event:" + bytes.fromhex(hash), base64url
+}
+```
+
+**What `accept_events` checks, in order.** The first failure refuses that event and every later
+event from the same device in the batch.
+
+1. The device is bound, not revoked, and belongs to the group.
+2. The signature verifies with the device's public key.
+3. The hash recomputes from the canonical JSON.
+4. `seq` is the next one for the device, and `prev_hash` matches the last stored event.
+5. `id` was not seen before. If it was, the answer is `duplicate`, with the stored result.
+6. **The meeting lock.** Only the device that started a meeting may write its events.
+7. The service function's own rules. These are the same refusals as online, for example
+   `turn_member_absent`, `above_limit` or `books_sealed`.
+
+**Three server changes that sync needs.**
+
+- **Ids from the phone.** Service functions that create rows accept an optional `id` from the
+  event: meeting, turn, group transaction, bank transaction, loan request, cash count, proposal
+  request. Later events can then point at earlier ones before the server has seen them.
+  Refuse an id that already exists for a different row.
+- **A change feed.** A `change` table, appended to in the same transaction as each write:
+  `seq` (bigserial), `group_id`, `entity`, `entity_id`, `op`. `changes_since` reads it.
+- **Storage.** A `device_event` table, append-only: the envelope, `received_at`, `status`,
+  `result` (JSON) and the error code.
+
+**Done when:**
+
+- A script posts a whole meeting's events, then posts them again. The books are the same, and
+  every second answer is `duplicate`.
+- A gap in `seq`, a bad signature, a revoked device and a second writer to a locked meeting are
+  each refused, with a code.
+- `changes_since` returns only her groups' rows.
+
+### S3. Signatures made offline, carried by QR [server: to build]
+
+Today a signing challenge comes from the server (`begin_signature`) and can be used once.
+Offline there is no server, so the challenge must be made on the phones and checked at sync.
+
+The design to build (open decision D2):
+
+- **What is signed.** The office bearer signs the hash of the request event: the event whose
+  apply will create the proposal. For example, `group_transaction.answered` for an expense,
+  `meeting.seal_requested` for a seal, or `meeting.started` for the opening quorum. Both phones
+  can compute that hash offline. The server can recompute it at sync.
+- **The challenge.** `base64url(sha256("lekhasakhi:offline-sign:" + subject_hash + ":" + nonce + ":" + issued_at))`.
+  The nonce is 16 random bytes made by the group phone. `issued_at` is ISO time.
+- **Verify on sync.** A `signature.offline` event carries
+  `{subject_event_id, person_id, decision, reason, nonce, issued_at, credential}`.
+  `approvals` verifies it once the subject event is applied and the proposal exists. It runs the
+  same checks as `verify_signature`: her live passkey, user verification, rp id and origin. In
+  place of the stored challenge it checks:
+  - the expected challenge, recomputed;
+  - the nonce has not been used before (a new table, `offline_nonce`);
+  - `issued_at` is no more than 72 hours before the server receives it (D4);
+  - the requester is not the signer.
+  Then it calls `add_signature`. The stored signature records that it was made offline, over
+  which event.
+- **Until then.** The phone shows the money as "approved, waiting for check". Nothing posts
+  until the server has verified it.
+
+**Done when:**
+
+- An assertion over an offline challenge verifies once.
+- The same nonce is refused the second time.
+- An assertion that is too old, signed by the wrong person or over the wrong subject is refused.
+
+### S4. Passkeys and the first phone on Android [server: to build]
+
+- **The relying party.** Production sets `WEBAUTHN_RP_ID` to the real domain. `WEBAUTHN_ORIGINS`
+  adds `android:apk-key-hash:<base64url SHA-256 of the app's signing certificate>`. That is the
+  origin Android's Credential Manager reports when the app calls it natively (decision D3).
+- **Digital Asset Links.** Serve `/.well-known/assetlinks.json` on that domain, with the app's
+  package name and its signing-certificate fingerprints (release and debug). Caddy can serve it
+  as a static file.
+- **The first phone (decision D1).** Binding needs a signed-in `manage_people` person, so the
+  first phone cannot bind itself. Add enrolment codes:
+  - `POST /api/enrolments` (an admin, or a CRP already signed in) returns
+    `{code, expires_at}`: 8 digits, single use, valid for 15 minutes, for one person and one
+    device kind.
+  - `POST /api/enrolments/redeem` with `{code, public_key, app_version, kind}` binds the device
+    and returns `DeviceOut`. It needs no token.
+  - Store a hash of the code, refuse after 5 tries, and audit every step.
+
+### S5. One API contract [server: to build]
+
+- **Version the API.** Mount the routers under `/api/v1` as well, and keep `/api` until the web
+  console moves.
+- **Name the operations.** Give every route a stable `operation_id` (`<module>_<function>`) and a
+  `response_model`. Many return a plain `dict` today, which shows as `JSON` in Appendix A; the
+  generated client needs real types.
+- **Fail CI on drift.** A CI step regenerates `frontend/src/api/schema.d.ts` from the OpenAPI spec
+  and fails if the file changed.
+- **Savings withdrawals.** Add `POST /api/meetings/{id}/withdrawals` with
+  `{member_id, amount, savings_type}`. It makes the `withdrawal` proposal (consent from her, two
+  office bearers). Today only Ask Sakhi can create one.
+- **Retire the legacy turn routes.** Mark `/api/transactions*` deprecated; the app uses
+  `/api/meetings/{id}/turns` and `/api/turns/*`.
+- **Safe retries.** Accept an `Idempotency-Key` header on every write and keep the answer for each
+  key for 24 hours, so a retried tap online never posts twice (section 13).
+
+### S6. Waiting for later server modules [blocked]
+
+| App need | Server module | Until it exists |
+| --- | --- | --- |
+| Push when a proposal needs her | `notify` | Poll `GET /api/proposals/mine` every 20 s while her phone's app is open; on Android, a periodic WorkManager check every 15 min |
+| Member photos | object storage (registry `photo_key`) | Tiles show initials and a colour |
+| Receipts by WhatsApp voice note | `notify`, `reports` | Speak the receipt on the spot; share text |
+| Goals, schemes, income diary | `planner`, `livelihoods` | Hide those tiles |
+| Federation console | `federation` | Not in the app |
+
+---
+
+## 5. App architecture
+
+### 5.1 Folders (the spec's layout)
+
+```
+frontend/
+  android/            Capacitor Android project (A4)
+  capacitor.config.ts
+  src/
+    app/              Shell, mode switch, router, providers (A1)
+    api/              schema.d.ts (generated), client.ts (token-aware fetch), errors.ts (A1)
+    store/            The only place screens get and change data: online and offline behind one interface (section 8)
+    offline/          Event log, outbox, pull, local balances, meeting lock (A2)
+    native/           Device key, passkeys, secure store, database, QR, screen security (A4, A5)
+    voice/            Today's listener and speaker, plus parse/ (the local parser), readback/, sherpa/ (A3, A6)
+    flow/             Today's machines, plus quorum, attendance, request, groupMoney, cashCount, close, seal, approval (A7)
+    screens/
+      meeting/        Group phone
+      me/             Her own phone
+      console/        Bookkeeper and CRP, in a browser
+      shared/         Sign-in, enrolment, consent, language, help, settings
+    components/       Today's, plus new ones
+    i18n/             hi.json (app-only lines, Devanagari), number words, formats
+    design/           Tokens, icons, motion, sounds
+```
+
+**Dependency direction, enforced by an ESLint import rule.**
+
+- `screens` import only `store`, `flow`, `components`, `voice`, `i18n` and `design`.
+- `store` imports `api`, `offline` and `native`.
+- `flow` imports nothing that does I/O.
+
+### 5.2 Runtime pieces
+
+All versions are pinned exactly in `package-lock.json` and Gradle, under CLAUDE.md's rule that
+nothing new comes in without a reason.
+
+| Need | Choice | Notes |
+| --- | --- | --- |
+| Shell | Capacitor (current stable at build time) | `androidScheme: "https"`. The web build is bundled, not loaded from the server. |
+| Encrypted database | `@capacitor-community/sqlite` with SQLCipher | Key: 32 random bytes from `native/secureStore` |
+| Device key | Our own small Kotlin plugin, `DeviceKey` | P-256 in the Android Keystore; StrongBox when present; not exportable |
+| Passkeys | Our own small Kotlin plugin, `Passkeys`, over `androidx.credentials` (Credential Manager) | Decision D3. It returns the same JSON shapes as the browser's WebAuthn, so the server code does not change. |
+| Secure store | Our own Kotlin plugin, `SecureStore` | Each value is encrypted with an AES-256-GCM key in the Keystore and kept in app-private storage |
+| QR | Render: a pinned JS QR encoder. Scan: a pinned ML Kit barcode plugin | Offline approvals and enrolment |
+| On-device speech | sherpa-onnx (Kotlin AAR), our own plugin `Sherpa` | VAD, then ASR; models downloaded per language (A6) |
+| Speaking | Cached clips of fixed lines, then Android `TextToSpeech` for names and amounts, then server `POST /api/tts` when online | |
+| Background | WorkManager (outbox flush, proposal poll) | A small Kotlin plugin, or Capacitor background tasks |
+
+### 5.3 Mode switch (`app/`)
+
+```
+start
+  ├─ no device key in SecureStore ──▶ shared/Enrol (S4 enrolment code) ──▶ bound
+  ├─ no valid tokens ──▶ sign in with the device key (section 3.1) ──▶ tokens
+  ├─ GET /api/me (S1), cached for offline
+  │    device.kind == "group_phone" ─▶ meeting/Home
+  │    device.kind == "personal"    ─▶ me/Khata   (office bearers also see me/Approvals)
+  └─ running in a browser (no Capacitor) ─▶ console/ (web sign-in decided in D1; today DEV_SIGN_IN on localhost)
+```
+
+Offline, the app uses the cached `me` and the last snapshot. It never asks for sign-in while
+offline: tokens are needed only to sync.
+
+### 5.4 Online and offline: one path
+
+- **Meeting writes always go through the event log.** On the group phone, every meeting write
+  (attendance, turns, group money, requests, cash count, close, seal request) is appended to the
+  local log first. Online, the outbox flushes it at once. Offline, it waits. There is one code
+  path, and it is tested the same way both times.
+- **Until sync exists, write online.** Before S2 exists, part A1 uses the online calls of section
+  8 directly. The store interface stays the same, so A2 swaps the implementation without
+  touching screens.
+- **Everything else is online.** Reads, her phone and the console call the API, and cache what
+  they show for offline viewing ("as of last sync").
+
+---
+
+## 6. Native layer (`native/`) [app: to build]
+
+Each function is a TypeScript wrapper over a Capacitor plugin. In the browser it falls back to
+Web APIs, or reports `unavailable`.
+
+| Function | Signature | Job | Rules |
+| --- | --- | --- | --- |
+| `deviceKey.ensure` | `(): Promise<{ publicKey: string }>` | Create the P-256 key once (alias `lekhasakhi-device`) and return the SPKI DER public key, base64url | Not exportable. No fingerprint needed to use it: sign-in must be silent, since the phone itself is the factor. |
+| `deviceKey.sign` | `(prefix: string, data: Uint8Array): Promise<string>` | ECDSA-SHA256 over `prefix + data`, DER, base64url | Prefixes: `lekhasakhi:device:` for sign-in, `lekhasakhi:event:` for events. Refuse any other prefix. |
+| `secureStore.get/set/remove` | `(key: string, value?: string)` | Keep the refresh token, the database key and `me` | Never put tokens in `localStorage` or in the SQLite file |
+| `openDatabase` | `(): Promise<Db>` | Open the SQLCipher database `lekhasakhi.db`, running migrations from `offline/schema.ts` | The key comes from `secureStore`, made on first run |
+| `registerPasskey` | `(personId: Id): Promise<void>` | Calls options (`POST /api/people/{id}/passkeys/options`), then Credential Manager `createCredential`, then `POST /api/people/{id}/passkeys` with `{credential, device_label}` | Only on her own phone (`device.kind == "personal"` and `me.person_id == personId`). Refuse on the group phone. |
+| `signWithFingerprint` | `(proposalId: Id, decision: "approve"\|"reject", reason?: string): Promise<Proposal>` | Calls options (`POST /api/proposals/{id}/signatures/options` with `{person_id: me.person_id}`), then `getCredential` with user verification, then `POST /api/proposals/{id}/signatures` | First read back what she is signing (`proposal.read_back`) and hear her "haan". A reject asks for her reason by voice. |
+| `signOffline` | `(subject: OfflineSubject): Promise<OfflineSignature>` | Builds the S3 challenge from `{subject_hash, nonce, issued_at}`, runs `getCredential` and returns the assertion | Reads the subject's summary aloud from the QR before her fingerprint |
+| `qr.show` | `(payload: object): void` | Draws one QR of `canonical_json(payload)`, compressed and base64url | At most about 1,500 bytes. Larger payloads split into numbered frames. |
+| `qr.scan` | `(): Promise<object>` | Scans one or more frames and checks a CRC and the version | |
+| `screenSecurity.set` | `(on: boolean): void` | Sets `FLAG_SECURE` on screens that show balances | Turn it on for khata, turn, summary and console books |
+| `integrity.token` | `(): Promise<string \| null>` | Play Integrity token for `POST /api/devices` | The server's checker is pluggable and says "not set" today |
+
+---
+
+## 7. Offline layer (`offline/`) [app: to build]
+
+### 7.1 Tables in the phone's database
+
+| Table | Columns | Notes |
+| --- | --- | --- |
+| `event` | `id`, `seq`, `prev_hash`, `type`, `group_id`, `meeting_id`, `at`, `body` (JSON), `hash`, `signature`, `status` (`waiting`\|`sent`\|`accepted`\|`duplicate`\|`refused`), `result` (JSON), `error_code`, `sent_at`, `answered_at` | Append-only: never update `body`, never delete. `status` and `result` change once. |
+| `outbox_state` | `device_id`, `last_seq`, `last_hash`, `next_try_at`, `backoff_ms` | One row |
+| `sync_state` | `cursor`, `last_sync_at`, `directory_version`, `phrases_version`, `snapshot_at` | |
+| `directory` | One row per `DirectoryEntryOut` | From `GET /api/directory` |
+| `meeting_cache` | Meeting, attendance, turns and the dues of the open or next meeting | From the snapshot and changes |
+| `position_cache` | Her own position (her phone); each member's position (group phone, shown only in her turn) | From the snapshot and changes |
+| `proposal_cache` | Open proposals with `status_line` | From `GET /api/proposals/mine` (her phone) or changes |
+| `attention` | Refused events to show office bearers | From results and changes |
+| `phrase_cache` | `GET /api/phrases` | For offline lines |
+
+### 7.2 Functions
+
+| Function | Signature | Job | Rules |
+| --- | --- | --- | --- |
+| `appendEvent` | `(type: EventType, body: object, opts: { meetingId?: Id }): Promise<Event>` | Builds the envelope (section 4, S2), hashes and signs it, and writes it in one database transaction | `seq = last_seq + 1`, `prev_hash = last_hash`. Body money must pass `isWholeRupees`. Refuse while `meetingLock` belongs to another device. |
+| `flushOutbox` | `(): Promise<FlushResult>` | Sends `waiting` events in `seq` order, in batches (at most 50 events or 256 KB), to `POST /api/sync/events`, and stores each result | Backoff 1 s, 2 s, 4 s ... capped at 5 min, with jitter. A network error leaves events `waiting`, so sending twice is safe. A `refused` event goes to `attention`; the batch's later events are sent again next time. |
+| `pullChanges` | `(): Promise<void>` | `GET /api/sync/changes?cursor=` until empty, applied to the caches | If `directory_version` changed, re-download `GET /api/directory` |
+| `loadSnapshot` | `(): Promise<void>` | First run, or after a long gap: `GET /api/sync/snapshot` | Only on a bound device |
+| `localPosition` | `(memberId: Id): Position & { asOf: string, provisional: boolean }` | Server position at the last sync, plus this device's accepted-but-not-yet-pulled and waiting events | Show "pichhle sync tak" ("as of last sync") whenever `provisional` |
+| `meetingLock` | `(meetingId: Id): "mine" \| "other" \| "none"` | Is this phone the meeting's writer? | Set by the `meeting.started` event of this device. Other phones get the meeting read-only. |
+| `expectedCash` | `(meetingId: Id): number` | Cash the meeting should hold, from local events | Must equal the server's `summary.expected_cash` after sync (test) |
+
+### 7.3 Results back into the screens
+
+Each accepted event's `result` carries the same fields the online route returns: a turn's
+`read_back`, a group transaction's status, a proposal's id and `status_line`. Screens listen to
+the store (section 8), never to the outbox.
+
+---
+
+## 8. Stores: the one place screens get and change data
+
+Screens call these functions and nothing else for data. Each function has an online
+implementation, which A1 builds first, and a meeting-mode offline implementation (an event),
+which A2 builds. All paths are under `/api`; Appendix A gives every body.
+
+### 8.1 Session and setup (`store/session.ts`)
+
+| Function | Screen | Online calls | Offline |
+| --- | --- | --- | --- |
+| `enrol(code, kind)` | shared/Enrol | `deviceKey.ensure`, then `POST /enrolments/redeem` (S4) | No |
+| `signIn()` | app start | `POST /sessions/challenge`, then `deviceKey.sign`, then `POST /sessions` | No (offline uses the cached `me`) |
+| `refresh()` | `api/client.ts` on a 401 | `POST /sessions/challenge`, then `POST /sessions/refresh` | No |
+| `signOut()` | shared/Settings | `POST /sessions/end`; clear tokens | No |
+| `me()` | app start | `GET /me` (S1); cached | The cache |
+| `loadConfig()` | app start | `GET /config`, `GET /phrases`, `GET /voice/languages` | The cache |
+| `consentNotice()` | shared/Consent | `GET /consent-notice` | The cache |
+
+### 8.2 Meeting (`store/meeting.ts`): group phone
+
+| Function | Screen | Online calls [built] | Offline event (Appendix B) |
+| --- | --- | --- | --- |
+| `plan()` | meeting/Home | `GET /meetings/plan?start&end`, `GET /meetings` | The cache |
+| `startMeeting(date?)` | meeting/Home | `POST /meetings` with `{date?, start_new?}`, giving `MeetingOut` with `opening_proposal_id` (kind `meeting_open`, 3 signatures) | `meeting.started` |
+| `openingStatus(m)` | meeting/Quorum | `GET /proposals/{opening_proposal_id}/status`, polled every 2 s | QR signatures go into `signature.offline` |
+| `openWithTwo(reason)` | meeting/Quorum | `POST /meetings/{id}/open-with-reason` with `{reason}` (marked unverified) | `meeting.opened_with_reason` |
+| `markAttendance(marks)` | meeting/Attendance | `POST /meetings/{id}/attendance/marks` with `{marks: [{member_id, present, late?, reason?}]}` | `attendance.marked` |
+| `agenda()` | meeting/Agenda | `GET /meetings/{id}/agenda` | The snapshot's dues |
+| `startTurn(memberId, paidBy?)` | meeting/Turn | `POST /meetings/{id}/turns` with `{member_id, paid_by_member_id?}`, giving `TurnOut` (`dues.line` is spoken) | `turn.started` (dues from the cache) |
+| `understand(expect, alternatives, memberId?)` | meeting/Turn and others | `POST /understand` with `{meeting_id, member_id?, expect, alternatives, source}`, giving `UnderstandOut` | `parseLocal` (section 9), no event |
+| `recordTurn(turnId, amounts, heard)` | meeting/Turn | `POST /turns/{id}/record` with `{savings, repayment, fine, transcript, alternatives, confidence, source}`, giving `TransactionOut` (`read_back`, `split`, `unusual`, `shortfall_line`) | `turn.recorded`; the read-back comes from `readbackLocal` |
+| `confirmTurn(turnId, said)` | meeting/Turn | `POST /turns/{id}/confirm` with `{said}`, giving `ConfirmOut` (`line`) | `turn.confirmed` |
+| `correctTurn(turnId, field, amount, reason?)` | meeting/Turn | `POST /turns/{id}/correct` (before "haan" it replaces; after it, a `correction` proposal) | `turn.corrected` |
+| `addGroupMoney(kind, amount, …)` | meeting/GroupMoney | `POST /meetings/{id}/group-transactions` with `{kind, amount, interest?, mode, institution?, reference?, purpose?}`, then `POST /group-transactions/{row}/confirm` with `{said}`. Money in posts; money out becomes a `group_payment` proposal (2 signatures). | `group_transaction.added`, `group_transaction.answered` |
+| `bankMoney(accountId, kind, amount, …)` | meeting/GroupMoney | `POST /bank/transactions`, then `POST /bank/transactions/{id}/answer` with `{said}` | `bank_transaction.recorded`, `bank_transaction.answered` |
+| `requestLoan(memberId, …)` | meeting/Requests | `POST /loans/requests` with `{member_id, amount, purpose, period_months, category, valid_until, utterance}`, then `POST /loans/requests/{id}/answer` with `{said}` | `loan_request.made`, `loan_request.answered` |
+| `appraise(requestId)` | meeting/Requests | `POST /loans/requests/{id}/appraise` (every check comes with a `line`) | Online only. Offline says "appraisal after sync" and records the decision. |
+| `decide(requestId, decision, yes, no, abstain)` | meeting/Requests | `POST /loans/requests/{id}/decision` | `loan_request.decided` |
+| `proposeDisbursement(requestId, fundSource)` | meeting/Requests | `POST /loans/requests/{id}/disbursement`, giving a `loan` proposal (2, or 3 at the large-loan limit; her consent) | `loan.disbursement_requested` |
+| `requestWithdrawal(memberId, amount, type)` | meeting/Requests | `POST /meetings/{id}/withdrawals` (S5) | `withdrawal.requested` |
+| `countCash(notes, reason?)` | meeting/CashCount | `POST /meetings/{id}/cash-count` with `{counted?, notes?: {"500": 3, ..., "coins": 40}, reason?}`, giving `CashCountOut` | `cash.counted`, compared with `expectedCash` |
+| `summary()` | meeting/Close | `GET /meetings/{id}/summary`, `GET /meetings/{id}/totals` | Local totals |
+| `close()` | meeting/Close | `POST /meetings/{id}/close`, giving `CloseOut` | `meeting.closed` |
+| `requestSeal()` | meeting/Close | `POST /meetings/{id}/seal`, giving a `meeting_seal` proposal (3) | `meeting.seal_requested` |
+| Notes: `dictate`, `addUtterance`, `draftNotes`, `approveSection`, `correctItem`, `approveNotes` | meeting/Notes | Today's notes routes (Appendix A, `notes.py`, `utterances.py`, `speech.py`) | `utterance.recorded`. Drafting is online only (Gemini or the template). |
+
+### 8.3 Approvals (`store/approvals.ts`): her phone and the group phone
+
+| Function | Screen | Online calls | Offline |
+| --- | --- | --- | --- |
+| `mine()` | me/Approvals | `GET /proposals/mine`, giving `InvolvedOut[]` (`{proposal, as}`) | The cache |
+| `status(id)` | both | `GET /proposals/{id}/status`, giving `StatusOut` (`approvals`, `left`, `needs_consent`, `line`, `expires_at`) | The cache |
+| `why(id)` | both ("kyun?") | `GET /proposals/{id}/why` | The cache |
+| `sign(id, decision, reason?)` | me/Approvals | `native.signWithFingerprint` | `native.signOffline`, then a QR back to the group phone |
+| `consent(id, said)` | the member's turn, or her phone | `POST /proposals/{id}/consent` with `{said}` | `proposal.consented` |
+| `cancel(id)` | requester | `POST /proposals/{id}/cancel` | No |
+| `retry(id)` | group phone | `POST /proposals/{id}/execute` (an approved one that waited) | No |
+| `pause(reason)`, `resume()` | me/Approvals (office bearers) | `POST /money/pause`, `POST /money/resume` | No |
+
+### 8.4 Her space (`store/me.ts`): her phone
+
+| Function | Screen | Online calls | Notes |
+| --- | --- | --- | --- |
+| `myPosition()` | me/Khata | `GET /ledger/positions/{me.member_id}` (savings by type, loan, dividend, interest and fines due) | Cached; labelled "as of last sync" |
+| `sayBalance(kind)` | me/Khata | `GET /members/{id}/balance?kind=` gives the `line` to speak | |
+| `myLoans()` | me/Loan | `GET /loans?member_id=`, `GET /loans/{id}` (schedule versions, instalments paid), `GET /loans/{id}/overdue` | |
+| `payByUpi(amount, purpose)` | me/Pay | `POST /bank/upi-requests` gives a `upi://` link; the phone draws the QR or opens a UPI app | Her "haan" on the matched credit: `POST /bank/upi-requests/{id}/answer` |
+| `myConsents()` | me/Privacy | `GET /members/{id}/consents`, `POST .../consents`, `POST .../consents/{purpose}/withdraw` | |
+| `ask(question)` | me/AskSakhi | `POST /assistant/ask`, then `POST /assistant/actions/{id}/answer` | Online only; it only drafts proposals |
+| `goals`, `schemes`, `income`, `messages` | me/... | [blocked] `planner`, `livelihoods`, `notify` | Hidden |
+
+### 8.5 Console (`store/console/*`): browser
+
+| Area | Calls (Appendix A) |
+| --- | --- |
+| Members and profiles | `POST /members`, `DELETE /members/{id}`, `GET/PATCH /members/{id}/profile`, `POST .../status`, `.../name-variants`, `.../lokos-code` |
+| Group profile and bylaws | `POST /groups`, `GET/PATCH /groups/{id}`, `/versions`, `/submit`, `/rejection`, `/lokos-code`, `/parent`, `GET/POST /groups/{id}/bylaws`, `GET /groups/{id}/bylaws/on?day=`, `GET /locations` |
+| People, roles, phones | `POST /people`, `POST /people/{id}/roles`, `POST /roles/{id}/end`, `GET /roles`, `POST/GET /devices`, `POST /devices/{id}/revocations`, `POST /recoveries`, `GET /recoveries/{id}`, `POST /recoveries/{id}/finish`, `PUT /office-bearers`, `POST /office-bearers/proposals` |
+| Cut-off | `POST /cutoff-sheets`, `GET /cutoff-sheets/{id}`, `POST .../rows/{row}/confirm`, `.../submit`, `.../cancel` |
+| Bank | `GET /bank/accounts`, `POST /groups/{id}/bank-accounts`, `POST /bank-accounts/{id}/primary`, `PUT /bank-accounts/{id}/upi`, `POST /bank/accounts/{id}/passbook` (photo) or `/passbook-text`, `POST /bank/rows/{id}/answer`, `POST /bank/accounts/{id}/statement` (CSV), `GET .../rows`, `POST .../reconcile`, `POST .../balance-check`, `GET /bank/tasks`, `POST /bank/tasks/{id}/done` |
+| Books | `GET /ledger/accounts`, `/cash-book`, `/bank-book`, `/loan-ledger`, `/general-ledger`, `/trial-balance`, `/receipts-and-payments`, `/income-and-expenditure`, `/balance-sheet`, `GET /ledger/entries`, `GET /books/check`, `POST /corrections` |
+| Year end | `GET/POST /ledger/periods`, `POST /ledger/share-out`, `POST /members/{id}/settlement` |
+| Loans admin | `GET /loans/products`, `/credit-plan`, `POST /loans/schedule-preview`, `POST /loans/{id}/reschedule`, `/close`, `/write-off`, `GET/POST /group-loans`, `/dues`, `/subvention`, `POST /group-loans/{id}/answer`, `/repayment`, `GET .../cash-credit` |
+| LokOS exports | `GET /lokos/cutoff.xlsx?on=`, `GET /lokos/meetings/{id}.xlsx`, `GET /lokos/profiles.xlsx` (`manage_people`). On Android, save with the Filesystem API and offer Share. |
+
+---
+
+## 9. Voice on the phone (`voice/`)
+
+| Function | Job | Rules |
+| --- | --- | --- |
+| `listen(expect, timeoutMs)` [app: to build] | Turn her speech into `Alternative[]` (`{text, confidence}`) | Order: on-device sherpa-onnx with VAD (A6); if confidence is under 0.6 and online, send the clip to `POST /api/stt`; then the keypad. The mic opens 330 ms after speaking ends (`MIC_DELAY_MS`), so it never hears itself. Listening times come from `flow/states.ts`. |
+| `speak(line)` [built, grows] | Say a `Line` | Order: a cached clip of a fixed line (by phrase key and its arguments' hash); then Android `TextToSpeech` (Hindi voice installed?); then `POST /api/tts` when online. One utterance at a time; "phir se" repeats the last. |
+| `parseLocal(expect, alternatives)` [app: to build] | The offline `understand`: amounts, numbers, yes/no, field names, member names, intents | A TypeScript port of `backend/app/voice/parse/` (numbers, amounts, intents, names, normalize, classify), with the same lexicon (`backend/app/voice/lang/hi/lexicon.json`, copied at build time). It returns the same shape as `UnderstandOut`. |
+| `readbackLocal(kind, values)` [app: to build] | The read-back sentence for a turn, group money or a request, offline | A port of `backend/app/voice/readback.py` and the phrase templates. Number words in Devanagari ("पाँच सौ पचास"). The same input gives exactly the server's `read_back`. |
+| `numberWords`, `formatRupees` | Words and Indian grouping (₹1,25,000) | Shared by readback and screens |
+| `matchName(text)` | Whose turn, from a spoken name | Uses `directory` entries and their `variants` |
+
+**The shared corpus is the acceptance test.** Two parts must pass:
+
+- `parseLocal` must pass `backend/tests/fixtures/voice/hi/corpus.json` (numbers, fractions,
+  amounts, names, intents) at the same bar as the server: 0.95 in each category (as in
+  `tests/voice/test_corpus.py`). It must also pass `backend/tests/fixtures/utterances.json`.
+- `readbackLocal` must produce exactly the server's string for every case in a new fixture file,
+  `backend/tests/fixtures/voice/hi/readback.json`. The server generates that file, so the two can
+  never drift.
+
+**Server referee.** At sync, the server re-parses each `turn.recorded` transcript and compares it
+with the amounts the phone recorded. A mismatch does not refuse the event: her "haan" was to the
+amounts read back, so those amounts stand. It marks the turn `recheck` and tells the bookkeeper.
+
+---
+
+## 10. Flow machines (`flow/`)
+
+Every machine follows today's `flow/machine.ts` pattern:
+
+- a pure reducer `(state, event) -> state`;
+- `state.effect` says the next side effect (speak, listen, call the store, show a QR, finish);
+- effects carry a `seq`, so late replies are ignored;
+- a `use<Name>Flow` hook runs the effects;
+- a Vitest file tests each transition.
+
+| Machine | States | Events | Effects |
+| --- | --- | --- | --- |
+| `turnMachine` [built] | `ask`, `confirm_guess`, `readback`, `which_field`, `correct_amount`, `keypad`, `done` | `START`, `HEARD`, `UNDERSTOOD`, `TX_READY`, `CONFIRMED`, `TAP_YES/NO`, `KEYPAD_SUBMIT`, ... | It already exists. Change `create`/`confirm`/`correct` to the store's `recordTurn`/`confirmTurn`/`correctTurn`, and speak the turn's `dues.line` at `START`. |
+| `quorumMachine` | `waiting(0..3)`, `two_with_reason`, `open`, `offline_qr` | `STATUS(n)`, `QR_SCANNED(sig)`, `REASON_HEARD`, `TIMEOUT` | Poll `openingStatus`; show the QR; `openWithTwo` |
+| `attendanceMachine` | `calling(member i)`, `done` | `HEARD_PRESENT`, `TAP(member)`, `REASON_HEARD` | `markAttendance` in batches |
+| `requestMachine` | `ask_amount`, `ask_purpose`, `ask_period`, `readback`, `appraising`, `group_vote`, `decided`, `proposed` | `UNDERSTOOD`, `YES/NO`, `APPRAISAL(lines)`, `TALLY(y,n,a)` | `requestLoan`, `appraise`, `decide`, `proposeDisbursement` |
+| `groupMoneyMachine` | `pick_kind`, `ask_amount`, `ask_details`, `readback`, `posted` \| `waiting_signatures` | `UNDERSTOOD`, `YES/NO` | `addGroupMoney` |
+| `cashCountMachine` [built, grows] | `counting`, `compare`, `explain`, `ok` | `NOTES(counts)`, `HEARD_TOTAL`, `REASON_HEARD` | `countCash` |
+| `closeMachine` | `checking`, `waiting_proposals`, `closed` | `SUMMARY`, `PROPOSAL_DONE` | `summary`, `close` |
+| `sealMachine` | `requested`, `waiting(0..3)`, `sealed`, `offline_qr` | `STATUS(n)`, `QR_SCANNED` | `requestSeal`, poll the status |
+| `approvalMachine` (her phone) [built, grows] | `listing`, `reading_back`, `asking_haan`, `fingerprint`, `asking_reason`, `done` | `PICK`, `YES/NO`, `SIGNED`, `FAILED` | `speak(read_back)`, `sign` |
+| `offlineApprovalMachine` (both phones) | Group phone: `show_request_qr`, `scan_answer`, `have(n)`. Her phone: `scan_request`, `reading_back`, `fingerprint`, `show_answer_qr` | `SCANNED`, `YES/NO`, `SIGNED` | `qr.show`, `qr.scan`, `signOffline`, `appendEvent('signature.offline')` |
+
+---
+
+## 11. Screens and their workflows
+
+Every screen uses the spec's frame:
+
+- a status strip at the top (meeting, sync state, who is speaking);
+- the main content;
+- one big action at the bottom;
+- a fixed bottom row: mic, help, back. These never move.
+
+Each screen speaks its main point on open. Touch targets are at least 56 dp. Text is at least
+18 sp, and amounts at least 32 sp.
+
+### 11.1 Group phone (`screens/meeting/`)
+
+| Screen | Today's file | What she hears and sees | Calls (section 8.2) | Done when |
+| --- | --- | --- | --- | --- |
+| Home | `Home.tsx` | Next planned date, last seal, sync state and a "needs attention" count; one button, "baithak shuru" | `plan`, `startMeeting` | Starting works online and offline; a second phone sees the meeting as read-only |
+| Quorum | `Quorum.tsx` | Three rings fill as office bearers sign on their own phones; offline, "QR dikhaiye" | `openingStatus`, `openWithTwo`, `offlineApprovalMachine` | Opens with 3 online, with 3 by QR, or with 2 plus a spoken reason |
+| Attendance | `Attendance.tsx` | Photo tiles; tap, or say "haazir"; absent members dimmed with a house icon; a reason asked for each absence | `markAttendance` | All marks reach the server once |
+| Agenda | new | Today's dues in total, requests waiting and reminders, read aloud | `agenda` | Same numbers as `GET /meetings/{id}/agenda` |
+| Member grid | `MemberGrid.tsx` | Tiles with rings: empty, green (paid), amber (part-paid), yellow (recheck) | the caches | Ring state matches the server after sync |
+| Turn | `Turn.tsx` | Her name and photo; her dues spoken (only to her, in her turn); she speaks; read-back; "haan" | `startTurn`, `understand`, `recordTurn`, `confirmTurn`, `correctTurn` | Section 12.3 works online, offline and with the keypad |
+| Requests | new | Loan and withdrawal requests: read back, appraisal reasons spoken, the tally of hands | `requestLoan`, `appraise`, `decide`, `proposeDisbursement`, `requestWithdrawal` | A loan goes from request to proposal; her consent is asked |
+| Group money | new | Kind (grant, receipt, expense, VO repayment, bank deposit or withdrawal), amount, read-back, "haan"; money out waits for signatures | `addGroupMoney`, `bankMoney` | Money in posts; money out shows "waiting for 2" |
+| Cash count | `Summary.tsx` (part) | Note counter (500, 200, 100, 50, 20, 10, coins) that totals itself and speaks any difference | `countCash` | Matches, or the difference is explained by voice |
+| Notes | `NotesScreen.tsx` | Today's notes, read section by section | notes calls | Unchanged behaviour |
+| Close and seal | `Summary.tsx`, `Seal.tsx` | Totals read aloud, waiting proposals listed, then three fingerprints and a seal stamp | `summary`, `close`, `requestSeal` | Sealed online, or by QR offline after sync |
+| Attention | new | Refused events in plain words, each with "kyun?" and what to do | `attention` table | Every refusal reaches an office bearer |
+| Receipts | new | Each member's receipt spoken on the spot [blocked: WhatsApp] | none | |
+
+### 11.2 Her phone (`screens/me/`)
+
+| Screen | What she hears and sees | Calls (section 8.4, 8.3) | Notes |
+| --- | --- | --- | --- |
+| Khata | Savings by type, loan, next due; tap any number to hear it | `myPosition`, `sayBalance` | `FLAG_SECURE`; "as of last sync" |
+| Loan | Schedule, next instalment, amount left, days late if any | `myLoans` | |
+| Approvals (office bearers) | Each proposal read aloud, then "haan" or "nahi", then her fingerprint; "kyun?" | `mine`, `status`, `why`, `sign` | Poll every 20 s while open (S6) |
+| Scan to approve | Offline approval: scan, hear, fingerprint, show the answer QR | `offlineApprovalMachine` | |
+| Pay by UPI | Amount by voice, a UPI link or QR, then "haan" when the credit is matched | `payByUpi` | Only where the bank gave the account a UPI address |
+| Privacy | What is shared, consent by purpose, withdraw | `myConsents` | |
+| Ask Sakhi | Hold to ask | `ask` | Online only |
+| Language and voice | Language, voice speed, text size | local settings | |
+| Goals, Schemes, Income, Messages | [blocked] | none | Hidden |
+
+### 11.3 Console (`screens/console/`): browser first
+
+| Who | Screens | Calls |
+| --- | --- | --- |
+| Bookkeeper | Meetings (list, totals, exports), corrections waiting, bank (rows, reconcile, tasks, passbook review), books and statements, loans admin, LokOS exports | Section 8.5 |
+| CRP | Her groups, new group and bylaws, members and profiles, cut-off import (row by row read-back, then submit), phones and recoveries, bank accounts | Section 8.5 |
+
+`Members.tsx`, `Setup.tsx`, `Ledger.tsx`, `OfficeBearers.tsx` and `Settings.tsx` move here and
+switch to the generated client.
+
+---
+
+## 12. End-to-end workflows
+
+Each is a sequence the app must support exactly. "(Q)" marks a QR step used when offline.
+
+### 12.1 A new phone
+
+1. A CRP makes an enrolment code on the console (S4): `POST /api/enrolments`.
+2. On the new phone: `deviceKey.ensure`, then she types or says the code, then
+   `POST /api/enrolments/redeem` with `{code, public_key, kind}`.
+3. `signIn` (section 3.1), then `GET /api/me`, then `loadSnapshot` (a group phone), or
+   `myPosition` (her phone).
+4. On her phone, if she is an office bearer: `registerPasskey`. Her fingerprint is now her
+   signature.
+5. She hears the consent notice (`GET /api/consent-notice`); her "haan" is recorded through the
+   console's `POST /members/{id}/consents`.
+
+### 12.2 A meeting day, online
+
+1. **Start.** Home, then `startMeeting`. The server makes the meeting (`opening`) and a
+   `meeting_open` proposal.
+2. **Quorum.** Each office bearer's phone shows the request (`mine`), reads it back and signs
+   (`sign`). The group phone polls `openingStatus` until it is `executed`, and the meeting is
+   `open`.
+3. **Attendance.** `markAttendance`.
+4. **Agenda.** `agenda`, read aloud.
+5. **Turns.** For each present member, section 12.3.
+6. **Requests.** Section 12.5.
+7. **Group money.** `addGroupMoney` or `bankMoney`. Money out becomes a proposal; office bearers
+   sign on their phones.
+8. **Cash count.** `countCash`. On a mismatch, a recount or a spoken reason.
+9. **Close.** `close`, once no proposal is waiting.
+10. **Seal.** `requestSeal`, then three signatures; the meeting is `sealed`. "Hisaab jaanchiye"
+    (`GET /api/books/check`) passes.
+
+### 12.3 One member's turn
+
+1. `startTurn(memberId)` gives `TurnOut.dues.line`. It is spoken in her turn only: "Sunita didi,
+   aaj aapki bachat sau rupaye hai...".
+2. `listen("amounts")`, then `understand` (online) or `parseLocal` (offline).
+3. If unsure (`result` is not `clear`): "maine shayad ___ suna?", answered by yes or no.
+4. `recordTurn` gives `read_back`: "बचत सौ, किस्त पाँच सौ। सही है?".
+5. "haan": `confirmTurn(said)`. The member tile turns green, the coin drops and the "saved" chime
+   plays.
+6. "nahi": `which_field`, then `correct_amount`, then `correctTurn`, and back to step 4.
+7. After three failed tries, or noise twice: the keypad. After three, the tile is "recheck" and
+   the bookkeeper moves on.
+8. Offline, the same steps write `turn.started`, `turn.recorded` and `turn.confirmed` (or
+   `turn.corrected`), and `readbackLocal` makes the line.
+
+### 12.4 A meeting day in airplane mode, then sync (the stage's acceptance test)
+
+1. The group phone has a snapshot from its last sync (dues for today, directory, bylaws).
+2. **Start.** `startMeeting` appends `meeting.started`, and this phone takes the meeting lock.
+3. **Quorum (Q).** The group phone shows the request QR (subject: the `meeting.started` event's
+   hash). Each office bearer scans it on her phone, hears it, touches her fingerprint and shows
+   her answer QR. The group phone scans it and appends `signature.offline`. With three, the
+   meeting shows as "open, waiting for check".
+4. **The meeting.** Attendance, turns, group money and requests are all events. Money going out
+   collects signatures by (Q) and shows as "approved, waiting for check".
+5. **Count and close.** The cash count is checked against `expectedCash`; `meeting.closed`.
+6. **Seal (Q).** `meeting.seal_requested`, then three (Q) signatures.
+7. **Back online.** `flushOutbox`. The server applies each event once, in order, verifies every
+   offline signature and posts money only after that. Each result comes back. `pullChanges`
+   then updates the caches.
+8. **Refusals.** A refused event (an offline signature too old, a member who had left) appears
+   under Attendance with its reason and "kyun?"; office bearers decide what to redo.
+9. **The test.** Run the same meeting twice, once online and once in airplane mode then synced.
+   The journal totals, positions and seal totals are identical. Then send the whole batch again:
+   every answer is `duplicate`, and the books do not change.
+
+### 12.5 A loan, from request to money
+
+1. **Request.** `requestLoan`, then read back, then her "haan" (`loan_request.answered`).
+2. **Appraisal.** `appraise` (online): each check is spoken. Offline, it says "jaanch sync ke
+   baad" ("checked after sync").
+3. **Decision.** The group votes; `decide(yes, no, abstain)` is read back.
+4. **Proposal.** `proposeDisbursement` makes a `loan` proposal: her consent (`consent`), then two
+   office bearers, or three at or above the bylaws' `large_loan_from`.
+5. **Money.** When signed, the server pays it out of cash or the bank, and her schedule exists.
+   On her phone, the loan screen shows it.
+
+### 12.6 An office bearer approves on her own phone (online)
+
+1. **Notice.** Her phone polls `mine` and chimes "needs attention".
+2. **Read-back.** She opens Approvals: `proposal.read_back` is spoken; "kyun?" plays `why`.
+3. **"haan".** `signWithFingerprint(id, "approve")`, then the fingerprint, then `StatusOut.line`
+   is spoken: "do mein se ek ho gaya" ("one of two done").
+4. **"nahi".** She is asked for her reason by voice, then `sign(id, "reject", reason)`.
+
+### 12.7 A correction after "haan"
+
+1. **The ask.** On the group phone, before the seal, `correctTurn` after "haan" creates a
+   `correction` proposal (2 signatures). The original entry stays; when it executes, a reversal
+   and a new entry post.
+2. **After the seal.** Only the console, through `POST /api/corrections`, again with 2 signatures.
+
+### 12.8 A lost phone
+
+1. **Report it.** The console calls `POST /api/recoveries`, and two office bearers plus the CRP
+   sign.
+2. **Revoke.** The old device and its passkeys are revoked; its unsent events are lost (D5).
+3. **New phone.** `POST /api/recoveries/{id}/finish` binds it, then `registerPasskey` again.
+
+### 12.9 Bringing in a group with paper books (CRP, console)
+
+1. `POST /api/cutoff-sheets`, then each row read back and confirmed (`.../rows/{n}/confirm`),
+   then `submit`.
+2. The CRP and two office bearers sign; the opening entries post in a closed cut-off meeting.
+   Office bearers then seal that meeting.
+3. `GET /api/lokos/cutoff.xlsx` gives the LokOS workbook with the same totals.
+
+---
+
+## 13. Errors, retries and what she hears
+
+**Every error comes in one shape.**
+
+```json
+{"error": {"code": "turn_member_absent", "message": "...", "speak": "...", "show": "..."}}
+```
+
+`api/errors.ts` turns it into `ApiError`; screens speak `speak` and show `show`. They never show
+`message`, which is for logs.
+
+| Status | Meaning | The app does |
+| --- | --- | --- |
+| `0` (no network) | Offline | Meeting writes are already in the outbox. Reads use the cache with "pichhle sync tak". |
+| `401` | Access token expired | `refresh()` once, then retry. If refresh fails, sign in again with the device key. If the device is revoked, show "yeh phone band kar diya gaya hai" ("this phone has been switched off"). |
+| `403` | Not allowed for this role | Speak the line, then go back |
+| `404` | Gone (deleted, or another group) | Refresh the cache |
+| `409` | Wrong state (already decided, meeting not open, books sealed) | Speak the line and refresh the screen's data |
+| `422` | Not understood, or refused by a rule (`above_limit`, bad amount) | Speak the line and ask again; the keypad after two tries |
+| `503` | A provider is not running (speech, OCR, LLM) | Fall back (section 9) and say so once |
+
+**Retry rules.**
+
+- Writes made online carry the event id as an `Idempotency-Key` header. This is S5; the server
+  stores the response per key for 24 hours. A retried tap therefore never posts twice.
+- Reads retry up to three times with backoff.
+- Do not retry a 4xx.
+
+**Logging.** Use no third-party crash reporter that sends data out of India. Logs on the phone
+keep codes and ids, never a name next to an amount.
+
+---
+
+## 14. Security checklist for the app
+
+This follows the spec and OWASP MASVS. Part A8 checks every line.
+
+- [ ] Device key, passkeys and the secure-store key live in the Android Keystore (StrongBox where
+      present) and are not exportable.
+- [ ] The SQLCipher database key comes from the secure store; nothing sensitive is in
+      `localStorage`, `SharedPreferences` in the clear, or logs.
+- [ ] The group phone never registers a passkey or signs a proposal (checked in the plugin, not
+      only the UI).
+- [ ] Certificate pinning through `network_security_config.xml`: the SPKI SHA-256 of the server
+      key plus a backup pin, with cleartext traffic off.
+- [ ] `FLAG_SECURE` is on for khata, turn, summary and console books.
+- [ ] Every read-back finishes before her "haan" is accepted. A tap on "haan" counts only after
+      the read-back was spoken or shown in full.
+- [ ] `android:allowBackup="false"`; no data in external storage except a LokOS export she saves.
+- [ ] The release build is minified, debugging is off, and the WebView is not debuggable.
+- [ ] Play Integrity token sent at binding (`integrity_token`) once the server's checker is
+      configured.
+- [ ] Revoked device: on a `device_revoked` answer, wipe tokens and the database key.
+- [ ] CI: an Android build, MobSF static scan, `npm audit`, and gitleaks over `frontend/android`.
+
+---
+
+## 15. Build plan: parts for agents
+
+Server parts and app parts run in parallel where the arrows allow.
+
+```
+S1 roles + /me ─────────────┐
+S5 contract + withdrawals ──┼─▶ A1 app restructure, generated client, store layer (online)
+                            │        │
+S2 sync ────────────────────┼────────┼─▶ A2 offline core (event log, outbox, pull)  ──┐
+S3 offline signatures ──────┘        │                                                ├─▶ A7 screens ─▶ A8 hardening
+A3 parseLocal + readbackLocal (no deps) ──────────────────────────────────────────────┤
+S4 passkeys origin + enrolment ─▶ A4 Capacitor shell ─▶ A5 passkeys + QR ─────────────┤
+                                       └─▶ A6 on-device voice ─────────────────────────┘
+```
+
+**What needs the person, not the agent.**
+
+- A4 to A6 need Android Studio, with the SDK and an emulator, on the Mac.
+- They also need one low-end Android phone (Android 9 or later, with a fingerprint sensor) for
+  passkeys and voice.
+- S4 needs the production domain, to serve `assetlinks.json`.
+
+| Part | Builds | Needs | Done when |
+| --- | --- | --- | --- |
+| **S1** Roles and `/me` | Section 4, S1 | none | Role tests for member, bookkeeper and office bearer pass on every route; `GET /api/me`, `GET /api/group/totals` |
+| **S2** Sync | Section 4, S2 and Appendix B; a migration for `device_event`, `change` and client ids | S1 | Section 4, S2 "Done when"; a whole meeting replayed from events equals the same meeting done online |
+| **S3** Offline signatures | Section 4, S3; a migration for `offline_nonce` | S2 | Section 4, S3 "Done when" |
+| **S4** Android passkeys and enrolment | Settings, `assetlinks.json`, enrolment routes and migration | S1 | A test with `tests/authenticator.py` using an `android:apk-key-hash:` origin; an enrolment test for single use, expiry and tries |
+| **S5** Contract | `/api/v1`, `operation_id`s, response models, the CI drift check, the withdrawal route, the `Idempotency-Key` store | S1 | Generated types compile; the drift check fails on purpose once |
+| **A1** Restructure | The section 5.1 folders, the generated client, the token-aware `api/client.ts`, the `store/` online implementations of section 8, the turn machine moved to `/api/turns/*`, routing by mode | S1, S5 | `npm test && npm run build` pass; the browser app runs a full meeting on the new routes; no screen calls `fetch` |
+| **A2** Offline core | Section 7, with a storage interface (in-memory for Vitest, SQLCipher in A4) and canonical JSON and hash fixtures shared with the server | S2, A1 | Vitest: an offline meeting is appended, flushed to a test server (CI starts the backend) and gives the same books as online; a repeat flush is all `duplicate` |
+| **A3** Local parser and read-back | Section 9, `voice/parse/` and `voice/readback/` in TS, plus the server-generated `readback.json` | none | Corpus at 0.95 or better in each category; read-back strings identical |
+| **A4** Android shell | `android/`, Capacitor config, `DeviceKey` and `SecureStore` plugins, SQLCipher, enrolment and sign-in screens | S4, A1 | On the phone: enrol, sign in, see Home; the database file is unreadable without the key |
+| **A5** Passkeys and QR | `Passkeys` plugin, `signWithFingerprint`, `signOffline`, `qr.show`, `qr.scan`, `offlineApprovalMachine` | S3, S4, A4 | An office bearer signs online on her phone; three sign by QR in airplane mode and the server accepts them on sync |
+| **A6** On-device voice | `Sherpa` plugin (VAD and ASR), model download per language, cached clips, Android TTS | A3, A4 | A turn in airplane mode by voice; read-back starts within 1.5 s on the test phone |
+| **A7** Screens | Section 11, one screen per sub-part; each with its machine and tests | A1 (online), A2 (offline) | Each screen's "Done when"; stage acceptance, section 12.4 |
+| **A8** Hardening | Section 14 checklist, CI Android build, MobSF | all | Checklist ticked; CI green |
+
+**Instructions to paste into each agent's task.**
+
+> You are building part `<X>` of docs/ANDROID_APP.md for Lekha Sakhi. First read CLAUDE.md,
+> sections 1 to 3 of docs/ANDROID_APP.md, and the sections your part names. Then read the code
+> you will touch. Keep to CLAUDE.md's rules:
+>
+> - whole-rupee integers;
+> - ULIDs;
+> - India time;
+> - `fail(code, phrase_key)` with Devanagari phrases;
+> - one Alembic migration per schema change;
+> - no new dependency without a reason, pinned exactly;
+> - no secrets in the repo.
+>
+> Write tests first for every function in your part's table. Run
+> `cd backend && python -m pytest -q` and `cd frontend && npm test && npm run build` before
+> saying you are done. Report what you built in the part's own terms, and every gap.
+
+---
+
+## 16. Open decisions
+
+Each needs a person's answer before its part starts. The recommended choice is first.
+
+| # | Question | Options | Affects |
+| --- | --- | --- | --- |
+| D1 | How does the first phone bind, and how does the console sign in? | (a) Enrolment codes from an admin or CRP (S4), and console sign-in by passkey on the laptop (WebAuthn, new `POST /api/sessions/passkey`). (b) A QR from an already-signed-in phone. | S4, A4, console |
+| D2 | What does an offline signature sign? | (a) The request event's hash (S3). (b) The proposal's payload hash, computed on the phone the server's way (fragile). | S3, A5 |
+| D3 | Passkeys on Android | (a) Native Credential Manager through our plugin, with the server accepting the `android:apk-key-hash:` origin. (b) WebView WebAuthn (`androidx.webkit`) with Capacitor's hostname set to the real domain. | S4, A5 |
+| D4 | How long may an offline approval wait for sync? | 72 hours (recommended), 24 hours, or 7 days (the `withdrawal` rule's own lifetime) | S3 |
+| D5 | What happens to unsent events on a lost phone? | (a) They are lost; the meeting is re-entered from paper. (b) An encrypted backup to her own Google account (adds risk) | A2, recovery |
+| D6 | What may a member see of the group? | (a) Group totals and meeting list, never another member's balance. (b) Also the member list with no amounts | S1, me/ |
+| D7 | Minimum Android version | 9 (spec). Check passkeys through Play services on the test phone; if they fail, raise the minimum to 10. | A4 |
+
+---
+
+## Appendix A: every API endpoint today
+
+Generated on 9 December 2026 from the server's OpenAPI spec, with each route's role read from
+its code.
+
+- **Who:** the role checked (`run_meeting`, `manage_people`, `read_group`). "signed in" means
+  no role check beyond row-level security; section 4, S1 fixes each of those. "no token" means
+  open: health and sign-in only.
+- **Body:** the request model and its fields; `?` marks optional.
+- **Returns:** the response model; `JSON` means an untyped `dict` today (S5).
+
+Every path is also reachable under `/api/v1` once S5 lands. Regenerate this table with the
+script in S5 instead of editing it by hand.
+### `routes/assistant.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `POST /api/assistant/actions/{action_id}/answer` | signed in |  | `ActionAnswerIn` {text?: str, alternatives?: str[], decision?: yes\|no \| null} | ActionAnswerOut |
+| `POST /api/assistant/ask` | signed in |  | `AskIn` {question: str, alternatives?: str[], meeting_id?: str \| null, context_member_id?: str \| null} | AskOut |
+
+### `routes/bank.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `POST /api/bank/accounts/{account_id}/statement` | run_meeting |  | multipart: file: str | JSON |
+| `POST /api/bank/accounts/{account_id}/passbook` | run_meeting |  | multipart: photo: str | JSON |
+| `PUT /api/bank-accounts/{account_id}/upi` | manage_people |  | `UpiAddressIn` {address?: str \| null} | JSON |
+| `GET /api/bank/accounts` | read_group |  |  | object[] |
+| `POST /api/bank/accounts/{account_id}/balance-check` | run_meeting |  | `BalanceIn` {stated: int, on?: str \| null} | JSON |
+| `POST /api/bank/accounts/{account_id}/passbook-text` | run_meeting |  | `TextIn` {text: str} | JSON |
+| `POST /api/bank/accounts/{account_id}/reconcile` | run_meeting |  | `app__routes__bank__PeriodIn` {start: str, end: str} | JSON |
+| `GET /api/bank/accounts/{account_id}/rows` | read_group | status? |  | object[] |
+| `POST /api/bank/rows/{row_id}/answer` | run_meeting |  | `RowAnswerIn` {said: str, direction?: str \| null} | JSON |
+| `GET /api/bank/tasks` | read_group | status? |  | object[] |
+| `POST /api/bank/tasks/{task_id}/done` | run_meeting |  | `TaskDoneIn` {note: str} | JSON |
+| `GET /api/bank/transactions` | read_group | account_id? |  | object[] |
+| `POST /api/bank/transactions` | run_meeting |  | `TransactionIn` {account_id: str, kind: str, amount: int, value_date?: str \| null, mode?: str, reference?: str, cheque_no?: str, to_account_id?: str \| null, meeting_id?: str \| null} | JSON |
+| `POST /api/bank/transactions/{row_id}/answer` | run_meeting |  | `AnswerIn` {said: str} | JSON |
+| `POST /api/bank/upi-credits/match` | run_meeting |  | `ReferenceIn` {reference: str} | JSON |
+| `GET /api/bank/upi-requests` | read_group | member_id? |  | object[] |
+| `POST /api/bank/upi-requests` | her-own, run_meeting |  | `UpiRequestIn` {member_id: str, amount: int, purpose?: str, account_id?: str \| null} | JSON |
+| `POST /api/bank/upi-requests/{request_id}/answer` | her-own, run_meeting |  | `AnswerIn` {said: str} | JSON |
+
+### `routes/books.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `GET /api/books/check` | signed in |  |  | BooksCheckOut |
+| `POST /api/corrections` | signed in |  | `CorrectionIn` {entry_id: str, reason: str} | ProposalOut |
+| `GET /api/ledger/entries` | signed in | limit? |  | EntryRowOut[] |
+
+### `routes/config.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `GET /api/config` | signed in |  |  | JSON |
+| `GET /api/phrases` | signed in |  |  | JSON |
+
+### `routes/demo.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `POST /api/demo/reset` | signed in |  | ResetIn \| null | GroupOut \| null |
+
+### `routes/group.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `GET /api/group` | signed in |  |  | GroupOut |
+| `POST /api/group` | signed in |  | `GroupIn` {name: str, savings_per_meeting?: int, interest_rate_percent_per_month?: int, meeting_frequency?: weekly\|fortnightly\|monthly, opening_earnings?: int \| null} | GroupOut |
+
+### `routes/health.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `GET /api/health` | no token (open) |  |  | JSON |
+
+### `routes/identity.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `GET /api/consent-notice` | signed in |  |  | NoticeOut |
+| `GET /api/devices` | manage_people | person_id? |  | DeviceOut[] |
+| `POST /api/devices` | manage_people |  | `DeviceIn` {person_id: str, public_key: str, app_version: str, kind?: str, label?: str, integrity_token?: str \| null} | DeviceOut |
+| `POST /api/devices/{device_id}/revocations` | manage_people |  | `ReasonIn` {reason: str} | ProposalOut |
+| `POST /api/members/{member_id}/aadhaar-check` | manage_people |  | `AadhaarIn` {token: str, method: str} | AadhaarOut |
+| `GET /api/members/{member_id}/consents` | signed in |  |  | ConsentsOut |
+| `POST /api/members/{member_id}/consents` | manage_people |  | `app__identity__schemas__ConsentIn` {purposes: str[], said: str, notice_version: str, language?: str} | ConsentsOut |
+| `POST /api/members/{member_id}/consents/{purpose}/withdraw` | manage_people |  | `WithdrawIn` {said?: str} | ConsentsOut |
+| `PUT /api/members/{member_id}/pin` | manage_people |  | `PinIn` {pin: str} | PhraseOut |
+| `POST /api/members/{member_id}/pin/check` | run_meeting |  | `PinIn` {pin: str} | PinCheckOut |
+| `POST /api/members/{member_id}/voiceprint` | manage_people |  | `VoiceEnrolIn` {clips: str[]} | VoiceprintOut |
+| `POST /api/members/{member_id}/voiceprint/check` | run_meeting |  | `VoiceClipIn` {clip: str} | VoiceCheckOut |
+| `POST /api/people` | manage_people |  | `PersonIn` {name: str, phone?: str \| null} | JSON |
+| `POST /api/people/{person_id}/roles` | manage_people |  | `RoleIn` {role: str, member_id?: str \| null, resolution?: str} | RoleOut |
+| `POST /api/recoveries` | manage_people |  | `RecoveryIn` {person_id: str, reason: str} | RecoveryOut |
+| `GET /api/recoveries/{recovery_id}` | signed in |  |  | RecoveryOut |
+| `POST /api/recoveries/{recovery_id}/finish` | manage_people |  | `RecoveryFinishIn` {public_key: str, app_version: str, label?: str, integrity_token?: str \| null} | DeviceOut |
+| `GET /api/roles` | signed in |  |  | RoleOut[] |
+| `POST /api/roles/{role_id}/end` | manage_people |  |  | RoleOut |
+
+### `routes/ledger.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `GET /api/ledger/accounts` | signed in | on? |  | object[] |
+| `GET /api/ledger/balance-sheet` | signed in | on? |  | JSON |
+| `GET /api/ledger/bank-book` | signed in | start?, end? |  | JSON |
+| `GET /api/ledger/cash-book` | signed in | start?, end? |  | JSON |
+| `POST /api/ledger/fingerprints/{day}` | signed in |  |  | JSON |
+| `GET /api/ledger/general-ledger` | signed in | start?, end?, account? |  | object[] |
+| `GET /api/ledger/income-and-expenditure` | signed in | start?, end? |  | JSON |
+| `GET /api/ledger/loan-ledger` | signed in | start?, end?, member_id? |  | JSON |
+| `GET /api/ledger/periods` | signed in |  |  | object[] |
+| `POST /api/ledger/periods` | signed in |  | `app__routes__ledger__PeriodIn` {kind: str, start: str} | JSON |
+| `GET /api/ledger/positions/{member_id}` | signed in | on? |  | JSON |
+| `GET /api/ledger/rebuild` | signed in |  |  | JSON |
+| `GET /api/ledger/receipts-and-payments` | signed in | start?, end? |  | JSON |
+| `GET /api/ledger/seals/{seal_id}/proof` | signed in |  |  | JSON |
+| `POST /api/ledger/share-out` | signed in |  | `ShareOutIn` {year_start: str, meeting_id: str, paid_in?: str} | ProposalOut |
+| `GET /api/ledger/trial-balance` | signed in | on? |  | JSON |
+| `POST /api/members/{member_id}/settlement` | signed in |  | `SettlementIn` {meeting_id: str} | ProposalOut |
+
+### `routes/loans.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `GET /api/group-loans` | signed in |  |  | object[] |
+| `POST /api/group-loans` | signed in |  | `GroupLoanIn` {meeting_id: str, institution: str, loan_type: str, amount: int, rate_bp_per_year: int, period_months: int, disbursed_on: str, effective_on?: str \| null, moratorium_months?: int, method?: str, frequency?: str, lender_name?: str, account_number?: str, fund_source?: str, credit_limit?: int, drawing_power?: int, renewal_on?: str \| null, mode?: str, reference?: str} | JSON |
+| `GET /api/group-loans/dues` | signed in | day? |  | JSON |
+| `GET /api/group-loans/subvention` | signed in | start?, end? |  | JSON |
+| `POST /api/group-loans/{group_loan_id}/answer` | signed in |  | `AnswerIn` {said: str} | JSON |
+| `GET /api/group-loans/{group_loan_id}/cash-credit` | signed in | day? |  | JSON |
+| `POST /api/group-loans/{group_loan_id}/repayment` | signed in |  | `GroupRepayIn` {meeting_id: str, amount: int, mode?: str, interest?: int \| null, reference?: str} | ProposalOut |
+| `GET /api/loans` | signed in | member_id? |  | object[] |
+| `GET /api/loans/credit-plan` | signed in |  |  | JSON |
+| `GET /api/loans/products` | signed in |  |  | object[] |
+| `GET /api/loans/requests` | signed in | status? |  | object[] |
+| `POST /api/loans/requests` | signed in |  | `RequestIn` {member_id: str, amount: int, purpose: str, period_months: int, category?: str, valid_until?: str \| null, utterance?: str} | JSON |
+| `POST /api/loans/requests/{request_id}/answer` | signed in |  | `AnswerIn` {said: str} | JSON |
+| `POST /api/loans/requests/{request_id}/appraise` | signed in |  |  | JSON |
+| `POST /api/loans/requests/{request_id}/decision` | signed in |  | `DecisionIn` {meeting_id: str, decision: str, yes: int, no: int, abstain?: int} | JSON |
+| `POST /api/loans/requests/{request_id}/disbursement` | signed in |  | `DisbursementIn` {meeting_id: str, fund_source?: str, paid_from?: str, terms?: TermsIn} | ProposalOut |
+| `POST /api/loans/schedule-preview` | signed in |  | `PreviewIn` {amount: int, months: int, rate_percent_per_month?: int \| null, rate_bp_per_year?: int \| null, method?: str, frequency?: str, moratorium_months?: int, starts_on: str} | JSON |
+| `GET /api/loans/{loan_id}` | signed in |  |  | JSON |
+| `POST /api/loans/{loan_id}/close` | signed in |  |  | JSON |
+| `GET /api/loans/{loan_id}/overdue` | signed in | day? |  | JSON |
+| `POST /api/loans/{loan_id}/reschedule` | signed in |  | `RescheduleIn` {months: int, moratorium_months?: int, method?: str \| null, frequency?: str \| null, reason: str, meeting_id?: str \| null} | ProposalOut |
+| `GET /api/loans/{loan_id}/split` | signed in | amount, day? |  | JSON |
+| `POST /api/loans/{loan_id}/write-off` | signed in |  | `WriteOffIn` {meeting_id: str, resolution: str} | ProposalOut |
+
+### `routes/lokos.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `GET /api/lokos/cutoff.xlsx` | manage_people | on? |  | JSON |
+| `GET /api/lokos/meetings/{meeting_id}.xlsx` | manage_people |  |  | JSON |
+| `GET /api/lokos/profiles.xlsx` | manage_people |  |  | JSON |
+
+### `routes/meetings.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `POST /api/group-transactions/{row_id}/confirm` | run_meeting |  | `SaidIn` {said: str} | GroupTransactionOut |
+| `GET /api/meetings` | signed in |  |  | MeetingListItem[] |
+| `POST /api/meetings` | run_meeting |  | MeetingCreate \| null | MeetingOut |
+| `GET /api/meetings/plan` | signed in | start, end |  | PlannedOut[] |
+| `GET /api/meetings/{meeting_id}` | signed in |  |  | MeetingOut |
+| `GET /api/meetings/{meeting_id}/agenda` | signed in |  |  | AgendaOut |
+| `GET /api/meetings/{meeting_id}/attendance` | signed in |  |  | MarkOut[] |
+| `PUT /api/meetings/{meeting_id}/attendance` | signed in |  | `AttendanceIn` {present_member_ids: str[]} | JSON |
+| `POST /api/meetings/{meeting_id}/attendance/marks` | run_meeting |  | `MarksIn` {marks: MarkIn[]} | MarkOut[] |
+| `POST /api/meetings/{meeting_id}/cash-count` | signed in |  | `CashCountIn` {counted?: int \| null, notes?: object \| null, reason?: str} | CashCountOut |
+| `POST /api/meetings/{meeting_id}/close` | run_meeting |  |  | CloseOut |
+| `GET /api/meetings/{meeting_id}/dues/{member_id}` | signed in |  |  | DuesOut |
+| `GET /api/meetings/{meeting_id}/export.csv` | signed in |  |  | JSON |
+| `GET /api/meetings/{meeting_id}/group-transactions` | signed in |  |  | GroupTransactionOut[] |
+| `POST /api/meetings/{meeting_id}/group-transactions` | run_meeting |  | `GroupTransactionIn` {kind: bank_deposit\|bank_withdrawal\|vo_repayment\|expense\|grant\|other_receipt, amount: int, interest?: int, mode?: cash\|bank\|online, institution?: \|VO\|CLF\|SRLM\|Bank\|Others, reference?: str, purpose?: str} | GroupTransactionOut |
+| `POST /api/meetings/{meeting_id}/open-with-reason` | signed in |  | `OpenWithReasonIn` {reason: str} | MeetingOut |
+| `POST /api/meetings/{meeting_id}/seal` | signed in |  |  | ProposalOut |
+| `GET /api/meetings/{meeting_id}/summary` | signed in |  |  | SummaryOut |
+| `GET /api/meetings/{meeting_id}/totals` | signed in |  |  | JSON |
+| `POST /api/practice-meetings` | read_group |  |  | PracticeOut |
+| `GET /api/practice-meetings/{practice_id}` | signed in |  |  | PracticeOut |
+| `POST /api/practice-meetings/{practice_id}/confirm` | signed in |  | `SaidIn` {said: str} | PracticeOut |
+| `POST /api/practice-meetings/{practice_id}/end` | signed in |  |  | PracticeOut |
+| `POST /api/practice-meetings/{practice_id}/turns` | signed in |  | `PracticeTurnIn` {savings?: int, repayment?: int, fine?: int, transcript?: str \| null, alternatives?: AlternativeIn[], confidence?: num \| null, source?: browser\|server\|sarvam\|wispr\|keypad\|vosk, member_id: str} | PracticeOut |
+
+### `routes/members.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `POST /api/members` | signed in |  | `MemberIn` {name_roman: str, name_devanagari?: str, savings_total?: int, loan_principal?: int, aliases?: str[], consent?: ConsentAnswer \| null} | MemberOut |
+| `DELETE /api/members/{member_id}` | her-own |  |  | JSON |
+| `GET /api/members/{member_id}/balance` | signed in | kind? |  | BalanceOut |
+
+### `routes/notes.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `GET /api/meetings/{meeting_id}/notes` | signed in |  |  | NotesOut |
+| `POST /api/meetings/{meeting_id}/notes/approve` | signed in |  |  | NotesOut |
+| `POST /api/meetings/{meeting_id}/notes/draft` | signed in |  | DraftIn \| null | NotesOut |
+| `GET /api/meetings/{meeting_id}/notes/export` | signed in | format? |  | JSON |
+| `POST /api/meetings/{meeting_id}/notes/items/{item_id}/correct` | signed in |  | `NoteCorrectIn` {action: remove\|replace, text_hi?: str} | JSON |
+| `GET /api/meetings/{meeting_id}/notes/readback` | signed in |  |  | JSON |
+| `POST /api/meetings/{meeting_id}/notes/sections/{key}/approve` | signed in |  |  | NotesOut |
+
+### `routes/people.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `GET /api/office-bearers` | signed in |  |  | OfficeBearersOut |
+| `PUT /api/office-bearers` | manage_people |  | `OfficeBearersIn` {president: str, secretary: str, treasurer: str, resolution?: str} | OfficeBearersOut |
+| `POST /api/people/{person_id}/passkeys` | manage_people |  | `PasskeyIn` {credential: object, device_label?: str} | PhraseOut |
+| `POST /api/people/{person_id}/passkeys/options` | manage_people |  |  | JSON |
+
+### `routes/proposals.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `GET /api/money` | signed in |  |  | JSON |
+| `POST /api/money/pause` | signed in |  | `PauseIn` {reason?: str} | ProposalOut |
+| `POST /api/money/resume` | signed in |  |  | ProposalOut |
+| `POST /api/office-bearers/proposals` | manage_people |  | `OfficeBearersIn` {president: str, secretary: str, treasurer: str, resolution?: str} | ProposalOut |
+| `GET /api/proposals` | signed in | meeting_id? |  | ProposalOut[] |
+| `GET /api/proposals/mine` | signed in |  |  | InvolvedOut[] |
+| `GET /api/proposals/{proposal_id}` | signed in |  |  | ProposalOut |
+| `POST /api/proposals/{proposal_id}/cancel` | signed in |  |  | ProposalOut |
+| `POST /api/proposals/{proposal_id}/consent` | signed in |  | `app__approvals__schemas__ConsentIn` {said: str} | ProposalOut |
+| `POST /api/proposals/{proposal_id}/execute` | signed in |  |  | ProposalOut |
+| `POST /api/proposals/{proposal_id}/signatures` | signed in |  | `SignatureIn` {credential: object, decision?: approve\|reject, reason?: str} | ProposalOut |
+| `POST /api/proposals/{proposal_id}/signatures/options` | signed in |  | `SignatureOptionsIn` {person_id: str} | JSON |
+| `GET /api/proposals/{proposal_id}/status` | signed in |  |  | StatusOut |
+| `GET /api/proposals/{proposal_id}/why` | signed in |  |  | PhraseOut |
+
+### `routes/registry.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `POST /api/bank-accounts/{account_id}/primary` | manage_people |  |  | BankAccountOut |
+| `POST /api/cutoff-sheets` | manage_people |  | `CutoffIn` {cutoff_date: str, rows: object[], earnings?: int} | CutoffOut |
+| `GET /api/cutoff-sheets/{sheet_id}` | manage_people |  |  | CutoffOut |
+| `POST /api/cutoff-sheets/{sheet_id}/cancel` | manage_people |  |  | PhraseOut |
+| `POST /api/cutoff-sheets/{sheet_id}/rows/{row}/confirm` | manage_people |  | `SaidIn` {said: str} | CutoffOut |
+| `POST /api/cutoff-sheets/{sheet_id}/submit` | manage_people |  |  | ProposalOut |
+| `GET /api/directory` | signed in |  |  | DirectoryOut |
+| `POST /api/groups` | signed in |  | `GroupCreateIn` {name: str, shg_type?: str \| null, special_tags?: str[] \| null, formation_date?: str \| null, promoted_by?: str \| null, status?: str \| null, system_tag?: str \| null, address?: str \| null, lgd_code?: str \| null, kind?: str} | ProfileOut |
+| `GET /api/groups/{group_id}` | read_group |  |  | ProfileOut |
+| `PATCH /api/groups/{group_id}` | manage_people |  | `GroupUpdateIn` {name?: str \| null, shg_type?: str \| null, special_tags?: str[] \| null, formation_date?: str \| null, promoted_by?: str \| null, status?: str \| null, system_tag?: str \| null, address?: str \| null, lgd_code?: str \| null, reason?: str} | ProfileOut |
+| `GET /api/groups/{group_id}/bank-accounts` | read_group | member_id? |  | BankAccountOut[] |
+| `POST /api/groups/{group_id}/bank-accounts` | manage_people |  | `BankAccountIn` {member_id?: str \| null, bank_name: str, branch: str, ifsc: str, number: str, opened_on?: str \| null, passbook_checked?: bool} | BankAccountOut |
+| `GET /api/groups/{group_id}/bylaws` | read_group |  |  | BylawsOut[] |
+| `POST /api/groups/{group_id}/bylaws` | manage_people |  | `BylawsIn` {rules: object, effective_from: str, resolution: str} | BylawsOut |
+| `GET /api/groups/{group_id}/bylaws/on` | read_group | day |  | BylawsOut |
+| `POST /api/groups/{group_id}/lokos-code` | manage_people |  | `LokosCodeIn` {code: str, on: str} | ProfileOut |
+| `POST /api/groups/{group_id}/parent` | manage_people |  | `ParentIn` {parent_id: str} | ProfileOut |
+| `POST /api/groups/{group_id}/rejection` | manage_people |  | `NoteIn` {note: str} | ProfileOut |
+| `POST /api/groups/{group_id}/submit` | manage_people |  |  | ProfileOut |
+| `GET /api/groups/{group_id}/versions` | read_group |  |  | VersionOut[] |
+| `GET /api/locations` | signed in | q?, codes?, level?, parent?, limit? |  | PlaceOut[] |
+| `POST /api/members/{member_id}/lokos-code` | manage_people |  | `LokosCodeIn` {code: str, on: str} | MemberProfileOut |
+| `POST /api/members/{member_id}/name-variants` | run_meeting |  | `VariantIn` {text: str} | MemberProfileOut |
+| `GET /api/members/{member_id}/profile` | read_group |  |  | MemberProfileOut |
+| `PATCH /api/members/{member_id}/profile` | manage_people |  | `MemberProfileIn` {name_roman?: str \| null, name_devanagari?: str \| null, relation_name?: str \| null, relation_type?: str \| null, gender?: str \| null, date_of_birth?: str \| null, age_years?: int \| null, language?: str \| null, phones?: str[] \| null, kyc_document_type?: str \| null, kyc_id_type?: str \| null, kyc_id_number?: str \| null, insurance_type?: str \| null, insurance_valid_until?: str \| null, cadre_category?: str \| null, cadre_role?: str \| null, nominee_name?: str \| null, nominee_relation?: str \| null, photo_key?: str \| null, joined_on?: str \| null} | MemberProfileOut |
+| `POST /api/members/{member_id}/status` | manage_people |  | `MemberStatusIn` {status: str, reason?: str, on?: str \| null} | MemberProfileOut |
+
+### `routes/sign_in.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `POST /api/sessions` | no token (open) |  | `SessionIn` {device_id: str, challenge: str, signature: str} | TokensOut |
+| `POST /api/sessions/challenge` | no token (open) |  | `DeviceChallengeIn` {device_id: str} | DeviceChallengeOut |
+| `POST /api/sessions/end` | no token (open) |  |  |  |
+| `POST /api/sessions/refresh` | no token (open) |  | `RefreshIn` {refresh_token: str, challenge: str, signature: str} | TokensOut |
+
+### `routes/speech.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `POST /api/stt` | signed in |  | multipart: audio?: str \| null, language?: str, expect?: str | HeardOut |
+| `POST /api/meetings/{meeting_id}/dictate` | signed in |  | multipart: audio?: str \| null, language?: str, member_id?: str \| null | DictateOut |
+| `POST /api/tts` | signed in |  | `TtsIn` {text?: str, phrase_key?: str \| null, language?: str, voice?: str \| null, pace?: num} | SpokenOut |
+| `GET /api/voice/languages` | signed in |  |  | LanguageOut[] |
+
+### `routes/transactions.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `POST /api/meetings/{meeting_id}/turns` | signed in |  | `TurnIn` {member_id: str, paid_by_member_id?: str \| null} | TurnOut |
+| `POST /api/transactions` | signed in |  | `TransactionCreate` {meeting_id: str, member_id: str, savings?: int, repayment?: int, fine?: int, transcript?: str \| null, alternatives?: AlternativeIn[], confidence?: num \| null, source?: browser\|server\|sarvam\|wispr\|keypad\|vosk} | TransactionOut |
+| `POST /api/transactions/{transaction_id}/confirm` | signed in |  |  | ConfirmOut |
+| `POST /api/transactions/{transaction_id}/correct` | signed in |  | `CorrectIn` {field: savings\|repayment\|fine, amount: int} | TransactionOut |
+| `GET /api/turns/{turn_id}` | signed in |  |  | TurnOut |
+| `POST /api/turns/{turn_id}/confirm` | signed in |  | `ConfirmTurnIn` {said?: str \| null} | ConfirmOut |
+| `POST /api/turns/{turn_id}/correct` | signed in |  | `CorrectTurnIn` {field: savings\|repayment\|fine, amount: int, reason?: str} | CorrectTurnOut |
+| `POST /api/turns/{turn_id}/record` | signed in |  | `RecordIn` {savings?: int, repayment?: int, fine?: int, transcript?: str \| null, alternatives?: AlternativeIn[], confidence?: num \| null, source?: browser\|server\|sarvam\|wispr\|keypad\|vosk} | TransactionOut |
+
+### `routes/understand.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `POST /api/understand` | signed in |  | `UnderstandIn` {meeting_id: str, member_id?: str \| null, expect: amounts\|yes_no\|field\|one_amount\|cash_count\|balance_question\|notes_action\|intent\|member, transcript?: str, alternatives?: AlternativeIn[], confidence?: num \| null, source?: browser\|server\|sarvam\|wispr\|keypad\|vosk, waiting_for?: confirm\|turn \| null} | UnderstandOut |
+
+### `routes/utterances.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `GET /api/meetings/{meeting_id}/utterances` | signed in |  |  | UtteranceOut[] |
+| `POST /api/meetings/{meeting_id}/utterances` | signed in |  | `UtteranceIn` {kind?: payment_turn\|discussion\|closing_question, member_id?: str \| null, text: str, alternatives?: AlternativeIn[], confidence?: num \| null, source?: browser\|server\|sarvam\|wispr\|keypad\|vosk} | UtteranceOut |
+
+---
+
+## Appendix B: sync events [server: to build in S2, app: to build in A2]
+
+Each event's `apply_event` calls the service function named, which is the same one the online
+route calls, with the same role and rules. Ids in a body (`meeting_id`, `turn_id`, `row_id`,
+`request_id`) are ULIDs made on the phone; the server keeps them (section 4, S2). Money fields
+are whole-rupee integers.
+
+| Type | Body | Online twin | Service function |
+| --- | --- | --- | --- |
+| `meeting.started` | `{meeting_id, date}` | `POST /meetings` | `meetings.lifecycle` start, plus the `meeting_open` proposal |
+| `meeting.opened_with_reason` | `{reason}` | `POST /meetings/{id}/open-with-reason` | `meetings.lifecycle` open with two |
+| `attendance.marked` | `{marks: [{member_id, present, late, reason}]}` | `POST /meetings/{id}/attendance/marks` | `meetings.attendance.mark_attendance` |
+| `turn.started` | `{turn_id, member_id, paid_by_member_id?}` | `POST /meetings/{id}/turns` | `meetings.turns` start |
+| `turn.recorded` | `{turn_id, savings, repayment, fine, transcript, alternatives, confidence, source}` | `POST /turns/{id}/record` | `meetings.turns.record_turn` (and the server parser as referee) |
+| `turn.confirmed` | `{turn_id, said}` | `POST /turns/{id}/confirm` | `meetings.turns` confirm |
+| `turn.corrected` | `{turn_id, field, amount, reason}` | `POST /turns/{id}/correct` | `meetings.turns.correct_turn` |
+| `group_transaction.added` | `{row_id, kind, amount, interest, mode, institution, reference, purpose}` | `POST /meetings/{id}/group-transactions` | `meetings.group_transactions.add_group_transaction` |
+| `group_transaction.answered` | `{row_id, said}` | `POST /group-transactions/{id}/confirm` | `confirm_group_transaction` |
+| `bank_transaction.recorded` | `{row_id, account_id, kind, amount, value_date, mode, reference, cheque_no, to_account_id}` | `POST /bank/transactions` | `bank.transactions.record_bank_transaction` |
+| `bank_transaction.answered` | `{row_id, said}` | `POST /bank/transactions/{id}/answer` | `confirm_bank_transaction` |
+| `loan_request.made` | `{request_id, member_id, amount, purpose, period_months, category, valid_until, utterance}` | `POST /loans/requests` | `loans.requests.request_loan` |
+| `loan_request.answered` | `{request_id, said}` | `POST /loans/requests/{id}/answer` | `confirm_request` |
+| `loan_request.decided` | `{request_id, decision, yes, no, abstain}` | `POST /loans/requests/{id}/decision` | `record_group_decision` |
+| `loan.disbursement_requested` | `{request_id, fund_source}` | `POST /loans/requests/{id}/disbursement` | `loans.disburse.propose_disbursement` |
+| `withdrawal.requested` | `{member_id, amount, savings_type}` | `POST /meetings/{id}/withdrawals` (S5) | `approvals` `withdrawal` proposal |
+| `proposal.consented` | `{subject_event_id \| proposal_id, said}` | `POST /proposals/{id}/consent` | `approvals.proposals` consent |
+| `cash.counted` | `{counted, notes, reason}` | `POST /meetings/{id}/cash-count` | `meetings.cash_check` |
+| `meeting.closed` | `{}` | `POST /meetings/{id}/close` | `meetings.lifecycle` close |
+| `meeting.seal_requested` | `{}` | `POST /meetings/{id}/seal` | `meetings.seal.propose_seal` |
+| `signature.offline` | `{subject_event_id, person_id, decision, reason, nonce, issued_at, credential}` | `POST /proposals/{id}/signatures` | `approvals` add signature, offline variant (S3) |
+| `utterance.recorded` | `{utterance_id, kind, text, member_id?, source}` | `POST /meetings/{id}/utterances` | `notes` utterances |
+
+**Refusals come back as data, not as HTTP errors.**
+
+```json
+{"id": "01JF...", "status": "refused", "code": "turn_member_absent", "speak": "...", "show": "..."}
+```
+
+The batch itself returns 200 unless the whole request is malformed or unsigned.
+
+---
+
+## Appendix C: proposal kinds and who signs
+
+This is from `backend/app/approvals/policy.py` (`RULES_VERSION` 2026-12-09.7). "Signatures" is
+the default count; a group's bylaws can raise the loan count (`large_loan_from`). "Her consent"
+means the member it is for must say "haan" herself (`POST /proposals/{id}/consent`) before the
+office bearers sign. Every kind that moves money needs an open meeting.
+
+| Kind | Signatures | Her consent | Created by |
+| --- | --- | --- | --- |
+| `meeting_open` | 3 (2 with a spoken reason) | | `POST /meetings` |
+| `meeting_seal` | 3 | | `POST /meetings/{id}/seal` |
+| `loan` | 2 (3 at `large_loan_from`) | yes | `POST /loans/requests/{id}/disbursement`, or Ask Sakhi |
+| `withdrawal` | 2 | yes | Ask Sakhi today; `POST /meetings/{id}/withdrawals` (S5) |
+| `deposit` | 1 | yes | Ask Sakhi |
+| `correction` | 2 | | `POST /turns/{id}/correct` after "haan", or `POST /corrections` |
+| `group_payment` | 2 | | `POST /group-transactions/{id}/confirm` for money out |
+| `bank_withdrawal`, `bank_transfer` | 2 | | `POST /bank/transactions/{id}/answer` |
+| `group_loan_repayment` | 2 | | `POST /group-loans/{id}/repayment` |
+| `loan_reschedule` | 2 | yes | `POST /loans/{id}/reschedule` |
+| `loan_write_off` | 3, with a resolution | | `POST /loans/{id}/write-off` |
+| `share_out` | 3 | | `POST /ledger/share-out` |
+| `settlement` | 2 | | `POST /members/{id}/settlement` |
+| `office_bearers` | 2, with a resolution | | `POST /office-bearers/proposals` |
+| `pause_money` / `resume_money` | 1 / 2 | | `POST /money/pause`, `/money/resume` |
+| `revoke_device`, `recovery` | 3 (two office bearers and the CRP) | | `POST /devices/{id}/revocations`, `POST /recoveries` |
+| `cutoff` | 3 (the CRP and two office bearers) | | `POST /cutoff-sheets/{id}/submit` |

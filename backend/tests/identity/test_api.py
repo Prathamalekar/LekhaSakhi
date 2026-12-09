@@ -12,7 +12,7 @@ from tests.helpers import member_ids
 
 @pytest.fixture
 def client(fresh_db):
-    app = create_app(Settings(database_url=fresh_db))
+    app = create_app(Settings(database_url=fresh_db, dev_sign_in=True))
     with TestClient(app) as c:
         c.post("/api/demo/reset", json={"with_demo": True})
         yield c

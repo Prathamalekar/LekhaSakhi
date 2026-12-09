@@ -67,7 +67,7 @@ def test_each_category_meets_the_bar(path, category):
 
 def test_read_back_starts_within_one_and_a_half_seconds(fresh_db):
     """From her words arriving to the read-back line being ready, through the real API."""
-    with TestClient(create_app(Settings(database_url=fresh_db, seed_on_start=True))) as client:
+    with TestClient(create_app(Settings(database_url=fresh_db, dev_sign_in=True, seed_on_start=True))) as client:
         meeting, ids = start_meeting(client), member_ids(client)
         slowest = 0.0
         for text, kind, _ in _load(CORPORA[0])["amounts"]:

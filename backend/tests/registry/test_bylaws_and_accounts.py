@@ -18,7 +18,7 @@ TODAY = date.today()
 
 @pytest.fixture
 def client(fresh_db):
-    app = create_app(Settings(database_url=fresh_db, field_encryption_key=KEY))
+    app = create_app(Settings(database_url=fresh_db, dev_sign_in=True, field_encryption_key=KEY))
     with TestClient(app) as c:
         c.post("/api/demo/reset", json={"with_demo": True})
         yield c
@@ -99,7 +99,7 @@ def test_bad_accounts_are_refused(client, field, value, code):
 
 
 def test_without_the_field_key_an_account_says_key_not_set(fresh_db):
-    with TestClient(create_app(Settings(database_url=fresh_db))) as c:
+    with TestClient(create_app(Settings(database_url=fresh_db, dev_sign_in=True))) as c:
         c.post("/api/demo/reset", json={"with_demo": True})
         r = c.post(f"/api/groups/{gid(c)}/bank-accounts", json={"bank_name": "SBI", "branch": "X",
                                                                 "ifsc": "SBIN0001234", "number": "300123456789"})

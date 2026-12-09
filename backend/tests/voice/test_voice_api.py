@@ -16,7 +16,7 @@ from tests.voice.fakes import EMPTY_PAYMENT, FakeDictator, FakeExtractor, FakeLi
 
 @pytest.fixture
 def app(fresh_db):
-    return create_app(Settings(database_url=fresh_db, seed_on_start=True))
+    return create_app(Settings(database_url=fresh_db, dev_sign_in=True, seed_on_start=True))
 
 
 @pytest.fixture

@@ -10,7 +10,7 @@ from tests.helpers import start_meeting
 
 @pytest.fixture
 def client(fresh_db):
-    with TestClient(create_app(Settings(database_url=fresh_db, seed_on_start=True))) as c:
+    with TestClient(create_app(Settings(database_url=fresh_db, dev_sign_in=True, seed_on_start=True))) as c:
         yield c
 
 
@@ -57,7 +57,7 @@ def test_starts_with_no_keys(client):
 
 
 def test_config_never_returns_a_key(fresh_db):
-    settings = Settings(database_url=fresh_db, seed_on_start=True, sarvam_api_key="sk-secret-123", stt_provider="sarvam")
+    settings = Settings(database_url=fresh_db, dev_sign_in=True, seed_on_start=True, sarvam_api_key="sk-secret-123", stt_provider="sarvam")
     with TestClient(create_app(settings)) as c:
         body = c.get("/api/config").text
     assert "sk-secret-123" not in body and '"active":"sarvam"' in body.replace(" ", "")

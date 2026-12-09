@@ -23,14 +23,14 @@ from urllib.parse import quote
 from sqlmodel import Session, select
 
 from ..core.errors import fail
-from ..core.money import rupees
 from ..core.phrases import Line, say
-from ..core.time import now
+from ..core.time import now, today
 from ..ledger.accounts import INTEREST, VOLUNTARY, loan_code, savings_code
 from ..ledger.engine import split_repayment
 from ..ledger.positions import position_of
 from ..ledger.postings import Line as LedgerLine, credit, debit, post
 from ..models import Group, Member
+from ..registry.bylaws import check_amount
 from ..registry.models import BankAccount
 from .models import BankStatementLine, UpiRequest
 from .passbook_scan import HELD, OPEN
@@ -67,7 +67,7 @@ def upi_link(account: BankAccount, group: Group, request: UpiRequest) -> str:
 def upi_request(session: Session, group_id: str, member_id: str, amount: int, *, purpose: str, created_by: str,
                 account_id: str | None = None) -> tuple[UpiRequest, str]:
     """`upi_request`: a UPI link for her payment into the SHG's account (the primary one by default)."""
-    rupees(amount, "amount")
+    check_amount(session, group_id, amount, day=today())
     if amount == 0:
         fail("zero_amount", "group_tx_amount", 422)
     if purpose not in PURPOSES:

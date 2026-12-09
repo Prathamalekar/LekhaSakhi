@@ -31,7 +31,7 @@ def make(fresh_db):
     clients = []
 
     def build(router=None):
-        app = create_app(Settings(database_url=fresh_db, seed_on_start=True))
+        app = create_app(Settings(database_url=fresh_db, dev_sign_in=True, seed_on_start=True))
         app.state.assistant_router_factory = lambda _s: router
         c = TestClient(app)
         c.__enter__()

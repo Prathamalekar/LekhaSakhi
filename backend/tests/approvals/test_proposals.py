@@ -28,7 +28,7 @@ from tests.helpers import Bearers, member_ids, start_meeting
 
 @pytest.fixture
 def c(fresh_db):
-    app = create_app(Settings(database_url=fresh_db, seed_on_start=True))
+    app = create_app(Settings(database_url=fresh_db, dev_sign_in=True, seed_on_start=True))
     with TestClient(app) as client:
         client.bearers = Bearers(client)
         meeting = start_meeting(client, client.bearers)

@@ -1963,6 +1963,10 @@
     "speak": "बैंक से पैसा निकालने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
     "show": "Bank se paisa nikaalne ke liye {count} padadhikari ki manzoori chahiye."
   },
+  "amount_above_limit": {
+    "speak": "समूह के नियम में एक बार में {limit} रुपये से बड़ी रकम नहीं ली जाती। रकम फिर से बोलिए।",
+    "show": "Samooh ke niyam mein ek baar mein {limit} se badi rakam nahi li jaati. Rakam phir se boliye."
+  },
   "why_bank_transfer": {
     "speak": "बैंक से दूसरे खाते में पैसा भेजने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
     "show": "Bank se doosre khaate mein paisa bhejne ke liye {count} padadhikari ki manzoori chahiye."

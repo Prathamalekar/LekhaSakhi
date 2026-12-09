@@ -15,7 +15,7 @@ from tests.helpers import Bearers, member_ids, start_meeting
 
 @pytest.fixture
 def c(fresh_db):
-    with TestClient(create_app(Settings(database_url=fresh_db, seed_on_start=True))) as client:
+    with TestClient(create_app(Settings(database_url=fresh_db, dev_sign_in=True, seed_on_start=True))) as client:
         client.bearers = Bearers(client)          # Sunita, Kamla and Rekha
         client.ids = member_ids(client)
         client.group_id = client.get("/api/group").json()["id"]

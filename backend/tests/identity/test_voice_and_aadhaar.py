@@ -41,7 +41,7 @@ def clip(text_: bytes) -> str:
 
 @pytest.fixture
 def client(fresh_db):
-    app = create_app(Settings(database_url=fresh_db, field_encryption_key=KEY))
+    app = create_app(Settings(database_url=fresh_db, dev_sign_in=True, field_encryption_key=KEY))
     with TestClient(app) as c:
         c.post("/api/demo/reset", json={"with_demo": True})
         yield c
@@ -101,7 +101,7 @@ def test_withdrawing_voice_consent_deletes_the_voiceprint(client, owner_engine):
 
 
 def test_without_the_field_key_the_voiceprint_says_key_not_set(fresh_db):
-    app = create_app(Settings(database_url=fresh_db))
+    app = create_app(Settings(database_url=fresh_db, dev_sign_in=True))
     with TestClient(app) as c:
         c.post("/api/demo/reset", json={"with_demo": True})
         c.app.state.voice_model = FakeVoice()

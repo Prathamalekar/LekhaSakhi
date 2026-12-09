@@ -17,7 +17,7 @@ def _office_bearers(client):
 
 @pytest.fixture
 def client(fresh_db):
-    with TestClient(create_app(Settings(database_url=fresh_db))) as c:   # default: no demo data
+    with TestClient(create_app(Settings(database_url=fresh_db, dev_sign_in=True))) as c:   # default: no demo data
         yield c
 
 

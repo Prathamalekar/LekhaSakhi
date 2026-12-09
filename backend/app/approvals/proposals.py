@@ -130,7 +130,11 @@ def create_proposal(session: Session, group_id: str, kind: str, payload: dict[st
             fail("needs_meeting", "approval_needs_meeting", 409)
         if is_paused(session, group_id):
             fail("money_paused", "money_paused", 423)
-    rules, version = bylaws_in_force(session, group_id, meeting.date if meeting is not None else today())
+    day = meeting.date if meeting is not None else today()
+    if kind in ("withdrawal", "deposit") and isinstance(payload.get("amount"), int):   # her savings, one amount
+        from ..registry.bylaws import check_amount
+        check_amount(session, group_id, payload["amount"], day=day)
+    rules, version = bylaws_in_force(session, group_id, day)
     requirement = required_approvals(kind, payload, rules, version)
     if requirement.resolution and not " ".join(str(payload.get("resolution", "")).split()):
         fail("resolution_required", "bylaws_resolution_required", 422)

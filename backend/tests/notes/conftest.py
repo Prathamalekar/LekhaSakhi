@@ -54,7 +54,7 @@ def app_with(fresh_db):
     clients = []
 
     def build(fake: FakeModel | None, **settings):
-        app = create_app(Settings(database_url=fresh_db, seed_on_start=True, **settings))
+        app = create_app(Settings(database_url=fresh_db, dev_sign_in=True, seed_on_start=True, **settings))
         app.state.notes_model_factory = lambda _settings: fake
         app.state.notes_sleep = lambda _seconds: None
         client = TestClient(app)

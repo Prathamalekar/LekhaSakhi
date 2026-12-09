@@ -24,8 +24,14 @@ STATIC_DIR = (Path(__file__).resolve().parent.parent / "static").resolve()
 log = logging.getLogger("lekhasakhi")
 
 
+LOCAL_SITES = ("localhost", "127.0.0.1")
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
+    if settings.dev_sign_in and settings.webauthn_rp_id not in LOCAL_SITES:
+        raise RuntimeError("DEV_SIGN_IN is for local development only (WEBAUTHN_RP_ID localhost); "
+                           "set DEV_SIGN_IN=false for a real site")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):

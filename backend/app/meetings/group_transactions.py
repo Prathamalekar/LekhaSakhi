@@ -27,6 +27,7 @@ from ..core.time import now
 from ..ledger.accounts import (BANK, BORROWING, CASH, EXPENSES, GRANTS, INTEREST_PAID, OTHER_INCOME,
                                accounts_by_code)
 from ..ledger.positions import balance_of
+from ..registry.bylaws import check_amount
 from ..ledger.postings import Line as LedgerLine, credit, debit, post
 from .models import GroupTransaction, Meeting
 from .states import clean_text, require_open
@@ -93,7 +94,7 @@ def add_group_transaction(session: Session, meeting: Meeting, kind: str, *, amou
     require_open(meeting)
     if kind not in KINDS:
         fail("unknown_kind", "group_tx_kind", 422)
-    rupees(amount, "amount")
+    check_amount(session, meeting.group_id, amount, day=meeting.date)
     rupees(interest, "interest")
     if amount == 0:
         fail("zero_amount", "group_tx_amount", 422)

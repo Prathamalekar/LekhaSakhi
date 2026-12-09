@@ -21,7 +21,7 @@ SHG = {"kind": "shg", "name": "Sundarpur Mahila SHG", "shg_type": "new", "format
 
 @pytest.fixture
 def client(fresh_db):
-    app = create_app(Settings(database_url=fresh_db, field_encryption_key=KEY))
+    app = create_app(Settings(database_url=fresh_db, dev_sign_in=True, field_encryption_key=KEY))
     with TestClient(app) as c:
         c.post("/api/demo/reset", json={"with_demo": True})
         load_places(app.state.engine)

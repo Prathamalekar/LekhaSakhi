@@ -33,7 +33,7 @@ from ..ledger.models import JournalEntry, Posting
 from ..ledger.positions import position_of
 from ..ledger.postings import TURN, post, reverse, turn_lines
 from ..models import Transaction
-from ..registry.bylaws import bylaws_on
+from ..registry.bylaws import bylaws_on, check_amount
 from ..registry.models import Member
 from .attendance import ACTIVE as MEMBER_ACTIVE, marks_of, note_paid_by
 from .models import Meeting, Turn
@@ -167,6 +167,8 @@ def record_turn(session: Session, turn: Turn, payment: Payment, heard: Heard = H
     """Save what she said as pending rows (today's plan_entries). Returns the notes on amounts moved:
     a kisht above her loan plus interest is her bachat all the same."""
     meeting, member = _require_active(session, turn)
+    for field in FIELDS:
+        check_amount(session, meeting.group_id, getattr(payment, field), day=meeting.date, what=field)
     balance, rules = balance_now(session, member, meeting), meeting_rules(session, meeting)
     payment, moved = normalise_payment(payment, balance, rules)
     entries = plan_entries(payment, balance, rules, member_id=member.id)
@@ -263,6 +265,8 @@ def correct_turn(session: Session, turn: Turn, field: str, amount: int, *, reaso
     if field not in FIELDS:
         fail("unknown_field", "turn_unknown_field", 422)
     Payment(**{field: amount})                                        # whole rupees, or a refusal
+    at = session.get(Meeting, turn.meeting_id)
+    check_amount(session, at.group_id, amount, day=at.date, what=field)
     if turn.status == ACTIVE and turn_rows(session, turn, PENDING):
         meeting, member = _require_active(session, turn)
         rows = turn_rows(session, turn, PENDING)

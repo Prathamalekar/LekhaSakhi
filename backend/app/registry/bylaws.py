@@ -15,6 +15,7 @@ from datetime import date
 from sqlmodel import Session, select
 
 from ..core.errors import fail
+from ..core.money import rupees
 from ..core.hashing import canonical_json
 from .models import Bylaws
 
@@ -40,6 +41,7 @@ class Rules:
     late_fine: int = 0
     absence_fine: int = 0
     max_loan: int = 0                    # 0: no fixed limit
+    max_amount: int = 0                  # the largest single amount one entry may carry; 0: no limit
     loan_multiple_of_savings: int = 0    # 0: no limit by savings
     large_loan_from: int = 10_000        # a loan this size or more needs all three office bearers
     loan_period_months: int = 12         # the longest loan the group gives, in months
@@ -76,7 +78,7 @@ def check_rules(values: dict) -> Rules:
     if day and rules.meeting_frequency != "monthly" and day not in WEEKDAYS:
         fail("bylaws_meeting_day", "bylaws_meeting_day", 422)
     for name in ("compulsory_savings", "voluntary_savings", "late_fine", "absence_fine", "max_loan",
-                 "large_loan_from"):
+                 "max_amount", "large_loan_from"):
         value = getattr(rules, name)
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             fail("bylaws_whole_rupees", "bylaws_whole_rupees", 422)
@@ -147,3 +149,17 @@ def bylaws_on(session: Session, group_id: str, day: date) -> BylawsVersion:
     if row is None:
         fail("no_bylaws", "bylaws_none", 409)
     return _as_version(row)
+
+
+def check_amount(session: Session, group_id: str, amount: object, *, day: date, what: str = "amount") -> int:
+    """`rupees` with the group's limit: whole rupees, and no more than the bylaws' `max_amount` for one
+    entry (a misheard "ek lakh" for "ek hazaar" is refused, not saved). A group without bylaws, or
+    with `max_amount` 0, has no limit. Loans have their own limit (`max_loan`); a loan the group
+    borrows is limited by its lender, not here."""
+    limit = bylaws_on(session, group_id, day).rules.max_amount if history(session, group_id) else 0
+    try:
+        return rupees(amount, what, limit=limit or None)
+    except ValueError:
+        if isinstance(amount, int) and amount >= 0:
+            fail("above_limit", "amount_above_limit", 422, limit=limit)
+        raise

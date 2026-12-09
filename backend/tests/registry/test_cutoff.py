@@ -15,7 +15,7 @@ NAMES = ("Asha", "Bimla", "Chanda", "Durga")
 
 @pytest.fixture
 def client(fresh_db):
-    app = create_app(Settings(database_url=fresh_db))
+    app = create_app(Settings(database_url=fresh_db, dev_sign_in=True))
     with TestClient(app) as c:
         c.post("/api/demo/reset", json={"with_demo": False})
         c.post("/api/group", json={"name": "Purana Samooh", "savings_per_meeting": 100})

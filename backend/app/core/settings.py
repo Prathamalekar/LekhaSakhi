@@ -105,10 +105,11 @@ class Settings:
     webauthn_rp_id: str = "localhost"
     webauthn_rp_name: str = "Lekha Sakhi"
     webauthn_origins: tuple[str, ...] = DEFAULT_WEBAUTHN_ORIGINS
-    # Sign-in. Requests with a device-bound access token act as that person. Without a token,
-    # the local development user answers while this is on (the browser screens have no sign-in
-    # yet); turn it off (DEV_SIGN_IN=false) and every request needs a token.
-    dev_sign_in: bool = True
+    # Sign-in. Requests with a device-bound access token act as that person. Off by default: every
+    # request needs a token. On (DEV_SIGN_IN=true), a request without a token runs as the local
+    # development user; the browser screens have no sign-in yet, so docker-compose turns it on for
+    # the local run. The app refuses to start with it on unless the site is localhost.
+    dev_sign_in: bool = False
     # AES-256-GCM key for sensitive fields (a voiceprint), 32 bytes as base64url. Unset: the
     # functions that need it refuse with "key not set".
     field_encryption_key: str = field(default="", repr=False)
@@ -139,7 +140,7 @@ class Settings:
             webauthn_rp_name=_env("WEBAUTHN_RP_NAME", "Lekha Sakhi"),
             webauthn_origins=tuple(o.strip().rstrip("/") for o in _env("WEBAUTHN_ORIGINS", "").split(",")
                                    if o.strip()) or DEFAULT_WEBAUTHN_ORIGINS,
-            dev_sign_in=_flag(os.getenv("DEV_SIGN_IN"), True),
+            dev_sign_in=_flag(os.getenv("DEV_SIGN_IN"), False),
             field_encryption_key=secrets["FIELD_ENCRYPTION_KEY"],
         )
 

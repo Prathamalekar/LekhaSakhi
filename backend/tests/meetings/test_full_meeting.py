@@ -22,7 +22,7 @@ LOANS = {"Chanda": 4000, "Indu": 2500, "Mala": 6000, "Sarla": 1500}
 
 @pytest.fixture
 def c(fresh_db):
-    with TestClient(create_app(Settings(database_url=fresh_db))) as client:
+    with TestClient(create_app(Settings(database_url=fresh_db, dev_sign_in=True))) as client:
         yield client
 
 

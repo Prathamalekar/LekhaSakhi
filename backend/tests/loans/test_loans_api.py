@@ -15,7 +15,7 @@ from tests.test_api_flow import _members
 
 @pytest.fixture
 def client(fresh_db):
-    with TestClient(create_app(Settings(database_url=fresh_db, seed_on_start=True))) as c:
+    with TestClient(create_app(Settings(database_url=fresh_db, dev_sign_in=True, seed_on_start=True))) as c:
         yield c
 
 

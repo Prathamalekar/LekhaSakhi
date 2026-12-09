@@ -19,7 +19,7 @@ KEY = base64.urlsafe_b64encode(secrets.token_bytes(32)).rstrip(b"=").decode()
 
 @pytest.fixture
 def client(fresh_db):
-    settings = Settings(database_url=fresh_db, seed_on_start=True, field_encryption_key=KEY)
+    settings = Settings(database_url=fresh_db, dev_sign_in=True, seed_on_start=True, field_encryption_key=KEY)
     with TestClient(create_app(settings)) as c:
         yield c
 

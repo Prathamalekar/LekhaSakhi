@@ -27,7 +27,6 @@ from sqlmodel import Session, select
 from ..approvals.models import Proposal
 from ..approvals.proposals import create_proposal, executor, payload_of
 from ..core.errors import fail
-from ..core.money import rupees
 from ..core.phrases import Line, say
 from ..core.time import now
 from ..ledger.accounts import BANK, BANK_CHARGES, BANK_INTEREST, CASH, accounts_by_code, bank_code
@@ -35,6 +34,7 @@ from ..ledger.positions import balance_of
 from ..ledger.postings import Line as LedgerLine, credit, debit, post
 from ..meetings.states import clean_text, require_open
 from ..models import Meeting
+from ..registry.bylaws import check_amount
 from ..registry.models import BankAccount
 from .models import BankTransaction
 
@@ -113,7 +113,7 @@ def record_bank_transaction(session: Session, group_id: str, account_id: str, ki
     or transfer needs an open meeting, since it becomes a proposal that moves money."""
     if kind not in KINDS:
         fail("unknown_kind", "bank_tx_kind", 422)
-    rupees(amount, "amount")
+    check_amount(session, group_id, amount, day=today)
     if amount == 0:
         fail("zero_amount", "group_tx_amount", 422)
     if mode not in MODES:

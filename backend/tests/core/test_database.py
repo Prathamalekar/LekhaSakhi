@@ -94,7 +94,7 @@ def test_the_scope_does_not_outlive_its_transaction(engine):
 
 def test_through_the_api_a_person_sees_only_their_groups(fresh_db, owner_engine):
     _, pragati = _two_groups(owner_engine)
-    app = create_app(Settings(database_url=fresh_db))
+    app = create_app(Settings(database_url=fresh_db, dev_sign_in=True))
     with TestClient(app) as c:
         assert c.get("/api/group").status_code == 200                       # the dev user sees every group
         app.dependency_overrides[current_person] = lambda: Person(id="p1", name="Other", group_ids=("NONE",))
@@ -112,7 +112,7 @@ SIGN_IN = {("POST", "/api/sessions"), ("POST", "/api/sessions/challenge"), ("POS
 def test_every_route_but_health_and_sign_in_asks_who_is_calling(fresh_db):
     """With sign-in refusing everyone, every /api route but health and sign-in must refuse too.
     The sign-in routes make the token, so they cannot need one; without a phone's proof they refuse."""
-    app = create_app(Settings(database_url=fresh_db))
+    app = create_app(Settings(database_url=fresh_db, dev_sign_in=True))
 
     def nobody():
         raise HTTPException(status_code=401, detail="not signed in")
@@ -135,7 +135,7 @@ def test_the_development_user_sees_every_group():
 
 # Audit log
 def test_every_write_request_leaves_an_audit_row(fresh_db, owner_engine):
-    with TestClient(create_app(Settings(database_url=fresh_db))) as c:
+    with TestClient(create_app(Settings(database_url=fresh_db, dev_sign_in=True))) as c:
         c.get("/api/meetings")                                                # a read: not audited
         assert c.post("/api/demo/reset", json={"with_demo": True}).status_code == 200
     with owner_engine.connect() as conn:

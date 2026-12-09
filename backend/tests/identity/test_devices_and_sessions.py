@@ -14,7 +14,7 @@ from tests.identity.phones import Phone, add_crp, sign_as
 
 @pytest.fixture
 def client(fresh_db):
-    app = create_app(Settings(database_url=fresh_db))
+    app = create_app(Settings(database_url=fresh_db, dev_sign_in=True))
     with TestClient(app) as c:
         c.post("/api/demo/reset", json={"with_demo": True})
         yield c
@@ -163,3 +163,13 @@ def test_two_office_bearers_alone_or_three_without_the_crp_are_not_enough(client
     after = bearers.sign(p["id"], "treasurer")
     assert after["status"] == "waiting"
     assert "1" in client.get(f"/api/proposals/{p['id']}").json()["status_line"]["show"]
+
+
+def test_dev_sign_in_is_off_by_default_and_only_ever_local(fresh_db, monkeypatch):
+    monkeypatch.delenv("DEV_SIGN_IN", raising=False)
+    assert Settings().dev_sign_in is False and Settings.from_env().dev_sign_in is False
+    monkeypatch.setenv("DEV_SIGN_IN", "true")
+    assert Settings.from_env().dev_sign_in is True
+    with pytest.raises(RuntimeError, match="DEV_SIGN_IN"):
+        create_app(Settings(database_url=fresh_db, dev_sign_in=True, webauthn_rp_id="lekhasakhi.example"))
+    create_app(Settings(database_url=fresh_db, dev_sign_in=False, webauthn_rp_id="lekhasakhi.example"))

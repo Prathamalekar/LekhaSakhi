@@ -207,7 +207,8 @@ endpoint and main screen: the fresh-clone test, automated.
   has no noisy recordings yet, and its 95% bar is ours until the group agrees one.
 - One group. Signing is real (passkeys). Phones can bind a device key and sign in with tokens
   (`/api/devices`, `/api/sessions`), but the web screens do not sign in yet: without a token the
-  local development user answers while `DEV_SIGN_IN` is on (the default). Passkeys need
+  local development user answers while `DEV_SIGN_IN` is on. It is off by default; `docker compose`
+  turns it on for the local run, and the server refuses it on any site but `localhost`. Passkeys need
   `localhost` or HTTPS. Hindi and Hinglish only.
 - Voice match, Play Integrity and the Aadhaar check are wired but have no provider yet: they say
   "not set". Voice match also needs `FIELD_ENCRYPTION_KEY`.

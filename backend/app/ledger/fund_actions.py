@@ -57,7 +57,7 @@ def _refuse(plan: FundPlan, name: tuple[str, str], savings_type: str | None) -> 
 
 
 def propose_withdrawal(session: Session, group_id: str, member_id: str, amount: int, savings_type: str, *,
-                       meeting_id: str, requested_by: str) -> Proposal:
+                       meeting_id: str, requested_by: str, id: str | None = None) -> Proposal:
     """`propose_withdrawal`: savings handed back from one type of her savings. A draft until she
     says "haan" herself (her consent), then two office bearers sign; the executor checks again."""
     from ..approvals.proposals import _member_name
@@ -70,7 +70,7 @@ def propose_withdrawal(session: Session, group_id: str, member_id: str, amount: 
         raise ApiError(409, plan.problems[0], line.show, speak=line.speak, show=line.show)
     return create_proposal(session, group_id, WITHDRAWAL,
                            {"member_id": member_id, "amount": amount, "savings_type": savings_type},
-                           requested_by=requested_by, meeting_id=meeting_id, for_member_id=member_id)
+                           requested_by=requested_by, meeting_id=meeting_id, for_member_id=member_id, id=id)
 
 
 def _run(session: Session, p: Proposal) -> dict[str, Any]:

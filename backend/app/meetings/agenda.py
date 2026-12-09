@@ -161,6 +161,11 @@ def _dues(session: Session, meeting: Meeting, members: list[Member]) -> dict[str
     return out
 
 
+def dues_of_members(session: Session, meeting: Meeting, members: list[Member]) -> dict[str, Dues]:
+    """Each member's dues at this meeting, by member id (the meeting may be a planned one, unsaved)."""
+    return _dues(session, meeting, members)
+
+
 def dues_of(session: Session, meeting: Meeting, member_id: str) -> Dues:
     """What she owes today: savings, instalment with interest, fines and arrears."""
     member = session.get(Member, member_id)

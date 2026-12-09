@@ -19,6 +19,7 @@ from sqlmodel import Session, func, select
 
 from ..core.errors import fail
 from ..core.hashing import canonical_json
+from ..core.ids import new_id
 from ..core.phrases import Line, say
 from ..core.time import now
 from ..ledger.positions import group_totals, position_of
@@ -70,7 +71,7 @@ def lapse_if_due(session: Session, row: LoanRequest, today: date) -> LoanRequest
 
 def request_loan(session: Session, group_id: str, member_id: str, *, amount: int, purpose: str, period_months: int,
                  category: str = "income", valid_until: date | None = None, utterance: str = "",
-                 requested_by: str, today: date) -> LoanRequest:
+                 requested_by: str, today: date, id: str | None = None) -> LoanRequest:
     """`request_loan`: LokOS's request fields, saved as a draft to be read back. "haan" makes it a request."""
     member = session.get(Member, member_id)
     if member is None or member.group_id != group_id:
@@ -90,9 +91,9 @@ def request_loan(session: Session, group_id: str, member_id: str, *, amount: int
     valid_until = valid_until or today + DEFAULT_VALIDITY
     if valid_until < today:
         fail("loan_validity_past", "loan_validity_past", 422)
-    row = LoanRequest(group_id=group_id, member_id=member_id, amount=amount, purpose=clean, category=category,
-                      period_months=period_months, valid_until=valid_until, utterance=clean_text(utterance, 500),
-                      requested_by=requested_by)
+    row = LoanRequest(id=id or new_id(), group_id=group_id, member_id=member_id, amount=amount, purpose=clean,
+                      category=category, period_months=period_months, valid_until=valid_until,
+                      utterance=clean_text(utterance, 500), requested_by=requested_by)
     session.add(row)
     session.flush()
     return row

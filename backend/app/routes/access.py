@@ -11,6 +11,7 @@ cannot ship without deciding who may call it.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -284,6 +285,11 @@ RULES: dict[str, Rule] = {
     "GET /lokos/cutoff.xlsx": _r(PEOPLE),
     "GET /lokos/meetings/{meeting_id}.xlsx": _r(PEOPLE, "meeting"),
     "GET /lokos/profiles.xlsx": _r(PEOPLE),
+
+    # Sync: each event is checked again against its online twin's rule here (sync.events)
+    "POST /sync/events": _r(READ),
+    "GET /sync/changes": _r(READ),                      # filtered: a member reads only what she may
+    "GET /sync/snapshot": _r(RUN),                      # every member's dues: the meeting's phone
 }
 
 
@@ -291,9 +297,9 @@ def rule_key(method: str, path: str) -> str:
     return f"{method.upper()} {path}"
 
 
-def _record(session: Session, name: str, request: Request) -> Any:
+def _record(session: Session, name: str, params: Mapping[str, str]) -> Any:
     model, param = RECORDS[name]
-    key = request.path_params.get(param)
+    key = params.get(param)
     return session.get(model, key) if key else None
 
 
@@ -309,31 +315,38 @@ def _group_of(session: Session, row: Any) -> str | None:
     return group_id
 
 
-def _member_of(session: Session, rule: Rule, request: Request) -> str | None:
+def _member_of(session: Session, rule: Rule, params: Mapping[str, str], query: Mapping[str, str]) -> str | None:
     """The member this request is about, when the rule lets her act on her own."""
     if rule.own == "query":
-        return request.query_params.get("member_id")
+        return query.get("member_id")
     if rule.own == "member":
-        return request.path_params.get("member_id")
-    row = _record(session, rule.own, request) if rule.own else None
+        return params.get("member_id")
+    row = _record(session, rule.own, params) if rule.own else None
     if row is None:
         return None
     return getattr(row, "for_member_id", None) or getattr(row, "member_id", None)
 
 
-def allowed(session: Session, person: Person, rule: Rule, request: Request) -> bool:
+def allowed_with(session: Session, person: Person, rule: Rule, params: Mapping[str, str],
+                 query: Mapping[str, str] | None = None, group_id: str | None = None) -> bool:
+    """The rule for these path parameters (and query). `group_id` is the group when no record
+    names one (a phone's event says its group); else the request's group."""
     if rule.action == SIGNED_IN:
         return True
     if rule.action == ADMIN:
         return person.admin
     if person.admin:                    # the development user: anything but signing (identity.roles)
         return can(session, person, rule.action, "")
-    group_id = _group_of(session, _record(session, rule.of, request)) if rule.of else None
-    group_id = group_id or the_group(session).id      # not found: the route answers 404 itself
+    found = _group_of(session, _record(session, rule.of, params)) if rule.of else None
+    group_id = found or group_id or the_group(session).id   # not found: the route answers 404 itself
     if can(session, person, rule.action, group_id):
         return True
-    member_id = _member_of(session, rule, request)
+    member_id = _member_of(session, rule, params, query or {})
     return bool(member_id) and member_id in own_members(session, person.id, group_id)
+
+
+def allowed(session: Session, person: Person, rule: Rule, request: Request) -> bool:
+    return allowed_with(session, person, rule, request.path_params, request.query_params)
 
 
 def check_access(request: Request, person: Person = Depends(current_person),

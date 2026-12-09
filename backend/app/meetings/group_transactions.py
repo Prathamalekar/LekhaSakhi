@@ -21,6 +21,7 @@ from sqlmodel import Session, select
 from ..approvals.models import Proposal
 from ..approvals.proposals import create_proposal, executor, payload_of
 from ..core.errors import fail
+from ..core.ids import new_id
 from ..core.money import rupees
 from ..core.phrases import Line, say
 from ..core.time import now
@@ -89,7 +90,7 @@ def _check_funds(session: Session, group_id: str, kind: str, amount: int, mode: 
 
 def add_group_transaction(session: Session, meeting: Meeting, kind: str, *, amount: int, created_by: str,
                           mode: str = "cash", institution: str = "", interest: int = 0, reference: str = "",
-                          purpose: str = "") -> GroupTransaction:
+                          purpose: str = "", id: str | None = None) -> GroupTransaction:
     """Record what was said as pending, to be read back. Nothing moves before "haan"."""
     require_open(meeting)
     if kind not in KINDS:
@@ -112,8 +113,8 @@ def add_group_transaction(session: Session, meeting: Meeting, kind: str, *, amou
     if kind in NEEDS_PURPOSE and not purpose:
         fail("purpose_needed", "group_tx_purpose", 422)
     _check_funds(session, meeting.group_id, kind, amount, mode, institution, interest)
-    row = GroupTransaction(group_id=meeting.group_id, meeting_id=meeting.id, kind=kind, amount=amount,
-                           interest=interest, mode=mode, institution=institution,
+    row = GroupTransaction(id=id or new_id(), group_id=meeting.group_id, meeting_id=meeting.id, kind=kind,
+                           amount=amount, interest=interest, mode=mode, institution=institution,
                            reference=clean_text(reference, 40), purpose=purpose, created_by=created_by)
     session.add(row)
     session.flush()

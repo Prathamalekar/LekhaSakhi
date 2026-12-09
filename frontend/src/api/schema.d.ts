@@ -3132,6 +3132,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sync/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Changes
+         * @description `changes_since`: what changed in her groups after the cursor, as far as she may read.
+         */
+        get: operations["sync_get_changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Events
+         * @description `accept_events`: check, store and apply a phone's events in order. Refusals come back as
+         *     data (code, speak, show), one per event; the batch is 200 unless the request itself is wrong.
+         */
+        post: operations["sync_post_events"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sync/snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Snapshot
+         * @description `device_snapshot`: a new phone's starting state. Only for a bound phone.
+         */
+        get: operations["sync_snapshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/transactions": {
         parameters: {
             query?: never;
@@ -3984,6 +4045,35 @@ export interface components {
             /** Used */
             used: number;
         };
+        /** ChangeOut */
+        ChangeOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Entity */
+            entity: string;
+            /** Entity Id */
+            entity_id: string;
+            /** Group Id */
+            group_id: string;
+            /** Member Id */
+            member_id: string | null;
+            /** Op */
+            op: string;
+            /** Seq */
+            seq: number;
+        };
+        /** ChangesOut */
+        ChangesOut: {
+            /** Changes */
+            changes: components["schemas"]["ChangeOut"][];
+            /** Cursor */
+            cursor: number;
+            /** More */
+            more: boolean;
+        };
         /** CheckOut */
         CheckOut: {
             /** Key */
@@ -4385,6 +4475,73 @@ export interface components {
             reversed_by?: string | null;
             /** Seq */
             seq: number;
+        };
+        /**
+         * Envelope
+         * @description One event as the phone sends it. Every field is checked; `body` depends on `type`.
+         */
+        Envelope: {
+            /** At */
+            at: string;
+            /**
+             * Body
+             * @default {}
+             */
+            body: {
+                [key: string]: unknown;
+            };
+            /** Device Id */
+            device_id: string;
+            /** Group Id */
+            group_id: string;
+            /** Hash */
+            hash: string;
+            /** Id */
+            id: string;
+            /** Meeting Id */
+            meeting_id?: string | null;
+            /** Prev Hash */
+            prev_hash: string;
+            /** Seq */
+            seq: number;
+            /** Signature */
+            signature: string;
+            /** Type */
+            type: string;
+        };
+        /** EventAnswerOut */
+        EventAnswerOut: {
+            /** Code */
+            code?: string | null;
+            /** First Status */
+            first_status?: string | null;
+            /** Id */
+            id: string;
+            /** Result */
+            result?: {
+                [key: string]: unknown;
+            } | null;
+            /** Show */
+            show?: string | null;
+            /** Speak */
+            speak?: string | null;
+            /** Status */
+            status: string;
+        };
+        /**
+         * EventsIn
+         * @description A batch from one phone, in its order. At most 50 events or 256 KB (else 413).
+         */
+        EventsIn: {
+            /** Device Id */
+            device_id: string;
+            /** Events */
+            events: components["schemas"]["Envelope"][];
+        };
+        /** EventsOut */
+        EventsOut: {
+            /** Results */
+            results: components["schemas"]["EventAnswerOut"][];
         };
         /**
          * FingerprintOut
@@ -6597,6 +6754,113 @@ export interface components {
             role: string;
             /** Why Not */
             why_not: string | null;
+        };
+        /** SnapshotBylawsOut */
+        SnapshotBylawsOut: {
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Rules */
+            rules: {
+                [key: string]: unknown;
+            };
+            /** Version */
+            version: number;
+        };
+        /** SnapshotDuesOut */
+        SnapshotDuesOut: {
+            /** Arrears */
+            arrears: number;
+            /** Fines */
+            fines: number;
+            /** Instalment */
+            instalment: number;
+            /** Interest */
+            interest: number;
+            /** Member Id */
+            member_id: string;
+            /** Paid */
+            paid: {
+                [key: string]: number;
+            };
+            /** Savings */
+            savings: number;
+            /** Total */
+            total: number;
+            /** Voluntary */
+            voluntary: number;
+        };
+        /** SnapshotGroupOut */
+        SnapshotGroupOut: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+        };
+        /** SnapshotMeetingOut */
+        SnapshotMeetingOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Device Id */
+            device_id: string | null;
+            /** Id */
+            id: string;
+            /** Number */
+            number: number;
+            /** Status */
+            status: string;
+        };
+        /** SnapshotMemberOut */
+        SnapshotMemberOut: {
+            /** Id */
+            id: string;
+            /** Name Devanagari */
+            name_devanagari: string;
+            /** Name Roman */
+            name_roman: string;
+            /** Status */
+            status: string;
+        };
+        /** SnapshotOut */
+        SnapshotOut: {
+            bylaws: components["schemas"]["SnapshotBylawsOut"];
+            /** Cursor */
+            cursor: number;
+            /** Dues */
+            dues: components["schemas"]["SnapshotDuesOut"][];
+            /**
+             * Dues Date
+             * Format: date
+             */
+            dues_date: string;
+            group: components["schemas"]["SnapshotGroupOut"];
+            meeting: components["schemas"]["SnapshotMeetingOut"] | null;
+            /** Members */
+            members: components["schemas"]["SnapshotMemberOut"][];
+            /** Phrases Version */
+            phrases_version: string;
+            /** Proposals */
+            proposals: components["schemas"]["SnapshotProposalOut"][];
+        };
+        /** SnapshotProposalOut */
+        SnapshotProposalOut: {
+            /** For Member Id */
+            for_member_id: string | null;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Meeting Id */
+            meeting_id: string | null;
+            /** Status */
+            status: string;
         };
         /** SpokenOut */
         SpokenOut: {
@@ -12999,6 +13263,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_get_changes: {
+        parameters: {
+            query?: {
+                cursor?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_post_events: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_snapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SnapshotOut"];
                 };
             };
         };

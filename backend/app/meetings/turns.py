@@ -23,6 +23,7 @@ from sqlmodel import Session, select
 from ..approvals.models import Proposal
 from ..approvals.proposals import create_proposal, executor, payload_of
 from ..core.errors import fail
+from ..core.ids import new_id
 from ..core.phrases import Line, say
 from ..core.time import now, today
 from ..voice.readback import read_back
@@ -109,7 +110,7 @@ def turn_rows(session: Session, turn: Turn, status: str | None = None) -> list[T
 
 
 def start_turn(session: Session, meeting: Meeting, member_id: str, *, device: str, started_by: str,
-               paid_by: str | None = None) -> Turn:
+               paid_by: str | None = None, id: str | None = None) -> Turn:
     """Open her turn on this device. The same member's active turn is resumed; any other active
     turn on the device is left (what it had pending never counts)."""
     require_open(meeting)
@@ -132,7 +133,7 @@ def start_turn(session: Session, meeting: Meeting, member_id: str, *, device: st
         session.flush()
     if paid_by is not None:
         note_paid_by(session, meeting, member.id, paid_by, marked_by=started_by)
-    turn = Turn(meeting_id=meeting.id, member_id=member.id, device=device, paid_by_member_id=paid_by,
+    turn = Turn(id=id or new_id(), meeting_id=meeting.id, member_id=member.id, device=device, paid_by_member_id=paid_by,
                 started_by=started_by)
     session.add(turn)
     session.flush()

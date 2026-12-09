@@ -127,7 +127,7 @@ def begin_device_proof(session: Session, device_id: str) -> str:
     return _b64url(raw)
 
 
-def _signature_der(raw: bytes) -> bytes:
+def signature_der(raw: bytes) -> bytes:
     """WebCrypto signs as r||s (64 bytes); Android's keystore as DER. Accept both."""
     if len(raw) == 64:
         return encode_dss_signature(int.from_bytes(raw[:32], "big"), int.from_bytes(raw[32:], "big"))
@@ -152,7 +152,7 @@ def device_proof(session: Session, device: Device, challenge: str, signature: st
         fail("device_revoked", "device_revoked", 401)
     try:
         load_device_key(device.public_key).verify(
-            _signature_der(_from_b64url(signature)), PROOF_PREFIX + _from_b64url(challenge), ec.ECDSA(hashes.SHA256()))
+            signature_der(_from_b64url(signature)), PROOF_PREFIX + _from_b64url(challenge), ec.ECDSA(hashes.SHA256()))
     except (InvalidSignature, ValueError):
         fail("device_proof_failed", "device_proof_failed", 401)
 

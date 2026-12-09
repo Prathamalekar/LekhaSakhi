@@ -29,6 +29,7 @@ from sqlmodel import Session, select
 
 from ..core.errors import ApiError, fail
 from ..core.hashing import canonical_json, sha256_hex
+from ..core.ids import new_id
 from ..core.phrases import Line, say
 from ..core.settings import Settings
 from ..core.time import now, today
@@ -117,7 +118,7 @@ def requirement_of(session: Session, p: Proposal) -> Requirement:
 
 def create_proposal(session: Session, group_id: str, kind: str, payload: dict[str, Any], *, requested_by: str,
                     meeting_id: str | None = None, for_member_id: str | None = None,
-                    submit: bool = True, consent: str | None = None) -> Proposal:
+                    submit: bool = True, consent: str | None = None, id: str | None = None) -> Proposal:
     """`create_proposal`: ask for approval. Money needs an open meeting, and a group whose money is
     not paused. A rule needing her consent leaves it a draft until she says "haan", unless `consent`
     says how she already did (a loan request she confirmed)."""
@@ -140,7 +141,7 @@ def create_proposal(session: Session, group_id: str, kind: str, payload: dict[st
         fail("resolution_required", "bylaws_resolution_required", 422)
     needs_consent = requirement.member_consent and for_member_id is not None
     waiting = submit and (not needs_consent or bool(consent))
-    proposal = Proposal(group_id=group_id, meeting_id=meeting_id, kind=kind,
+    proposal = Proposal(id=id or new_id(), group_id=group_id, meeting_id=meeting_id, kind=kind,
                         payload=canonical_json(payload).decode("utf-8"), payload_hash="",
                         for_member_id=for_member_id, requested_by=requested_by, required_count=requirement.count,
                         required_roles=json.dumps(list(requirement.roles)), rules_version=RULES_VERSION,

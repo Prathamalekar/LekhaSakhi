@@ -20,6 +20,7 @@ from sqlmodel import Session, select
 from ..approvals.models import APPROVE, EXECUTED, WAITING, Proposal
 from ..approvals.proposals import cancel, create_proposal, executor, open_proposals, signatures_of
 from ..core.errors import fail
+from ..core.ids import new_id
 from ..core.time import now
 from ..ledger.accounts import BANK, CASH, accounts_by_code
 from ..ledger.positions import balance_of
@@ -53,7 +54,7 @@ def proposal_for(session: Session, meeting: Meeting, kind: str) -> Proposal | No
 
 def open_meeting(session: Session, group_id: str, day: date, *, requested_by: str, today: date,
                  device_id: str | None = None, start_new: bool = False,
-                 meeting_type: str = REGULAR) -> tuple[Meeting, bool]:
+                 meeting_type: str = REGULAR, id: str | None = None) -> tuple[Meeting, bool]:
     """Start a meeting: it waits for the office bearers' opening signatures. Returns (meeting, resumed).
     The next number is automatic; the date cannot be in the future or before the last meeting."""
     if meeting_type not in (REGULAR, CUTOFF):
@@ -71,8 +72,8 @@ def open_meeting(session: Session, group_id: str, day: date, *, requested_by: st
     if last is not None and day < last.date:
         fail("meeting_before_last", "meeting_before_last", 409)
     number = session.exec(select(func.max(Meeting.number)).where(Meeting.group_id == group_id)).one()
-    meeting = Meeting(group_id=group_id, number=(number or 0) + 1, type=meeting_type, date=day, status=OPENING,
-                      device_id=device_id)
+    meeting = Meeting(id=id or new_id(), group_id=group_id, number=(number or 0) + 1, type=meeting_type, date=day,
+                      status=OPENING, device_id=device_id)
     session.add(meeting)
     session.flush()
     create_proposal(session, group_id, "meeting_open", {"meeting_id": meeting.id, "number": meeting.number,

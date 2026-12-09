@@ -2018,5 +2018,85 @@
   "idempotency_in_progress": {
     "speak": "यह काम अभी चल रहा है। थोड़ी देर में फिर देखिए।",
     "show": "Yeh kaam abhi chal raha hai. Thodi der mein phir dekhiye."
+  },
+  "sync_batch_too_big": {
+    "speak": "एक बार में बहुत कुछ भेजा गया। ऐप थोड़ा-थोड़ा करके भेजेगा।",
+    "show": "Ek baar mein bahut kuch bheja gaya. App thoda-thoda karke bhejega."
+  },
+  "sync_wrong_device": {
+    "speak": "यह फ़ोन किसी और फ़ोन का हिसाब नहीं भेज सकता।",
+    "show": "Yeh phone kisi aur phone ka hisaab nahi bhej sakta."
+  },
+  "sync_not_in_group": {
+    "speak": "यह फ़ोन इस समूह का नहीं है।",
+    "show": "Yeh phone is samooh ka nahi hai."
+  },
+  "sync_bad_signature": {
+    "speak": "इस फ़ोन की पहचान मेल नहीं खाई। यह हिसाब नहीं लिया गया।",
+    "show": "Is phone ki pehchaan mel nahi khaayi. Yeh hisaab nahi liya gaya."
+  },
+  "sync_bad_hash": {
+    "speak": "भेजते समय हिसाब बदल गया। यह नहीं लिया गया।",
+    "show": "Bhejte samay hisaab badal gaya. Yeh nahi liya gaya."
+  },
+  "sync_bad_body": {
+    "speak": "भेजा गया हिसाब अधूरा या गलत है।",
+    "show": "Bheja gaya hisaab adhoora ya galat hai."
+  },
+  "sync_event_id_reused": {
+    "speak": "यह पहचान पहले किसी और हिसाब के लिए आ चुकी है।",
+    "show": "Yeh pehchaan pehle kisi aur hisaab ke liye aa chuki hai."
+  },
+  "sync_seq_gap": {
+    "speak": "फ़ोन का कुछ हिसाब बीच में छूट गया। पहले वाला हिसाब भेजना होगा।",
+    "show": "Phone ka kuch hisaab beech mein chhoot gaya. Pehle wala hisaab bhejna hoga."
+  },
+  "sync_prev_hash": {
+    "speak": "फ़ोन के हिसाब का क्रम मेल नहीं खाया।",
+    "show": "Phone ke hisaab ka kram mel nahi khaaya."
+  },
+  "sync_after_refused": {
+    "speak": "पिछला हिसाब रुका है, इसलिए यह भी रुका। पहले उसे देखिए।",
+    "show": "Pichhla hisaab ruka hai, isliye yeh bhi ruka. Pehle use dekhiye."
+  },
+  "sync_unknown_type": {
+    "speak": "यह हिसाब ऐप के नए रूप का है। सर्वर अभी इसे नहीं समझता।",
+    "show": "Yeh hisaab app ke naye roop ka hai. Server abhi ise nahi samajhta."
+  },
+  "sync_bad_id": {
+    "speak": "हिसाब की पहचान सही नहीं है।",
+    "show": "Hisaab ki pehchaan sahi nahi hai."
+  },
+  "sync_id_taken": {
+    "speak": "यह पहचान पहले से किसी और चीज़ की है।",
+    "show": "Yeh pehchaan pehle se kisi aur cheez ki hai."
+  },
+  "sync_meeting_unknown": {
+    "speak": "यह बैठक नहीं मिली।",
+    "show": "Yeh baithak nahi mili."
+  },
+  "sync_meeting_mismatch": {
+    "speak": "यह हिसाब किसी और बैठक का है।",
+    "show": "Yeh hisaab kisi aur baithak ka hai."
+  },
+  "sync_meeting_locked": {
+    "speak": "यह बैठक दूसरे फ़ोन पर चल रही है। उसी फ़ोन से लिखिए।",
+    "show": "Yeh baithak doosre phone par chal rahi hai. Usi phone se likhiye."
+  },
+  "sync_meeting_in_progress": {
+    "speak": "एक बैठक पहले से चल रही है।",
+    "show": "Ek baithak pehle se chal rahi hai."
+  },
+  "sync_turn_in_progress": {
+    "speak": "इस सदस्य की बारी पहले से चल रही है।",
+    "show": "Is sadasya ki baari pehle se chal rahi hai."
+  },
+  "sync_wrong_group": {
+    "speak": "यह हिसाब इस समूह का नहीं है।",
+    "show": "Yeh hisaab is samooh ka nahi hai."
+  },
+  "sync_signature_later": {
+    "speak": "बिना इंटरनेट के हस्ताक्षर अभी नहीं लिए जाते। इंटरनेट आने पर अपने फ़ोन से हस्ताक्षर कीजिए।",
+    "show": "Bina internet ke hastakshar abhi nahi liye jaate. Internet aane par apne phone se hastakshar kijiye."
   }
 }

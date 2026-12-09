@@ -120,3 +120,5 @@ from .approvals import models as _approvals_models  # noqa: E402,F401
 from .loans import models as _loans_models  # noqa: E402,F401
 from .bank import models as _bank_models  # noqa: E402,F401
 from .core import idempotency as _idempotency  # noqa: E402,F401  (safe retries)
+from .sync import models as _sync_models  # noqa: E402,F401
+from .sync import feed as _sync_feed  # noqa: E402,F401  (the change feed's listeners)

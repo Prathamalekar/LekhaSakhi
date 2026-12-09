@@ -1796,6 +1796,83 @@
         "title": "CashCreditOut",
         "type": "object"
       },
+      "ChangeOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "entity": {
+            "title": "Entity",
+            "type": "string"
+          },
+          "entity_id": {
+            "title": "Entity Id",
+            "type": "string"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "member_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Id"
+          },
+          "op": {
+            "title": "Op",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seq",
+          "group_id",
+          "entity",
+          "entity_id",
+          "op",
+          "member_id",
+          "at"
+        ],
+        "title": "ChangeOut",
+        "type": "object"
+      },
+      "ChangesOut": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeOut"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "cursor": {
+            "title": "Cursor",
+            "type": "integer"
+          },
+          "more": {
+            "title": "More",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cursor",
+          "more",
+          "changes"
+        ],
+        "title": "ChangesOut",
+        "type": "object"
+      },
       "CheckOut": {
         "properties": {
           "key": {
@@ -2857,6 +2934,205 @@
           "created_at"
         ],
         "title": "EntryRowOut",
+        "type": "object"
+      },
+      "Envelope": {
+        "description": "One event as the phone sends it. Every field is checked; `body` depends on `type`.",
+        "properties": {
+          "at": {
+            "maxLength": 40,
+            "title": "At",
+            "type": "string"
+          },
+          "body": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Body",
+            "type": "object"
+          },
+          "device_id": {
+            "maxLength": 26,
+            "minLength": 26,
+            "title": "Device Id",
+            "type": "string"
+          },
+          "group_id": {
+            "maxLength": 26,
+            "minLength": 26,
+            "title": "Group Id",
+            "type": "string"
+          },
+          "hash": {
+            "maxLength": 64,
+            "title": "Hash",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 26,
+            "minLength": 26,
+            "title": "Id",
+            "type": "string"
+          },
+          "meeting_id": {
+            "anyOf": [
+              {
+                "maxLength": 26,
+                "minLength": 26,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Id"
+          },
+          "prev_hash": {
+            "maxLength": 64,
+            "title": "Prev Hash",
+            "type": "string"
+          },
+          "seq": {
+            "minimum": 1.0,
+            "title": "Seq",
+            "type": "integer"
+          },
+          "signature": {
+            "maxLength": 200,
+            "title": "Signature",
+            "type": "string"
+          },
+          "type": {
+            "maxLength": 60,
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "device_id",
+          "seq",
+          "prev_hash",
+          "type",
+          "group_id",
+          "at",
+          "hash",
+          "signature"
+        ],
+        "title": "Envelope",
+        "type": "object"
+      },
+      "EventAnswerOut": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "first_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Status"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "show": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show"
+          },
+          "speak": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speak"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "EventAnswerOut",
+        "type": "object"
+      },
+      "EventsIn": {
+        "description": "A batch from one phone, in its order. At most 50 events or 256 KB (else 413).",
+        "properties": {
+          "device_id": {
+            "maxLength": 26,
+            "minLength": 26,
+            "title": "Device Id",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/Envelope"
+            },
+            "title": "Events",
+            "type": "array"
+          }
+        },
+        "required": [
+          "device_id",
+          "events"
+        ],
+        "title": "EventsIn",
+        "type": "object"
+      },
+      "EventsOut": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/EventAnswerOut"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "EventsOut",
         "type": "object"
       },
       "FingerprintOut": {
@@ -8605,6 +8881,293 @@
           "why_not"
         ],
         "title": "SignerOut",
+        "type": "object"
+      },
+      "SnapshotBylawsOut": {
+        "properties": {
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "rules": {
+            "additionalProperties": true,
+            "title": "Rules",
+            "type": "object"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "effective_from",
+          "rules"
+        ],
+        "title": "SnapshotBylawsOut",
+        "type": "object"
+      },
+      "SnapshotDuesOut": {
+        "properties": {
+          "arrears": {
+            "title": "Arrears",
+            "type": "integer"
+          },
+          "fines": {
+            "title": "Fines",
+            "type": "integer"
+          },
+          "instalment": {
+            "title": "Instalment",
+            "type": "integer"
+          },
+          "interest": {
+            "title": "Interest",
+            "type": "integer"
+          },
+          "member_id": {
+            "title": "Member Id",
+            "type": "string"
+          },
+          "paid": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Paid",
+            "type": "object"
+          },
+          "savings": {
+            "title": "Savings",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "voluntary": {
+            "title": "Voluntary",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "member_id",
+          "savings",
+          "voluntary",
+          "interest",
+          "instalment",
+          "fines",
+          "arrears",
+          "paid",
+          "total"
+        ],
+        "title": "SnapshotDuesOut",
+        "type": "object"
+      },
+      "SnapshotGroupOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "title": "SnapshotGroupOut",
+        "type": "object"
+      },
+      "SnapshotMeetingOut": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "device_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "date",
+          "status",
+          "device_id"
+        ],
+        "title": "SnapshotMeetingOut",
+        "type": "object"
+      },
+      "SnapshotMemberOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name_devanagari": {
+            "title": "Name Devanagari",
+            "type": "string"
+          },
+          "name_roman": {
+            "title": "Name Roman",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name_roman",
+          "name_devanagari",
+          "status"
+        ],
+        "title": "SnapshotMemberOut",
+        "type": "object"
+      },
+      "SnapshotOut": {
+        "properties": {
+          "bylaws": {
+            "$ref": "#/components/schemas/SnapshotBylawsOut"
+          },
+          "cursor": {
+            "title": "Cursor",
+            "type": "integer"
+          },
+          "dues": {
+            "items": {
+              "$ref": "#/components/schemas/SnapshotDuesOut"
+            },
+            "title": "Dues",
+            "type": "array"
+          },
+          "dues_date": {
+            "format": "date",
+            "title": "Dues Date",
+            "type": "string"
+          },
+          "group": {
+            "$ref": "#/components/schemas/SnapshotGroupOut"
+          },
+          "meeting": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SnapshotMeetingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/SnapshotMemberOut"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "phrases_version": {
+            "title": "Phrases Version",
+            "type": "string"
+          },
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/SnapshotProposalOut"
+            },
+            "title": "Proposals",
+            "type": "array"
+          }
+        },
+        "required": [
+          "group",
+          "members",
+          "bylaws",
+          "meeting",
+          "dues_date",
+          "dues",
+          "proposals",
+          "phrases_version",
+          "cursor"
+        ],
+        "title": "SnapshotOut",
+        "type": "object"
+      },
+      "SnapshotProposalOut": {
+        "properties": {
+          "for_member_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "For Member Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "meeting_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Id"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "meeting_id",
+          "for_member_id"
+        ],
+        "title": "SnapshotProposalOut",
         "type": "object"
       },
       "SpokenOut": {
@@ -18337,6 +18900,118 @@
           }
         },
         "summary": "Speech To Text"
+      }
+    },
+    "/api/v1/sync/changes": {
+      "get": {
+        "description": "`changes_since`: what changed in her groups after the cursor, as far as she may read.",
+        "operationId": "sync_get_changes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Cursor",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Changes"
+      }
+    },
+    "/api/v1/sync/events": {
+      "post": {
+        "description": "`accept_events`: check, store and apply a phone's events in order. Refusals come back as\ndata (code, speak, show), one per event; the batch is 200 unless the request itself is wrong.",
+        "operationId": "sync_post_events",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Events"
+      }
+    },
+    "/api/v1/sync/snapshot": {
+      "get": {
+        "description": "`device_snapshot`: a new phone's starting state. Only for a bound phone.",
+        "operationId": "sync_snapshot",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Snapshot"
       }
     },
     "/api/v1/transactions": {

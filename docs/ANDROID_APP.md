@@ -28,7 +28,7 @@ API reference in Appendix A was generated from the server's own OpenAPI spec tha
 15. Build plan: parts for agents
 16. Open decisions
 - Appendix A: every API endpoint today
-- Appendix B: sync events (to build)
+- Appendix B: sync events (server built; app to build)
 - Appendix C: proposal kinds and who signs
 
 ---
@@ -123,7 +123,7 @@ double entries.
 
 ### 3.1 Server [built]
 
-FastAPI over PostgreSQL. It has 188 operations under `/api` (Appendix A), one router per module,
+FastAPI over PostgreSQL. It has 194 operations under `/api/v1` (Appendix A), one router per module,
 and every route except health and sign-in sits behind `current_person`. Row-level security limits
 each person to their groups.
 
@@ -138,6 +138,7 @@ each person to their groups.
 | `approvals` | Proposals, signature options, signatures, her consent, "kyun?", status lines, pause and resume |
 | `bank` | Bank transactions, passbook and statement rows, reconcile, treasurer tasks, UPI requests |
 | `integrations/lokos` | The cut-off, meeting and profile workbooks (`.xlsx`) |
+| `sync` | A phone's signed events (`POST /api/sync/events`), what changed (`GET /api/sync/changes`), a new phone's snapshot (`GET /api/sync/snapshot`); section 4, S2 |
 
 **Device sign-in, exactly as built.** It is how the app gets a token.
 
@@ -256,17 +257,19 @@ not another member's.
 **Still open (decision D6):** a member sees meeting lists, attendance and notes. If she should
 see only totals, change those rules to `run_meeting`.
 
-### S2. The `sync` module [server: to build]. The heart of offline.
+### S2. The `sync` module [server: built]. The heart of offline.
 
-This is the spec's `sync` table, as `backend/app/sync/`.
+This is the spec's `sync` table, as `backend/app/sync/` (`service.py` holds the checks,
+`events.py` each event type, `feed.py` the change feed; migration `0014`). The tests in
+`backend/tests/sync/test_sync.py` are a working client of this contract: copy their `SyncPhone`.
 
 | Function | Route | Job |
 | --- | --- | --- |
-| `accept_events` | `POST /api/sync/events` with `{device_id, events: Event[]}` (at most 50 events or 256 KB) | Check, store and apply a batch. Returns one result per event: `accepted` (with the ids and lines the service returned), `duplicate` (the stored result again), or `refused` (`code`, `speak`, `show`). |
-| `apply_event` | none (internal) | Call the same service function the online route calls (Appendix B), with the same role check |
-| `changes_since` | `GET /api/sync/changes?cursor=<int>` | What changed in her groups since the cursor: members (directory version), meetings, proposals and their status lines, her own positions, refused events needing attention. Returns `{cursor, changes[]}`. |
-| `device_snapshot` | `GET /api/sync/snapshot` | A new phone's starting state: directory, bylaws in force, open meeting if any, each member's dues for the next planned meeting, open proposals, phrases version. Only for a bound device. |
-| `resolve_conflict` | none | Money events never merge: a refused one becomes "needs attention" for office bearers. Profile edits carry a version; a stale one returns `profile_changed`. |
+| `accept_events` | `POST /api/sync/events` with `{device_id, events: Event[]}` (at most 50 events or 256 KB, else 413 `sync_batch_too_big`) | Check, store and apply a batch, in order. Returns `{results: [...]}`, one per event: `accepted` (`result`: the ids the service kept, and `lines` to say), `duplicate` (the first answer again, with `first_status`), or `refused` (`code`, `speak`, `show`). |
+| `apply_event` | none (internal) | Call the same service function the online route calls (Appendix B), after the online route's own access rule (`routes/access.py`) |
+| `changes_since` | `GET /api/sync/changes?cursor=<int>&limit=<1..500>` | What changed in her groups after the cursor: `{cursor, more, changes: [{seq, group_id, entity, entity_id, op, member_id, at}]}`. Ask again at once while `more` is true. |
+| `device_snapshot` | `GET /api/sync/snapshot` | A new phone's starting state: group, directory, bylaws in force, the open meeting (with the phone that holds its lock), each active member's dues for it or for the next planned meeting, open proposals, `phrases_version`, and the `cursor` to read changes from. Only for a bound phone, and only `run_meeting` (it holds every member's dues). |
+| `resolve_conflict` | none | Money events never merge: a refused one is stored, and shows in the change feed as `device_event` ("needs attention") for office bearers, the bookkeeper and the CRP. Profile edits are not events yet (see "Not built yet"). |
 
 **The event envelope.** The phone builds this; the server checks every field.
 
@@ -275,47 +278,86 @@ This is the spec's `sync` table, as `backend/app/sync/`.
   "id": "01JF...",              // ULID made on the phone; the idempotency key
   "device_id": "01JE...",
   "seq": 42,                    // per device, from 1, no gaps
-  "prev_hash": "ab12...",       // hash of this device's previous event; 64 zeros for seq 1
+  "prev_hash": "ab12...",       // hash of this device's previous stored event; 64 zeros for seq 1
   "type": "turn.recorded",      // Appendix B
   "group_id": "01JD...",
-  "meeting_id": "01JF...",      // or null
-  "at": "2026-12-09T10:31:02+05:30",   // device time; server receipt order decides across devices
-  "body": { },                  // integers only for money
-  "hash": "9f3c...",            // sha256(canonical_json(every field above))
-  "signature": "MEUCIQ..."      // ECDSA P-256 over b"lekhasakhi:event:" + bytes.fromhex(hash), base64url
+  "meeting_id": "01JF...",      // or null (null is hashed too)
+  "at": "2026-12-09T10:31:02+05:30",   // device time, with its offset; server receipt order decides
+  "body": { },                  // integers only for money; no floats anywhere (confidence in thousandths)
+  "hash": "9f3c...",            // sha256(canonical_json(every field above)), 64 lower-case hex
+  "signature": "MEUCIQ..."      // ECDSA P-256 over b"lekhasakhi:event:" + bytes.fromhex(hash), base64url, DER or r||s
 }
 ```
 
-**What `accept_events` checks, in order.** The first failure refuses that event and every later
-event from the same device in the batch.
+`canonical_json` is `backend/app/core/hashing.py`: keys sorted, UTF-8 without `\u` escapes, no
+spaces, floats refused. The request must come from the same phone, signed in with its key: the
+batch's `device_id` is the token's device (else 403 `sync_wrong_device`; the browser has none), and
+a retired phone gets 401 `device_revoked`.
 
-1. The device is bound, not revoked, and belongs to the group.
-2. The signature verifies with the device's public key.
-3. The hash recomputes from the canonical JSON.
-4. `seq` is the next one for the device, and `prev_hash` matches the last stored event.
-5. `id` was not seen before. If it was, the answer is `duplicate`, with the stored result.
-6. **The meeting lock.** Only the device that started a meeting may write its events.
-7. The service function's own rules. These are the same refusals as online, for example
-   `turn_member_absent`, `above_limit` or `books_sealed`.
+**What `accept_events` checks, in order.** The first refusal stops the batch: every later event
+from the phone in it is refused with `sync_after_refused`, and can be sent again unchanged.
 
-**Three server changes that sync needs.**
+1. The phone is the batch's, bound, not retired, and of the event's group (`sync_wrong_device`,
+   `device_revoked`, `sync_not_in_group`). A group phone writes only for its own group.
+2. The signature verifies with the phone's public key (`sync_bad_signature`).
+3. The hash recomputes from the canonical JSON, and `at` has an offset (`sync_bad_hash`,
+   `sync_bad_body`).
+4. `id` was not seen before. If it was, with the same hash, the answer is `duplicate` with the
+   stored answer; with another hash, `sync_event_id_reused`. This comes before 5, because a resent
+   event's `seq` is no longer the next one.
+5. `seq` is the next one for the phone (`sync_seq_gap`), and `prev_hash` is the last stored
+   event's hash (`sync_prev_hash`).
+6. **The meeting lock.** The meeting the event writes in (from the turn, row or proposal it names,
+   or the envelope) must be the envelope's `meeting_id` (`sync_meeting_mismatch`), and only the
+   phone that started it may write in it (`meeting_locked`). `proposal.consented` is not locked:
+   her "haan" may come from her own phone.
+7. The online route's access rule (`not_allowed`), then the service function's own rules: the same
+   refusals as online, for example `not_present`, `above_limit` or `books_sealed`.
 
-- **Ids from the phone.** Service functions that create rows accept an optional `id` from the
-  event: meeting, turn, group transaction, bank transaction, loan request, cash count, proposal
-  request. Later events can then point at earlier ones before the server has seen them.
-  Refuse an id that already exists for a different row.
-- **A change feed.** A `change` table, appended to in the same transaction as each write:
-  `seq` (bigserial), `group_id`, `entity`, `entity_id`, `op`. `changes_since` reads it.
-- **Storage.** A `device_event` table, append-only: the envelope, `received_at`, `status`,
-  `result` (JSON) and the error code.
+An event refused at 1 to 5 is **not stored**: nothing in it can be trusted, and the phone's chain
+stops there until someone looks. Unknown types (`sync_unknown_type`), bad bodies (`sync_bad_body`)
+and refusals at 6 and 7 **are stored** as refused: the event keeps its place in the phone's chain,
+the next event chains on it, and office bearers see it under "needs attention". Each event runs in
+its own savepoint, so a refusal undoes only that event; the whole batch commits once at the end.
 
-**Done when:**
+**Three server changes that sync needs (built).**
+
+- **Ids from the phone.** `open_meeting`, `start_turn`, `add_group_transaction`,
+  `record_bank_transaction`, `request_loan`, `add_utterance` and `create_proposal` (with
+  `propose_withdrawal` and `propose_disbursement`) take an optional `id`. A proposal an event makes
+  takes the event's own id. An id already used is refused (`id_taken`). A cash count has no row of
+  its own, so it has no id.
+- **A change feed.** The `change` table: `seq`, `group_id`, `entity`, `entity_id`, `op`
+  (`insert`/`update`), `member_id`, `at`. A row is written in the same transaction as each write of
+  a group, member, bylaws, meeting, attendance, turn, turn row (`transaction`), group transaction,
+  bank transaction, loan request, loan, proposal, journal entry and refused event. Its `seq` is
+  given at commit, under a short lock, so `seq` follows commit order and a cursor never skips a row
+  that committed late. A member reads the group, members, bylaws and meetings, and rows about her
+  own self; office bearers, the bookkeeper and the CRP (`see_books`) read everything.
+- **Storage.** The `device_event` table, append-only (a database trigger refuses changes): the
+  envelope, `received_at`, `status`, the code, and the answer (`result`, without the lines said
+  back).
+
+**Done when (met):**
 
 - A script posts a whole meeting's events, then posts them again. The books are the same, and
-  every second answer is `duplicate`.
+  every second answer is `duplicate` (`test_a_whole_meeting_posted_twice_leaves_the_books_the_same`).
 - A gap in `seq`, a bad signature, a revoked device and a second writer to a locked meeting are
   each refused, with a code.
 - `changes_since` returns only her groups' rows.
+- The build plan's check: the same meeting held online and sent as events gives the same totals
+  for the seal (`test_a_meeting_from_events_equals_the_same_meeting_held_online`).
+
+**Not built yet.**
+
+- **The server referee** (section 9): `turn.recorded` keeps the phone's amounts but does not yet
+  re-parse the transcript and mark a mismatch `recheck`. It needs a `recheck` mark on turns.
+- **`signature.offline`** is refused with `later` until S3, and kept in the chain.
+- **The lock binds sync only.** An online write from another phone into a locked meeting is not
+  refused yet.
+- **Profile edits** are online only; `profile_changed` comes with them.
+- **Her own phone's snapshot**: `GET /api/sync/snapshot` needs `run_meeting`. Her phone reads
+  `GET /api/me` and her own position instead.
 
 ### S3. Signatures made offline, carried by QR [server: to build]
 
@@ -493,8 +535,8 @@ offline: tokens are needed only to sync.
   (attendance, turns, group money, requests, cash count, close, seal request) is appended to the
   local log first. Online, the outbox flushes it at once. Offline, it waits. There is one code
   path, and it is tested the same way both times.
-- **Until sync exists, write online.** Before S2 exists, part A1 uses the online calls of section
-  8 directly. The store interface stays the same, so A2 swaps the implementation without
+- **Until the offline core exists, write online.** Before A2, part A1 uses the online calls of
+  section 8 directly. The store interface stays the same, so A2 swaps the implementation without
   touching screens.
 - **Everything else is online.** Reads, her phone and the console call the API, and cache what
   they show for offline viewing ("as of last sync").
@@ -1291,6 +1333,14 @@ that way instead of editing it by hand.
 | `POST /api/v1/stt` | read_group |  | multipart: audio?: str \| null, expect?: str, language?: str | HeardOut |
 | `POST /api/v1/tts` | read_group |  | `TtsIn` {language?: str, pace?: number, phrase_key?: str \| null, text?: str, voice?: str \| null} | SpokenOut |
 
+### `routes/sync.py`
+
+| Method and path | Who | Query | Body | Returns |
+| --- | --- | --- | --- | --- |
+| `GET /api/v1/sync/changes` | read_group | cursor?, limit? |  | ChangesOut |
+| `GET /api/v1/sync/snapshot` | run_meeting |  |  | SnapshotOut |
+| `POST /api/v1/sync/events` | read_group |  | `EventsIn` {device_id: str, events: Envelope[]} | EventsOut |
+
 ### `routes/transactions.py`
 
 | Method and path | Who | Query | Body | Returns |
@@ -1319,12 +1369,16 @@ that way instead of editing it by hand.
 
 ---
 
-## Appendix B: sync events [server: to build in S2, app: to build in A2]
+## Appendix B: sync events [server: built in S2, app: to build in A2]
 
 Each event's `apply_event` calls the service function named, which is the same one the online
-route calls, with the same role and rules. Ids in a body (`meeting_id`, `turn_id`, `row_id`,
-`request_id`) are ULIDs made on the phone; the server keeps them (section 4, S2). Money fields
-are whole-rupee integers.
+route calls, after the online route's own access rule. Ids in a body (`meeting_id`, `turn_id`,
+`row_id`, `request_id`, `utterance_id`) are ULIDs made on the phone; the server keeps them
+(section 4, S2). A proposal an event makes (`withdrawal.requested`, `loan.disbursement_requested`)
+takes the event's own id. The group and meeting come from the envelope: an event that writes in a
+meeting must carry its `meeting_id`. Money fields are whole-rupee integers, and `confidence` is
+an integer in thousandths (0 to 1000), since signed JSON carries no floats. A body with a field
+not listed here is refused (`sync_bad_body`). `backend/app/sync/events.py` holds each body.
 
 | Type | Body | Online twin | Service function |
 | --- | --- | --- | --- |
@@ -1332,7 +1386,7 @@ are whole-rupee integers.
 | `meeting.opened_with_reason` | `{reason}` | `POST /meetings/{id}/open-with-reason` | `meetings.lifecycle` open with two |
 | `attendance.marked` | `{marks: [{member_id, present, late, reason}]}` | `POST /meetings/{id}/attendance/marks` | `meetings.attendance.mark_attendance` |
 | `turn.started` | `{turn_id, member_id, paid_by_member_id?}` | `POST /meetings/{id}/turns` | `meetings.turns` start |
-| `turn.recorded` | `{turn_id, savings, repayment, fine, transcript, alternatives, confidence, source}` | `POST /turns/{id}/record` | `meetings.turns.record_turn` (and the server parser as referee) |
+| `turn.recorded` | `{turn_id, savings, repayment, fine, transcript?, alternatives: [{text, confidence}], confidence?, source}` | `POST /turns/{id}/record` | `meetings.turns.record_turn` (the server parser as referee: not built yet) |
 | `turn.confirmed` | `{turn_id, said}` | `POST /turns/{id}/confirm` | `meetings.turns` confirm |
 | `turn.corrected` | `{turn_id, field, amount, reason}` | `POST /turns/{id}/correct` | `meetings.turns.correct_turn` |
 | `group_transaction.added` | `{row_id, kind, amount, interest, mode, institution, reference, purpose}` | `POST /meetings/{id}/group-transactions` | `meetings.group_transactions.add_group_transaction` |
@@ -1341,20 +1395,20 @@ are whole-rupee integers.
 | `bank_transaction.answered` | `{row_id, said}` | `POST /bank/transactions/{id}/answer` | `confirm_bank_transaction` |
 | `loan_request.made` | `{request_id, member_id, amount, purpose, period_months, category, valid_until, utterance}` | `POST /loans/requests` | `loans.requests.request_loan` |
 | `loan_request.answered` | `{request_id, said}` | `POST /loans/requests/{id}/answer` | `confirm_request` |
-| `loan_request.decided` | `{request_id, decision, yes, no, abstain}` | `POST /loans/requests/{id}/decision` | `record_group_decision` |
-| `loan.disbursement_requested` | `{request_id, fund_source}` | `POST /loans/requests/{id}/disbursement` | `loans.disburse.propose_disbursement` |
+| `loan_request.decided` | `{request_id, decision, yes, no, abstain}` (in a meeting) | `POST /loans/requests/{id}/decision` | `record_group_decision` |
+| `loan.disbursement_requested` | `{request_id, fund_source, paid_from}` (in a meeting) | `POST /loans/requests/{id}/disbursement` | `loans.disburse.propose_disbursement` |
 | `withdrawal.requested` | `{member_id, amount, savings_type}` | `POST /meetings/{id}/withdrawals` (S5, built) | `approvals` `withdrawal` proposal |
 | `proposal.consented` | `{subject_event_id \| proposal_id, said}` | `POST /proposals/{id}/consent` | `approvals.proposals` consent |
 | `cash.counted` | `{counted, notes, reason}` | `POST /meetings/{id}/cash-count` | `meetings.cash_check` |
 | `meeting.closed` | `{}` | `POST /meetings/{id}/close` | `meetings.lifecycle` close |
-| `meeting.seal_requested` | `{}` | `POST /meetings/{id}/seal` | `meetings.seal.propose_seal` |
-| `signature.offline` | `{subject_event_id, person_id, decision, reason, nonce, issued_at, credential}` | `POST /proposals/{id}/signatures` | `approvals` add signature, offline variant (S3) |
-| `utterance.recorded` | `{utterance_id, kind, text, member_id?, source}` | `POST /meetings/{id}/utterances` | `notes` utterances |
+| `meeting.seal_requested` | `{}` | `POST /meetings/{id}/seal` | `meetings.seal.seal_meeting` |
+| `signature.offline` | `{subject_event_id, person_id, decision, reason, nonce, issued_at, credential}` | `POST /proposals/{id}/signatures` | `approvals` add signature, offline variant (S3; refused with `later` until then) |
+| `utterance.recorded` | `{utterance_id, kind, text, member_id?, alternatives, confidence?, source}` | `POST /meetings/{id}/utterances` | `add_utterance` |
 
 **Refusals come back as data, not as HTTP errors.**
 
 ```json
-{"id": "01JF...", "status": "refused", "code": "turn_member_absent", "speak": "...", "show": "..."}
+{"id": "01JF...", "status": "refused", "code": "not_present", "speak": "...", "show": "..."}
 ```
 
 The batch itself returns 200 unless the whole request is malformed or unsigned.

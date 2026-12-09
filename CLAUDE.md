@@ -59,6 +59,7 @@ models, functions, tests and router, and other modules call its functions, never
 | `bank/` | bank transactions (deposits, charges and interest on "haan"; withdrawals and transfers as proposals); passbook scan (our own OCR server, then a date and amount parser; each row read back); statement import (CSV; Account Aggregator later, only through a licensed partner); reconcile (matched, unmatched, the reconciliation statement with cheque type and status); balance check; tasks for the treasurer; UPI request link and credit match (her "haan") | Built (API only; OCR needs `OCR_SERVER_URL`; no QR image, the phone draws it) |
 | `meetings/` | calendar from the bylaws, opening quorum, attendance with reasons, agenda and dues, turns (one per device, paid through another member, corrected after "haan"), group transactions, cash count, close, seal, practice meetings | Built (online only; no new screens yet) |
 | `integrations/` | `lokos/`: the field map (`mapping.yaml`, every column's LokOS label and source) and the LokOS workbooks: cut-off (members' savings by type and running loans, the SHG's balances, on a date), one meeting (LokOS's four menus), profiles | Built for exports (API only; account numbers masked; no push, pull or nightly compare until a state grants LokOS access) |
+| `sync/` | a phone's signed, hash-chained events (`accept_events`: each runs its online twin's access rule and service function, in a savepoint; refusals come back as data), the change feed (`change`, numbered at commit), `changes_since`, `device_snapshot`; the meeting lock | Built (API only; no server referee, and offline signatures wait for S3) |
 | `trust/` | "Hisaab jaanchiye": re-check chain, seals and signatures | Built |
 | `voice/` | listen, speak, dictate; language packs (`lang/<code>/` phrases, lexicon, voices); parsing numbers, amounts, names and intents (`parse/`); read-back and number words; `llm_extract` (Gemini drafts, read back); provider adapters (own speech server, Sarvam, Wispr Flow, Gemini) | Built (API only; Hindi only; no Bhashini or on-device listening yet) |
 | `notes/`, `assistant/` | meeting notes and Ask Sakhi | Kept; the assistant only drafts proposals |
@@ -73,8 +74,9 @@ her "haan" (`bank`; a bank withdrawal or transfer is a proposal), opening balanc
 close's transfer of income less expenses to surplus (`ledger.close_period`). Nothing posts inside a
 closed period, and a sealed entry is reversed only with an approval. A member's loans share her
 one `loan:<member>` account; `loans` says which loan each rupee belongs to. The primary bank
-account's money is the books' `bank`; every other bank account has its own `bank:<id>`. Sync and
-the rest do not exist yet; see the spec's function map.
+account's money is the books' `bank`; every other bank account has its own `bank:<id>`. A phone's
+synced event moves money only by calling the same service function as its online route, with the
+same rules. Jobs and the rest do not exist yet; see the spec's function map.
 Frontend code lives in `frontend/src` (`api/`, `flow/`, `voice/`, `screens/`, `components/`).
 The API contract is `frontend/src/api/openapi.json`, with `api/schema.d.ts` generated from it. When a
 route changes, run `cd backend && python -m app.contract`, then `cd frontend && npm run api:types`, and

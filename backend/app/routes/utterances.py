@@ -5,6 +5,7 @@ import json
 from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
 
+from ..core.ids import new_id
 from ..models import Utterance
 from ..schemas import UtteranceIn, UtteranceOut
 from .common import get_session, require_open, the_meeting, the_member
@@ -13,13 +14,15 @@ router = APIRouter()
 
 
 def add_utterance(session: Session, meeting_id: str, kind: str, text: str, member_id: str | None = None,
-                  alternatives: list | None = None, confidence: float | None = None, source: str = "browser") -> Utterance:
+                  alternatives: list | None = None, confidence: float | None = None, source: str = "browser",
+                  id: str | None = None) -> Utterance:
     """Store one transcript with the next u-number for this meeting. The caller commits."""
     last = session.exec(select(Utterance).where(Utterance.meeting_id == meeting_id)
                         .order_by(Utterance.seq.desc())).first()
-    row = Utterance(meeting_id=meeting_id, seq=(last.seq + 1) if last else 1, kind=kind, member_id=member_id,
-                    text=" ".join(text.split()), alternatives=json.dumps(alternatives or [], ensure_ascii=False),
-                    confidence=confidence, source=source)
+    row = Utterance(id=id or new_id(), meeting_id=meeting_id, seq=(last.seq + 1) if last else 1, kind=kind,
+                    member_id=member_id, text=" ".join(text.split()),
+                    alternatives=json.dumps(alternatives or [], ensure_ascii=False), confidence=confidence,
+                    source=source)
     session.add(row)
     session.flush()
     return row

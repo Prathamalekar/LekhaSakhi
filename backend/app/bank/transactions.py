@@ -27,6 +27,7 @@ from sqlmodel import Session, select
 from ..approvals.models import Proposal
 from ..approvals.proposals import create_proposal, executor, payload_of
 from ..core.errors import fail
+from ..core.ids import new_id
 from ..core.phrases import Line, say
 from ..core.time import now
 from ..ledger.accounts import BANK, BANK_CHARGES, BANK_INTEREST, CASH, accounts_by_code, bank_code
@@ -108,7 +109,7 @@ def _check_funds(session: Session, row: BankTransaction, account: BankAccount) -
 def record_bank_transaction(session: Session, group_id: str, account_id: str, kind: str, *, amount: int,
                             value_date: date, today: date, created_by: str, mode: str = "cash",
                             reference: str = "", cheque_no: str = "", to_account_id: str | None = None,
-                            meeting: Meeting | None = None) -> BankTransaction:
+                            meeting: Meeting | None = None, id: str | None = None) -> BankTransaction:
     """Record what was said as pending, to be read back. Nothing moves before "haan". A withdrawal
     or transfer needs an open meeting, since it becomes a proposal that moves money."""
     if kind not in KINDS:
@@ -134,7 +135,7 @@ def record_bank_transaction(session: Session, group_id: str, account_id: str, ki
         require_open(meeting)
     elif kind in GOES_OUT:
         fail("needs_meeting", "approval_needs_meeting", 409)
-    row = BankTransaction(group_id=group_id, bank_account_id=account.id, kind=kind, amount=amount,
+    row = BankTransaction(id=id or new_id(), group_id=group_id, bank_account_id=account.id, kind=kind, amount=amount,
                           value_date=value_date, mode=mode, reference=clean_text(reference, 40),
                           cheque_no=clean_text(cheque_no, 20), to_account_id=to.id if to else None,
                           meeting_id=meeting.id if meeting else None, created_by=created_by)

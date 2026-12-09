@@ -96,7 +96,7 @@ def write_schedule(session: Session, loan: Loan, *, version: int, after_seq: int
 
 def propose_disbursement(session: Session, request_id: str, *, fund_source: str = "group_fund",
                          paid_from: str = "cash", terms: dict[str, Any] | None = None, requested_by: str,
-                         meeting_id: str | None, today: date) -> Proposal:
+                         meeting_id: str | None, today: date, id: str | None = None) -> Proposal:
     """`propose_disbursement`: an approved request goes to the office bearers. Never posts."""
     row = lapse_if_due(session, get_request(session, request_id), today)
     if row.status == PROPOSED and row.proposal_id:
@@ -115,7 +115,7 @@ def propose_disbursement(session: Session, request_id: str, *, fund_source: str 
                          "fund_source": fund_source, "paid_from": paid_from, "terms": chosen.as_dict(),
                          "purpose": row.purpose},
                         requested_by=requested_by, meeting_id=meeting_id, for_member_id=row.member_id,
-                        consent=f"loan_request:{row.id}")         # she said "haan" to her request's read-back
+                        consent=f"loan_request:{row.id}", id=id)  # she said "haan" to her request's read-back
     row.status, row.proposal_id = PROPOSED, p.id
     session.add(row)
     session.flush()

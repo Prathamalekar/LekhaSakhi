@@ -21,6 +21,7 @@ from ..approvals.proposals import _member_name, create_proposal, executor, paylo
 from ..core.errors import fail
 from ..core.phrases import Line, say
 from .accounts import CASH, FINE, INTEREST, accounts_by_code, dividend_code, loan_code, savings_code
+from .dates import entry_day
 from .positions import balance_of, position_of
 from .postings import SETTLEMENT, Line as LedgerLine, credit, debit, post
 
@@ -89,5 +90,8 @@ def _run(session: Session, p: Proposal) -> dict[str, Any]:
         entry = post(session, p.group_id, lines, key=f"proposal:{p.id}", kind=SETTLEMENT, created_by=p.requested_by,
                      narration="Final settlement", meeting_id=p.meeting_id, member_id=p.for_member_id,
                      proposal_id=p.id)
+    if entry is not None and data["loan"]:
+        from ..loans.repayment import refresh_status
+        refresh_status(session, p.group_id, p.for_member_id, entry_day(entry.created_at))
     settlement_done(session, p.for_member_id)
     return {"entry_id": entry.id if entry else None, "paid": data["net"]}

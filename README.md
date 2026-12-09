@@ -140,7 +140,9 @@ http://localhost:8080/docs).
   keypad; after three failed tries the tile turns yellow and the bookkeeper moves on.
 
 Money rules: interest is 1% a month of the outstanding loan, rounded to the nearest rupee; a
-repayment pays interest first, then principal (never below zero); unusual amounts (savings other
+repayment pays interest first, then principal (never below zero). A loan paid out through the
+loans module has a schedule instead: a kisht pays overdue instalments first, then the interest
+due, then principal, and anything more pays the next instalments ahead; unusual amounts (savings other
 than ₹100, a repayment above loan + interest, not a multiple of ₹10) are asked about, never rejected.
 
 ## Speech engines
@@ -202,8 +204,8 @@ endpoint and main screen: the fresh-clone test, automated.
 - The new meeting functions (calendar, agenda and dues, turns by id, group transactions, practice
   meetings) are API endpoints (`/api/meetings/plan`, `/api/meetings/{id}/agenda`, `/api/turns/...`,
   `/api/meetings/{id}/group-transactions`, `/api/practice-meetings`); today's meeting screen still
-  uses the older calls. A VO repayment needs a group loan in the books, which comes with the loans
-  module; until then dues have no fixed principal instalment, only the interest.
+  uses the older calls. Dues take each loan's instalment from its schedule; a loan from before the
+  app (an opening balance) still owes only its interest each meeting.
 - The registry has API endpoints (`/api/groups`, `/api/members/{id}/profile`, `/api/directory`,
   `/api/cutoff-sheets`, ...) but no screens yet beyond the consent step when adding a member.
 - No LGD place list ships: load one with `python -m app.registry.locations places.csv`.
@@ -212,7 +214,10 @@ endpoint and main screen: the fresh-clone test, automated.
   only a stored reference (no file storage yet).
 - The ledger's books and statements, closed periods, the daily fingerprint, the share-out and the
   rebuild are API endpoints under `/api/ledger/...`, with no screens yet. Entries are dated by the
-  day they were posted (India time); loans are one account per member until the loans module.
+  day they were posted (India time).
+- Loans are API endpoints under `/api/loans/...` and `/api/group-loans/...`, with no screens yet.
+  Repayment capacity is not checked (there is no income diary yet); a cash credit records its
+  first draw only; the subvention figure is an estimate.
 - A repayment above loan + interest is flagged; if confirmed anyway, the extra is not recorded
   and will show up as a difference in the cash check.
 - The CSV is "LokOS-style": LokOS's real import format is not confirmed.
@@ -225,7 +230,8 @@ backend/   FastAPI + PostgreSQL: core/ (settings, ids, money, database, audit), 
            roles, passkeys, phones and sign-in, consent, PINs, voice match, Aadhaar check, recovery),
            registry/ (SHG, VO and CLF profiles, members, bylaws, bank accounts, LGD places, cut-off
            import), ledger/ (double-entry books, chain, seals, books and statements, periods,
-           share-out, settlement), approvals/ (proposals and
+           share-out, settlement), loans/ (requests, schedules, repayment, group loans),
+           approvals/ (proposals and
            signatures), meetings/ (calendar, quorum, attendance, agenda and dues, turns, group
            transactions, cash count, close, seal, practice), trust/ (Hisaab jaanchiye),
            voice/ (listen, speak, dictate, language packs in lang/<code>/, parse/, read-back,

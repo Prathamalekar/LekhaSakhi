@@ -14,7 +14,7 @@ from datetime import timedelta
 
 from ..identity.roles import OFFICE_BEARER_ROLES
 
-RULES_VERSION = "2026-12-09.4"
+RULES_VERSION = "2026-12-09.5"
 LARGE_LOAN = 10_000          # a loan above this needs all three office bearers
 
 
@@ -39,6 +39,9 @@ POLICY: dict[str, Rule] = {
     "group_payment": Rule(2, moves_money=True, lasts=7 * DAY),     # group money out of the cash box or bank
     "share_out": Rule(3, moves_money=True, lasts=14 * DAY),         # the year-end dividend (ledger.share_out)
     "settlement": Rule(2, moves_money=True, lasts=7 * DAY),         # a leaving member's final account
+    "loan_reschedule": Rule(2, moves_money=False, lasts=7 * DAY),   # new terms for what she owes (loans.changes)
+    "loan_write_off": Rule(3, moves_money=True, lasts=14 * DAY),    # all three office bearers and a resolution
+    "group_loan_repayment": Rule(2, moves_money=True, lasts=7 * DAY),   # paying back the VO, CLF or bank
     "office_bearers": Rule(2, moves_money=False, lasts=7 * DAY),
     "pause_money": Rule(1, moves_money=False, lasts=DAY),
     "resume_money": Rule(2, moves_money=False, lasts=DAY),

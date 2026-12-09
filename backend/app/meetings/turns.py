@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 
 from sqlmodel import Session, select
@@ -23,10 +24,10 @@ from ..approvals.models import Proposal
 from ..approvals.proposals import create_proposal, executor, payload_of
 from ..core.errors import fail
 from ..core.phrases import Line, say
-from ..core.time import now
+from ..core.time import now, today
 from ..voice.readback import read_back
-from ..ledger.engine import (CONFIRMED, CORRECTED, PENDING, Balance, Entry, GroupRules, Payment, RepaymentSplit,
-                             apply_confirmed, confirm, field_totals, normalise_payment, plan_entries,
+from ..ledger.engine import (CONFIRMED, CORRECTED, INTEREST, PENDING, PRINCIPAL, Balance, Entry, GroupRules,
+                             Payment, RepaymentSplit, apply_confirmed, confirm, field_totals, normalise_payment, plan_entries,
                              split_repayment, unusual_reasons)
 from ..ledger.models import JournalEntry, Posting
 from ..ledger.positions import position_of
@@ -53,9 +54,26 @@ def meeting_rules(session: Session, meeting: Meeting) -> GroupRules:
     return GroupRules(rules.compulsory_savings, rules.loan_interest_percent_per_month, rules.meetings_per_month)
 
 
-def balance_now(session: Session, member: Member) -> Balance:
+def balance_now(session: Session, member: Member, meeting: Meeting | None = None) -> Balance:
+    """Her savings and loan now; for a meeting, also what her loans' schedules say she owes at it
+    (loans.repayment.owed_now), so a kisht pays overdue first, then interest, then principal."""
     position = position_of(session, member.group_id, member.id)
-    return Balance(position.savings_total, position.loan)
+    owed = None
+    if meeting is not None:
+        from ..loans.repayment import owed_now
+
+        rules = meeting_rules(session, meeting)
+        owed = owed_now(session, member.group_id, member.id, meeting.date,
+                        rate_percent=rules.interest_rate_percent_per_month,
+                        meetings_per_month=rules.meetings_per_month)
+    return Balance(position.savings_total, position.loan, owed)
+
+
+def loans_changed(session: Session, member: Member, day: date) -> None:
+    """Money moved on her loan account: close a loan now repaid (loans.repayment.refresh_status)."""
+    from ..loans.repayment import refresh_status
+
+    refresh_status(session, member.group_id, member.id, day)
 
 
 def name_of(member: Member) -> tuple[str, str]:
@@ -149,7 +167,7 @@ def record_turn(session: Session, turn: Turn, payment: Payment, heard: Heard = H
     """Save what she said as pending rows (today's plan_entries). Returns the notes on amounts moved:
     a kisht above her loan plus interest is her bachat all the same."""
     meeting, member = _require_active(session, turn)
-    balance, rules = balance_now(session, member), meeting_rules(session, meeting)
+    balance, rules = balance_now(session, member, meeting), meeting_rules(session, meeting)
     payment, moved = normalise_payment(payment, balance, rules)
     entries = plan_entries(payment, balance, rules, member_id=member.id)
     if not entries:
@@ -182,11 +200,11 @@ def readback(session: Session, turn: Turn) -> Readback:
         fail("nothing_pending", "turn_nothing_pending", 409)
     meeting, member = session.get(Meeting, turn.meeting_id), session.get(Member, turn.member_id)
     payment = Payment(**field_totals([Entry(r.type, r.amount, r.status) for r in rows]))
-    balance, rules = balance_now(session, member), meeting_rules(session, meeting)
+    balance, rules = balance_now(session, member, meeting), meeting_rules(session, meeting)
     split = shortfall = None
     if payment.repayment:
         split = split_repayment(payment.repayment, balance.loan_principal, rules.interest_rate_percent_per_month,
-                                rules.meetings_per_month)
+                                rules.meetings_per_month, balance.owed)
         if split.shortfall:
             shortfall = say("interest_shortfall", amount=split.shortfall)
     line = read_back(name_of(member), payment.savings or None, payment.repayment or None, payment.fine or None)
@@ -223,6 +241,8 @@ def confirm_turn(session: Session, turn: Turn, *, said: str | None, confirmed_by
     for r in rows:
         r.status, r.entry_id = CONFIRMED, entry.id
         session.add(r)
+    if any(e.type in (INTEREST, PRINCIPAL) for e in confirmed):
+        loans_changed(session, member, meeting.date)
     turn.status, turn.ended_at = DONE, now()
     session.add(turn)
     session.flush()
@@ -250,7 +270,7 @@ def correct_turn(session: Session, turn: Turn, field: str, amount: int, *, reaso
             if Entry(r.type, r.amount).field == field:
                 r.status = CORRECTED
                 session.add(r)
-        entries = plan_entries(Payment(**{field: amount}), balance_now(session, member), meeting_rules(session, meeting),
+        entries = plan_entries(Payment(**{field: amount}), balance_now(session, member, meeting), meeting_rules(session, meeting),
                                member_id=member.id)
         template = rows[0]
         _add_rows(session, entries, turn, Heard(template.transcript, template.alternatives, template.confidence,
@@ -322,9 +342,10 @@ def _correct(session: Session, p: Proposal) -> dict[str, Any]:
         session.add(row)
     result: dict[str, Any] = {"reversal_id": undo.id, "rows": [r.id for r in rows]}
     replacement = data.get("replacement")
+    member = session.get(Member, p.for_member_id) if p.for_member_id else None
     if replacement and any(replacement.values()):
-        meeting, member = session.get(Meeting, p.meeting_id), session.get(Member, p.for_member_id)
-        balance, rules = balance_now(session, member), meeting_rules(session, meeting)
+        meeting = session.get(Meeting, p.meeting_id)
+        balance, rules = balance_now(session, member, meeting), meeting_rules(session, meeting)
         payment, _ = normalise_payment(Payment(**replacement), balance, rules)
         entries = confirm(plan_entries(payment, balance, rules, member_id=member.id))
         apply_confirmed(balance, entries)
@@ -336,6 +357,8 @@ def _correct(session: Session, p: Proposal) -> dict[str, Any]:
                                     status=CONFIRMED, entry_id=entry.id, turn_id=data.get("turn_id"),
                                     source="correction"))
         result["entry_id"] = entry.id
+    if member is not None:
+        loans_changed(session, member, today())
     session.flush()
     return result
 

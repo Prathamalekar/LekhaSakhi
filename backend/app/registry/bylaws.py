@@ -22,6 +22,8 @@ FREQUENCIES = ("weekly", "fortnightly", "monthly")
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 ROUNDING = ("half_up",)                  # today's interest maths (ledger.engine.interest_due)
 SHARE_OUT = ("proportional", "equal")
+INTEREST_METHODS = ("declining", "flat")   # loans.schedule.make_schedule
+MAX_LOAN_MONTHS = 120
 MEETINGS_PER_MONTH = {"monthly": 1, "fortnightly": 2, "weekly": 4}
 MAX_RATE = 10                            # percent a month
 
@@ -40,6 +42,9 @@ class Rules:
     max_loan: int = 0                    # 0: no fixed limit
     loan_multiple_of_savings: int = 0    # 0: no limit by savings
     large_loan_from: int = 10_000        # a loan this size or more needs all three office bearers
+    loan_period_months: int = 12         # the longest loan the group gives, in months
+    loan_interest_method: str = "declining"   # declining balance, or flat on the amount lent
+    loan_moratorium_months: int = 0      # months of interest only before principal starts
     rounding: str = "half_up"
     share_out: str = "proportional"
 
@@ -80,6 +85,15 @@ def check_rules(values: dict) -> Rules:
         value = getattr(rules, name)
         if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= top:
             fail("bylaws_rate", "bylaws_rate", 422)
+    for name, low, top in (("loan_period_months", 1, MAX_LOAN_MONTHS),
+                           ("loan_moratorium_months", 0, MAX_LOAN_MONTHS - 1)):
+        value = getattr(rules, name)
+        if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= top:
+            fail("bylaws_loan_period", "bylaws_loan_period", 422)
+    if rules.loan_moratorium_months >= rules.loan_period_months:
+        fail("bylaws_loan_period", "bylaws_loan_period", 422)
+    if rules.loan_interest_method not in INTEREST_METHODS:
+        fail("bylaws_unknown", "bylaws_unknown", 422)
     if rules.rounding not in ROUNDING or rules.share_out not in SHARE_OUT:
         fail("bylaws_unknown", "bylaws_unknown", 422)
     return rules

@@ -13,11 +13,12 @@
     equity:surplus               equity     surplus carried forward: each year's income less expenses, at year end
     expense:general              expense    the group's expenses
     expense:interest             expense    interest the group pays on its own loans
+    expense:written_off          expense    members' loan principal written off (loans.changes.write_off)
     borrowing:vo, borrowing:clf  liability  what the group owes its VO (CIF) or CLF
     borrowing:bank               liability  what the group owes its bank (term loan or cash credit)
     savings:<type>:<member>      liability  what the group owes her: her savings, compulsory and voluntary
-    loan:<member>                asset      what she owes the group: her loan principal (one per loan with
-                                            the loans module)
+    loan:<member>                asset      what she owes the group: her loan principal, all her loans
+                                            together (the loans module says which loan each rupee is)
     dividend:<member>            liability  her share of the surplus, declared and not yet paid
 """
 
@@ -29,7 +30,7 @@ from .models import ASSET, EQUITY, EXPENSE, INCOME, LIABILITY, Account
 
 CASH, INTEREST, FINE, EARNINGS = "cash", "income:interest", "income:fine", "equity:earnings"
 BANK, OTHER_INCOME, GRANTS = "bank", "income:other", "equity:grants"
-EXPENSES, INTEREST_PAID = "expense:general", "expense:interest"
+EXPENSES, INTEREST_PAID, WRITE_OFF = "expense:general", "expense:interest", "expense:written_off"
 REVOLVING_FUND, SURPLUS, INVESTMENT = "equity:revolving_fund", "equity:surplus", "investment"
 BORROWING = {"VO": "borrowing:vo", "CLF": "borrowing:clf"}
 BANK_LOAN = "borrowing:bank"
@@ -46,6 +47,7 @@ GROUP_ACCOUNTS = (
     (GRANTS, EQUITY, "grants", "Funds and grants received"),
     (EXPENSES, EXPENSE, "expense", "Expenses"),
     (INTEREST_PAID, EXPENSE, "interest_paid", "Interest paid on group loans"),
+    (WRITE_OFF, EXPENSE, "write_off", "Loans written off"),
     (BORROWING["VO"], LIABILITY, "borrowing", "Loan from the VO"),
     (BORROWING["CLF"], LIABILITY, "borrowing", "Loan from the CLF"),
     (BANK_LOAN, LIABILITY, "borrowing", "Loan from the bank"),

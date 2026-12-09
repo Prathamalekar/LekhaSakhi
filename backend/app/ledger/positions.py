@@ -13,7 +13,7 @@ from sqlalchemy import func
 from sqlmodel import Session, select
 
 from ..core.time import INDIA_TZ, today
-from .accounts import EARNINGS, EXPENSES, FINE, INTEREST, INTEREST_PAID, LIQUID_HEADS, OTHER_INCOME
+from .accounts import EARNINGS, EXPENSES, FINE, INTEREST, INTEREST_PAID, LIQUID_HEADS, OTHER_INCOME, WRITE_OFF
 from .dates import after
 from .models import DEBIT_NORMAL, Account, JournalEntry, Posting
 
@@ -94,11 +94,12 @@ def positions(session: Session, group_id: str, on: date | None = None) -> dict[s
 def position_of(session: Session, group_id: str, member_id: str, on: date | None = None, *,
                 with_dues: bool = False) -> Position:
     """`position_of`: her savings by type, loan and dividend at the end of `on`. With `with_dues`,
-    also the interest due on her loan at the next meeting (bylaws in force on that date) and the
-    fines from earlier meetings she has not paid (meetings.agenda.fines_owed)."""
+    also the interest due on her loan at the next meeting (her loans' schedules, or the bylaws in
+    force on that date) and the fines from earlier meetings she has not paid (meetings.agenda.fines_owed)."""
     position = positions(session, group_id, on).get(member_id, Position())
     if not with_dues:
         return position
+    from ..loans.repayment import owed_now
     from ..meetings.agenda import fines_owed
     from ..registry.bylaws import bylaws_on, history
     from .engine import interest_due
@@ -107,7 +108,10 @@ def position_of(session: Session, group_id: str, member_id: str, on: date | None
     interest = 0
     if position.loan > 0 and history(session, group_id):
         rules = bylaws_on(session, group_id, day).rules
-        interest = interest_due(position.loan, rules.loan_interest_percent_per_month, rules.meetings_per_month)
+        owed = owed_now(session, group_id, member_id, day, rate_percent=rules.loan_interest_percent_per_month,
+                        meetings_per_month=rules.meetings_per_month)
+        interest = interest_due(position.loan, rules.loan_interest_percent_per_month, rules.meetings_per_month) \
+            if owed is None else sum(amount for kind, amount in owed if kind == "interest")
     return Position(position.savings, position.loan, position.dividend, interest,
                     fines_owed(session, group_id, member_id, day))
 
@@ -121,7 +125,7 @@ def group_totals(session: Session, group_id: str) -> GroupTotals:
             totals["loans_out"] += amount
         elif account.code in (EARNINGS, INTEREST, FINE, OTHER_INCOME):
             totals["earnings"] += amount
-        elif account.code in (EXPENSES, INTEREST_PAID):
+        elif account.code in (EXPENSES, INTEREST_PAID, WRITE_OFF):
             totals["earnings"] -= amount
         elif account.head in LIQUID_HEADS:
             totals["cash"] += amount

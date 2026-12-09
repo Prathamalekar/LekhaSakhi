@@ -14,7 +14,7 @@ from ..core.time import today as _today
 from ..identity import Person, current_person
 
 from ..core.phrases import Line, say
-from ..ledger.engine import PENDING, Balance, Entry, GroupRules, Khata, interest_due
+from ..ledger.engine import PENDING, Balance, Entry, GroupRules, Khata, interest_now
 from ..ledger.positions import Position, group_totals, position_of
 from ..models import Event, Group, Meeting, Member, Transaction
 from ..core.errors import ApiError
@@ -72,10 +72,12 @@ def group_khata(session: Session, group: Group) -> Khata:
     return Khata(savings=totals.savings, earnings=totals.earnings, loans_out=totals.loans_out)
 
 
-def balance_of(session: Session, member: Member) -> Balance:
-    """Her savings and loan today, computed from the ledger."""
+def balance_of(session: Session, member: Member, day: date | None = None) -> Balance:
+    """Her savings and loan today, computed from the ledger, with what her loans' schedules say is owed."""
+    from ..loans.repayment import owed_for
+
     position = position_of(session, member.group_id, member.id)
-    return Balance(position.savings_total, position.loan)
+    return Balance(position.savings_total, position.loan, owed_for(session, member.group_id, member.id, day or _today()))
 
 
 def name_of(member: Member) -> tuple[str, str]:
@@ -96,10 +98,13 @@ def member_out(session: Session, member: Member, group: Group, position: Positio
     devanagari = person_from_row(member).name_devanagari      # members added in English get a Hindi spelling
     position = position if position is not None else position_of(session, group.id, member.id)
     rules = rules or rules_of(session, group)
+    from ..loans.repayment import owed_for
+
+    owed = owed_for(session, group.id, member.id, _today()) if position.loan else None
     return MemberOut(id=member.id, name_roman=member.name_roman, name_devanagari=devanagari,
                      savings_total=position.savings_total, loan_principal=position.loan,
-                     interest_due=interest_due(position.loan, rules.interest_rate_percent_per_month,
-                                               rules.meetings_per_month), status=member.status)
+                     interest_due=interest_now(Balance(position.savings_total, position.loan, owed), rules),
+                     status=member.status)
 
 
 def phrase(line: Line) -> PhraseOut:

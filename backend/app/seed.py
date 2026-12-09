@@ -24,7 +24,8 @@ APP_TABLES = ("group", "member", "meeting", "attendance", "transaction", "event"
               "proposal", "signature", "seal", "device", "device_session", "consent", "member_pin",
               "voiceprint", "identity_check", "recovery", "group_version", "bylaws", "name_variant",
               "bank_account", "cutoff_sheet", "turn", "group_transaction", "practice_meeting", "ledger_period",
-              "daily_fingerprint")
+              "daily_fingerprint", "loan_request", "loan", "loan_schedule", "loan_instalment", "group_loan",
+              "group_loan_payment")
 SEED_FILE = Path(__file__).resolve().parent.parent / "seed" / "jai_maa_durga_shg.json"
 
 

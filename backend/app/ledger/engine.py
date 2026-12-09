@@ -8,6 +8,8 @@ Pure functions over whole-rupee integers, so every rule is a plain unit test:
    Anything left over is "excess" and flagged unusual.
 4. A repayment smaller than the interest due counts entirely as interest, and
    the shortfall is reported for the screen. Unpaid interest is not carried forward.
+   A loan with a schedule (the loans module) says instead what is owed now, in the order it is
+   paid (`Balance.owed`): overdue instalments first, then interest, then principal.
 5. Balances change only when entries are confirmed (apply_confirmed).
 6. A correction marks old entries "corrected" and adds new pending ones. Nothing is overwritten.
 """
@@ -39,6 +41,9 @@ class GroupRules:
 class Balance:
     savings_total: int
     loan_principal: int
+    # What her loans' schedules say is owed now, in the order it is paid: ("interest" | "principal",
+    # amount), from loans.repayment.owed_now. None: no schedule, interest on principal (rule 2).
+    owed: tuple[tuple[str, int], ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -91,8 +96,33 @@ def interest_due(principal: int, rate_percent: int, meetings_per_month: int = 1)
     return (2 * principal * rate_percent + 100 * k) // (200 * k)
 
 
-def split_repayment(repayment: int, principal: int, rate_percent: int, meetings_per_month: int = 1) -> RepaymentSplit:
+def interest_now(balance: Balance, rules: GroupRules) -> int:
+    """The interest she owes at this meeting: from her schedules if she has any, else rule 2."""
+    if balance.owed is not None:
+        return sum(amount for kind, amount in balance.owed if kind == INTEREST)
+    return interest_due(balance.loan_principal, rules.interest_rate_percent_per_month, rules.meetings_per_month)
+
+
+def split_owed(repayment: int, principal: int, owed: tuple[tuple[str, int], ...]) -> RepaymentSplit:
+    """Pay what is owed in its order, then the rest off principal; beyond all principal is excess."""
+    left, interest, to_principal = repayment, 0, 0
+    for kind, amount in owed:
+        take = min(left, amount)
+        left -= take
+        if kind == INTEREST:
+            interest += take
+        else:
+            to_principal += take
+    more = min(left, principal - to_principal)
+    due = sum(amount for kind, amount in owed if kind == INTEREST)
+    return RepaymentSplit(due, interest, to_principal + more, due - interest, left - more)
+
+
+def split_repayment(repayment: int, principal: int, rate_percent: int, meetings_per_month: int = 1,
+                    owed: tuple[tuple[str, int], ...] | None = None) -> RepaymentSplit:
     rupees(repayment, "repayment")
+    if owed is not None:
+        return split_owed(repayment, principal, owed)
     due = interest_due(principal, rate_percent, meetings_per_month)
     if repayment <= due:
         return RepaymentSplit(due, repayment, 0, due - repayment, 0)
@@ -108,7 +138,7 @@ def plan_entries(payment: Payment, balance: Balance, rules: GroupRules,
         entries.append(Entry(SAVINGS, payment.savings, member_id=member_id))
     if payment.repayment:
         split = split_repayment(payment.repayment, balance.loan_principal,
-                                rules.interest_rate_percent_per_month, rules.meetings_per_month)
+                                rules.interest_rate_percent_per_month, rules.meetings_per_month, balance.owed)
         if split.interest:
             entries.append(Entry(INTEREST, split.interest, member_id=member_id))
         if split.principal:
@@ -131,8 +161,7 @@ def payment_from_total(total: int, balance: Balance, rules: GroupRules) -> Payme
 def normalise_payment(payment: Payment, balance: Balance, rules: GroupRules) -> tuple[Payment, list[str]]:
     """Kisht can't be more than her loan plus the interest due (no loan: no kisht at all).
     Anything above that is her money all the same, so it is moved to her bachat and read back first."""
-    due = interest_due(balance.loan_principal, rules.interest_rate_percent_per_month, rules.meetings_per_month)
-    most = balance.loan_principal + due
+    most = balance.loan_principal + interest_now(balance, rules)
     if payment.repayment <= most:
         return payment, []
     extra = payment.repayment - most
@@ -145,8 +174,7 @@ def unusual_reasons(payment: Payment, balance: Balance, rules: GroupRules) -> li
     reasons: list[str] = []
     if payment.savings != rules.savings_per_meeting:
         reasons.append("savings_not_usual")
-    due = interest_due(balance.loan_principal, rules.interest_rate_percent_per_month, rules.meetings_per_month)
-    if payment.repayment > balance.loan_principal + due:
+    if payment.repayment > balance.loan_principal + interest_now(balance, rules):
         reasons.append("repayment_above_loan_plus_interest")
     if any(v % 10 for v in (payment.savings, payment.repayment, payment.fine)):
         reasons.append("not_multiple_of_10")

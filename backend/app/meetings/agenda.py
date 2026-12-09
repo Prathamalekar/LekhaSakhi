@@ -26,6 +26,9 @@ from ..voice.readback import date_line
 from ..ledger.accounts import BORROWING, accounts_by_code
 from ..ledger.engine import CONFIRMED, interest_due
 from ..ledger.positions import balance_of, positions
+from ..loans.group_loans import group_dues
+from ..loans.repayment import owed_now
+from ..loans.requests import UNDECIDED, requests_of
 from ..models import MeetingNotes, Transaction
 from ..registry.bylaws import Rules, bylaws_on, history
 from ..registry.models import Member
@@ -42,7 +45,7 @@ class Dues:
     savings: int            # compulsory savings for this meeting
     voluntary: int          # the bylaws' voluntary amount, if she wants to add it
     interest: int           # interest due on her loan this meeting
-    instalment: int         # instalment with interest (interest only, until loans has schedules)
+    instalment: int         # instalment with interest: her schedules' overdue and due today, or interest only
     fines: int              # late or absence fine for this meeting
     arrears: int            # unpaid savings and fines from earlier meetings
     paid: dict[str, int] = field(default_factory=dict)   # confirmed in this meeting: savings, repayment, fine
@@ -142,10 +145,16 @@ def _dues(session: Session, meeting: Meeting, members: list[Member]) -> dict[str
     today = _paid(session, [meeting.id], [m.id for m in members])
     out = {}
     for member in members:
-        interest = interest_due(loans.get(member.id, 0), rules.loan_interest_percent_per_month, rules.meetings_per_month)
+        owed = owed_now(session, meeting.group_id, member.id, meeting.date,
+                        rate_percent=rules.loan_interest_percent_per_month, meetings_per_month=rules.meetings_per_month)
+        if owed is None:
+            interest = instalment = interest_due(loans.get(member.id, 0), rules.loan_interest_percent_per_month,
+                                                 rules.meetings_per_month)
+        else:
+            interest, instalment = sum(a for k, a in owed if k == "interest"), sum(a for _, a in owed)
         paid = today[member.id]
         out[member.id] = Dues(member.id, savings=rules.compulsory_savings, voluntary=rules.voluntary_savings,
-                              interest=interest, instalment=interest, fines=_fine_for(rules, marks.get(member.id)),
+                              interest=interest, instalment=instalment, fines=_fine_for(rules, marks.get(member.id)),
                               arrears=arrears[member.id],
                               paid={"savings": paid["savings"], "repayment": paid["interest"] + paid["principal"],
                                     "fine": paid["fine"]})
@@ -198,9 +207,22 @@ def build_agenda(session: Session, meeting: Meeting) -> list[AgendaItem]:
                            .order_by(Proposal.created_at)).all()
     items += [AgendaItem("request", describe(session, p), p.for_member_id, proposal_id=p.id) for p in waiting]
 
+    for request in requests_of(session, meeting.group_id, today=meeting.date):
+        if request.status in UNDECIDED:
+            asker = name_of(session.get(Member, request.member_id))
+            items.append(AgendaItem("request", say("agenda_loan_request", name=asker, amount=request.amount,
+                                                   purpose=Line(request.purpose, request.purpose)), request.member_id))
+
+    # What the group owes: by its recorded loans' schedules (loans.group_dues), else what the books show.
+    scheduled = group_dues(session, meeting.group_id, meeting.date)
+    recorded = {d["institution"] for d in scheduled["loans"]}
+    for institution, amount in scheduled["by_lender"].items():
+        if amount > 0:
+            items.append(AgendaItem("group_due", say("agenda_group_due", institution=Line(institution, institution),
+                                                     amount=amount)))
     accounts = accounts_by_code(session, meeting.group_id)
     for institution, code in BORROWING.items():
-        owed = balance_of(session, accounts[code]) if code in accounts else 0
+        owed = balance_of(session, accounts[code]) if code in accounts and institution not in recorded else 0
         if owed > 0:
             items.append(AgendaItem("group_due", say("agenda_group_due", institution=Line(institution, institution),
                                                      amount=owed)))

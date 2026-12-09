@@ -1590,5 +1590,189 @@
   "ledger_settlement_changed": {
     "speak": "हिसाब बदल गया है। अंतिम हिसाब फिर से बनाइए।",
     "show": "Hisaab badal gaya hai. Antim hisaab phir se banaiye."
+  },
+  "loan_unknown": {
+    "speak": "यह कर्ज़ नहीं मिला।",
+    "show": "Yeh karz nahi mila."
+  },
+  "loan_written_off": {
+    "speak": "यह कर्ज़ माफ़ हो चुका है।",
+    "show": "Yeh karz maaf ho chuka hai."
+  },
+  "loan_not_repaid": {
+    "speak": "यह कर्ज़ अभी पूरा नहीं चुका है।",
+    "show": "Yeh karz abhi poora nahi chuka hai."
+  },
+  "loan_purpose_needed": {
+    "speak": "कर्ज़ किस काम के लिए है, बताइए।",
+    "show": "Karz kis kaam ke liye hai, bataiye."
+  },
+  "loan_category": {
+    "speak": "कर्ज़ का प्रकार समझ नहीं आया।",
+    "show": "Karz ka prakaar samajh nahi aaya."
+  },
+  "loan_period_too_long": {
+    "speak": "इतने लंबे समय का कर्ज़ नियम में नहीं है।",
+    "show": "Itne lambe samay ka karz niyam mein nahi hai."
+  },
+  "loan_validity_past": {
+    "speak": "आवेदन की आख़िरी तारीख़ बीत चुकी है।",
+    "show": "Aavedan ki aakhiri taareekh beet chuki hai."
+  },
+  "loan_request_unknown": {
+    "speak": "यह कर्ज़ का आवेदन नहीं मिला।",
+    "show": "Yeh karz ka aavedan nahi mila."
+  },
+  "loan_request_readback": {
+    "speak": "{name} जी, {amount} रुपये का कर्ज़, {months} महीने के लिए, {purpose} के लिए।",
+    "show": "{name} ji, {amount} ka karz, {months} mahine ke liye, {purpose} ke liye."
+  },
+  "loan_request_not_draft": {
+    "speak": "यह आवेदन पहले ही तय हो चुका है।",
+    "show": "Yeh aavedan pehle hi tay ho chuka hai."
+  },
+  "loan_check_months": {
+    "speak": "समूह में {months} महीने से हैं।",
+    "show": "Samooh mein {months} mahine se hain."
+  },
+  "loan_check_months_unknown": {
+    "speak": "समूह में कब से हैं, यह दर्ज नहीं है।",
+    "show": "Samooh mein kab se hain, yeh darj nahi hai."
+  },
+  "loan_check_attendance": {
+    "speak": "पिछले साल {held} बैठकों में से {present} में आईं।",
+    "show": "Pichhle saal {held} baithakon mein se {present} mein aayin."
+  },
+  "loan_check_savings": {
+    "speak": "बचत {amount} रुपये है।",
+    "show": "Bachat {amount} hai."
+  },
+  "loan_check_overdue": {
+    "speak": "{amount} रुपये की किस्त {days} दिन से बाकी है।",
+    "show": "{amount} ki kisht {days} din se baaki hai."
+  },
+  "loan_check_no_overdue": {
+    "speak": "कोई किस्त बाकी नहीं है।",
+    "show": "Koi kisht baaki nahi hai."
+  },
+  "loan_check_fund": {
+    "speak": "समूह के पास अभी {fund} रुपये हैं।",
+    "show": "Samooh ke paas abhi {fund} hain."
+  },
+  "loan_check_limit": {
+    "speak": "नियम से सबसे ज़्यादा {limit} रुपये का कर्ज़ मिल सकता है।",
+    "show": "Niyam se sabse zyada {limit} ka karz mil sakta hai."
+  },
+  "loan_check_no_limit": {
+    "speak": "नियम में कर्ज़ की कोई सीमा नहीं है।",
+    "show": "Niyam mein karz ki koi seema nahi hai."
+  },
+  "loan_check_capacity_unknown": {
+    "speak": "चुकाने की क्षमता अभी नहीं जाँची गई, आमदनी की डायरी अभी नहीं है।",
+    "show": "Chukaane ki kshamta abhi nahi jaanchi gayi, aamdani ki diary abhi nahi hai."
+  },
+  "loan_request_not_open": {
+    "speak": "यह आवेदन अब खुला नहीं है।",
+    "show": "Yeh aavedan ab khula nahi hai."
+  },
+  "loan_request_lapsed": {
+    "speak": "आवेदन की तारीख़ बीत गई, यह आवेदन ख़त्म हो गया।",
+    "show": "Aavedan ki taareekh beet gayi, yeh aavedan khatm ho gaya."
+  },
+  "loan_needs_appraisal": {
+    "speak": "पहले आवेदन की जाँच कीजिए।",
+    "show": "Pehle aavedan ki jaanch kijiye."
+  },
+  "loan_tally": {
+    "speak": "हाँ और ना की गिनती फ़ैसले से मेल नहीं खाती।",
+    "show": "Haan aur na ki ginti faisle se mel nahi khaati."
+  },
+  "loan_decided_approved": {
+    "speak": "{name} जी का {amount} रुपये का कर्ज़ मंज़ूर: {yes} हाँ, {no} ना।",
+    "show": "{name} ji ka {amount} ka karz manzoor: {yes} haan, {no} na."
+  },
+  "loan_decided_declined": {
+    "speak": "{name} जी का {amount} रुपये का कर्ज़ नामंज़ूर: {yes} हाँ, {no} ना।",
+    "show": "{name} ji ka {amount} ka karz namanzoor: {yes} haan, {no} na."
+  },
+  "loan_terms": {
+    "speak": "कर्ज़ की शर्तें समझ नहीं आईं।",
+    "show": "Karz ki sharten samajh nahi aayin."
+  },
+  "loan_not_approved": {
+    "speak": "यह कर्ज़ अभी समूह ने मंज़ूर नहीं किया है।",
+    "show": "Yeh karz abhi samooh ne manzoor nahi kiya hai."
+  },
+  "loan_request_changed": {
+    "speak": "आवेदन बदल गया है। प्रस्ताव फिर से बनाइए।",
+    "show": "Aavedan badal gaya hai. Prastaav phir se banaiye."
+  },
+  "loan_not_active": {
+    "speak": "इस कर्ज़ में कुछ बाकी नहीं है।",
+    "show": "Is karz mein kuch baaki nahi hai."
+  },
+  "loan_changed": {
+    "speak": "कर्ज़ का हिसाब बदल गया है। प्रस्ताव फिर से बनाइए।",
+    "show": "Karz ka hisaab badal gaya hai. Prastaav phir se banaiye."
+  },
+  "proposal_loan_reschedule": {
+    "speak": "{name} जी के बाकी {amount} रुपये के कर्ज़ की नई किस्तें, {months} महीने में।",
+    "show": "{name} ji ke baaki {amount} ke karz ki nayi kishten, {months} mahine mein."
+  },
+  "proposal_loan_write_off": {
+    "speak": "{name} जी का बाकी {amount} रुपये का कर्ज़ माफ़ करना।",
+    "show": "{name} ji ka baaki {amount} ka karz maaf karna."
+  },
+  "proposal_group_loan_repayment": {
+    "speak": "{institution} को {amount} रुपये लौटाना, जिसमें ब्याज {interest} रुपये।",
+    "show": "{institution} ko {amount} lautana, jismein byaaj {interest}."
+  },
+  "why_loan_reschedule": {
+    "speak": "कर्ज़ की किस्तें बदलने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Karz ki kishten badalne ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "why_loan_write_off": {
+    "speak": "कर्ज़ माफ़ करने के लिए समूह का प्रस्ताव और {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Karz maaf karne ke liye samooh ka prastaav aur {count} padadhikari ki manzoori chahiye."
+  },
+  "why_group_loan_repayment": {
+    "speak": "समूह का कर्ज़ लौटाने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Samooh ka karz lautane ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "group_loan_unknown": {
+    "speak": "समूह का यह कर्ज़ नहीं मिला।",
+    "show": "Samooh ka yeh karz nahi mila."
+  },
+  "group_loan_cc_limit": {
+    "speak": "यह कैश क्रेडिट की सीमा से ज़्यादा है।",
+    "show": "Yeh cash credit ki seema se zyada hai."
+  },
+  "group_loan_readback": {
+    "speak": "{institution} से {amount} रुपये का कर्ज़, सालाना {rate} प्रतिशत ब्याज, {months} महीने के लिए।",
+    "show": "{institution} se {amount} ka karz, saalana {rate} pratishat byaaj, {months} mahine ke liye."
+  },
+  "group_loan_too_much": {
+    "speak": "इतना कर्ज़ बाकी नहीं है।",
+    "show": "Itna karz baaki nahi hai."
+  },
+  "group_loan_not_active": {
+    "speak": "समूह का यह कर्ज़ चालू नहीं है।",
+    "show": "Samooh ka yeh karz chaalu nahi hai."
+  },
+  "group_loan_not_cc": {
+    "speak": "यह कैश क्रेडिट नहीं है।",
+    "show": "Yeh cash credit nahi hai."
+  },
+  "subvention_note": {
+    "speak": "यह अनुमान है। असली रकम बैंक और मिशन तय करेंगे।",
+    "show": "Yeh anumaan hai. Asli rakam bank aur mission tay karenge."
+  },
+  "bylaws_loan_period": {
+    "speak": "कर्ज़ की अवधि एक से एक सौ बीस महीने हो, और छूट उससे कम हो।",
+    "show": "Karz ki avadhi 1 se 120 mahine ho, aur chhoot usse kam ho."
+  },
+  "agenda_loan_request": {
+    "speak": "{name} जी का {amount} रुपये के कर्ज़ का आवेदन, {purpose} के लिए, फ़ैसले के लिए।",
+    "show": "{name} ji ka {amount} ke karz ka aavedan, {purpose} ke liye, faisle ke liye."
   }
 }

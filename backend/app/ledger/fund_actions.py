@@ -1,6 +1,7 @@
-"""Money paid out of, or into, a member's accounts outside her turn: a loan from the group fund,
-savings handed back, or savings added. Only the approvals executor runs these, after the office
-bearers have signed; the rules are checked again with today's balances at that moment.
+"""Money paid out of, or into, a member's accounts outside her turn: savings handed back, or
+savings added; and the fund checks a loan shares (a loan itself is paid out by loans.disburse).
+Only the approvals executor runs these, after the office bearers have signed; the rules are
+checked again with today's balances at that moment.
 """
 
 from __future__ import annotations
@@ -51,5 +52,5 @@ def _run(session: Session, p: Proposal) -> dict[str, Any]:
             "fund_after": plan.fund_after, "loan": p.kind == LOAN}
 
 
-for _kind in ("loan", "withdrawal", "deposit"):
+for _kind in ("withdrawal", "deposit"):
     executor(_kind)(_run)

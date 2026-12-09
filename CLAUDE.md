@@ -52,7 +52,8 @@ models, functions, tests and router, and other modules call its functions, never
 | --- | --- | --- |
 | `core/` | settings, ids, time, money, hashing, errors, phrases, database and scope, audit | Built (Foundation) |
 | `identity/` | people, roles, passkeys and signatures; phones and sign-in tokens; consent; voice-line PINs; voice match; Aadhaar check; lost-phone recovery; the current person | Built (the dev user still answers without a token while `DEV_SIGN_IN` is on) |
-| `ledger/` | double-entry books with a hash chain; the full chart of accounts; balances and positions on a date; cash book, bank book, loan ledger, general ledger; trial balance, receipts and payments, income and expenditure, balance sheet; seals and the daily fingerprint; closed periods; share-out; settlement; rebuild | Built (API only; loans are one account per member until the loans module) |
+| `ledger/` | double-entry books with a hash chain; the full chart of accounts; balances and positions on a date; cash book, bank book, loan ledger, general ledger; trial balance, receipts and payments, income and expenditure, balance sheet; seals and the daily fingerprint; closed periods; share-out; settlement; rebuild | Built (API only) |
+| `loans/` | products; requests (read back, "haan"), appraisal, the group's decision; disbursement as a proposal; schedules (declining or flat, moratorium) by version; the repayment split (overdue, then interest, then principal) and overdue buckets, replayed from the journal; reschedule, close, write-off; group loans from VO, CLF or bank, their dues and repayment; cash credit; subvention estimate; Micro Credit Plan | Built (API only; no income diary, so repayment capacity is not checked) |
 | `registry/` | SHG, VO and CLF profiles with versions, LokOS codes, members and name variants, bylaws by date, bank accounts, LGD places, federation links, member directory, cut-off sheet import | Built (no screens yet) |
 | `approvals/` | proposals, quorum policy, signatures, the executor, pause and resume | Built |
 | `meetings/` | calendar from the bylaws, opening quorum, attendance with reasons, agenda and dues, turns (one per device, paid through another member, corrected after "haan"), group transactions, cash count, close, seal, practice meetings | Built (online only; no new screens yet) |
@@ -63,11 +64,12 @@ models, functions, tests and router, and other modules call its functions, never
 | `models.py` | today's transaction, event, utterance and notes tables (group and member moved to `registry/`, meeting and attendance to `meetings/`) | Splits by module later |
 
 Money moves only through `approvals` executors that post to `ledger`; nothing else writes postings
-except a confirmed turn, group money coming in after its "haan" (`meetings.group_transactions`;
-money going out is a proposal), opening balances (refused after a group's first seal) and a year
+except a confirmed turn, group money coming in after its "haan" (`meetings.group_transactions` and
+a group loan received, `loans.record_group_borrowing`; money going out is a proposal), opening balances (refused after a group's first seal) and a year
 close's transfer of income less expenses to surplus (`ledger.close_period`). Nothing posts inside a
-closed period, and a sealed entry is reversed only with an approval. Loans as a
-module, bank, sync and the rest do not exist yet; see the spec's function map.
+closed period, and a sealed entry is reversed only with an approval. A member's loans share her
+one `loan:<member>` account; `loans` says which loan each rupee belongs to. Bank, sync and the rest
+do not exist yet; see the spec's function map.
 Frontend code lives in `frontend/src` (`api/`, `flow/`, `voice/`, `screens/`, `components/`).
 Passkeys use the browser's WebAuthn directly (`api/passkey.ts`, no library).
 

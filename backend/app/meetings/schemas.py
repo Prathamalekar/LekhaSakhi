@@ -95,6 +95,13 @@ class SaidIn(BaseModel):
     said: Said
 
 
+class WithdrawalIn(BaseModel):
+    """Savings handed back to her from one type of her savings."""
+    member_id: str
+    amount: int = Field(strict=True, gt=0)
+    savings_type: str = "compulsory"            # compulsory | voluntary | health_savings | food_security_savings
+
+
 class ConfirmTurnIn(BaseModel):
     said: Said | None = None          # what she said; the app may have heard the "haan" itself
 
@@ -155,3 +162,51 @@ class PracticeOut(BaseModel):
     members: dict[str, dict[str, int]]
     waiting: dict[str, Any] | None
     line: PhraseOut | None = None
+
+
+class MovementOut(BaseModel):
+    """Money in and out of the cash box or the bank in one meeting."""
+    model_config = {"populate_by_name": True}
+
+    in_: int = Field(alias="in")
+    out: int
+
+
+class GroupMoneyOut(BaseModel):
+    id: str
+    kind: str
+    amount: int
+    interest: int
+    mode: str
+
+
+class MeetingTotalsOut(BaseModel):
+    """What a meeting's seal covers: totals by head and by member, cash and bank, group money."""
+    meeting_id: str
+    number: int
+    date: Date
+    type: str
+    verified: bool
+    opening_reason: str
+    present: list[str]                  # member ids
+    late: list[str]
+    paid_by: dict[str, str]             # member id -> who paid for her
+    totals: dict[str, int]              # savings | interest | principal | fine
+    by_member: dict[str, int]
+    collected: int
+    group_transactions: list[GroupMoneyOut]
+    cash: MovementOut
+    bank: MovementOut
+    cash_expected: int
+    counted_cash: int
+    cash_reason: str
+    closing_cash: int | None
+    closing_bank: int | None
+    entries: list[int]                  # journal entry seqs
+    notes_hash: str | None
+    cutoff_sheet_hash: str | None = None    # a cut-off meeting only
+
+
+class AttendanceSetOut(BaseModel):
+    ok: bool
+    present_member_ids: list[str]

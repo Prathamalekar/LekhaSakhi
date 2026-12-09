@@ -13,6 +13,7 @@ from .approvals.expiry import expiry_loop
 from .core.audit import install_audit
 from .core.database import make_engine, migrate
 from .core.errors import install_error_handlers
+from .core.idempotency import IdempotencyMiddleware
 from .core.settings import APP_VERSION, Settings, get_settings
 from .routes import (assistant, bank, books, config, demo, group, health, identity, ledger, loans, lokos, meetings,
                      members, notes, people, proposals, registry, sign_in, speech, transactions, understand, utterances)
@@ -28,6 +29,12 @@ LOCAL_SITES = ("localhost", "127.0.0.1")
 # Every routes module behind sign-in and routes.access (health and sign_in are not).
 API_MODULES = (config, group, meetings, understand, transactions, members, speech, demo, utterances, notes,
                assistant, people, proposals, books, ledger, loans, bank, identity, registry, lokos)
+
+
+def operation_id(module_name: str):
+    """`<module>_<function>`: the stable name the app's generated client calls each route by."""
+    short = module_name.rsplit(".", 1)[-1]
+    return lambda route: f"{short}_{route.name}"
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -66,13 +73,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.aadhaar_partner = None       # licensed Aadhaar partner (identity.aadhaar.AadhaarPartner)
     install_error_handlers(app)
     install_audit(app)
+    app.add_middleware(IdempotencyMiddleware)   # outside the audit: a replay writes nothing
 
     # Health stays open (Docker and CI call it); every other route needs the current person, and
-    # her role allows it (routes.access: one rule per route, and none means no).
-    app.include_router(health.router, prefix="/api")
-    for module in API_MODULES:
-        app.include_router(module.router, prefix="/api", dependencies=[Depends(check_access)])
-    app.include_router(sign_in.router, prefix="/api")       # makes the token, so it cannot need one
+    # her role allows it (routes.access: one rule per route, and none means no). Sign-in makes the
+    # token, so it cannot need one. /api/v1 is the contract (in the OpenAPI spec, each operation
+    # named <module>_<function>); /api is the same routes for the web app until it moves.
+    for prefix, documented in (("/api/v1", True), ("/api", False)):
+        for module in (health, *API_MODULES, sign_in):
+            guarded = module not in (health, sign_in)
+            app.include_router(module.router, prefix=prefix, include_in_schema=documented,
+                               dependencies=[Depends(check_access)] if guarded else None,
+                               generate_unique_id_function=operation_id(module.__name__))
 
     # Keep this route LAST: it serves the screens and falls back to index.html.
     @app.get("/{full_path:path}", include_in_schema=False)

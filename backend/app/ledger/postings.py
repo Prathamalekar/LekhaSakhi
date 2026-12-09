@@ -164,12 +164,12 @@ def turn_lines(member_id: str, entries: Iterable[Entry]) -> list[Line]:
     return [debit(CASH, sum(c.credit for c in credits)), *credits]
 
 
-def fund_action_lines(kind: str, member_id: str, amount: int) -> list[Line]:
-    """A loan paid out, savings handed back, or savings added outside a turn."""
+def fund_action_lines(kind: str, member_id: str, amount: int, savings_type: str = "compulsory") -> list[Line]:
+    """A loan paid out, savings handed back (from one type of her savings), or savings added outside a turn."""
     if kind == LOAN:
         return [debit(loan_code(member_id), amount), credit(CASH, amount)]
     if kind == WITHDRAWAL:
-        return [debit(savings_code(member_id), amount), credit(CASH, amount)]
+        return [debit(savings_code(member_id, savings_type), amount), credit(CASH, amount)]
     if kind == DEPOSIT:
         return [debit(CASH, amount), credit(savings_code(member_id), amount)]
     raise ValueError(f"unknown fund action {kind!r}")

@@ -108,6 +108,7 @@ RULES: dict[str, Rule] = {
     "GET /meetings/{meeting_id}/totals": _r(READ, "meeting"),
     "POST /meetings/{meeting_id}/seal": _r(RUN, "meeting"),
     "GET /meetings/{meeting_id}/export.csv": _r(RUN, "meeting"),
+    "POST /meetings/{meeting_id}/withdrawals": _r(RUN, "meeting"),   # she consents on /proposals/{id}/consent
     "POST /practice-meetings": _r(READ),
     "GET /practice-meetings/{practice_id}": _r(READ, "practice"),
     "POST /practice-meetings/{practice_id}/turns": _r(READ, "practice"),

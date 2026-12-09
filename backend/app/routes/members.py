@@ -13,7 +13,7 @@ from ..core.errors import ApiError, fail
 from ..core.settings import Settings
 from ..registry.members import add_member as registry_add_member
 from ..registry.models import BankAccount
-from ..schemas import BalanceOut, MemberIn, MemberOut
+from ..schemas import BalanceOut, MemberIn, MemberOut, OkOut
 from .common import balance_line, get_session, get_settings, member_out, phrase, the_group, the_member
 
 router = APIRouter()
@@ -43,7 +43,7 @@ def add_member(body: MemberIn, session: Session = Depends(get_session), settings
     return member_out(session, member, group)
 
 
-@router.delete("/members/{member_id}")
+@router.delete("/members/{member_id}", response_model=OkOut)
 def remove_member(member_id: str, session: Session = Depends(get_session)) -> dict:
     """Remove a member added by mistake. Refused once she has any entry: history is never erased."""
     member = the_member(session, member_id)

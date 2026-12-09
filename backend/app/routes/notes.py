@@ -13,7 +13,7 @@ from ..notes import builder
 from ..notes.readback import script
 from ..notes.schema import SECTION_KEYS, MeetingNotes
 from ..core.errors import ApiError
-from ..schemas import DraftIn, NoteCorrectIn, NotesOut
+from ..schemas import DraftIn, NoteCorrectedOut, NoteCorrectIn, NotesOut, NotesReadbackOut
 from ..core.settings import Settings
 from .common import get_session, get_settings, log_event, phrase, the_meeting
 from ..core.time import now
@@ -76,7 +76,7 @@ def get_notes(meeting_id: str, session: Session = Depends(get_session)) -> Notes
     return _out(_latest(session, meeting_id))
 
 
-@router.get("/meetings/{meeting_id}/notes/readback")
+@router.get("/meetings/{meeting_id}/notes/readback", response_model=NotesReadbackOut)
 def readback(meeting_id: str, session: Session = Depends(get_session)) -> dict:
     """Per section: the Devanagari to speak, the Roman to show, and its numbered items."""
     meeting = the_meeting(session, meeting_id)
@@ -98,7 +98,7 @@ def approve_section(meeting_id: str, key: str, session: Session = Depends(get_se
     return _out(row)
 
 
-@router.post("/meetings/{meeting_id}/notes/items/{item_id}/correct")
+@router.post("/meetings/{meeting_id}/notes/items/{item_id}/correct", response_model=NoteCorrectedOut)
 def correct_item(meeting_id: str, item_id: str, body: NoteCorrectIn, session: Session = Depends(get_session)) -> dict:
     """Remove an item, or replace its text with the group's own words. Gemini is not called again."""
     meeting = the_meeting(session, meeting_id)
@@ -194,7 +194,9 @@ def _markdown(notes: MeetingNotes, row: NotesRow) -> str:
     return "\n".join(out)
 
 
-@router.get("/meetings/{meeting_id}/notes/export")
+@router.get("/meetings/{meeting_id}/notes/export", response_class=Response,
+            responses={200: {"content": {"text/markdown": {}, "application/json": {}},
+                             "description": "The notes as Markdown, or as JSON with ?format=json"}})
 def export(meeting_id: str, format: str = "md", session: Session = Depends(get_session)) -> Response:
     the_meeting(session, meeting_id)
     row = _latest(session, meeting_id)

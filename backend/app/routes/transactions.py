@@ -1,8 +1,9 @@
 """Turns over HTTP (app.meetings.turns): pending entry -> "haan" -> confirmed, or "nahi" -> corrected.
 Nothing is saved to the books before "haan".
 
-Today's screens call /transactions, which starts (or resumes) the member's turn on this device;
-/turns/... are the same steps by turn id, with the spoken "haan" and corrections after it.
+Today's web screens call /transactions, which starts (or resumes) the member's turn on this device.
+Those three routes are deprecated: the app uses /meetings/{id}/turns and /turns/..., the same steps
+by turn id, with the spoken "haan" and corrections after it.
 """
 
 from fastapi import APIRouter, Depends
@@ -87,7 +88,7 @@ def _turn_of(session: Session, row: Transaction) -> Turn:
 
 # ---- Today's screens ---------------------------------------------------------------------------
 
-@router.post("/transactions", response_model=TransactionOut)
+@router.post("/transactions", response_model=TransactionOut, deprecated=True)
 def create(body: TransactionCreate, session: Session = Depends(get_session),
            person: Person = Depends(current_person)) -> TransactionOut:
     """Save what was understood as PENDING in her turn on this device, and return the read-back."""
@@ -96,14 +97,14 @@ def create(body: TransactionCreate, session: Session = Depends(get_session),
     return _record(session, turn, body)
 
 
-@router.post("/transactions/{transaction_id}/confirm", response_model=ConfirmOut)
+@router.post("/transactions/{transaction_id}/confirm", response_model=ConfirmOut, deprecated=True)
 def confirm_entry(transaction_id: str, session: Session = Depends(get_session),
                   person: Person = Depends(current_person)) -> ConfirmOut:
     """After "haan": confirm her pending rows and post them to the books."""
     return _confirmed(session, _turn_of(session, _pending_row(session, transaction_id)), person, None)
 
 
-@router.post("/transactions/{transaction_id}/correct", response_model=TransactionOut)
+@router.post("/transactions/{transaction_id}/correct", response_model=TransactionOut, deprecated=True)
 def correct_entry(transaction_id: str, body: CorrectIn, session: Session = Depends(get_session),
                   person: Person = Depends(current_person)) -> TransactionOut:
     """After "nahi": replace one field. The old rows stay in history as corrected."""

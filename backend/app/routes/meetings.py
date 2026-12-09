@@ -11,6 +11,7 @@ from ..approvals.models import OPEN_STATUSES
 from ..approvals.proposals import open_proposals
 from ..approvals.schemas import ProposalOut
 from ..core.audit import audit
+from ..core.errors import fail
 from ..core.phrases import say
 from ..core.settings import Settings
 from ..export.csv_export import meeting_csv
@@ -25,9 +26,9 @@ from ..meetings.cash_check import cash_to_count, count_cash
 from ..meetings.lifecycle import OPEN, close_meeting, confirm_opening, open_meeting, proposal_for
 from ..meetings.models import GroupTransaction, PracticeMeeting
 from ..meetings.schedule import plan_meetings
-from ..meetings.schemas import (AgendaItemOut, AgendaOut, CloseOut, DuesOut, GroupTransactionIn,
-                                GroupTransactionOut, MarkOut, MarksIn, PlannedOut, PracticeOut, PracticeTurnIn,
-                                SaidIn)
+from ..meetings.schemas import (AgendaItemOut, AgendaOut, AttendanceSetOut, CloseOut, DuesOut, GroupTransactionIn,
+                                GroupTransactionOut, MarkOut, MarksIn, MeetingTotalsOut, PlannedOut, PracticeOut,
+                                PracticeTurnIn, SaidIn, WithdrawalIn)
 from ..meetings.seal import meeting_summary, seal_meeting
 from ..models import Attendance, Meeting, Member
 from ..schemas import (AttendanceIn, CashCountIn, CashCountOut, MeetingCreate, MeetingListItem, MeetingOut,
@@ -109,7 +110,7 @@ def one_meeting(meeting_id: str, session: Session = Depends(get_session)) -> Mee
     return meeting_out(session, the_meeting(session, meeting_id))
 
 
-@router.put("/meetings/{meeting_id}/attendance")
+@router.put("/meetings/{meeting_id}/attendance", response_model=AttendanceSetOut)
 def set_attendance(meeting_id: str, body: AttendanceIn, session: Session = Depends(get_session),
                    person: Person = Depends(current_person)) -> dict:
     """Today's screen: the members ticked present; every other active member is absent."""
@@ -277,7 +278,7 @@ def close(meeting_id: str, session: Session = Depends(get_session),
     return out
 
 
-@router.get("/meetings/{meeting_id}/totals")
+@router.get("/meetings/{meeting_id}/totals", response_model=MeetingTotalsOut, response_model_exclude_unset=True)
 def totals(meeting_id: str, session: Session = Depends(get_session)) -> dict:
     """Totals by head and by member, cash and bank movement, group transactions (what a seal covers)."""
     return meeting_summary(session, the_meeting(session, meeting_id))
@@ -293,7 +294,27 @@ def seal(meeting_id: str, session: Session = Depends(get_session),
     return out
 
 
-@router.get("/meetings/{meeting_id}/export.csv")
+@router.post("/meetings/{meeting_id}/withdrawals", response_model=ProposalOut)
+def withdrawal(meeting_id: str, body: WithdrawalIn, session: Session = Depends(get_session),
+               person: Person = Depends(current_person)) -> ProposalOut:
+    """`propose_withdrawal`: read back to her; her own "haan" (/proposals/{id}/consent) sends it
+    to two office bearers. Nothing moves until they have signed."""
+    from ..ledger.fund_actions import propose_withdrawal
+
+    meeting = the_meeting(session, meeting_id)
+    member = the_member(session, body.member_id)
+    if member.group_id != meeting.group_id:
+        fail("unknown_member", "ledger_unknown_member", 404)
+    p = propose_withdrawal(session, meeting.group_id, member.id, body.amount, body.savings_type,
+                           meeting_id=meeting.id, requested_by=person.id)
+    audit(session, "withdrawal_proposed", person.id, p.id, {"savings_type": body.savings_type})
+    out = proposal_out(session, p)
+    session.commit()
+    return out
+
+
+@router.get("/meetings/{meeting_id}/export.csv", response_class=Response,
+            responses={200: {"content": {"text/csv": {}}, "description": "The meeting as a CSV file"}})
 def export_csv(meeting_id: str, session: Session = Depends(get_session)) -> Response:
     meeting = the_meeting(session, meeting_id)
     group = the_group(session)

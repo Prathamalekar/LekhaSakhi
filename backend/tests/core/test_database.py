@@ -125,12 +125,14 @@ def test_every_route_but_health_and_sign_in_asks_who_is_calling(fresh_db):
 
     app.dependency_overrides[current_person] = nobody
     with TestClient(app) as c:
-        calls = [(method.upper(), path.replace("{", "").replace("}", ""))
-                 for path, ops in app.openapi()["paths"].items() for method in ops]
-        assert len(calls) > 20
+        documented = [(method.upper(), path.replace("{", "").replace("}", ""))
+                      for path, ops in app.openapi()["paths"].items() for method in ops]
+        assert len(documented) > 20 and all(p.startswith("/api/v1/") for _, p in documented)
+        calls = documented + [(m, p.replace("/api/v1/", "/api/", 1)) for m, p in documented]   # and the web app's
         answers = {(m, p): c.request(m, p, json={}).status_code for m, p in calls}
     open_calls = sorted(call for call, status in answers.items() if status != 401)
-    assert open_calls == sorted({("GET", "/api/health"), *SIGN_IN} - {("POST", "/api/sessions/end")})
+    expected = {("GET", "/api/health"), *SIGN_IN} - {("POST", "/api/sessions/end")}
+    assert open_calls == sorted(expected | {(m, p.replace("/api/", "/api/v1/", 1)) for m, p in expected})
     assert all(answers[call] >= 400 for call in SIGN_IN)
 
 

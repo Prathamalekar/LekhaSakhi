@@ -28,6 +28,9 @@ from ..ledger.positions import account_balances, position_of, trial_balance
 from ..ledger.rebuild import rebuild_positions
 from ..ledger.settlement import settle_member
 from ..ledger.share_out import propose_share_out
+from ..ledger.schemas import (AccountLedgerOut, AccountOut, BalanceSheetOut, BookOut, FingerprintOut,
+                              IncomeAndExpenditureOut, LoanLedgerOut, PeriodOut, PositionOut, ProofOut,
+                              ReceiptsAndPaymentsOut, RebuildOut, TrialBalanceOut)
 from ..ledger.statements import balance_sheet, income_and_expenditure, receipts_and_payments
 from .common import get_session, get_settings, the_group, the_member, today
 from .proposals import proposal_out
@@ -59,7 +62,7 @@ def _with_totals(obj, *names: str) -> dict:
     return {**asdict(obj), **{n: getattr(obj, n) for n in names}}
 
 
-@router.get("/ledger/accounts")
+@router.get("/ledger/accounts", response_model=list[AccountOut])
 def chart(on: date | None = None, session: Session = Depends(get_session)) -> list[dict]:
     """`open_accounts`: the chart of accounts, each with its balance at the end of `on`."""
     group = the_group(session)
@@ -70,21 +73,21 @@ def chart(on: date | None = None, session: Session = Depends(get_session)) -> li
             for a, amount in account_balances(session, group.id, on)]
 
 
-@router.get("/ledger/cash-book")
+@router.get("/ledger/cash-book", response_model=BookOut)
 def get_cash_book(start: date | None = None, end: date | None = None, session: Session = Depends(get_session),
                   settings: Settings = Depends(get_settings)) -> dict:
     start, end = _range(settings, start, end)
     return _with_totals(cash_book(session, the_group(session).id, start, end, settings.tz), "total_in", "total_out")
 
 
-@router.get("/ledger/bank-book")
+@router.get("/ledger/bank-book", response_model=BookOut)
 def get_bank_book(start: date | None = None, end: date | None = None, session: Session = Depends(get_session),
                   settings: Settings = Depends(get_settings)) -> dict:
     start, end = _range(settings, start, end)
     return _with_totals(bank_book(session, the_group(session).id, start, end, settings.tz), "total_in", "total_out")
 
 
-@router.get("/ledger/loan-ledger")
+@router.get("/ledger/loan-ledger", response_model=LoanLedgerOut)
 def get_loan_ledger(start: date | None = None, end: date | None = None, member_id: str | None = None,
                     session: Session = Depends(get_session), settings: Settings = Depends(get_settings)) -> dict:
     start, end = _range(settings, start, end)
@@ -93,7 +96,7 @@ def get_loan_ledger(start: date | None = None, end: date | None = None, member_i
     return asdict(loan_ledger(session, the_group(session).id, start, end, member_id, settings.tz))
 
 
-@router.get("/ledger/general-ledger")
+@router.get("/ledger/general-ledger", response_model=list[AccountLedgerOut])
 def get_general_ledger(start: date | None = None, end: date | None = None, account: str | None = None,
                        session: Session = Depends(get_session), settings: Settings = Depends(get_settings)) -> list[dict]:
     start, end = _range(settings, start, end)
@@ -101,14 +104,14 @@ def get_general_ledger(start: date | None = None, end: date | None = None, accou
             for x in general_ledger(session, the_group(session).id, start, end, account, settings.tz)]
 
 
-@router.get("/ledger/trial-balance")
+@router.get("/ledger/trial-balance", response_model=TrialBalanceOut)
 def get_trial_balance(on: date | None = None, session: Session = Depends(get_session)) -> dict:
     tb = trial_balance(session, the_group(session).id, on)
     return {"rows": [{"code": c, "name": n, "debit": d, "credit": k} for c, n, d, k in tb.rows],
             "total_debit": tb.total_debit, "total_credit": tb.total_credit, "balanced": tb.balanced}
 
 
-@router.get("/ledger/receipts-and-payments")
+@router.get("/ledger/receipts-and-payments", response_model=ReceiptsAndPaymentsOut)
 def get_receipts_and_payments(start: date | None = None, end: date | None = None,
                               session: Session = Depends(get_session), settings: Settings = Depends(get_settings)) -> dict:
     start, end = _range(settings, start, end)
@@ -116,7 +119,7 @@ def get_receipts_and_payments(start: date | None = None, end: date | None = None
                         "total_receipts", "total_payments", "ties")
 
 
-@router.get("/ledger/income-and-expenditure")
+@router.get("/ledger/income-and-expenditure", response_model=IncomeAndExpenditureOut)
 def get_income_and_expenditure(start: date | None = None, end: date | None = None,
                                session: Session = Depends(get_session), settings: Settings = Depends(get_settings)) -> dict:
     start, end = _range(settings, start, end)
@@ -124,14 +127,14 @@ def get_income_and_expenditure(start: date | None = None, end: date | None = Non
                         "total_income", "total_expenditure", "surplus")
 
 
-@router.get("/ledger/balance-sheet")
+@router.get("/ledger/balance-sheet", response_model=BalanceSheetOut)
 def get_balance_sheet(on: date | None = None, session: Session = Depends(get_session),
                       settings: Settings = Depends(get_settings)) -> dict:
     return _with_totals(balance_sheet(session, the_group(session).id, on or today(settings), settings.tz),
                         "total_assets", "total_liabilities", "total_equity", "balanced")
 
 
-@router.get("/ledger/positions/{member_id}")
+@router.get("/ledger/positions/{member_id}", response_model=PositionOut)
 def get_position(member_id: str, on: date | None = None, session: Session = Depends(get_session)) -> dict:
     """`position_of`: her savings by type, loan, dividend, interest due and fines due."""
     member = the_member(session, member_id)
@@ -139,14 +142,14 @@ def get_position(member_id: str, on: date | None = None, session: Session = Depe
     return {**asdict(pos), "savings_total": pos.savings_total}
 
 
-@router.get("/ledger/periods")
+@router.get("/ledger/periods", response_model=list[PeriodOut])
 def list_periods(session: Session = Depends(get_session)) -> list[dict]:
     return [{"id": p.id, "kind": p.kind, "start": p.start, "end": p.end, "last_entry_seq": p.last_entry_seq,
              "statements_hash": p.statements_hash, "closing_entry_id": p.closing_entry_id, "closed_at": p.closed_at}
             for p in periods_of(session, the_group(session).id)]
 
 
-@router.post("/ledger/periods")
+@router.post("/ledger/periods", response_model=PeriodOut)
 def close(body: PeriodIn, session: Session = Depends(get_session), settings: Settings = Depends(get_settings),
           person: Person = Depends(current_person)) -> dict:
     """`close_period`: lock a month or a financial year and keep its statements."""
@@ -154,10 +157,10 @@ def close(body: PeriodIn, session: Session = Depends(get_session), settings: Set
                      today=today(settings), tz=settings.tz)
     session.commit()
     return {"id": p.id, "kind": p.kind, "start": p.start, "end": p.end, "last_entry_seq": p.last_entry_seq,
-            "statements_hash": p.statements_hash, "closing_entry_id": p.closing_entry_id}
+            "statements_hash": p.statements_hash, "closing_entry_id": p.closing_entry_id, "closed_at": p.closed_at}
 
 
-@router.post("/ledger/fingerprints/{day}")
+@router.post("/ledger/fingerprints/{day}", response_model=FingerprintOut)
 def fingerprint(day: date, request: Request, settings: Settings = Depends(get_settings),
                 person: Person = Depends(current_person)) -> dict:
     """`daily_fingerprint`: the day's root over every group's seals. It must see every group's
@@ -168,7 +171,7 @@ def fingerprint(day: date, request: Request, settings: Settings = Depends(get_se
     return asdict(fp)
 
 
-@router.get("/ledger/seals/{seal_id}/proof")
+@router.get("/ledger/seals/{seal_id}/proof", response_model=ProofOut)
 def seal_proof(seal_id: str, session: Session = Depends(get_session), settings: Settings = Depends(get_settings)) -> dict:
     """The path from one of the group's seals to its day's published root."""
     seal = session.get(Seal, seal_id)
@@ -199,7 +202,7 @@ def settlement(member_id: str, body: SettlementIn, session: Session = Depends(ge
     return out
 
 
-@router.get("/ledger/rebuild")
+@router.get("/ledger/rebuild", response_model=RebuildOut)
 def rebuild(session: Session = Depends(get_session)) -> dict:
     """`rebuild_positions`: every balance replayed from the postings, and any difference."""
     r = rebuild_positions(session, the_group(session).id)

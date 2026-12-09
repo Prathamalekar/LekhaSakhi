@@ -50,7 +50,7 @@ models, functions, tests and router, and other modules call its functions, never
 
 | Module | Owns | State |
 | --- | --- | --- |
-| `core/` | settings, ids, time, money, hashing, errors, phrases, database and scope, audit | Built (Foundation) |
+| `core/` | settings, ids, time, money, hashing, errors, phrases, database and scope, audit, safe retries (`Idempotency-Key`), response shapes | Built (Foundation) |
 | `identity/` | people, roles, passkeys and signatures; phones and sign-in tokens; consent; voice-line PINs; voice match; Aadhaar check; lost-phone recovery; the current person | Built (`DEV_SIGN_IN` is off by default; docker-compose turns it on locally, where the dev user answers without a token, and it is refused on any site but localhost) |
 | `ledger/` | double-entry books with a hash chain; the full chart of accounts; balances and positions on a date; cash book, bank book, loan ledger, general ledger; trial balance, receipts and payments, income and expenditure, balance sheet; seals and the daily fingerprint; closed periods; share-out; settlement; rebuild | Built (API only) |
 | `loans/` | products; requests (read back, "haan"), appraisal, the group's decision; disbursement as a proposal; schedules (declining or flat, moratorium) by version; the repayment split (overdue, then interest, then principal) and overdue buckets, replayed from the journal; reschedule, close, write-off; group loans from VO, CLF or bank, their dues and repayment; cash credit; subvention estimate; Micro Credit Plan | Built (API only; no income diary, so repayment capacity is not checked) |
@@ -62,7 +62,7 @@ models, functions, tests and router, and other modules call its functions, never
 | `trust/` | "Hisaab jaanchiye": re-check chain, seals and signatures | Built |
 | `voice/` | listen, speak, dictate; language packs (`lang/<code>/` phrases, lexicon, voices); parsing numbers, amounts, names and intents (`parse/`); read-back and number words; `llm_extract` (Gemini drafts, read back); provider adapters (own speech server, Sarvam, Wispr Flow, Gemini) | Built (API only; Hindi only; no Bhashini or on-device listening yet) |
 | `notes/`, `assistant/` | meeting notes and Ask Sakhi | Kept; the assistant only drafts proposals |
-| `routes/` | thin HTTP layer over the modules; `access.py` holds one role rule per route (a route with no rule is refused, and a test fails) | Moves to `routes/v1/` later |
+| `routes/` | thin HTTP layer over the modules; `access.py` holds one role rule per route (a route with no rule is refused, and a test fails) | Served under `/api/v1` (the contract, each operation `<module>_<function>`) and, unlisted, `/api` for the web app |
 | `models.py` | today's transaction, event, utterance and notes tables (group and member moved to `registry/`, meeting and attendance to `meetings/`) | Splits by module later |
 
 Money moves only through `approvals` executors that post to `ledger`; nothing else writes postings
@@ -76,6 +76,9 @@ one `loan:<member>` account; `loans` says which loan each rupee belongs to. The 
 account's money is the books' `bank`; every other bank account has its own `bank:<id>`. Sync and
 the rest do not exist yet; see the spec's function map.
 Frontend code lives in `frontend/src` (`api/`, `flow/`, `voice/`, `screens/`, `components/`).
+The API contract is `frontend/src/api/openapi.json`, with `api/schema.d.ts` generated from it. When a
+route changes, run `cd backend && python -m app.contract`, then `cd frontend && npm run api:types`, and
+commit both: a test and a CI step fail otherwise.
 Passkeys use the browser's WebAuthn directly (`api/passkey.ts`, no library).
 
 ## Tests (run both before calling a task done)

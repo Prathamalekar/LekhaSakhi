@@ -112,6 +112,12 @@ jobs:
       - name: Install
         working-directory: frontend
         run: npm ci
+      - name: API types match the server's contract (src/api/openapi.json)
+        working-directory: frontend
+        run: |
+          npm run api:types
+          git diff --exit-code src/api/schema.d.ts || {
+            echo "schema.d.ts is out of date: run 'npm run api:types' and commit it"; exit 1; }
       - name: Flow tests and type-checked build
         working-directory: frontend
         run: |

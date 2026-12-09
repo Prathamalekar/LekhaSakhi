@@ -422,3 +422,58 @@ class ActionAnswerOut(BaseModel):
     loan_principal: int
     status: str                # the proposal's status: waiting, cancelled, ...
     needs: int                 # how many office bearers must sign
+
+
+class ProviderOut(BaseModel):
+    """One voice or language service: what was chosen, what runs, and each option's status
+    ("ready", "key not set", "not running"). Never a key."""
+    chosen: str
+    active: str
+    options: dict[str, str]
+    model: str | None = None
+    fallback_model: str | None = None
+
+
+class ConfigOut(BaseModel):
+    version: str
+    providers: dict[str, ProviderOut]
+
+
+class OkOut(BaseModel):
+    ok: bool
+
+
+class MoneyStatusOut(BaseModel):
+    paused: bool                        # the emergency stop: no money proposal runs while it is on
+
+
+class ReadbackItemOut(BaseModel):
+    id: str
+    number: int
+    speak: str
+    show: str
+
+
+class ReadbackSectionOut(BaseModel):
+    key: str
+    kind: str                           # approve | uncertain
+    status: str
+    speak: str
+    show: str
+    items: list[ReadbackItemOut]
+
+
+class NotesReadbackOut(BaseModel):
+    version: int
+    status: str
+    drafted_by: str
+    intro: PhraseOut
+    money: PhraseOut
+    sections: list[ReadbackSectionOut]
+    final: PhraseOut
+
+
+class NoteCorrectedOut(BaseModel):
+    section_key: str
+    section: ReadbackSectionOut | None  # none once its last item is removed
+    notes: NotesOut

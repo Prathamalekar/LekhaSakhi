@@ -29,6 +29,9 @@ from ..loans.repayment import close_loan, get_loan, loans_of, member_loans, over
 from ..loans.requests import (appraisal_of, appraise, confirm_request, credit_plan, get_request, read_back,
                               record_group_decision, request_loan, requests_of)
 from ..loans.schedule import group_rate, make_schedule, member_rate
+from ..loans.schemas import (AppraisalOut, CashCreditOut, CreditPlanOut, GroupDuesOut, GroupLoanLineOut, GroupLoanOut,
+                             LoanDetailOut, LoanOut, LoanRequestLineOut, LoanRequestOut, OverdueOut, ProductOut,
+                             SchedulePreviewOut, SplitOut, SubventionOut)
 from .common import get_session, get_settings, phrase, the_group, the_meeting, today
 from .proposals import proposal_out
 
@@ -142,13 +145,13 @@ def _mine(session: Session, row: LoanRequest | Loan | GroupLoan) -> None:
 
 # ---- Products, requests and the group's decision ----------------------------------------------
 
-@router.get("/loans/products")
+@router.get("/loans/products", response_model=list[ProductOut], response_model_exclude_unset=True)
 def products(session: Session = Depends(get_session), settings: Settings = Depends(get_settings)) -> list[dict]:
     """`list_products`: the group's internal loan from the bylaws, and its own loans from lenders."""
     return list_products(session, the_group(session).id, today(settings))
 
 
-@router.get("/loans/credit-plan")
+@router.get("/loans/credit-plan", response_model=CreditPlanOut)
 def plan(session: Session = Depends(get_session), settings: Settings = Depends(get_settings)) -> dict:
     """`credit_plan`: the Micro Credit Plan from the open requests."""
     out = credit_plan(session, the_group(session).id, today=today(settings))
@@ -156,7 +159,7 @@ def plan(session: Session = Depends(get_session), settings: Settings = Depends(g
     return out
 
 
-@router.post("/loans/schedule-preview")
+@router.post("/loans/schedule-preview", response_model=SchedulePreviewOut)
 def preview(body: PreviewIn) -> dict:
     """`make_schedule` before anything is asked: the instalments and their totals."""
     if (body.rate_percent_per_month is None) == (body.rate_bp_per_year is None):
@@ -173,7 +176,7 @@ def preview(body: PreviewIn) -> dict:
             "total": sum(i.total for i in rows)}
 
 
-@router.get("/loans/requests")
+@router.get("/loans/requests", response_model=list[LoanRequestOut])
 def list_requests(status: str | None = None, session: Session = Depends(get_session),
                   settings: Settings = Depends(get_settings)) -> list[dict]:
     rows = requests_of(session, the_group(session).id, today=today(settings), status=status)
@@ -181,7 +184,7 @@ def list_requests(status: str | None = None, session: Session = Depends(get_sess
     return [_request_out(r) for r in rows]
 
 
-@router.post("/loans/requests")
+@router.post("/loans/requests", response_model=LoanRequestLineOut)
 def new_request(body: RequestIn, session: Session = Depends(get_session), settings: Settings = Depends(get_settings),
                 person: Person = Depends(current_person)) -> dict:
     """`request_loan`: saved as a draft and read back. Nothing counts before "haan"."""
@@ -193,7 +196,7 @@ def new_request(body: RequestIn, session: Session = Depends(get_session), settin
     return out
 
 
-@router.post("/loans/requests/{request_id}/answer")
+@router.post("/loans/requests/{request_id}/answer", response_model=LoanRequestOut)
 def answer_request(request_id: str, body: AnswerIn, session: Session = Depends(get_session)) -> dict:
     row = get_request(session, request_id)
     _mine(session, row)
@@ -202,7 +205,7 @@ def answer_request(request_id: str, body: AnswerIn, session: Session = Depends(g
     return out
 
 
-@router.post("/loans/requests/{request_id}/appraise")
+@router.post("/loans/requests/{request_id}/appraise", response_model=AppraisalOut)
 def appraise_request(request_id: str, session: Session = Depends(get_session),
                      settings: Settings = Depends(get_settings)) -> dict:
     """`appraise`: what the rules say, each said aloud. The group decides."""
@@ -212,7 +215,7 @@ def appraise_request(request_id: str, session: Session = Depends(get_session),
     return out
 
 
-@router.post("/loans/requests/{request_id}/decision")
+@router.post("/loans/requests/{request_id}/decision", response_model=LoanRequestLineOut)
 def decide(request_id: str, body: DecisionIn, session: Session = Depends(get_session),
            settings: Settings = Depends(get_settings)) -> dict:
     """`record_group_decision`: the group's yes or no with the tally, read back to the group."""
@@ -247,14 +250,14 @@ def _loan_out(session: Session, loan: Loan, day: date) -> dict[str, Any]:
             "schedule_version": state.schedule.version if state.schedule else None}
 
 
-@router.get("/loans")
+@router.get("/loans", response_model=list[LoanOut])
 def list_loans(member_id: str | None = None, session: Session = Depends(get_session),
                settings: Settings = Depends(get_settings)) -> list[dict]:
     day = today(settings)
     return [_loan_out(session, loan, day) for loan in loans_of(session, the_group(session).id, member_id)]
 
 
-@router.get("/loans/{loan_id}")
+@router.get("/loans/{loan_id}", response_model=LoanDetailOut)
 def loan_detail(loan_id: str, session: Session = Depends(get_session), settings: Settings = Depends(get_settings)) -> dict:
     """The loan, every schedule version (the old ones kept), and what each current instalment was paid."""
     loan = get_loan(session, loan_id)
@@ -271,7 +274,7 @@ def loan_detail(loan_id: str, session: Session = Depends(get_session), settings:
     return {**_loan_out(session, loan, today(settings)), "schedules": versions, "current": paid}
 
 
-@router.get("/loans/{loan_id}/split")
+@router.get("/loans/{loan_id}/split", response_model=SplitOut)
 def loan_split(loan_id: str, amount: int, day: date | None = None, session: Session = Depends(get_session),
                settings: Settings = Depends(get_settings)) -> dict:
     """`split_repayment`: overdue first, then interest due, then principal; beyond that is excess."""
@@ -281,7 +284,7 @@ def loan_split(loan_id: str, amount: int, day: date | None = None, session: Sess
     return asdict(split_repayment(session, loan_id, amount, day or today(settings)))
 
 
-@router.get("/loans/{loan_id}/overdue")
+@router.get("/loans/{loan_id}/overdue", response_model=OverdueOut)
 def loan_overdue(loan_id: str, day: date | None = None, session: Session = Depends(get_session),
                  settings: Settings = Depends(get_settings)) -> dict:
     """`overdue_of`: days late, amount and bucket (on time, 1-30, 31-90, over 90)."""
@@ -304,7 +307,7 @@ def reschedule(loan_id: str, body: RescheduleIn, session: Session = Depends(get_
     return out
 
 
-@router.post("/loans/{loan_id}/close")
+@router.post("/loans/{loan_id}/close", response_model=LoanOut)
 def close(loan_id: str, session: Session = Depends(get_session), settings: Settings = Depends(get_settings)) -> dict:
     """`close_loan`: only when its principal and every instalment due are paid."""
     loan = get_loan(session, loan_id)
@@ -328,21 +331,21 @@ def write_off(loan_id: str, body: WriteOffIn, session: Session = Depends(get_ses
 
 # ---- The group's own loans --------------------------------------------------------------------
 
-@router.get("/group-loans")
+@router.get("/group-loans", response_model=list[GroupLoanOut])
 def list_group_loans(session: Session = Depends(get_session)) -> list[dict]:
     rows = session.exec(select(GroupLoan).where(GroupLoan.group_id == the_group(session).id)
                         .order_by(GroupLoan.created_at)).all()
     return [r.model_dump() for r in rows]
 
 
-@router.get("/group-loans/dues")
+@router.get("/group-loans/dues", response_model=GroupDuesOut)
 def dues(day: date | None = None, session: Session = Depends(get_session),
          settings: Settings = Depends(get_settings)) -> dict:
     """`group_dues`: the demand by lender."""
     return group_dues(session, the_group(session).id, day or today(settings))
 
 
-@router.get("/group-loans/subvention")
+@router.get("/group-loans/subvention", response_model=SubventionOut)
 def subvention(start: date | None = None, end: date | None = None, session: Session = Depends(get_session),
                settings: Settings = Depends(get_settings)) -> dict:
     """`subvention_estimate`: labelled an estimate."""
@@ -350,7 +353,7 @@ def subvention(start: date | None = None, end: date | None = None, session: Sess
     return subvention_estimate(session, the_group(session).id, start or financial_year_start(end), end)
 
 
-@router.post("/group-loans")
+@router.post("/group-loans", response_model=GroupLoanLineOut)
 def new_group_loan(body: GroupLoanIn, session: Session = Depends(get_session),
                    person: Person = Depends(current_person)) -> dict:
     """`record_group_borrowing`: LokOS "New Borrowings", read back before it counts."""
@@ -363,7 +366,7 @@ def new_group_loan(body: GroupLoanIn, session: Session = Depends(get_session),
     return out
 
 
-@router.post("/group-loans/{group_loan_id}/answer")
+@router.post("/group-loans/{group_loan_id}/answer", response_model=GroupLoanOut)
 def answer_group_loan(group_loan_id: str, body: AnswerIn, session: Session = Depends(get_session),
                       person: Person = Depends(current_person)) -> dict:
     """"haan" posts the money in; "nahi" cancels."""
@@ -387,7 +390,7 @@ def repay(group_loan_id: str, body: GroupRepayIn, session: Session = Depends(get
     return out
 
 
-@router.get("/group-loans/{group_loan_id}/cash-credit")
+@router.get("/group-loans/{group_loan_id}/cash-credit", response_model=CashCreditOut)
 def cash_credit(group_loan_id: str, day: date | None = None, session: Session = Depends(get_session),
                 settings: Settings = Depends(get_settings)) -> dict:
     """`cash_credit_status`: limit, drawing power, used, renewal."""

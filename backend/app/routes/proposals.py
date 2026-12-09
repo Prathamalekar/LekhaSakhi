@@ -19,7 +19,7 @@ from ..identity import Person, current_person
 from ..identity.models import PersonRecord
 from ..identity.roles import OFFICE_BEARER_ROLES, office_bearers_locked, require
 from ..identity.schemas import OfficeBearersIn
-from ..schemas import PhraseOut
+from ..schemas import MoneyStatusOut, PhraseOut
 from .common import get_session, get_settings, phrase, the_group
 
 router = APIRouter()
@@ -127,7 +127,7 @@ def withdraw(proposal_id: str, session: Session = Depends(get_session)) -> Propo
     return out
 
 
-@router.get("/money")
+@router.get("/money", response_model=MoneyStatusOut)
 def money_status(session: Session = Depends(get_session)) -> dict:
     return {"paused": is_paused(session, the_group(session).id)}
 

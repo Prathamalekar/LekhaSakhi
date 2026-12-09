@@ -411,6 +411,10 @@ def describe(session: Session, p: Proposal) -> Line:
     """The read-back of what is being decided, said before anyone signs."""
     data = payload_of(p)
     kind = p.kind
+    if kind == "withdrawal" and data.get("savings_type"):
+        from ..ledger.fund_actions import savings_name
+        return say("proposal_withdrawal_typed", name=_member_name(session, p.for_member_id),
+                   savings=savings_name(data["savings_type"]), amount=data["amount"])
     if kind in ("loan", "withdrawal", "deposit"):
         return say(f"proposal_{kind}", name=_member_name(session, p.for_member_id), amount=data["amount"])
     if kind == "correction":

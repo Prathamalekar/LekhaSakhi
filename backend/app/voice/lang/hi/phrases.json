@@ -1978,5 +1978,45 @@
   "lokos_date_ahead": {
     "speak": "आगे की तारीख़ का हिसाब नहीं बनता। आज या पहले की तारीख़ बताइए।",
     "show": "Aage ki tareekh ka hisaab nahi banta. Aaj ya pehle ki tareekh bataiye."
+  },
+  "savings_type_compulsory": {
+    "speak": "अनिवार्य बचत",
+    "show": "anivarya bachat"
+  },
+  "savings_type_voluntary": {
+    "speak": "स्वैच्छिक बचत",
+    "show": "swaichhik bachat"
+  },
+  "savings_type_health_savings": {
+    "speak": "स्वास्थ्य बचत",
+    "show": "swasthya bachat"
+  },
+  "savings_type_food_security_savings": {
+    "speak": "खाद्य सुरक्षा बचत",
+    "show": "khadya suraksha bachat"
+  },
+  "savings_type_unknown": {
+    "speak": "इस तरह की बचत से पैसा वापस नहीं हो सकता।",
+    "show": "Is tarah ki bachat se paisa wapas nahi ho sakta."
+  },
+  "proposal_withdrawal_typed": {
+    "speak": "{name} जी की {savings} से {amount} रुपये वापस।",
+    "show": "{name} ji ki {savings} se {amount} wapas."
+  },
+  "action_not_enough_typed_savings": {
+    "speak": "{name} जी की {savings} सिर्फ़ {amount} रुपये है, इससे ज़्यादा वापस नहीं दे सकते।",
+    "show": "{name} ji ki {savings} sirf {amount} hai, isse zyada wapas nahi de sakte."
+  },
+  "idempotency_key_bad": {
+    "speak": "यह अनुरोध पहचान में नहीं आया। ऐप दोबारा भेजेगा।",
+    "show": "Yeh anurodh pehchaan mein nahi aaya. App dobara bhejega."
+  },
+  "idempotency_key_reused": {
+    "speak": "यह पहचान पहले किसी और काम के लिए आ चुकी है।",
+    "show": "Yeh pehchaan pehle kisi aur kaam ke liye aa chuki hai."
+  },
+  "idempotency_in_progress": {
+    "speak": "यह काम अभी चल रहा है। थोड़ी देर में फिर देखिए।",
+    "show": "Yeh kaam abhi chal raha hai. Thodi der mein phir dekhiye."
   }
 }

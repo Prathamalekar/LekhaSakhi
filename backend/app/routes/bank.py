@@ -18,6 +18,9 @@ from ..approvals.models import Proposal
 from ..bank import passbook_scan, statements, upi
 from ..bank.models import BankStatementLine, BankTask, BankTransaction, UpiRequest
 from ..bank.reconcile import check_balance, finish_task, reconcile, tasks_of
+from ..bank.schemas import (BalanceCheckOut, BankAccountBalanceOut, BankAccountViewOut, BankTaskOut,
+                            BankTransactionLineOut, BankTransactionOut, ReconciliationOut, ScannedOut,
+                            StatementImportOut, StatementRowOut, UpiLinkOut, UpiMatchOut, UpiRequestOut)
 from ..bank.transactions import (book_balance, confirm_bank_transaction, get_bank_transaction, group_account,
                                  read_back, record_bank_transaction, status_of, transactions_of)
 from ..core.errors import fail
@@ -125,7 +128,7 @@ def _upi_out(row: UpiRequest) -> dict[str, Any]:
 
 # ---- Accounts ------------------------------------------------------------------------------------
 
-@router.get("/bank/accounts")
+@router.get("/bank/accounts", response_model=list[BankAccountBalanceOut])
 def accounts(session: Session = Depends(get_session), person: Person = Depends(current_person)) -> list[dict]:
     """The group's bank accounts, each with what the books say it holds."""
     group_id = _group_id(session, person, "read_group")
@@ -133,7 +136,7 @@ def accounts(session: Session = Depends(get_session), person: Person = Depends(c
             for a in banks.accounts_of(session, group_id)]
 
 
-@router.put("/bank-accounts/{account_id}/upi")
+@router.put("/bank-accounts/{account_id}/upi", response_model=BankAccountViewOut)
 def put_upi(account_id: str, body: UpiAddressIn, session: Session = Depends(get_session),
             person: Person = Depends(current_person)) -> dict:
     """The UPI address the bank gave the account (only where it gave one)."""
@@ -149,7 +152,7 @@ def put_upi(account_id: str, body: UpiAddressIn, session: Session = Depends(get_
 
 # ---- Transactions --------------------------------------------------------------------------------
 
-@router.post("/bank/transactions")
+@router.post("/bank/transactions", response_model=BankTransactionLineOut)
 def new_transaction(body: TransactionIn, session: Session = Depends(get_session),
                     settings: Settings = Depends(get_settings), person: Person = Depends(current_person)) -> dict:
     """`record_bank_transaction`: recorded as pending and read back; nothing moves before "haan"."""
@@ -165,14 +168,14 @@ def new_transaction(body: TransactionIn, session: Session = Depends(get_session)
     return out
 
 
-@router.get("/bank/transactions")
+@router.get("/bank/transactions", response_model=list[BankTransactionOut])
 def list_transactions(account_id: str | None = None, session: Session = Depends(get_session),
                       person: Person = Depends(current_person)) -> list[dict]:
     group_id = _group_id(session, person, "read_group")
     return [_transaction_out(session, r) for r in transactions_of(session, group_id, account_id)]
 
 
-@router.post("/bank/transactions/{row_id}/answer")
+@router.post("/bank/transactions/{row_id}/answer", response_model=BankTransactionOut)
 def answer_transaction(row_id: str, body: AnswerIn, session: Session = Depends(get_session),
                        person: Person = Depends(current_person)) -> dict:
     """Her answer to the read-back: "haan" posts (deposit, charge, interest) or proposes (withdrawal,
@@ -192,7 +195,7 @@ def _scanned(session: Session, added: list[BankStatementLine], known: int) -> di
     return {"rows": [_row_out(r, with_line=True) for r in added], "known": known}
 
 
-@router.post("/bank/accounts/{account_id}/passbook")
+@router.post("/bank/accounts/{account_id}/passbook", response_model=ScannedOut)
 async def passbook_photo(account_id: str, photo: UploadFile = File(...), session: Session = Depends(get_session),
                          settings: Settings = Depends(get_settings),
                          person: Person = Depends(current_person)) -> dict:
@@ -206,7 +209,7 @@ async def passbook_photo(account_id: str, photo: UploadFile = File(...), session
     return out
 
 
-@router.post("/bank/accounts/{account_id}/passbook-text")
+@router.post("/bank/accounts/{account_id}/passbook-text", response_model=ScannedOut)
 def passbook_text(account_id: str, body: TextIn, session: Session = Depends(get_session),
                   settings: Settings = Depends(get_settings), person: Person = Depends(current_person)) -> dict:
     """`scan_passbook` with text the phone already read from the photo."""
@@ -217,7 +220,7 @@ def passbook_text(account_id: str, body: TextIn, session: Session = Depends(get_
     return out
 
 
-@router.post("/bank/rows/{row_id}/answer")
+@router.post("/bank/rows/{row_id}/answer", response_model=StatementRowOut)
 def answer_row(row_id: str, body: RowAnswerIn, session: Session = Depends(get_session),
                person: Person = Depends(current_person)) -> dict:
     """Her answer to a passbook row's read-back."""
@@ -230,7 +233,7 @@ def answer_row(row_id: str, body: RowAnswerIn, session: Session = Depends(get_se
     return out
 
 
-@router.post("/bank/accounts/{account_id}/statement")
+@router.post("/bank/accounts/{account_id}/statement", response_model=StatementImportOut)
 async def statement_file(account_id: str, file: UploadFile = File(...), session: Session = Depends(get_session),
                          settings: Settings = Depends(get_settings), person: Person = Depends(current_person)) -> dict:
     """`import_statement`: the bank's CSV statement; each row stored once."""
@@ -243,7 +246,7 @@ async def statement_file(account_id: str, file: UploadFile = File(...), session:
     return out
 
 
-@router.get("/bank/accounts/{account_id}/rows")
+@router.get("/bank/accounts/{account_id}/rows", response_model=list[StatementRowOut])
 def rows(account_id: str, status: str | None = None, session: Session = Depends(get_session),
          person: Person = Depends(current_person)) -> list[dict]:
     account = group_account(session, _group_id(session, person, "read_group"), account_id)
@@ -252,7 +255,7 @@ def rows(account_id: str, status: str | None = None, session: Session = Depends(
 
 # ---- Reconciliation, balance, tasks ---------------------------------------------------------------
 
-@router.post("/bank/accounts/{account_id}/reconcile")
+@router.post("/bank/accounts/{account_id}/reconcile", response_model=ReconciliationOut)
 def reconcile_account(account_id: str, body: PeriodIn, session: Session = Depends(get_session),
                       person: Person = Depends(current_person)) -> dict:
     """`reconcile`: matched and unmatched rows, and the reconciliation statement."""
@@ -266,7 +269,7 @@ def reconcile_account(account_id: str, body: PeriodIn, session: Session = Depend
     return out
 
 
-@router.post("/bank/accounts/{account_id}/balance-check")
+@router.post("/bank/accounts/{account_id}/balance-check", response_model=BalanceCheckOut)
 def balance_check(account_id: str, body: BalanceIn, session: Session = Depends(get_session),
                   settings: Settings = Depends(get_settings), person: Person = Depends(current_person)) -> dict:
     """`check_balance`: the bank's balance against the books; a difference is a task for the treasurer."""
@@ -286,14 +289,14 @@ def balance_check(account_id: str, body: BalanceIn, session: Session = Depends(g
     return out
 
 
-@router.get("/bank/tasks")
+@router.get("/bank/tasks", response_model=list[BankTaskOut])
 def tasks(status: str | None = "open", session: Session = Depends(get_session),
           person: Person = Depends(current_person)) -> list[dict]:
     group_id = _group_id(session, person, "read_group")
     return [t.model_dump(mode="json") for t in tasks_of(session, group_id, status or None)]
 
 
-@router.post("/bank/tasks/{task_id}/done")
+@router.post("/bank/tasks/{task_id}/done", response_model=BankTaskOut)
 def task_done(task_id: str, body: TaskDoneIn, session: Session = Depends(get_session),
               person: Person = Depends(current_person)) -> dict:
     group_id = _group_id(session, person)
@@ -306,7 +309,7 @@ def task_done(task_id: str, body: TaskDoneIn, session: Session = Depends(get_ses
 
 # ---- UPI -----------------------------------------------------------------------------------------
 
-@router.post("/bank/upi-requests")
+@router.post("/bank/upi-requests", response_model=UpiLinkOut)
 def new_upi_request(body: UpiRequestIn, session: Session = Depends(get_session),
                     person: Person = Depends(current_person)) -> dict:
     """`upi_request`: a UPI link (or QR, drawn by the phone) to pay into the SHG's account."""
@@ -319,14 +322,14 @@ def new_upi_request(body: UpiRequestIn, session: Session = Depends(get_session),
     return out
 
 
-@router.get("/bank/upi-requests")
+@router.get("/bank/upi-requests", response_model=list[UpiRequestOut])
 def list_upi_requests(member_id: str | None = None, session: Session = Depends(get_session),
                       person: Person = Depends(current_person)) -> list[dict]:
     group_id = _group_id(session, person, "read_group")
     return [_upi_out(r) for r in upi.requests_of(session, group_id, member_id)]
 
 
-@router.post("/bank/upi-credits/match")
+@router.post("/bank/upi-credits/match", response_model=UpiMatchOut)
 def match_credit(body: ReferenceIn, session: Session = Depends(get_session),
                  settings: Settings = Depends(get_settings), person: Person = Depends(current_person)) -> dict:
     """`match_upi_credit`: the bank's credit, found by its reference, matched to her request and
@@ -339,7 +342,7 @@ def match_credit(body: ReferenceIn, session: Session = Depends(get_session),
     return out
 
 
-@router.post("/bank/upi-requests/{request_id}/answer")
+@router.post("/bank/upi-requests/{request_id}/answer", response_model=UpiRequestOut)
 def answer_upi(request_id: str, body: AnswerIn, session: Session = Depends(get_session),
                settings: Settings = Depends(get_settings), person: Person = Depends(current_person)) -> dict:
     """Her "haan" (on her phone, or at the meeting) posts the payment; "nahi" puts it back."""

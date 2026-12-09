@@ -21,6 +21,7 @@ from .common import get_session, the_group
 
 router = APIRouter()
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+FILE = {"response_class": Response, "responses": {200: {"content": {XLSX: {}}, "description": "A LokOS workbook"}}}
 
 
 def _file(export: Export) -> Response:
@@ -29,7 +30,7 @@ def _file(export: Export) -> Response:
                              "Cache-Control": "no-store"})
 
 
-@router.get("/lokos/cutoff.xlsx")
+@router.get("/lokos/cutoff.xlsx", **FILE)
 def cutoff(on: date | None = None, session: Session = Depends(get_session),
            person: Person = Depends(current_person)) -> Response:
     """Members' savings by type and running loans, and the SHG's balances, at the end of `on` (today)."""
@@ -38,7 +39,7 @@ def cutoff(on: date | None = None, session: Session = Depends(get_session),
     return _file(lokos_export_cutoff(session, group.id, on))
 
 
-@router.get("/lokos/meetings/{meeting_id}.xlsx")
+@router.get("/lokos/meetings/{meeting_id}.xlsx", **FILE)
 def meeting(meeting_id: str, session: Session = Depends(get_session),
             person: Person = Depends(current_person)) -> Response:
     row = get_meeting(session, meeting_id)
@@ -46,7 +47,7 @@ def meeting(meeting_id: str, session: Session = Depends(get_session),
     return _file(lokos_export_meeting(session, row.id))
 
 
-@router.get("/lokos/profiles.xlsx")
+@router.get("/lokos/profiles.xlsx", **FILE)
 def profiles(session: Session = Depends(get_session), person: Person = Depends(current_person)) -> Response:
     group = the_group(session)
     require(session, person, "manage_people", group.id)

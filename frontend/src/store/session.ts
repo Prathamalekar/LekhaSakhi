@@ -5,15 +5,12 @@
 // in the browser there are none, and on localhost the server's DEV_SIGN_IN answers instead.
 import { call, setAuth } from '../api/client'
 import { ApiError } from '../api/errors'
+import { fromB64url } from '../offline/canonical'
+import type { DeviceKey } from '../native/deviceKey'
 import type { ConsentNotice, Config, Device, Me, Phrases, Tokens } from '../api/types'
 
 /** The phone's own P-256 key in the Android Keystore (native/, A4). It never leaves the phone. */
-export interface DeviceKey {
-  /** The public key to bind, made on first use. */
-  ensure(): Promise<string>
-  /** The challenge signed with the private key, as the server's sessions route reads it. */
-  sign(challenge: string): Promise<string>
-}
+export type { DeviceKey } from '../native/deviceKey'
 
 /** Where the tokens and the device id are kept between starts (native SecureStore in A4). */
 export interface Keep {
@@ -72,7 +69,7 @@ export async function bound(): Promise<boolean> {
 export async function enrol(code: string, kind: 'personal' | 'group_phone', appVersion: string): Promise<Device> {
   if (!key) throw new ApiError(0, 'no_device_key', 'Is phone par chaabi nahi bani.')
   const device = await call('post', '/enrolments/redeem', {
-    body: { code, kind, public_key: await key.ensure(), app_version: appVersion }, anonymous: true,
+    body: { code, kind, public_key: (await key.ensure()).publicKey, app_version: appVersion }, anonymous: true,
   })
   await remember({ device_id: device.id, tokens: null })
   return device
@@ -81,7 +78,8 @@ export async function enrol(code: string, kind: 'personal' | 'group_phone', appV
 async function signed(deviceId: string): Promise<{ challenge: string; signature: string }> {
   if (!key) throw new ApiError(0, 'no_device_key', 'Is phone par chaabi nahi bani.')
   const { challenge } = await call('post', '/sessions/challenge', { body: { device_id: deviceId }, anonymous: true })
-  return { challenge, signature: await key.sign(challenge) }
+  // What identity.devices checks: "lekhasakhi:device:" and the challenge's bytes.
+  return { challenge, signature: await key.sign('lekhasakhi:device:', fromB64url(challenge)) }
 }
 
 /** Sign in with the device key. Kept tokens still good are used as they are. */

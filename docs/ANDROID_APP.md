@@ -567,7 +567,8 @@ frontend/
     app/              Shell, mode switch, router, providers (A1)
     api/              schema.d.ts (generated), client.ts (token-aware fetch), errors.ts (A1)
     store/            The only place screens get and change data: online and offline behind one interface (section 8)
-    offline/          Event log, outbox, pull, local balances, meeting lock (A2)
+    offline/          Event log, outbox, pull, local balances, meeting lock, offline signatures (A2)
+    testing/          Test-only helpers, such as a software passkey; no app code imports it (A2)
     native/           Device key, passkeys, secure store, database, QR, screen security (A4, A5)
     voice/            Today's listener and speaker, plus parse/ (the local parser), readback/, sherpa/ (A3, A6)
     flow/             Today's machines, plus quorum, attendance, request, groupMoney, cashCount, close, seal, approval (A7)
@@ -633,7 +634,10 @@ offline: tokens are needed only to sync.
 
 ---
 
-## 6. Native layer (`native/`) [app: to build]
+## 6. Native layer (`native/`) [app: to build in A4; the device key's interface and its browser version built in A2]
+
+`native/deviceKey.ts` holds the `DeviceKey` interface below, which signs only the two prefixes,
+and `native/webDeviceKey.ts` a WebCrypto version for the browser and tests. A4 adds the Keystore one.
 
 Each function is a TypeScript wrapper over a Capacitor plugin. In the browser it falls back to
 Web APIs, or reports `unavailable`.
@@ -654,7 +658,30 @@ Web APIs, or reports `unavailable`.
 
 ---
 
-## 7. Offline layer (`offline/`) [app: to build]
+## 7. Offline layer (`offline/`) [app: built in A2, storage on the phone in A4]
+
+Built on 11 December 2026, in `frontend/src/offline/`: `canonical.ts` (canonical JSON, sha256,
+base64url, checked against the server by the shared `canonical.fixtures.json`), `ids.ts`, `log.ts`
+(`appendEvent`, `meetingLock`), `outbox.ts` (`flushOutbox`), `pull.ts` (`pullChanges`,
+`loadSnapshot`, `loadDirectory`), `local.ts` (`expectedCash`, `cashAwaitingApproval`,
+`localPosition`) and `offlineSign.ts` (the S3 challenge, the QR ask, `addOfflineSignature`).
+`live.test.ts` runs a whole meeting made offline, its office bearers signing by QR, against a real
+server (`frontend/scripts/live-sync.sh`; the CI job `offline-sync`). What is not there yet:
+
+- **The phone's database.** `storage.ts` is an interface with an in-memory version. SQLCipher,
+  with the tables below, comes with A4's native layer. Until then the caches are named entries
+  (`snapshot`, `directory`, `phrases`, `position:<member id>`) rather than one table each.
+- **Caches from the change feed.** The feed names what changed, not its contents, so `pullChanges`
+  reads the snapshot again when anything changed, the directory when a member or the group
+  changed, and the phrases when their version moved. Open proposals come with the snapshot.
+- **Positions.** Nothing fills `position:<member id>` yet. Her phone will store what
+  `GET /ledger/positions/{member_id}` answered when the store's `myPosition` is wired (below).
+- **The store does not use the log yet.** The meeting functions of section 8.2 still call the
+  server. They move to `appendEvent` on a bound group phone after A3, whose local parser and
+  read-back the offline turn needs; `isYes` in `local.ts` is a stopgap word list until then.
+- **Money going out.** The phone cannot know offline when a proposal's rules are met (the rules
+  table is the server's), so `expectedCash` leaves proposals out and `cashAwaitingApproval` says
+  how the cash box changes once they are carried out. The cash count screen shows both.
 
 ### 7.1 Tables in the phone's database
 
@@ -1106,7 +1133,7 @@ S4 passkeys origin + enrolment ─▶ A4 Capacitor shell ─▶ A5 passkeys + QR
 | **S4** Android passkeys and enrolment (built) | Settings, `assetlinks.json`, enrolment routes and migration | S1 | Built: a passkey with an `android:apk-key-hash:` origin counts only when its certificate is set; enrolment tests for single use, expiry, tries and the operator's first code |
 | **S5** Contract (built) | `/api/v1`, `operation_id`s, response models, the CI drift check, the withdrawal route, the `Idempotency-Key` store | S1 | Built: generated types compile; both drift checks failed on purpose once |
 | **A1** Restructure (built) | The section 5.1 folders, the generated client, the token-aware `api/client.ts`, the `store/` online implementations of section 8, the turn machine moved to `/api/turns/*`, routing by mode | S1, S5 | `npm test && npm run build` pass; the browser app runs a full meeting on the new routes; no screen calls `fetch` |
-| **A2** Offline core | Section 7, with a storage interface (in-memory for Vitest, SQLCipher in A4) and canonical JSON and hash fixtures shared with the server | S2, A1 | Vitest: an offline meeting is appended, flushed to a test server (CI starts the backend) and gives the same books as online; a repeat flush is all `duplicate` |
+| **A2** Offline core (built) | Section 7, with a storage interface (in-memory for Vitest, SQLCipher in A4) and canonical JSON and hash fixtures shared with the server | S2, A1 | Built (see section 7 for what waits for A3 and A4). Vitest: an offline meeting is appended, flushed to a test server (CI starts the backend) and gives the same books as online; a repeat flush is all `duplicate` |
 | **A3** Local parser and read-back | Section 9, `voice/parse/` and `voice/readback/` in TS, plus the server-generated `readback.json` | none | Corpus at 0.95 or better in each category; read-back strings identical |
 | **A4** Android shell | `android/`, Capacitor config, `DeviceKey` and `SecureStore` plugins, SQLCipher, enrolment and sign-in screens | S4, A1 | On the phone: enrol, sign in, see Home; the database file is unreadable without the key |
 | **A5** Passkeys and QR | `Passkeys` plugin, `signWithFingerprint`, `signOffline`, `qr.show`, `qr.scan`, `offlineApprovalMachine` | S3, S4, A4 | An office bearer signs online on her phone; three sign by QR in airplane mode and the server accepts them on sync |
@@ -1484,7 +1511,7 @@ that way instead of editing it by hand.
 
 ---
 
-## Appendix B: sync events [server: built in S2, app: to build in A2]
+## Appendix B: sync events [server: built in S2, app: built in A2]
 
 Each event's `apply_event` calls the service function named, which is the same one the online
 route calls, after the online route's own access rule. Ids in a body (`meeting_id`, `turn_id`,

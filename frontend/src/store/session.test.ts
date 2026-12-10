@@ -26,7 +26,10 @@ const tokens = (access: string, refreshMinutes = 60) => ({
 })
 const me = { person_id: 'P1', name: 'Sunita', group_id: 'G1', member_id: 'S1', roles: [], admin: false, device: { id: 'D1', kind: 'group_phone' } }
 
-const key: session.DeviceKey = { ensure: async () => 'PUBLIC', sign: async (c) => `signed:${c}` }
+const key: session.DeviceKey = {
+  ensure: async () => ({ publicKey: 'PUBLIC' }),
+  sign: async (prefix, data) => `signed:${prefix}${new TextDecoder().decode(data)}`,
+}
 
 beforeEach(() => { retryDelays.splice(0, retryDelays.length, 0, 0, 0) })
 afterEach(() => { vi.unstubAllGlobals(); session.useDevice(null, session.memoryKeep()) })
@@ -37,7 +40,7 @@ describe('signing in on a phone', () => {
     session.useDevice(key, keep)
     const sent = serve({
       'POST /api/v1/enrolments/redeem': () => json({ id: 'D1', kind: 'group_phone' }),
-      'POST /api/v1/sessions/challenge': () => json({ challenge: 'C1', expires_in: 60 }),
+      'POST /api/v1/sessions/challenge': () => json({ challenge: 'Y2hhbGxlbmdlMQ', expires_in: 60 }),
       'POST /api/v1/sessions': () => json(tokens('A1')),
       'GET /api/v1/me': () => json(me),
     })
@@ -46,7 +49,7 @@ describe('signing in on a phone', () => {
     expect(sent[0].body).toEqual({ code: '12345678', kind: 'group_phone', public_key: 'PUBLIC', app_version: '0.1.0' })
     expect(await session.bound()).toBe(true)
     expect(await session.signIn()).toBe(true)
-    expect(sent[2].body).toEqual({ device_id: 'D1', challenge: 'C1', signature: 'signed:C1' })
+    expect(sent[2].body).toEqual({ device_id: 'D1', challenge: 'Y2hhbGxlbmdlMQ', signature: 'signed:lekhasakhi:device:challenge1' })
     await session.me()
     expect(sent[3].auth).toBe('Bearer A1')
     expect((await keep.load())?.tokens?.access_token).toBe('A1')
@@ -73,14 +76,14 @@ describe('signing in on a phone', () => {
         if (first) { first = false; return json({ error: { code: 'token_expired', message: 'x' } }, 401) }
         return json(me)
       },
-      'POST /api/v1/sessions/challenge': () => json({ challenge: 'C2', expires_in: 60 }),
+      'POST /api/v1/sessions/challenge': () => json({ challenge: 'Y2hhbGxlbmdlMg', expires_in: 60 }),
       'POST /api/v1/sessions/refresh': () => json(tokens('NEW')),
     })
     await session.signIn()
     await session.me()
     expect(sent.map((s) => `${s.method} ${s.url}`)).toEqual([
       'GET /api/v1/me', 'POST /api/v1/sessions/challenge', 'POST /api/v1/sessions/refresh', 'GET /api/v1/me'])
-    expect(sent[2].body).toEqual({ refresh_token: 'R-OLD', challenge: 'C2', signature: 'signed:C2' })
+    expect(sent[2].body).toEqual({ refresh_token: 'R-OLD', challenge: 'Y2hhbGxlbmdlMg', signature: 'signed:lekhasakhi:device:challenge2' })
     expect(sent[3].auth).toBe('Bearer NEW')
   })
 

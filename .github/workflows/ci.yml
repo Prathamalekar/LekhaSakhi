@@ -124,6 +124,40 @@ jobs:
           npm test
           npm run build
 
+  offline-sync:
+    # A2: a whole meeting made on the phone with no network, signed by QR, synced to a real server:
+    # the same books as online, and a second send all duplicates (frontend/src/offline/live.test.ts).
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.4-alpine
+        env:
+          POSTGRES_USER: lekhasakhi
+          POSTGRES_PASSWORD: lekhasakhi
+          POSTGRES_DB: lekhasakhi
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U lekhasakhi -d lekhasakhi"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - name: Install
+        run: |
+          pip install -r backend/requirements.txt
+          (cd frontend && npm ci)
+      - name: Offline meeting against a live server
+        working-directory: frontend
+        env:
+          PYTHON: python
+        run: scripts/live-sync.sh
+
   fresh-start:
     runs-on: ubuntu-latest
     steps:

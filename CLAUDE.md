@@ -80,7 +80,11 @@ same rules. Jobs and the rest do not exist yet; see the spec's function map.
 Frontend code lives in `frontend/src`: `app/` (start and mode), `api/` (the one `fetch`, typed from the
 contract), `store/` (the only door to the server: screens import data and types from here), `flow/`
 (pure machines; hooks get store functions passed in), `voice/`, `screens/{meeting,console,me,shared}/`,
-`components/`. `src/architecture.test.ts` fails if a screen imports `api/` or anything but `api/client.ts` calls `fetch`.
+`components/`, `offline/` (the group phone's signed event log, outbox and change feed; its canonical JSON
+is checked against the server's by `offline/canonical.fixtures.json`), `native/` (the device key, which
+signs only `lekhasakhi:device:` and `lekhasakhi:event:`) and `testing/` (test-only, such as a software passkey).
+`src/architecture.test.ts` fails if a screen imports `api/` or anything but `api/client.ts` calls `fetch`.
+`frontend/scripts/live-sync.sh` runs an offline meeting against a scratch server (needs the dev database).
 The API contract is `frontend/src/api/openapi.json`, with `api/schema.d.ts` generated from it. When a
 route changes, run `cd backend && python -m app.contract`, then `cd frontend && npm run api:types`, and
 commit both: a test and a CI step fail otherwise.

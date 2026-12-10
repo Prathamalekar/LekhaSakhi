@@ -2,7 +2,8 @@
 // The folders' dependency direction (docs/ANDROID_APP.md section 5.1), checked on every test run:
 // - screens get data only through store/, never api/ (and nobody but api/client.ts calls fetch);
 // - store/ is the only door to api/, offline/ and native/;
-// - flow/ does no I/O: it imports no api/, store/ (but its types), offline/ or native/.
+// - flow/ does no I/O: it imports no api/, store/ (but its types), offline/ or native/;
+// - testing/ (software passkeys and the like) is for tests only: no app code imports it.
 // ESLint's no-restricted-imports says the same in the editor (eslint.config.js).
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
@@ -49,8 +50,14 @@ describe('the folders depend one way', () => {
 
   it('nothing but store reaches the server, the offline log or the phone', () => {
     const doors = ['api', 'offline', 'native']
-    const others = SOURCES.filter((f) => !['store', ...doors].includes(top(relative(SRC, f))))
+    const others = SOURCES.filter((f) => !['store', 'testing', ...doors].includes(top(relative(SRC, f))))
     const reaching = others.flatMap((f) => imports(f).filter((t) => doors.includes(top(t))).map((t) => `${relative(SRC, f)} -> ${t}`))
+    expect(reaching).toEqual([])
+  })
+
+  it('only tests import testing/', () => {
+    const reaching = SOURCES.flatMap((f) => imports(f).filter((t) => top(t) === 'testing' && top(relative(SRC, f)) !== 'testing')
+      .map((t) => `${relative(SRC, f)} -> ${t}`))
     expect(reaching).toEqual([])
   })
 })

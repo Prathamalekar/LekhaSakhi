@@ -183,16 +183,16 @@ These files live in `frontend/src`. A1 (10 December 2026) moved them into the se
 
 | Path | What it is | Next |
 | --- | --- | --- |
-| `app/` | `App.tsx` starts the app: it signs in if it can, asks `GET /me`, and picks the mode with `mode.ts` (section 5.3). `GroupApp.tsx` holds today's screen switch, for the browser console (every screen) and the group phone (meeting screens only) | A4 fills in the enrolment and sign-in screens |
+| `app/` | `App.tsx` starts the app: it signs in if it can, takes `me` (on a phone the kept copy at once, asked again in the background), and picks the mode with `mode.ts` (section 5.3). `GroupApp.tsx` holds today's screen switch, for the browser console (every screen) and the group phone (meeting screens only) | Built in A4: the enrolment and sign-in screens, and the phone's start (`store/device.ts`) |
 | `api/client.ts` | The only `fetch`: `call(method, route, {path, query, body})` typed from `schema.d.ts`, under `/api/v1`. It sends the access token, refreshes it once on a 401, puts an `Idempotency-Key` on every write, and retries reads (section 13). `errors.ts` holds `ApiError` | Kept |
 | `api/types.ts` | The app's names for the contract's types, each an alias of `schema.d.ts` (generated with `--default-non-nullable false`, so a field with a server default is optional) | Kept |
 | `api/passkey.ts` | Browser WebAuthn (`navigator.credentials`), no library | Kept for the console; on Android the native plugin replaces it (A5) |
-| `store/` | Section 8's online functions: `session.ts` (8.1, with `DeviceKey` and `Keep` interfaces that A4 implements natively), `meeting.ts` (8.2), `approvals.ts` (8.3), `me.ts` (8.4), `assistant.ts`, `console/group.ts` and `console/books.ts` (the parts of 8.5 today's screens use), and `types.ts`, the only place screens get types from | A2 adds the offline twin behind the same functions; A7 adds the rest of 8.5 with its screens |
+| `store/` | Section 8's online functions: `session.ts` (8.1, with the `DeviceKey` and `Keep` interfaces; on the phone `store/device.ts` gives them the Keystore key and the secure store), `meeting.ts` (8.2), `approvals.ts` (8.3), `me.ts` (8.4), `assistant.ts`, `console/group.ts` and `console/books.ts` (the parts of 8.5 today's screens use), and `types.ts`, the only place screens get types from | A2 adds the offline twin behind the same functions; A7 adds the rest of 8.5 with its screens |
 | `flow/machine.ts` | The turn machine: a pure reducer `(state, event) -> state` whose `effect` field says what to do next. A turn opens on the server (`begin`, then `TURN_READY` speaks `dues.line`), and `record`/`confirm`/`correct` use `/turns/{id}/*` | Keep the pattern for every new machine |
 | `flow/useMeetingFlow.ts`, `useNotesFlow.ts` | The hooks that run the effects. They get the store's functions as `calls`, so `flow/` imports no I/O | Kept |
 | `flow/approvals.ts`, `cashCount.ts`, `notesMachine.ts` | Small machines with tests | Keep |
 | `screens/meeting/`, `screens/console/` | Home, Quorum, Attendance, MemberGrid, Turn, Summary, Seal, NotesScreen; Members, Setup, Ledger, OfficeBearers, Settings | A7 regroups and adds the rest (section 11) |
-| `screens/me/Home.tsx`, `screens/shared/NotReady.tsx` | Her phone's first screen (savings and loan, each spoken to her on a tap; proposals she is asked to sign), and the "not bound" or "not signed in" note | A7 (her screens), A4 (enrolment and sign-in) |
+| `screens/me/Home.tsx`, `screens/shared/Enrol.tsx`, `screens/shared/SignIn.tsx` | Her phone's first screen (savings and loan, each spoken to her on a tap; proposals she is asked to sign); a new phone's 8-digit code and whose phone it is; a bound phone that could not sign in, with a retry | A7 (her screens); Enrol and SignIn built in A4 |
 | `voice/browserListener.ts` | The Web Speech API | Console and browser only |
 | `voice/speaker.ts` | The browser's voices | Gains cached clips and Android TTS (A6) |
 | `components/*` | AmountCard, Keypad, MicButton, MemberTile, NoteCounter, SignPanel, ProposalsPanel, SaveFile (a download that carries the token), ... | Keep; restyle later on design tokens |
@@ -201,9 +201,9 @@ These files live in `frontend/src`. A1 (10 December 2026) moved them into the se
 **What today's app does not do.**
 
 - **No sign-in screen in the browser.** It works only because `DEV_SIGN_IN` is on for localhost.
-  On a phone the store signs in with the device key, which A4 provides.
-- **No offline mode.**
-- **No phone-side parser.** Amounts are understood only by `POST /api/understand`.
+  On a phone the store signs in with the device key (A4).
+
+(Offline mode came with A2, the phone-side parser with A3, and the Android app with A4.)
 
 ---
 
@@ -561,7 +561,7 @@ Built on 10 December 2026.
 
 ```
 frontend/
-  android/            Capacitor Android project (A4)
+  android/            Capacitor Android project and our plugins (A4, built)
   capacitor.config.ts
   src/
     app/              Shell, mode switch, router, providers (A1)
@@ -595,11 +595,11 @@ nothing new comes in without a reason.
 
 | Need | Choice | Notes |
 | --- | --- | --- |
-| Shell | Capacitor (current stable at build time) | `androidScheme: "https"`. The web build is bundled, not loaded from the server. |
-| Encrypted database | `@capacitor-community/sqlite` with SQLCipher | Key: 32 random bytes from `native/secureStore` |
-| Device key | Our own small Kotlin plugin, `DeviceKey` | P-256 in the Android Keystore; StrongBox when present; not exportable |
+| Shell | Capacitor 9.1.1 (built in A4) | `androidScheme: "https"`. The web build is bundled, not loaded from the server; the server's address is built in from `VITE_SERVER_URL`, and the server allows the page's origin `https://localhost` (`APP_ORIGINS`, CORS, no cookies). Plugin logging is off (`loggingBehavior: 'none'`): it would put names and amounts in the phone's log. `@capacitor/cli` pulls an old `tar`; an npm override pins `tar` 8.1.7, so `npm audit` is clean |
+| Encrypted database | SQLCipher for Android (`net.zetetic:sqlcipher-android` 4.21.0) behind our own small plugin, `LocalDb` (built in A4) | Chosen over `@capacitor-community/sqlite`: fewer dependencies, and the key never reaches the web code. Key: 32 random bytes made in Java on first run, kept in the secure store as `db_key`, used as a raw key |
+| Device key | Our own small plugin, `DeviceKey` (Java, built in A4) | P-256 in the Android Keystore; StrongBox when present; not exportable |
 | Passkeys | Our own small Kotlin plugin, `Passkeys`, over `androidx.credentials` (Credential Manager) | Decision D3. It returns the same JSON shapes as the browser's WebAuthn, so the server code does not change. |
-| Secure store | Our own Kotlin plugin, `SecureStore` | Each value is encrypted with an AES-256-GCM key in the Keystore and kept in app-private storage |
+| Secure store | Our own plugin, `SecureStore` (Java, built in A4) | Each value is encrypted with an AES-256-GCM key in the Keystore and kept in app-private preferences, its name bound in as associated data. The web code may use one name, `session` (device id, tokens and the kept `me`) |
 | QR | Render: a pinned JS QR encoder. Scan: a pinned ML Kit barcode plugin | Offline approvals and enrolment |
 | On-device speech | sherpa-onnx (Kotlin AAR), our own plugin `Sherpa` | VAD, then ASR; models downloaded per language (A6) |
 | Speaking | Cached clips of fixed lines, then Android `TextToSpeech` for names and amounts, then server `POST /api/tts` when online | |
@@ -634,10 +634,26 @@ offline: tokens are needed only to sync.
 
 ---
 
-## 6. Native layer (`native/`) [app: to build in A4; the device key's interface and its browser version built in A2]
+## 6. Native layer (`native/`) [app: device key, secure store and database built in A4; passkeys, QR, screen security and integrity in A5 and A8]
 
 `native/deviceKey.ts` holds the `DeviceKey` interface below, which signs only the two prefixes,
-and `native/webDeviceKey.ts` a WebCrypto version for the browser and tests. A4 adds the Keystore one.
+and `native/webDeviceKey.ts` a WebCrypto version for the browser and tests.
+
+**Built in A4 (11 December 2026).** The plugins are Java, in
+`frontend/android/app/src/main/java/in/onera/lekhasakhi/plugins/`, registered in `MainActivity`:
+
+- `DeviceKey` (`Keys.java`, `DeviceKeyPlugin.java`): `ensure`, `sign` (the prefix is checked in
+  Java too), `forget`. TS: `native/androidDeviceKey.ts`.
+- `SecureStore` (`SecureVault.java`, `SecureStorePlugin.java`): `get`, `set`, `remove`, for the
+  name `session` only. TS: `native/secureStore.ts`.
+- `LocalDb` (`LocalDb.java`, `LocalDbPlugin.java`): `run` (statements in one transaction), `all`
+  (rows), `destroy`. TS: `native/db.ts` (`phoneDatabase`), which `offline/sqlStorage.ts` uses.
+- `NativeTest.java` runs on a connected phone (`./gradlew connectedDebugAndroidTest`): the key
+  signs only its prefixes and verifies; a stored value is ciphertext and bound to its name; the
+  database file does not start with "SQLite format 3" and a wrong key cannot open it.
+- `store/device.ts` wires them at start: `useThisPhone` (session on the Keystore key and the
+  secure store), `startGroupPhone` (the event log in the database, synced every 30 seconds while
+  the app is open), `keptPhrases`.
 
 Each function is a TypeScript wrapper over a Capacitor plugin. In the browser it falls back to
 Web APIs, or reports `unavailable`.
@@ -656,9 +672,54 @@ Web APIs, or reports `unavailable`.
 | `screenSecurity.set` | `(on: boolean): void` | Sets `FLAG_SECURE` on screens that show balances | Turn it on for khata, turn, summary and console books |
 | `integrity.token` | `(): Promise<string \| null>` | Play Integrity token for `POST /api/devices` | The server's checker is pluggable and says "not set" today |
 
+### 6.1 Building and running the app (A4)
+
+Gradle runs on Android Studio's own Java. Keep memory low: `gradle.properties` caps Gradle at
+1.5 GB and two workers, with no daemon left running.
+
+```bash
+cd frontend
+npm run android:sync          # web build with VITE_SERVER_URL (default https://lekhasakhi.onera.in), then cap sync
+cd android
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+./gradlew assembleDebug                   # app/build/outputs/apk/debug/app-debug.apk
+./gradlew connectedDebugAndroidTest       # NativeTest on the phone plugged in by USB
+```
+
+**Against a server on the laptop.** The debug build alone may use plain http, and only to
+`localhost` (`network_security_config_debug.xml`); the release build is https only.
+
+```bash
+VITE_SERVER_URL=http://localhost:8000 npm run android:sync     # then assembleDebug as above
+adb reverse tcp:8000 tcp:8000                                   # the phone's localhost:8000 is the laptop's
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+The first person's code comes from `python -m app.identity.enrolment` (section 4, S4), and a
+group phone's from `POST /api/enrolments` with `kind: "group_phone"`.
+
+If the Gradle wrapper cannot download Gradle (its Java timed out on this Mac while `curl`
+worked), download the zip named in `gradle/wrapper/gradle-wrapper.properties` with `curl` into
+`~/.gradle/wrapper/dists/gradle-<version>-all/<hash>/`; the wrapper checks the pinned SHA-256.
+
+### 6.2 What A4 leaves for later
+
+- **Voice.** The code is typed: saying it waits for on-device listening (A6). The phone's WebView
+  has no Hindi voice, so lines are shown, not spoken, until Android TTS (A6).
+- **Passkeys** in the app (the meeting's opening and her approvals) are A5; the WebView says
+  passkeys are not there.
+- **A revoked phone** is not wiped yet: `DeviceKey.forget`, `LocalDb.destroy` and
+  `secureStore.remove` exist, and A8 calls them on a `device_revoked` answer.
+- **Release build.** No release signing key, certificate pins, launcher icon or CI Android build
+  yet (A8). The icons are Capacitor's.
+- **Offline figures.** The group's khata shows 0 offline (the snapshot does not carry it), and a
+  meeting started offline on a day that is not in the calendar uses the snapshot's dues, which
+  are for the next planned meeting.
+- **D7.** Android 9 (API 28) is the minimum; passkeys on it are checked in A5.
+
 ---
 
-## 7. Offline layer (`offline/`) [app: built in A2, storage on the phone in A4]
+## 7. Offline layer (`offline/`) [app: built in A2; the phone's database in A4]
 
 Built on 11 December 2026, in `frontend/src/offline/`: `canonical.ts` (canonical JSON, sha256,
 base64url, checked against the server by the shared `canonical.fixtures.json`), `ids.ts`, `log.ts`
@@ -668,16 +729,20 @@ base64url, checked against the server by the shared `canonical.fixtures.json`), 
 `live.test.ts` runs a whole meeting made offline, its office bearers signing by QR, against a real
 server (`frontend/scripts/live-sync.sh`; the CI job `offline-sync`). What is not there yet:
 
-- **The phone's database.** `storage.ts` is an interface with an in-memory version. SQLCipher,
-  with the tables below, comes with A4's native layer. Until then the caches are named entries
-  (`snapshot`, `directory`, `phrases`, `position:<member id>`) rather than one table each.
+- **The phone's database (A4).** `storage.ts` is the interface, with an in-memory version for
+  the browser and tests. `sqlStorage.ts` keeps it in the tables of `schema.ts` (numbered
+  migrations), on SQLCipher on the phone and on Node's own SQLite in Vitest (`testing/nodeDb.ts`);
+  `storage.test.ts` runs the same checks on both, and `groupPhone.test.ts` runs its meetings on
+  both. Triggers keep the log's rules in the database itself: an event's signed fields never
+  change, it is never deleted, and it is answered once. The caches are named JSON entries in one
+  `cache` table (`snapshot`, `directory`, `phrases`, `position:<member id>`), not a table each.
 - **Caches from the change feed.** The feed names what changed, not its contents, so `pullChanges`
   reads the snapshot again when anything changed, the directory when a member or the group
   changed, and the phrases when their version moved. Open proposals come with the snapshot.
 - **Positions.** The snapshot now carries each active member's `positions` (savings and loan),
   so the group phone applies the kisht rules offline and `localPosition` starts from them. Her own
   phone's `position:<member id>` entry is filled when `myPosition` is wired (A7).
-- **The store on the group phone (built after A3).** `store/groupPhone.ts`: once A4 calls
+- **The store on the group phone (built after A3).** `store/groupPhone.ts`: once `store/device.ts` calls
   `useGroupPhone(phone)`, every meeting write of section 8.2 is `appendEvent` then a flush. When the
   server answers, a refusal is thrown with its spoken reason; offline, the phone answers from the
   log and the snapshot in the online route's shape (dues line, read-back, "saved", cash count,
@@ -1102,6 +1167,11 @@ keep codes and ids, never a name next to an amount.
 
 This follows the spec and OWASP MASVS. Part A8 checks every line.
 
+A4 (11 December 2026) did, and checked on the phone, the first two lines for the device key, the
+secure store and the database, and `allowBackup="false"` (with data-extraction rules that keep
+everything out of cloud backups and device transfers). Plugin logging is off. A8 still checks
+every line.
+
 - [ ] Device key, passkeys and the secure-store key live in the Android Keystore (StrongBox where
       present) and are not exportable.
 - [ ] The SQLCipher database key comes from the secure store; nothing sensitive is in
@@ -1139,7 +1209,7 @@ S4 passkeys origin + enrolment ─▶ A4 Capacitor shell ─▶ A5 passkeys + QR
 
 **What needs the person, not the agent.**
 
-- A4 to A6 need Android Studio, with the SDK and an emulator, on the Mac.
+- A4 to A6 need Android Studio, with the SDK and an emulator (or a phone over USB), on the Mac.
 - They also need one low-end Android phone (Android 9 or later, with a fingerprint sensor) for
   passkeys and voice.
 - Hosting needs the production domain, `lekhasakhi.onera.in` (a DNS record at GoDaddy), to
@@ -1155,7 +1225,7 @@ S4 passkeys origin + enrolment ─▶ A4 Capacitor shell ─▶ A5 passkeys + QR
 | **A1** Restructure (built) | The section 5.1 folders, the generated client, the token-aware `api/client.ts`, the `store/` online implementations of section 8, the turn machine moved to `/api/turns/*`, routing by mode | S1, S5 | `npm test && npm run build` pass; the browser app runs a full meeting on the new routes; no screen calls `fetch` |
 | **A2** Offline core (built) | Section 7, with a storage interface (in-memory for Vitest, SQLCipher in A4) and canonical JSON and hash fixtures shared with the server | S2, A1 | Built (see section 7 for what waits for A3 and A4). Vitest: an offline meeting is appended, flushed to a test server (CI starts the backend) and gives the same books as online; a repeat flush is all `duplicate` |
 | **A3** Local parser and read-back (built) | Section 9, `voice/parse/` and `voice/readback/` in TS, plus the server-generated `readback.json` | none | Built: corpus at 0.95 or better in each category, and every parse and read-back answer identical to the server's fixtures |
-| **A4** Android shell | `android/`, Capacitor config, `DeviceKey` and `SecureStore` plugins, SQLCipher, enrolment and sign-in screens | S4, A1 | On the phone: enrol, sign in, see Home; the database file is unreadable without the key |
+| **A4** Android shell (built) | `android/`, Capacitor config, `DeviceKey` and `SecureStore` plugins, SQLCipher, enrolment and sign-in screens | S4, A1 | Built and checked on a vivo phone (Android 14): enrolled as the group phone, signed in with the Keystore key, Home from the snapshot, Home again after a restart with no server, a meeting started (its event signed in DER and accepted); the database file is ciphertext and a wrong key cannot open it |
 | **A5** Passkeys and QR | `Passkeys` plugin, `signWithFingerprint`, `signOffline`, `qr.show`, `qr.scan`, `offlineApprovalMachine` | S3, S4, A4 | An office bearer signs online on her phone; three sign by QR in airplane mode and the server accepts them on sync |
 | **A6** On-device voice | `Sherpa` plugin (VAD and ASR), model download per language, cached clips, Android TTS | A3, A4 | A turn in airplane mode by voice; read-back starts within 1.5 s on the test phone |
 | **A7** Screens | Section 11, one screen per sub-part; each with its machine and tests | A1 (online), A2 (offline) | Each screen's "Done when"; stage acceptance, section 12.4 |

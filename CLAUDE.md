@@ -82,8 +82,14 @@ Frontend code lives in `frontend/src`: `app/` (start and mode), `api/` (the one 
 contract), `store/` (the only door to the server: screens import data and types from here), `flow/`
 (pure machines; hooks get store functions passed in), `voice/`, `screens/{meeting,console,me,shared}/`,
 `components/`, `offline/` (the group phone's signed event log, outbox and change feed; its canonical JSON
-is checked against the server's by `offline/canonical.fixtures.json`), `native/` (the device key, which
-signs only `lekhasakhi:device:` and `lekhasakhi:event:`) and `testing/` (test-only, such as a software passkey).
+is checked against the server's by `offline/canonical.fixtures.json`; on the phone it lives in SQLCipher through
+`offline/sqlStorage.ts`), `native/` (the device key, which signs only `lekhasakhi:device:` and
+`lekhasakhi:event:`, the secure store and the database, over our own Java plugins) and `testing/` (test-only,
+such as a software passkey and Node's SQLite).
+The Android app is `frontend/android` (Capacitor; plugins in `app/src/main/java/in/onera/lekhasakhi/plugins`):
+`npm run android:sync`, then `cd android && ./gradlew assembleDebug` with `JAVA_HOME` set to Android Studio's
+`jbr`; `./gradlew connectedDebugAndroidTest` runs the native tests on a phone plugged in by USB
+(docs/ANDROID_APP.md section 6.1). Its page runs at `https://localhost`, which the server allows (`APP_ORIGINS`).
 `src/architecture.test.ts` fails if a screen imports `api/` or anything but `api/client.ts` calls `fetch`.
 `frontend/scripts/live-sync.sh` runs an offline meeting against a scratch server (needs the dev database).
 The API contract is `frontend/src/api/openapi.json`, with `api/schema.d.ts` generated from it. When a

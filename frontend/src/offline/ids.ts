@@ -38,3 +38,8 @@ export function localTime(date = new Date()): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:`
     + `${pad(date.getMinutes())}:${pad(date.getSeconds())}${sign}${pad(Math.trunc(offset / 60))}:${pad(offset % 60)}`
 }
+
+/** Today's date in India (YYYY-MM-DD), as the server's today(): the books keep India time. */
+export function indiaToday(now = Date.now()): string {
+  return new Date(now + 330 * 60_000).toISOString().slice(0, 10)
+}

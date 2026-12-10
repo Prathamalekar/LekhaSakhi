@@ -4,7 +4,7 @@ import type { NavTarget } from '../components/navTargets'
 import type { Me } from '../store/types'
 
 /**
- * enrol    - a phone not yet bound: it needs an enrolment code (S4; the screen comes in A4)
+ * enrol    - a phone not yet bound: it needs an enrolment code (S4, screens/shared/Enrol)
  * sign_in  - bound, but signing in failed and nothing was kept from before
  * meeting  - the group phone: the meeting screens
  * me       - her own phone: her space, and approvals for office bearers

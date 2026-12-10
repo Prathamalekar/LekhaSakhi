@@ -1,18 +1,18 @@
 // Section 8.1: who this phone is, and what the app needs before its first screen.
 //
 // A phone signs in with its device key (S4): the server sends a challenge, the key signs it, and
-// the server answers with tokens. The key and the token store come from the native layer in A4;
-// in the browser there are none, and on localhost the server's DEV_SIGN_IN answers instead.
+// the server answers with tokens. The key and the token store come from the native layer
+// (store/device.ts); in the browser there are none, and on localhost DEV_SIGN_IN answers instead.
 import { call, setAuth } from '../api/client'
 import { ApiError } from '../api/errors'
 import { fromB64url } from '../offline/canonical'
 import type { DeviceKey } from '../native/deviceKey'
 import type { ConsentNotice, Config, Device, Me, Phrases, Tokens } from '../api/types'
 
-/** The phone's own P-256 key in the Android Keystore (native/, A4). It never leaves the phone. */
+/** The phone's own P-256 key in the Android Keystore (native/). It never leaves the phone. */
 export type { DeviceKey } from '../native/deviceKey'
 
-/** Where the tokens and the device id are kept between starts (native SecureStore in A4). */
+/** Where the tokens and the device id are kept between starts (on the phone: store/device.ts). */
 export interface Keep {
   load(): Promise<Saved | null>
   save(saved: Saved | null): Promise<void>
@@ -21,6 +21,8 @@ export interface Keep {
 export interface Saved {
   device_id: string
   tokens: Tokens | null
+  /** Who signed in last (GET /me), so the app knows its mode with no network. */
+  me?: Me | null
 }
 
 /** In memory only: the browser, and tests. */
@@ -37,7 +39,7 @@ let keep: Keep = memoryKeep()
 let current: Saved | null = null
 let cachedMe: Me | null = null
 
-/** The native layer hands its key and store over once, at start (A4). */
+/** The phone hands its key and store over once, at start (store/device.ts). */
 export function useDevice(deviceKey: DeviceKey | null, store: Keep): void {
   key = deviceKey
   keep = store
@@ -92,7 +94,7 @@ export async function signIn(): Promise<boolean> {
   }
   const proof = await signed(current.device_id)
   const tokens = await call('post', '/sessions', { body: { device_id: current.device_id, ...proof }, anonymous: true })
-  await remember({ device_id: current.device_id, tokens })
+  await remember({ ...current, tokens })
   return true
 }
 
@@ -123,12 +125,24 @@ export async function signOut(): Promise<void> {
   }
 }
 
-/** Who is signed in (S1). Kept, so the app knows its mode offline. */
+/** Who signed in last on this phone, as kept with the session: the app starts from it at once,
+ *  offline too, and asks the server again in the background. */
+export async function keptMe(): Promise<Me | null> {
+  current ??= await keep.load()
+  cachedMe ??= current?.me ?? null
+  return cachedMe
+}
+
+/** Who is signed in (S1). Kept with the session, so the app knows its mode offline. */
 export async function me(): Promise<Me> {
   try {
     cachedMe = await call('get', '/me')
+    if (current?.device_id) await remember({ ...current, me: cachedMe })
   } catch (err) {
-    if (!(err instanceof ApiError && err.status === 0 && cachedMe)) throw err
+    if (!(err instanceof ApiError && err.status === 0)) throw err
+    current ??= await keep.load()
+    cachedMe ??= current?.me ?? null
+    if (!cachedMe) throw err
   }
   return cachedMe
 }

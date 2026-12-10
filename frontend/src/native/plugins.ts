@@ -1,0 +1,31 @@
+// The app's own Android plugins (android/app/src/main/java/in/onera/lekhasakhi/plugins), as
+// Capacitor sees them. Only the wrappers in this folder use them; in a browser they are absent
+// and every call fails, so nothing here runs unless app/mode says this is the Android app.
+import { registerPlugin } from '@capacitor/core'
+import type { SqlValue, Statement } from './db'
+
+export interface DeviceKeyPlugin {
+  ensure(): Promise<{ publicKey: string }>
+  /** data is base64url; the plugin itself refuses any prefix but the two. */
+  sign(options: { prefix: string; data: string }): Promise<{ signature: string }>
+  forget(): Promise<void>
+}
+
+/** The only names the web code may keep (the database key stays in Java). */
+export type SecureName = 'session'
+
+export interface SecureStorePlugin {
+  get(options: { key: SecureName }): Promise<{ value: string | null }>
+  set(options: { key: SecureName; value: string }): Promise<void>
+  remove(options: { key: SecureName }): Promise<void>
+}
+
+export interface LocalDbPlugin {
+  run(options: { statements: Statement[] }): Promise<void>
+  all(options: { sql: string; params?: SqlValue[] }): Promise<{ rows: Record<string, SqlValue>[] }>
+  destroy(): Promise<void>
+}
+
+export const DeviceKeyNative = registerPlugin<DeviceKeyPlugin>('DeviceKey')
+export const SecureStoreNative = registerPlugin<SecureStorePlugin>('SecureStore')
+export const LocalDbNative = registerPlugin<LocalDbPlugin>('LocalDb')

@@ -1,5 +1,5 @@
 // Where the event log and the caches are kept. One interface, two places: in memory (Vitest, and
-// the browser, which keeps nothing) and the phone's encrypted SQLite database (A4, SQLCipher).
+// the browser, which keeps nothing) and the phone's encrypted SQLite database (sqlStorage.ts).
 // Events are append-only: once written, only status, result and the answer times change, once.
 import type { Attention, OutboxState, StoredEvent, SyncState } from './types'
 
@@ -25,7 +25,7 @@ export interface OfflineStorage {
   setCache<T>(name: string, value: T): Promise<void>
 }
 
-const FRESH_SYNC: SyncState = { cursor: 0, last_sync_at: null, directory_version: null, phrases_version: null, snapshot_at: null }
+export const FRESH_SYNC: SyncState = { cursor: 0, last_sync_at: null, directory_version: null, phrases_version: null, snapshot_at: null }
 
 const copy = <T>(value: T): T => structuredClone(value)
 

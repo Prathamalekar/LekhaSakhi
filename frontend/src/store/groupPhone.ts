@@ -5,6 +5,7 @@
 // shape of the online route's, so the screens and the turn machine cannot tell which answered.
 //
 // The browser has no group phone (useGroupPhone(null)): store/meeting then calls the server.
+import { serverUnreachable } from '../api/client'
 import { ApiError } from '../api/errors'
 import type {
   Alternative, Amounts, CashCount, Confirmed, CorrectTurnOut, Expect, Field, Group, Id, Mark, Meeting, Member,
@@ -13,7 +14,7 @@ import type {
 import type { components } from '../api/schema'
 import { expectedCash, turnsOf } from '../offline/local'
 import { appendEvent, type Phone } from '../offline/log'
-import { newId } from '../offline/ids'
+import { indiaToday, newId } from '../offline/ids'
 import { flushOutbox } from '../offline/outbox'
 import type { EventType, Json, StoredEvent } from '../offline/types'
 import { yesNo } from '../voice/parse/intents'
@@ -33,8 +34,9 @@ export function useGroupPhone(next: Phone | null): void {
 
 export const groupPhone = (): Phone | null => phone
 
-/** The outbox's last try found no server and is waiting to try again: no need to ask now. */
+/** The outbox's last try, or any request a moment ago, found no server: no need to ask now. */
 export async function knownOffline(p: Phone, now = Date.now()): Promise<boolean> {
+  if (serverUnreachable(now)) return true
   const box = await p.storage.outbox()
   return Boolean(box && box.backoff_ms > 0 && now < box.next_try_at)
 }
@@ -111,13 +113,16 @@ export async function localMeeting(p: Phone, meetingId: Id): Promise<Meeting> {
   const events = await meetingEvents(p, meetingId)
   const started = events.find((e) => e.type === 'meeting.started')
   const known = snap.meeting?.id === meetingId ? snap.meeting : null
+  // Once the server has answered the start, its answer stands: the meeting's number and its real
+  // opening proposal. Until then the start event's id stands for the proposal (S3 signs that event).
+  const answered = started && started.status !== 'waiting' ? (started.result as Json | null) : null
   if (!started && !known) throw new ApiError(404, 'unknown_meeting', 'unknown meeting', null, 'Yeh baithak is phone par nahi hai.')
   const approvals = new Set(events.filter((e) => e.type === 'signature.offline' && started
     && (e.body as Json).subject_event_id === started.id && (e.body as Json).decision === 'approve').map((e) => String((e.body as Json).person_id)))
   const withReason = events.find((e) => e.type === 'meeting.opened_with_reason')
   const counted = [...events].reverse().find((e) => e.type === 'cash.counted')
   const sealAsked = [...events].reverse().find((e) => e.type === 'meeting.seal_requested')
-  let status = known?.status ?? 'opening'
+  let status = known?.status ?? String(answered?.status ?? 'opening')
   if (status === 'opening' && (approvals.size >= 3 || withReason)) status = 'open'
   if (events.some((e) => e.type === 'meeting.closed') || (counted && closesWith(counted))) status = 'closed'
   const present = new Set<string>()
@@ -127,11 +132,11 @@ export async function localMeeting(p: Phone, meetingId: Id): Promise<Meeting> {
     }
   }
   return {
-    id: meetingId, number: known?.number ?? 0, type: 'regular',
+    id: meetingId, number: known?.number ?? Number(answered?.number ?? 0), type: 'regular',
     date: String(known?.date ?? (started?.body as Json | undefined)?.date ?? snap.dues_date), status,
     verified: !withReason, expected_cash: null,
     counted_cash: counted ? Number((counted.body as Json).counted ?? 0) : null,
-    opening_proposal_id: started?.id ?? null, opening_reason: withReason ? String((withReason.body as Json).reason) : '',
+    opening_proposal_id: answered?.opening_proposal_id ? String(answered.opening_proposal_id) : started?.id ?? null, opening_reason: withReason ? String((withReason.body as Json).reason) : '',
     present_member_ids: [...present], resumed: Boolean(known), seal_proposal_id: sealAsked?.id ?? null,
     waiting_proposals: 0, cash_reason: counted ? String((counted.body as Json).reason ?? '') : '',
     closing_cash: null, closing_bank: null,
@@ -145,13 +150,15 @@ export async function startMeeting(p: Phone, opts: { date?: string; startNew?: b
   const snap = await snapshot(p)
   const open = snap.meeting
   if (open && !opts.startNew && open.status !== 'closed' && open.status !== 'sealed') return localMeeting(p, open.id)
-  const mine = (await p.storage.events()).filter((e) => e.type === 'meeting.started').at(-1)
+  // A start the server refused is no meeting: the next start makes a new one.
+  const mine = (await p.storage.events()).filter((e) => e.type === 'meeting.started' && e.status !== 'refused').at(-1)
   if (mine && !opts.startNew) {
     const m = await localMeeting(p, mine.meeting_id!)
     if (m.status !== 'closed' && m.status !== 'sealed') return { ...m, resumed: true }
   }
   const meetingId = newId()
-  await write(p, 'meeting.started', { meeting_id: meetingId, date: opts.date ?? snap.dues_date }, meetingId)
+  // No date: today, as the online route does (the snapshot's dues_date is the next planned meeting).
+  await write(p, 'meeting.started', { meeting_id: meetingId, date: opts.date ?? indiaToday() }, meetingId)
   return localMeeting(p, meetingId)
 }
 

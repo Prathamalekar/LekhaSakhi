@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
 from .core.audit import install_audit
@@ -68,6 +69,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_error_handlers(app)
     install_audit(app)
     app.add_middleware(IdempotencyMiddleware)   # outside the audit: a replay writes nothing
+    # The Android app's page (https://localhost) calls this server from another origin. Added
+    # last, so it is outermost and answers a preflight before anything else runs.
+    app.add_middleware(CORSMiddleware, allow_origins=list(settings.app_origins), allow_credentials=False,
+                       allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+                       allow_headers=["Authorization", "Content-Type", "Idempotency-Key"], max_age=600)
 
     # Health stays open (Docker and CI call it); every other route needs the current person, and
     # her role allows it (routes.access: one rule per route, and none means no). Sign-in makes the

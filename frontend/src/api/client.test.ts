@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { call, download, newKey, retryDelays, setAuth, urlOf } from './client'
+import { call, download, limits, newKey, retryDelays, serverUnreachable, setAuth, urlOf } from './client'
 import { ApiError } from './errors'
 
 interface Sent {
@@ -25,7 +25,11 @@ function serve(...answers: Array<Response | 'down'>) {
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 const refusal = (status: number, code: string) => json(status, { error: { code, message: code, speak: 'नहीं', show: 'Nahi' } })
 
-beforeEach(() => { retryDelays.splice(0, retryDelays.length, 0, 0, 0) })
+beforeEach(() => {
+  retryDelays.splice(0, retryDelays.length, 0, 0, 0)
+  limits.unreachableMs = 0                   // each test starts not knowing the server is away
+})
+afterEach(() => { limits.unreachableMs = 30_000; limits.timeoutMs = 20_000 })
 afterEach(() => { vi.unstubAllGlobals(); setAuth(null) })
 
 describe('the contract client', () => {
@@ -106,5 +110,28 @@ describe('the contract client', () => {
     const blob = await download('/meetings/{meeting_id}/export.csv', { path: { meeting_id: 'M1' } })
     expect(await blob.text()).toBe('a,b\n')
     expect(sent[0].headers.get('Authorization')).toBe('Bearer ACCESS')
+  })
+
+  it('just after finding no server, a read is tried once; an answer clears it', async () => {
+    limits.unreachableMs = 30_000
+    let sent = serve('down', 'down', 'down', 'down')
+    await expect(call('get', '/me')).rejects.toMatchObject({ status: 0 })
+    expect(sent).toHaveLength(4)                // not known yet: three retries
+    expect(serverUnreachable()).toBe(true)
+    sent = serve('down')
+    await expect(call('get', '/me')).rejects.toMatchObject({ status: 0 })
+    expect(sent).toHaveLength(1)                // known: tried once, at once
+    sent = serve(json(200, { name: 'Sunita' }))
+    await call('get', '/me')
+    expect(serverUnreachable()).toBe(false)
+    expect(serverUnreachable(Date.now() + 60_000)).toBe(false)
+  })
+
+  it('a request with no answer in time counts as no network', async () => {
+    limits.timeoutMs = 20
+    vi.stubGlobal('fetch', vi.fn((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+      init.signal?.addEventListener('abort', () => reject(new DOMException('timed out', 'TimeoutError')))
+    })))
+    await expect(call('post', '/sessions/end')).rejects.toMatchObject({ status: 0, code: 'offline' })
   })
 })

@@ -31,6 +31,7 @@ DEFAULT_GEMINI_FALLBACK = "gemini-3.5-flash-lite"
 DEFAULT_DATABASE_URL = "postgresql+psycopg://lekhasakhi:lekhasakhi@localhost:5433/lekhasakhi"
 DEFAULT_VAULT_PATH = "secret/data/lekhasakhi"
 DEFAULT_WEBAUTHN_ORIGINS = ("http://localhost:8080", "http://localhost:5173")   # KV v2: <mount>/data/<name>
+DEFAULT_APP_ORIGINS = ("https://localhost",)   # the Android app (Capacitor's androidScheme https)
 DEFAULT_ANDROID_PACKAGE = "in.onera.lekhasakhi"
 ANDROID_ORIGIN = "android:apk-key-hash:"
 SECRET_NAMES = ("DATABASE_URL", "SARVAM_API_KEY", "WISPR_API_KEY", "GEMINI_API_KEY", "FIELD_ENCRYPTION_KEY")
@@ -138,6 +139,10 @@ class Settings:
     # is listed in /.well-known/assetlinks.json. Empty: no Android app is linked.
     android_package: str = DEFAULT_ANDROID_PACKAGE
     android_cert_fingerprints: tuple[str, ...] = ()
+    # Pages on another origin that may call the API (CORS). The Android app's bundled page runs at
+    # https://localhost (Capacitor) and calls the server's own address. Calls carry a bearer
+    # token, never a cookie, so no credentials are allowed cross-origin.
+    app_origins: tuple[str, ...] = DEFAULT_APP_ORIGINS
     # Sign-in. Requests with a device-bound access token act as that person. Off by default: every
     # request needs a token. On (DEV_SIGN_IN=true), a request without a token runs as the local
     # development user; the browser screens have no sign-in yet, so docker-compose turns it on for
@@ -176,6 +181,8 @@ class Settings:
                                    if o.strip()) or DEFAULT_WEBAUTHN_ORIGINS,
             android_package=_env("ANDROID_PACKAGE", DEFAULT_ANDROID_PACKAGE),
             android_cert_fingerprints=android_fingerprints(_env("ANDROID_CERT_FINGERPRINTS", "")),
+            app_origins=tuple(o.strip().rstrip("/") for o in _env("APP_ORIGINS", "").split(",")
+                              if o.strip()) or DEFAULT_APP_ORIGINS,
             dev_sign_in=_flag(os.getenv("DEV_SIGN_IN"), False),
             field_encryption_key=secrets["FIELD_ENCRYPTION_KEY"],
         )

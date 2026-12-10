@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { call, retryDelays } from '../api/client'
+import { call, limits, retryDelays } from '../api/client'
 import * as session from './session'
 
 interface Sent { url: string; method: string; auth: string | null; body: unknown }
@@ -31,7 +31,10 @@ const key: session.DeviceKey = {
   sign: async (prefix, data) => `signed:${prefix}${new TextDecoder().decode(data)}`,
 }
 
-beforeEach(() => { retryDelays.splice(0, retryDelays.length, 0, 0, 0) })
+beforeEach(() => {
+  retryDelays.splice(0, retryDelays.length, 0, 0, 0)
+  limits.unreachableMs = 0                   // each test starts not knowing the server is away
+})
 afterEach(() => { vi.unstubAllGlobals(); session.useDevice(null, session.memoryKeep()) })
 
 describe('signing in on a phone', () => {

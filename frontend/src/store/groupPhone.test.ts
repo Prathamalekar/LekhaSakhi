@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { retryDelays } from '../api/client'
+import { limits, retryDelays } from '../api/client'
 import { webDeviceKey } from '../native/webDeviceKey'
-import { memoryStorage } from '../offline/storage'
+import { sqlStorage } from '../offline/sqlStorage'
+import { memoryStorage, type OfflineStorage } from '../offline/storage'
+import { nodeDb } from '../testing/nodeDb'
+import { indiaToday } from '../offline/ids'
 import type { Phone } from '../offline/log'
 import { readBack } from '../voice/readback'
 import { knownOffline, useGroupPhone } from './groupPhone'
@@ -10,8 +13,14 @@ import * as meetingStore from './meeting'
 const SUNITA = '01JD000000000000000000000S'
 const MEENA = '01JD000000000000000000000M'
 
-async function groupPhone(): Promise<Phone> {
-  const p: Phone = { storage: memoryStorage(), signer: await webDeviceKey(), deviceId: '01JE0000000000000000000000', groupId: '01JD0000000000000000000000' }
+/** The same meeting on both storages: in memory, and the phone's SQL tables (Node's SQLite here). */
+const STORAGES: [string, () => Promise<OfflineStorage>][] = [
+  ['in memory', async () => memoryStorage()],
+  ['in SQLite', () => sqlStorage(nodeDb())],
+]
+
+async function groupPhone(make: () => Promise<OfflineStorage>): Promise<Phone> {
+  const p: Phone = { storage: await make(), signer: await webDeviceKey(), deviceId: '01JE0000000000000000000000', groupId: '01JD0000000000000000000000' }
   await p.storage.setCache('snapshot', {
     group: { id: p.groupId, name: 'Jai Maa Durga', kind: 'shg' },
     members: [{ id: SUNITA, name_roman: 'Sunita', name_devanagari: 'सुनीता', status: 'active' },
@@ -28,12 +37,15 @@ async function groupPhone(): Promise<Phone> {
 
 const down = () => vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
 
-beforeEach(() => { retryDelays.splice(0, retryDelays.length, 0, 0, 0) })
+beforeEach(() => {
+  retryDelays.splice(0, retryDelays.length, 0, 0, 0)
+  limits.unreachableMs = 0                   // each test starts not knowing the server is away
+})
 afterEach(() => { useGroupPhone(null); vi.unstubAllGlobals() })
 
-describe('the meeting on the group phone, with no network', () => {
+describe.each(STORAGES)('the meeting on the group phone, with no network (%s)', (_, make) => {
   it('a turn: her dues, the amounts understood and read back, "nahi" refused, "haan" saved', async () => {
-    const p = await groupPhone()
+    const p = await groupPhone(make)
     useGroupPhone(p)
     down()
     const m = await meetingStore.startMeeting({ date: '2026-12-11' })
@@ -60,8 +72,41 @@ describe('the meeting on the group phone, with no network', () => {
     expect((await p.storage.events()).every((e) => e.status === 'waiting')).toBe(true)
   })
 
+  it('a meeting started with no date is today\'s in India, as online, not the next planned one', async () => {
+    const p = await groupPhone(make)
+    useGroupPhone(p)
+    down()
+    const m = await meetingStore.startMeeting()
+    expect(m.date).toBe(indiaToday())
+    const [started] = await p.storage.events()
+    expect(started.body.date).toBe(indiaToday())
+    expect(indiaToday(Date.parse('2026-12-10T20:00:00Z'))).toBe('2026-12-11')   // 01:30 in India
+    expect(indiaToday(Date.parse('2026-12-10T18:00:00Z'))).toBe('2026-12-10')
+  })
+
+  it('a start the server refused does not block the next; an accepted one takes the server\'s answer', async () => {
+    const p = await groupPhone(make)
+    useGroupPhone(p)
+    let refuse = true
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
+      const [event] = JSON.parse(String(init.body)).events
+      const result = refuse
+        ? { id: event.id, seq: event.seq, status: 'refused', code: 'meeting_future', speak: 'आगे की तारीख', show: 'Aage ki tareekh' }
+        : { id: event.id, seq: event.seq, status: 'accepted',
+            result: { meeting_id: event.body.meeting_id, number: 7, status: 'opening', opening_proposal_id: 'PROP1', proposal_id: 'PROP1' } }
+      return new Response(JSON.stringify({ results: [result] }), { status: 200 })
+    }))
+    await expect(meetingStore.startMeeting({ date: '2027-01-01' })).rejects.toMatchObject({ code: 'meeting_future', show: 'Aage ki tareekh' })
+    refuse = false
+    const m = await meetingStore.startMeeting()
+    expect(m.date).toBe(indiaToday())
+    expect((await p.storage.events()).map((e) => e.status)).toEqual(['refused', 'accepted'])
+    // The server's answer stands: its number and its own opening proposal.
+    expect(m).toMatchObject({ number: 7, status: 'opening', opening_proposal_id: 'PROP1' })
+  })
+
   it('a correction before "haan" is read back again; the next turn sees what she paid', async () => {
-    const p = await groupPhone()
+    const p = await groupPhone(make)
     useGroupPhone(p)
     down()
     const m = await meetingStore.startMeeting({ date: '2026-12-11' })
@@ -74,7 +119,7 @@ describe('the meeting on the group phone, with no network', () => {
   })
 
   it('a reachable server that refuses: the screen hears its reason at once', async () => {
-    const p = await groupPhone()
+    const p = await groupPhone(make)
     useGroupPhone(p)
     vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
       const events = JSON.parse(init.body as string).events as Array<{ id: string }>
@@ -87,7 +132,7 @@ describe('the meeting on the group phone, with no network', () => {
   })
 
   it('once the outbox knows the server is away, reads do not wait for it', async () => {
-    const p = await groupPhone()
+    const p = await groupPhone(make)
     useGroupPhone(p)
     down()
     const m = await meetingStore.startMeeting({ date: '2026-12-11' })

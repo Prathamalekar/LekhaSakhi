@@ -7,11 +7,15 @@
 // - Every write carries an Idempotency-Key, so a write sent twice is applied once (S5).
 // - Reads that got no answer, or a 5xx, are tried again up to three times. A 4xx is never retried,
 //   nor is a 503 (a speech, OCR or LLM provider is not running: the screen falls back instead).
+//   No answer in 20 seconds counts as no network; just after that, reads are tried once only.
 // Only this file calls fetch (a test checks it).
 import { errorFrom, offlineError } from './errors'
 import type { paths } from './schema'
 
 export const BASE = '/api/v1'
+/** The server, for the Android app (built in from VITE_SERVER_URL); empty in the browser, which is
+ *  served by the server itself. */
+export const SERVER = String(import.meta.env.VITE_SERVER_URL ?? '').replace(/\/+$/, '')
 
 export type Method = 'get' | 'post' | 'put' | 'patch' | 'delete'
 type Strip<K> = K extends `${typeof BASE}${infer R}` ? R : never
@@ -62,6 +66,18 @@ export function setAuth(next: Auth | null): void {
 /** Waits before each retry of a read; tests set these to zero. */
 export const retryDelays = [300, 900, 2000]
 
+/** timeoutMs: one request with no answer by then counts as no network. unreachableMs: after a
+ *  request found no server, reads in this window are tried once, not retried, so a phone with no
+ *  network falls back to what it kept at once. */
+export const limits = { timeoutMs: 20_000, unreachableMs: 30_000 }
+
+let unreachableAt: number | null = null
+
+/** The last request found no server, a moment ago. Any answer from the server clears it. */
+export function serverUnreachable(now = Date.now()): boolean {
+  return unreachableAt !== null && now - unreachableAt < limits.unreachableMs
+}
+
 const WRITES = new Set<Method>(['post', 'put', 'patch', 'delete'])
 
 /** A fresh Idempotency-Key: 26 characters the server accepts ([A-Za-z0-9_.:-]{8,100}). */
@@ -82,7 +98,7 @@ export function urlOf(route: string, path?: object, query?: object): string {
     if (value !== undefined && value !== null) search.append(name, String(value))
   }
   const q = search.toString()
-  return `${BASE}${filled}${q ? `?${q}` : ''}`
+  return `${SERVER}${BASE}${filled}${q ? `?${q}` : ''}`
 }
 
 function headers(hasBody: boolean, key: string | undefined, anonymous = false): Headers {
@@ -97,12 +113,16 @@ function headers(hasBody: boolean, key: string | undefined, anonymous = false): 
 async function once(method: Method, url: string, body: unknown, key: string | undefined, anonymous: boolean): Promise<Response> {
   const hasBody = body !== undefined
   try {
-    return await fetch(url, {
+    const res = await fetch(url, {
       method: method.toUpperCase(),
       headers: headers(hasBody, key, anonymous),
       body: hasBody ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(limits.timeoutMs),
     })
+    unreachableAt = null
+    return res
   } catch {
+    unreachableAt = Date.now()
     throw offlineError()
   }
 }
@@ -120,12 +140,13 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 async function send(method: Method, url: string, body: unknown, key: string | undefined, anonymous = false): Promise<Response> {
   const write = WRITES.has(method)
   const k = write ? (key ?? newKey()) : undefined
+  const knownAway = serverUnreachable()
   for (let attempt = 0; ; attempt++) {
     let res: Response
     try {
       res = await once(method, url, body, k, anonymous)
     } catch (err) {
-      if (write || attempt >= retryDelays.length) throw err
+      if (write || knownAway || attempt >= retryDelays.length) throw err
       await sleep(retryDelays[attempt])
       continue
     }

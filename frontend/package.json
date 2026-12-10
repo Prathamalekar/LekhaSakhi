@@ -9,9 +9,12 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "api:types": "openapi-typescript src/api/openapi.json -o src/api/schema.d.ts --default-non-nullable false"
+    "api:types": "openapi-typescript src/api/openapi.json -o src/api/schema.d.ts --default-non-nullable false",
+    "android:sync": "npm run build && cap sync android"
   },
   "dependencies": {
+    "@capacitor/android": "9.1.1",
+    "@capacitor/core": "9.1.1",
     "@tailwindcss/vite": "^4.3.5",
     "lucide-react": "1.84.0",
     "react": "^19.3.1",
@@ -19,6 +22,7 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@capacitor/cli": "9.1.1",
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
@@ -40,6 +44,9 @@
   "overrides": {
     "openapi-typescript": {
       "typescript": "$typescript"
+    },
+    "@capacitor/cli": {
+      "tar": "8.1.7"
     }
   }
 }

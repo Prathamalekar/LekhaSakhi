@@ -19,7 +19,7 @@ from ..approvals.proposals import document_hash, payload_of as proposal_payload
 from ..core.hashing import canonical_json, sha256_hex
 from ..core.phrases import Line, say
 from ..identity.models import Passkey
-from ..identity.passkeys import recheck_signature
+from ..identity.passkeys import recheck_offline_signature, recheck_signature
 from ..ledger.chain import GENESIS, verify_chain
 from ..ledger.models import JournalEntry, Seal
 
@@ -47,12 +47,25 @@ def approvals_hold(session: Session, proposal: Proposal | None, rp_id: str) -> b
     for sig in session.exec(select(Signature).where(Signature.proposal_id == proposal.id,
                                                     Signature.decision == APPROVE)).all():
         key = session.get(Passkey, sig.passkey_id)
-        if key and key.person_id == sig.person_id and recheck_signature(
-                key.public_key, challenge=sig.challenge, payload_hash=proposal.payload_hash,
-                authenticator_data=sig.authenticator_data, client_data_json=sig.client_data_json,
-                signature=sig.signature, rp_id=rp_id):
+        if key and key.person_id == sig.person_id and _signature_holds(session, sig, proposal, key, rp_id):
             good += 1
     return good >= proposal.required_count
+
+
+def _signature_holds(session: Session, sig: Signature, proposal: Proposal, key: Passkey, rp_id: str) -> bool:
+    """Online: the challenge ends with the proposal's hash. Offline (S3): the challenge is made from
+    the request event's hash, nonce and time, and that event, kept by sync, made this proposal."""
+    if sig.subject_event_id is None:
+        return recheck_signature(key.public_key, challenge=sig.challenge, payload_hash=proposal.payload_hash,
+                                 authenticator_data=sig.authenticator_data, client_data_json=sig.client_data_json,
+                                 signature=sig.signature, rp_id=rp_id)
+    from ..sync.events import event_proposal
+
+    if event_proposal(session, sig.subject_event_id) != (sig.subject_hash, proposal.id):
+        return False
+    return recheck_offline_signature(key.public_key, subject_hash=sig.subject_hash or "", nonce=sig.nonce or "",
+                                     issued_at=sig.issued_at or "", authenticator_data=sig.authenticator_data,
+                                     client_data_json=sig.client_data_json, signature=sig.signature, rp_id=rp_id)
 
 
 def check_books(session: Session, group_id: str, rp_id: str) -> BooksCheck:

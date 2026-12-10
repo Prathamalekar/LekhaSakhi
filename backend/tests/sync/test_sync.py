@@ -273,12 +273,6 @@ def test_an_id_the_phone_made_cannot_name_another_row(client, world):
     assert (answer["status"], answer["code"]) == ("refused", "id_taken")
 
 
-def test_signatures_made_offline_wait_for_s3(client, world):
-    phone = world["phone"]
-    [answer] = phone.send(phone.event("signature.offline", {}, None))
-    assert (answer["status"], answer["code"]) == ("refused", "later")
-
-
 def test_changes_are_only_her_groups_and_only_what_she_may_read(client, world, owner_engine):
     phone, bearers = world["phone"], world["bearers"]
     with Session(owner_engine) as s:                    # another SHG, on the same server

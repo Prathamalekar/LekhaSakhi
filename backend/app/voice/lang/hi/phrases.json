@@ -2095,8 +2095,24 @@
     "speak": "यह हिसाब इस समूह का नहीं है।",
     "show": "Yeh hisaab is samooh ka nahi hai."
   },
-  "sync_signature_later": {
-    "speak": "बिना इंटरनेट के हस्ताक्षर अभी नहीं लिए जाते। इंटरनेट आने पर अपने फ़ोन से हस्ताक्षर कीजिए।",
-    "show": "Bina internet ke hastakshar abhi nahi liye jaate. Internet aane par apne phone se hastakshar kijiye."
+  "offline_sign_bad": {
+    "speak": "हस्ताक्षर की जानकारी अधूरी है। फिर से QR दिखाकर हस्ताक्षर कराइए।",
+    "show": "Hastakshar ki jaankari adhoori hai. Phir se QR dikhakar hastakshar karaiye."
+  },
+  "offline_sign_future": {
+    "speak": "हस्ताक्षर का समय आगे का है। फ़ोन की घड़ी देखिए।",
+    "show": "Hastakshar ka samay aage ka hai. Phone ki ghadi dekhiye."
+  },
+  "offline_sign_too_old": {
+    "speak": "यह हस्ताक्षर तीन दिन से पुराना है। पदाधिकारी फिर से हस्ताक्षर करें।",
+    "show": "Yeh hastakshar teen din se purana hai. Padadhikari phir se hastakshar karein."
+  },
+  "offline_nonce_used": {
+    "speak": "यह हस्ताक्षर पहले ही इस्तेमाल हो चुका है।",
+    "show": "Yeh hastakshar pehle hi istemaal ho chuka hai."
+  },
+  "offline_sign_subject_unknown": {
+    "speak": "जिस बात पर हस्ताक्षर हुआ, वह सर्वर पर नहीं मिली। पहले वह भेजिए।",
+    "show": "Jis baat par hastakshar hua, woh server par nahi mili. Pehle woh bhejiye."
   }
 }

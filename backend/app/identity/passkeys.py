@@ -7,6 +7,11 @@ is single-use and short-lived, and user verification (the fingerprint itself) is
 
 The raw assertion is kept with the signature, so anyone can check it again later against the
 stored public key (`recheck_signature`, used by "Hisaab jaanchiye").
+
+Offline there is no server to make the challenge, so the phones make it (`offline_challenge`):
+SHA-256 of "lekhasakhi:offline-sign:" + the request event's hash + ":" + a 16-byte nonce from the
+group phone + ":" + the time it was asked. The server recomputes it at sync
+(`verify_offline_signature`), and "Hisaab jaanchiye" can too (`recheck_offline_signature`).
 """
 
 from __future__ import annotations
@@ -190,13 +195,23 @@ def verify_signature(session: Session, credential: dict[str, Any], expected_hash
         fail("wrong_proposal", "passkey_wrong_proposal", 409)
     if person_id is not None and challenge.person_id != person_id:
         fail("passkey_failed", "passkey_failed", 400)
+    key = _her_key(session, credential, from_b64url(challenge.challenge), challenge.person_id, settings)
+    return SignedAssertion(person_id=key.person_id, passkey_id=key.id, challenge_id=challenge.id,
+                           challenge=challenge.challenge, payload_hash=expected_hash,
+                           authenticator_data=response["authenticatorData"],
+                           client_data_json=response["clientDataJSON"], signature=response["signature"])
+
+
+def _her_key(session: Session, credential: dict[str, Any], challenge: bytes, person_id: str,
+             settings: Settings) -> Passkey:
+    """Her live passkey signed this challenge, with her fingerprint, for our site. Moves its counter."""
     key = session.exec(select(Passkey).where(Passkey.credential_id == credential.get("rawId", credential.get("id")),
                                              Passkey.revoked_at.is_(None))).first()  # type: ignore[union-attr]
-    if key is None or key.person_id != challenge.person_id:
+    if key is None or key.person_id != person_id:
         fail("passkey_not_hers", "passkey_failed", 403)
     try:
         verified = verify_authentication_response(
-            credential=credential, expected_challenge=from_b64url(challenge.challenge),
+            credential=credential, expected_challenge=challenge,
             expected_rp_id=settings.webauthn_rp_id, expected_origin=list(settings.webauthn_origins),
             credential_public_key=from_b64url(key.public_key), credential_current_sign_count=key.sign_count,
             require_user_verification=True)
@@ -205,8 +220,30 @@ def verify_signature(session: Session, credential: dict[str, Any], expected_hash
     key.sign_count = verified.new_sign_count
     session.add(key)
     session.flush()
-    return SignedAssertion(person_id=key.person_id, passkey_id=key.id, challenge_id=challenge.id,
-                           challenge=challenge.challenge, payload_hash=expected_hash,
+    return key
+
+
+OFFLINE_PREFIX = "lekhasakhi:offline-sign:"
+
+
+def offline_challenge(subject_hash: str, nonce: str, issued_at: str) -> bytes:
+    """The challenge both phones compute offline: it names the request event (its hash), the group
+    phone's nonce (16 bytes, base64url) and when it was asked (ISO 8601, as sent)."""
+    return hashlib.sha256(f"{OFFLINE_PREFIX}{subject_hash}:{nonce}:{issued_at}".encode("utf-8")).digest()
+
+
+def verify_offline_signature(session: Session, credential: dict[str, Any], *, person_id: str, subject_hash: str,
+                             nonce: str, issued_at: str, settings: Settings) -> SignedAssertion:
+    """Check a fingerprint signature made offline over a request event. The nonce and the time are
+    the caller's to check (approvals.add_offline_signature)."""
+    response = credential.get("response") if isinstance(credential, dict) else None
+    if not isinstance(response, dict) or not all(
+            isinstance(response.get(k), str) for k in ("clientDataJSON", "authenticatorData", "signature")):
+        fail("passkey_failed", "passkey_failed", 400)
+    challenge = offline_challenge(subject_hash, nonce, issued_at)
+    key = _her_key(session, credential, challenge, person_id, settings)
+    return SignedAssertion(person_id=key.person_id, passkey_id=key.id, challenge_id="",
+                           challenge=b64url(challenge), payload_hash=subject_hash,
                            authenticator_data=response["authenticatorData"],
                            client_data_json=response["clientDataJSON"], signature=response["signature"])
 
@@ -219,6 +256,22 @@ def recheck_signature(public_key: str, *, challenge: str, payload_hash: str, aut
         raw_challenge = from_b64url(challenge)
         if raw_challenge[NONCE_BYTES:] != bytes.fromhex(payload_hash):
             return False
+        return _assertion_holds(public_key, raw_challenge, authenticator_data, client_data_json, signature, rp_id)
+    except (ValueError, TypeError):
+        return False
+
+
+def recheck_offline_signature(public_key: str, *, subject_hash: str, nonce: str, issued_at: str,
+                              authenticator_data: str, client_data_json: str, signature: str, rp_id: str) -> bool:
+    """Check a stored offline signature again: the key signed the challenge made from this event
+    hash, nonce and time, for this site, with her fingerprint. Never raises."""
+    return _assertion_holds(public_key, offline_challenge(subject_hash, nonce, issued_at), authenticator_data,
+                            client_data_json, signature, rp_id)
+
+
+def _assertion_holds(public_key: str, raw_challenge: bytes, authenticator_data: str, client_data_json: str,
+                     signature: str, rp_id: str) -> bool:
+    try:
         client_bytes = from_b64url(client_data_json)
         client = parse_client_data_json(client_bytes)
         if client.challenge != raw_challenge or client.type != "webauthn.get":

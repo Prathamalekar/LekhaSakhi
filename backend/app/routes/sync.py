@@ -36,7 +36,7 @@ def post_events(body: EventsIn, request: Request, session: Session = Depends(get
     size = int(request.headers.get("content-length") or 0)
     if len(body.events) > MAX_EVENTS or size > MAX_BYTES:
         fail("sync_batch_too_big", "sync_batch_too_big", 413)
-    results = accept_events(session, person, body.device_id, body.events, today=today(settings))
+    results = accept_events(session, person, body.device_id, body.events, today=today(settings), settings=settings)
     counts = {status: sum(1 for r in results if r["status"] == status) for status in ("accepted", "duplicate",
                                                                                     "refused")}
     audit(session, "sync_events", person.id, body.device_id, counts)

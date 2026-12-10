@@ -25,6 +25,7 @@ from ..bank.models import BankTransaction
 from ..core.errors import fail
 from ..core.ids import is_id
 from ..core.phrases import Line
+from ..core.settings import Settings
 from ..identity import Person
 from ..loans.models import LoanRequest
 from ..meetings.models import GroupTransaction, Turn
@@ -180,11 +181,12 @@ class UtteranceRecorded(Body):
 
 @dataclass
 class Context:
-    """What an event runs with: the request's session and person, the phone, and today."""
+    """What an event runs with: the request's session and person, the phone, today and the settings."""
     session: Session
     person: Person
     envelope: Envelope
     today: Date
+    settings: Settings
     meeting: Meeting | None = None          # the meeting it writes in, once found
 
 
@@ -296,7 +298,8 @@ def _meeting_started(ctx: Context, body: MeetingStarted) -> dict[str, Any]:
         fail("meeting_in_progress", "sync_meeting_in_progress", 409)
     opening = proposal_for(ctx.session, meeting, "meeting_open")
     return {"meeting_id": meeting.id, "number": meeting.number, "status": meeting.status,
-            "opening_proposal_id": opening.id if opening else None}
+            "opening_proposal_id": opening.id if opening else None,
+            "proposal_id": opening.id if opening else None}       # what an offline signature finds
 
 
 def _opened_with_reason(ctx: Context, body: OpenedWithReason) -> dict[str, Any]:
@@ -522,8 +525,60 @@ def _utterance_recorded(ctx: Context, body: UtteranceRecorded) -> dict[str, Any]
     return {"utterance_id": row.id, "seq": row.seq}
 
 
-def _later(_ctx: Context, _body: Any) -> dict[str, Any]:
-    fail("later", "sync_signature_later", 422)
+class OfflineSignature(Body):
+    """One office bearer's fingerprint, made on her phone offline and carried to the group phone by QR."""
+    subject_event_id: Id                    # the request event that made the proposal: she signed its hash
+    person_id: Id
+    decision: Literal["approve", "reject"] = "approve"
+    reason: Annotated[str, Field(max_length=500)] = ""
+    nonce: Annotated[str, Field(min_length=22, max_length=24)]     # 16 bytes from the group phone, base64url
+    issued_at: Annotated[str, Field(max_length=40)]                # when it was asked, ISO 8601 with offset
+    credential: dict[str, Any]              # her phone's WebAuthn assertion, as JSON
+
+
+def event_proposal(session: Session, event_id: str) -> tuple[str, str] | None:
+    """The hash of an accepted event and the proposal it made, or None (for "Hisaab jaanchiye" too)."""
+    import json
+
+    from .models import ACCEPTED, DeviceEvent
+
+    row = session.get(DeviceEvent, event_id)
+    if row is None or row.status != ACCEPTED:
+        return None
+    proposal_id = (json.loads(row.result).get("result") or {}).get("proposal_id")
+    return (row.hash, proposal_id) if proposal_id else None
+
+
+def _subject(ctx: Context, body: OfflineSignature) -> tuple[str, str]:
+    """(the request event's hash, the proposal it made), from an event of this group already applied."""
+    from .models import DeviceEvent
+
+    row = ctx.session.get(DeviceEvent, body.subject_event_id)
+    found = event_proposal(ctx.session, row.id) if row is not None and row.group_id == ctx.envelope.group_id \
+        else None
+    if found is None:
+        fail("subject_unknown", "offline_sign_subject_unknown", 409)
+    return found
+
+
+def _signature_meeting(ctx: Context, body: OfflineSignature) -> Meeting | None:
+    from ..approvals.proposals import get_proposal
+
+    p = get_proposal(ctx.session, _subject(ctx, body)[1])
+    if p.group_id != ctx.envelope.group_id:
+        fail("wrong_group", "sync_wrong_group", 409)
+    return _meeting(ctx, p.meeting_id)
+
+
+def _offline_signature(ctx: Context, body: OfflineSignature) -> dict[str, Any]:
+    from ..approvals.proposals import add_offline_signature
+    from ..core.time import now
+
+    subject_hash, proposal_id = _subject(ctx, body)
+    p = add_offline_signature(ctx.session, proposal_id, body.credential, ctx.settings, person_id=body.person_id,
+                              subject_event_id=body.subject_event_id, subject_hash=subject_hash, nonce=body.nonce,
+                              issued_at=body.issued_at, received_at=now(), decision=body.decision, reason=body.reason)
+    return {"proposal_id": p.id, "status": p.status, "person_id": body.person_id, "decision": body.decision}
 
 
 def _turn_getter(session: Session, turn_id: str):
@@ -589,8 +644,8 @@ KINDS: dict[str, Kind] = {
                            _meeting_param),
     "meeting.seal_requested": Kind(Nothing, "POST /meetings/{meeting_id}/seal", _seal_requested,
                                    _meeting_of_envelope, _meeting_param),
-    "signature.offline": Kind(Nothing, "POST /proposals/{proposal_id}/signatures", _later, _optional_meeting,
-                              _none),     # S3 takes it; until then it is refused and stays in the chain
+    "signature.offline": Kind(OfflineSignature, "POST /proposals/{proposal_id}/signatures", _offline_signature,
+                              _signature_meeting, lambda ctx, body: {"proposal_id": _subject(ctx, body)[1]}),
     "utterance.recorded": Kind(UtteranceRecorded, "POST /meetings/{meeting_id}/utterances", _utterance_recorded,
                                _meeting_of_envelope, _meeting_param, new_ids=(("utterance_id", Utterance),)),
 }

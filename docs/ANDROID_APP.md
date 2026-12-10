@@ -352,45 +352,72 @@ its own savepoint, so a refusal undoes only that event; the whole batch commits 
 
 - **The server referee** (section 9): `turn.recorded` keeps the phone's amounts but does not yet
   re-parse the transcript and mark a mismatch `recheck`. It needs a `recheck` mark on turns.
-- **`signature.offline`** is refused with `later` until S3, and kept in the chain.
 - **The lock binds sync only.** An online write from another phone into a locked meeting is not
   refused yet.
 - **Profile edits** are online only; `profile_changed` comes with them.
 - **Her own phone's snapshot**: `GET /api/sync/snapshot` needs `run_meeting`. Her phone reads
   `GET /api/me` and her own position instead.
 
-### S3. Signatures made offline, carried by QR [server: to build]
+### S3. Signatures made offline, carried by QR [server: built]
 
-Today a signing challenge comes from the server (`begin_signature`) and can be used once.
-Offline there is no server, so the challenge must be made on the phones and checked at sync.
-
-The design to build (open decision D2):
+Online, a signing challenge comes from the server (`begin_signature`) and is used once. Offline
+there is no server, so the phones make the challenge and the server checks it at sync. Decisions
+D2 (a) and D4 (72 hours) are taken. The tests in `backend/tests/sync/test_offline_signatures.py`
+are a working client: copy their `sign` helper.
 
 - **What is signed.** The office bearer signs the hash of the request event: the event whose
-  apply will create the proposal. For example, `group_transaction.answered` for an expense,
-  `meeting.seal_requested` for a seal, or `meeting.started` for the opening quorum. Both phones
-  can compute that hash offline. The server can recompute it at sync.
-- **The challenge.** `base64url(sha256("lekhasakhi:offline-sign:" + subject_hash + ":" + nonce + ":" + issued_at))`.
-  The nonce is 16 random bytes made by the group phone. `issued_at` is ISO time.
-- **Verify on sync.** A `signature.offline` event carries
-  `{subject_event_id, person_id, decision, reason, nonce, issued_at, credential}`.
-  `approvals` verifies it once the subject event is applied and the proposal exists. It runs the
-  same checks as `verify_signature`: her live passkey, user verification, rp id and origin. In
-  place of the stored challenge it checks:
-  - the expected challenge, recomputed;
-  - the nonce has not been used before (a new table, `offline_nonce`);
-  - `issued_at` is no more than 72 hours before the server receives it (D4);
-  - the requester is not the signer.
-  Then it calls `add_signature`. The stored signature records that it was made offline, over
-  which event.
+  apply created the proposal. For example `meeting.started` for the opening quorum,
+  `group_transaction.answered` for an expense, `withdrawal.requested`, `turn.corrected`,
+  `bank_transaction.answered`, `loan.disbursement_requested` or `meeting.seal_requested`. Both
+  phones can compute that hash offline. Each event's hash also covers the one before it
+  (`prev_hash`), so it vouches for everything the group phone recorded up to then, the amounts
+  included. Every accepted event that made a proposal answers with its `proposal_id`.
+- **The challenge.** The WebAuthn challenge is the 32 bytes
+  `sha256("lekhasakhi:offline-sign:" + subject_hash + ":" + nonce + ":" + issued_at)` (UTF-8),
+  sent to the passkey as base64url. `subject_hash` is the event's 64 hex characters, `nonce` is
+  16 random bytes from the group phone as base64url (22 characters), and `issued_at` is the group
+  phone's ISO time with its offset, exactly as it appears in the QR. On the server this is
+  `identity.passkeys.offline_challenge`.
+- **The QR flow.** The group phone's QR holds `{subject_event_id, subject_hash, nonce, issued_at}`
+  and the spoken read-back. Her phone reads it aloud, she touches her fingerprint (user
+  verification required), and her phone shows a QR with `{person_id, decision, reason, credential}`.
+  The group phone appends a `signature.offline` event with
+  `{subject_event_id, person_id, decision, reason, nonce, issued_at, credential}`, after the
+  subject event in its own log.
+- **Verify on sync** (`approvals.add_offline_signature`). Once the subject event is applied and
+  its proposal exists, the server runs every online check (the proposal is waiting and unchanged;
+  she holds an office-bearer role it needs; she is not the requester or the member it is for; she
+  has not signed it; she is present at the meeting, or signing the opening marks her present; her
+  live passkey, user verification, rp id and origin; a reject needs a reason), and in place of
+  the stored challenge:
+  - the challenge, recomputed from the subject event's stored hash, the nonce and `issued_at`;
+  - the nonce has not been used in the group before (the `offline_nonce` table);
+  - `issued_at` is no more than 72 hours before the server receives it, and no more than 15
+    minutes after (a phone's clock may run fast);
+  - the subject event is an accepted event of the same group that made this proposal.
+  Then the signature is stored with `subject_event_id`, `subject_hash`, `nonce` and `issued_at`.
+  The last yes that is needed runs the proposal, exactly once, as online.
+- **Checked again.** "Hisaab jaanchiye" (`GET /api/books/check`) re-verifies an offline signature
+  from what it stored, and checks that its subject event made that proposal.
 - **Until then.** The phone shows the money as "approved, waiting for check". Nothing posts
   until the server has verified it.
 
-**Done when:**
+Refusal codes: `offline_sign_too_old`, `offline_sign_future`, `offline_nonce_used`,
+`offline_sign_bad` (a bad nonce or time), `subject_unknown` (the subject event is not applied, or
+made no proposal), `passkey_not_hers` (the wrong person's key), `passkey_failed` (the challenge or
+the assertion does not check out), and the online ones (`not_waiting`, `own_request`,
+`signed_already`, `not_present`, `reason_needed`).
 
-- An assertion over an offline challenge verifies once.
+**Done when (met):**
+
+- An assertion over an offline challenge verifies once: the same answer sent again is refused.
 - The same nonce is refused the second time.
 - An assertion that is too old, signed by the wrong person or over the wrong subject is refused.
+- A meeting opened, spent from and sealed with offline signatures only passes "Hisaab jaanchiye".
+
+**Mind the counter.** A passkey that keeps a signature counter must see its signatures checked in
+the order it made them; Android's passkeys report no counter, so this matters only for a security
+key. The group phone appends signatures in the order it scanned them.
 
 ### S4. Passkeys and the first phone on Android [server: to build]
 
@@ -1402,7 +1429,7 @@ not listed here is refused (`sync_bad_body`). `backend/app/sync/events.py` holds
 | `cash.counted` | `{counted, notes, reason}` | `POST /meetings/{id}/cash-count` | `meetings.cash_check` |
 | `meeting.closed` | `{}` | `POST /meetings/{id}/close` | `meetings.lifecycle` close |
 | `meeting.seal_requested` | `{}` | `POST /meetings/{id}/seal` | `meetings.seal.seal_meeting` |
-| `signature.offline` | `{subject_event_id, person_id, decision, reason, nonce, issued_at, credential}` | `POST /proposals/{id}/signatures` | `approvals` add signature, offline variant (S3; refused with `later` until then) |
+| `signature.offline` | `{subject_event_id, person_id, decision, reason, nonce, issued_at, credential}` | `POST /proposals/{id}/signatures` | `approvals.add_offline_signature` (S3) |
 | `utterance.recorded` | `{utterance_id, kind, text, member_id?, alternatives, confidence?, source}` | `POST /meetings/{id}/utterances` | `add_utterance` |
 
 **Refusals come back as data, not as HTTP errors.**

@@ -32,6 +32,7 @@ from sqlmodel import Session, select
 from ..core.errors import ApiError
 from ..core.hashing import sha256_hex
 from ..core.phrases import phrases_file, say
+from ..core.settings import Settings
 from ..identity import Person
 from ..identity.devices import GROUP_PHONE, load_device_key
 from ..identity.models import Device
@@ -119,7 +120,7 @@ def _store(session: Session, person: Person, env: Envelope, answer: dict[str, An
     session.flush()
 
 
-def _run(session: Session, person: Person, env: Envelope, today: date) -> dict[str, Any]:
+def _run(session: Session, person: Person, env: Envelope, today: date, settings: Settings) -> dict[str, Any]:
     """Steps 6 and 7, in a savepoint, and the stored answer."""
     kind = KINDS.get(env.type)
     if kind is None:
@@ -134,7 +135,7 @@ def _run(session: Session, person: Person, env: Envelope, today: date) -> dict[s
         return answer
     savepoint = session.begin_nested()
     try:
-        ctx = Context(session, person, env, today)
+        ctx = Context(session, person, env, today, settings)
         place(ctx, kind, body)
         answer = {"id": env.id, "status": ACCEPTED, "result": apply_event(ctx, kind, body)}
         _store(session, person, env, answer)
@@ -151,7 +152,7 @@ def _run(session: Session, person: Person, env: Envelope, today: date) -> dict[s
 
 
 def accept_events(session: Session, person: Person, device_id: str, events: list[Envelope], *,
-                  today: date) -> list[dict[str, Any]]:
+                  today: date, settings: Settings) -> list[dict[str, Any]]:
     """`accept_events`: check, store and apply a batch from one phone, in order. One answer per
     event: accepted (with what the service returned), duplicate (the first answer) or refused."""
     session.execute(text("SELECT pg_advisory_xact_lock(hashtext(:device))"), {"device": device_id})
@@ -172,7 +173,7 @@ def accept_events(session: Session, person: Person, device_id: str, events: list
             first = json.loads(seen.result)
             answers.append({**first, "status": DUPLICATE, "first_status": seen.status})
             continue
-        answer = _run(session, person, env, today)
+        answer = _run(session, person, env, today, settings)
         answers.append(answer)
         stopped = answer["status"] == REFUSED
     return answers

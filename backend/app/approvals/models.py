@@ -68,3 +68,22 @@ class Signature(SQLModel, table=True):
     client_data_json: str             # base64url
     signature: str                    # base64url
     signed_at: datetime = Field(default_factory=now, sa_type=DateTime(timezone=True))
+    # Made offline (sync, S3): the challenge was made on the phones from the request event's hash,
+    # the group phone's nonce and the time it was asked, so those are kept to check it again.
+    subject_event_id: str | None = Field(default=None, max_length=ID_LENGTH)
+    subject_hash: str | None = None
+    nonce: str | None = None
+    issued_at: str | None = None              # as signed (ISO 8601 text)
+
+
+class OfflineNonce(SQLModel, table=True):
+    """A nonce an offline signature used: each is good once in its group."""
+    __tablename__ = "offline_nonce"  # type: ignore[assignment]
+    __table_args__ = (UniqueConstraint("group_id", "nonce", name="offline_nonce_once"),)
+
+    id: str = Field(default_factory=new_id, primary_key=True, max_length=ID_LENGTH)
+    group_id: str = _ref("group", index=False)
+    nonce: str = Field(max_length=40)
+    person_id: str = Field(max_length=ID_LENGTH)
+    proposal_id: str = Field(max_length=ID_LENGTH)
+    used_at: datetime = Field(default_factory=now, sa_type=DateTime(timezone=True))

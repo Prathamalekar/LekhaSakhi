@@ -20,9 +20,12 @@ executed proposal returns the stored result.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlmodel import Session, select
@@ -33,12 +36,12 @@ from ..core.ids import new_id
 from ..core.phrases import Line, say
 from ..core.settings import Settings
 from ..core.time import now, today
-from ..identity.passkeys import begin_signature, verify_signature
+from ..identity.passkeys import SignedAssertion, begin_signature, verify_offline_signature, verify_signature
 from ..identity.roles import signing_role
 from ..identity.models import Role
 from ..ledger.chain import stamp
 from .models import (APPROVE, APPROVED, CANCELLED, DRAFT, EXECUTED, EXPIRED, FAILED, OPEN_STATUSES, REJECT,
-                     REJECTED, WAITING, Proposal, Signature)
+                     REJECTED, WAITING, OfflineNonce, Proposal, Signature)
 from .policy import MONEY_KINDS, RULES_VERSION, Requirement, left_to_sign, required_approvals, rule_for
 
 Executor = Callable[[Session, Proposal], dict[str, Any]]
@@ -290,6 +293,59 @@ def begin_proposal_signature(session: Session, proposal_id: str, person_id: str,
 def add_signature(session: Session, proposal_id: str, credential: dict, settings: Settings, *,
                   decision: str = APPROVE, reason: str = "") -> Proposal:
     """Accept one office bearer's signed yes or no. Enough yeses approve and execute it; one no rejects it."""
+    p = _signable(session, proposal_id, decision, reason)
+    signed = verify_signature(session, credential, p.payload_hash, settings)
+    return _record_signature(session, p, signed, decision, reason)
+
+
+OFFLINE_HOURS = 72                                  # decision D4
+OFFLINE_LIFETIME = timedelta(hours=OFFLINE_HOURS)
+OFFLINE_CLOCK_SKEW = timedelta(minutes=15)          # a phone's clock may run a little fast
+
+
+def _nonce_ok(nonce: str) -> bool:
+    try:
+        return len(base64.urlsafe_b64decode(nonce + "=" * (-len(nonce) % 4))) == 16 and len(nonce) <= 24
+    except (binascii.Error, ValueError):
+        return False
+
+
+def _aware(text: str) -> datetime | None:
+    try:
+        moment = datetime.fromisoformat(text)
+    except (TypeError, ValueError):
+        return None
+    return moment if moment.tzinfo is not None else None
+
+
+def add_offline_signature(session: Session, proposal_id: str, credential: dict, settings: Settings, *,
+                          person_id: str, subject_event_id: str, subject_hash: str, nonce: str, issued_at: str,
+                          received_at: datetime, decision: str = APPROVE, reason: str = "") -> Proposal:
+    """`add_signature`, offline variant (S3): her fingerprint over the request event that made this
+    proposal, passed to the group phone by QR and checked at sync. Besides every online check: the
+    challenge is recomputed from the event's hash, the nonce and the time; the nonce is good once;
+    and the signature is at most OFFLINE_HOURS old when the server receives it."""
+    p = _signable(session, proposal_id, decision, reason)
+    if not _nonce_ok(nonce):
+        fail("offline_sign_bad", "offline_sign_bad", 422)
+    asked = _aware(issued_at)
+    if asked is None:
+        fail("offline_sign_bad", "offline_sign_bad", 422)
+    if asked > received_at + OFFLINE_CLOCK_SKEW:
+        fail("offline_sign_future", "offline_sign_future", 422)
+    if received_at - asked > OFFLINE_LIFETIME:
+        fail("offline_sign_too_old", "offline_sign_too_old", 410)
+    if session.exec(select(OfflineNonce).where(OfflineNonce.group_id == p.group_id,
+                                               OfflineNonce.nonce == nonce)).first() is not None:
+        fail("offline_nonce_used", "offline_nonce_used", 409)
+    signed = verify_offline_signature(session, credential, person_id=person_id, subject_hash=subject_hash,
+                                      nonce=nonce, issued_at=issued_at, settings=settings)
+    session.add(OfflineNonce(group_id=p.group_id, nonce=nonce, person_id=person_id, proposal_id=p.id))
+    return _record_signature(session, p, signed, decision, reason, subject_event_id=subject_event_id,
+                             subject_hash=subject_hash, nonce=nonce, issued_at=issued_at)
+
+
+def _signable(session: Session, proposal_id: str, decision: str, reason: str) -> Proposal:
     if decision not in (APPROVE, REJECT):
         raise ValueError("decision is approve or reject")
     if decision == REJECT and not " ".join(reason.split()):
@@ -299,13 +355,18 @@ def add_signature(session: Session, proposal_id: str, credential: dict, settings
         fail("not_waiting", "proposal_already_decided", 409)
     if document_hash(p) != p.payload_hash:          # its stored content no longer matches its hash
         fail("proposal_changed", "proposal_changed", 409)
-    signed = verify_signature(session, credential, p.payload_hash, settings)
+    return p
+
+
+def _record_signature(session: Session, p: Proposal, signed: SignedAssertion, decision: str, reason: str,
+                      **offline: str) -> Proposal:
+    """Her role, her presence, then the signature; enough yeses approve and execute, one no rejects."""
     role = _signer_role(session, p, signed.person_id)
     _check_present(session, p, role)
     session.add(Signature(proposal_id=p.id, person_id=signed.person_id, role=role.role, decision=decision,
                           reason=" ".join(reason.split())[:500], passkey_id=signed.passkey_id,
                           challenge=signed.challenge, authenticator_data=signed.authenticator_data,
-                          client_data_json=signed.client_data_json, signature=signed.signature))
+                          client_data_json=signed.client_data_json, signature=signed.signature, **offline))
     session.flush()
     if decision == REJECT:
         p.status, p.reason, p.decided_at = REJECTED, " ".join(reason.split())[:500], now()

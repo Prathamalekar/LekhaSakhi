@@ -1,11 +1,11 @@
 import { Calculator, FileText, Mic, Sparkles, UserCheck } from 'lucide-react'
-import { RecordingBanner } from '../components/RecordingBanner'
+import { RecordingBanner } from '../../components/RecordingBanner'
 import type { ReactNode } from 'react'
-import type { Group, Id, MemberStatus, Summary } from '../api/types'
-import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
-import { MemberTile } from '../components/MemberTile'
-import { StatusBanner } from '../components/StatusBanner'
-import { Button, Card, rupees } from '../components/ui'
+import type { Group, Id, MemberStatus, Summary } from '../../store/types'
+import { AppShell, PageTitle, type NavTarget } from '../../components/AppShell'
+import { MemberTile } from '../../components/MemberTile'
+import { StatusBanner } from '../../components/StatusBanner'
+import { Button, Card, rupees } from '../../components/ui'
 
 /** Tap a member to start her turn. Green = saved, yellow = needs a recheck. */
 export function MemberGrid({ group, summary, recheck, problems, demoHelper, onToggleDemoHelper, onPick, onAttendance, onClose, onNav,
@@ -29,7 +29,7 @@ export function MemberGrid({ group, summary, recheck, problems, demoHelper, onTo
 }) {
   const isRecording = recording.state !== 'off'
   const statusOf = (id: Id): MemberStatus => {
-    const s = summary?.members.find((m) => m.member_id === id)?.status ?? 'waiting'
+    const s = (summary?.members.find((m) => m.member_id === id)?.status ?? 'waiting') as MemberStatus
     return recheck.has(id) && s !== 'confirmed' ? 'recheck' : s
   }
   const present = group.members.filter((m) => statusOf(m.id) !== 'absent')

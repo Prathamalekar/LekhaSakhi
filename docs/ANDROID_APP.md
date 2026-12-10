@@ -177,27 +177,32 @@ each person to their groups.
 - `WEBAUTHN_ORIGINS`, a comma-separated list of the site's addresses.
 - `ANDROID_CERT_FINGERPRINTS` and `ANDROID_PACKAGE` add the Android app's origin, see S4.
 
-### 3.2 Frontend today [built]
+### 3.2 Frontend today [built; restructured in A1]
 
-These files live in `frontend/src`, about 6,000 lines in all.
+These files live in `frontend/src`. A1 (10 December 2026) moved them into the section 5.1 folders.
 
-| Path | What it is | Keep or change |
+| Path | What it is | Next |
 | --- | --- | --- |
-| `App.tsx` | One component that switches screens with `useState<Screen>` | Becomes `app/` with routing by mode (section 5) |
-| `api/client.ts` | Hand-written `fetch` calls, `ApiError` with `speak`/`show`, no token | Replace with a generated client plus a token-aware wrapper (A1) |
-| `api/types.ts` | Hand-written types | Replace with `api/schema.d.ts`, generated from `api/openapi.json` (S5 built; A1 moves the screens to it) |
+| `app/` | `App.tsx` starts the app: it signs in if it can, asks `GET /me`, and picks the mode with `mode.ts` (section 5.3). `GroupApp.tsx` holds today's screen switch, for the browser console (every screen) and the group phone (meeting screens only) | A4 fills in the enrolment and sign-in screens |
+| `api/client.ts` | The only `fetch`: `call(method, route, {path, query, body})` typed from `schema.d.ts`, under `/api/v1`. It sends the access token, refreshes it once on a 401, puts an `Idempotency-Key` on every write, and retries reads (section 13). `errors.ts` holds `ApiError` | Kept |
+| `api/types.ts` | The app's names for the contract's types, each an alias of `schema.d.ts` (generated with `--default-non-nullable false`, so a field with a server default is optional) | Kept |
 | `api/passkey.ts` | Browser WebAuthn (`navigator.credentials`), no library | Kept for the console; on Android the native plugin replaces it (A5) |
-| `flow/machine.ts` | The turn machine: a pure reducer `(state, event) -> state` whose `effect` field says what to do next (speak, listen, understand, create, confirm, correct) | Keep the pattern for every new machine. Its `create`/`confirm`/`correct` effects call the legacy `/api/transactions` routes and must move to `/api/turns/*` (A1) |
+| `store/` | Section 8's online functions: `session.ts` (8.1, with `DeviceKey` and `Keep` interfaces that A4 implements natively), `meeting.ts` (8.2), `approvals.ts` (8.3), `me.ts` (8.4), `assistant.ts`, `console/group.ts` and `console/books.ts` (the parts of 8.5 today's screens use), and `types.ts`, the only place screens get types from | A2 adds the offline twin behind the same functions; A7 adds the rest of 8.5 with its screens |
+| `flow/machine.ts` | The turn machine: a pure reducer `(state, event) -> state` whose `effect` field says what to do next. A turn opens on the server (`begin`, then `TURN_READY` speaks `dues.line`), and `record`/`confirm`/`correct` use `/turns/{id}/*` | Keep the pattern for every new machine |
+| `flow/useMeetingFlow.ts`, `useNotesFlow.ts` | The hooks that run the effects. They get the store's functions as `calls`, so `flow/` imports no I/O | Kept |
 | `flow/approvals.ts`, `cashCount.ts`, `notesMachine.ts` | Small machines with tests | Keep |
-| `screens/*` | Setup, Home, Members, OfficeBearers, Quorum, Attendance, MemberGrid, Turn, Summary, Seal, NotesScreen, Ledger, Settings | Regroup into `meeting/`, `me/`, `console/`, `shared/` (section 11) |
+| `screens/meeting/`, `screens/console/` | Home, Quorum, Attendance, MemberGrid, Turn, Summary, Seal, NotesScreen; Members, Setup, Ledger, OfficeBearers, Settings | A7 regroups and adds the rest (section 11) |
+| `screens/me/Home.tsx`, `screens/shared/NotReady.tsx` | Her phone's first screen (savings and loan, each spoken to her on a tap; proposals she is asked to sign), and the "not bound" or "not signed in" note | A7 (her screens), A4 (enrolment and sign-in) |
 | `voice/browserListener.ts` | The Web Speech API | Console and browser only |
-| `voice/speaker.ts` | Server TTS (`POST /api/tts`) with an in-memory cache, browser fallback | Gains cached clips and Android TTS (A6) |
-| `components/*` | AmountCard, Keypad, MicButton, MemberTile, NoteCounter, SignPanel, ProposalsPanel, ... | Keep; restyle later on design tokens |
+| `voice/speaker.ts` | The browser's voices | Gains cached clips and Android TTS (A6) |
+| `components/*` | AmountCard, Keypad, MicButton, MemberTile, NoteCounter, SignPanel, ProposalsPanel, SaveFile (a download that carries the token), ... | Keep; restyle later on design tokens |
+| `architecture.test.ts` | Checks section 5.1's dependency direction on every test run, and that only `api/client.ts` calls `fetch`. `eslint.config.js` says the same in the editor | Kept |
 
 **What today's app does not do.**
 
-- **No sign-in screen.** It works only because `DEV_SIGN_IN` is on for localhost.
-- **No offline mode, and no routing by role.**
+- **No sign-in screen in the browser.** It works only because `DEV_SIGN_IN` is on for localhost.
+  On a phone the store signs in with the device key, which A4 provides.
+- **No offline mode.**
 - **No phone-side parser.** Amounts are understood only by `POST /api/understand`.
 
 ---
@@ -498,7 +503,8 @@ docker compose exec app python -m app.identity.enrolment --name "Asha Devi" --gr
 Built on 10 December 2026.
 
 - **Versioned.** Every route is under `/api/v1`, and only `/api/v1` is in the OpenAPI document.
-  `/api` serves the same routes, unlisted, for the web app until it moves (A1). Both go
+  `/api` serves the same routes, unlisted; the web app moved to `/api/v1` in A1, and the server's
+  own tests still call `/api`. Both go
   through the same role check (S1).
 - **Named.** Every operation's `operationId` is `<module>_<function>`, for example
   `meetings_withdrawal` or `loans_loan_detail`, and none repeats.
@@ -688,7 +694,8 @@ the store (section 8), never to the outbox.
 
 Screens call these functions and nothing else for data. Each function has an online
 implementation, which A1 builds first, and a meeting-mode offline implementation (an event),
-which A2 builds. All paths are under `/api`; Appendix A gives every body.
+which A2 builds. All paths are under `/api/v1`; Appendix A gives every body. A1 built 8.1 to 8.4
+in full and, of 8.5, the members, group and books calls today's screens use.
 
 ### 8.1 Session and setup (`store/session.ts`)
 
@@ -1098,7 +1105,7 @@ S4 passkeys origin + enrolment ─▶ A4 Capacitor shell ─▶ A5 passkeys + QR
 | **S3** Offline signatures | Section 4, S3; a migration for `offline_nonce` | S2 | Section 4, S3 "Done when" |
 | **S4** Android passkeys and enrolment (built) | Settings, `assetlinks.json`, enrolment routes and migration | S1 | Built: a passkey with an `android:apk-key-hash:` origin counts only when its certificate is set; enrolment tests for single use, expiry, tries and the operator's first code |
 | **S5** Contract (built) | `/api/v1`, `operation_id`s, response models, the CI drift check, the withdrawal route, the `Idempotency-Key` store | S1 | Built: generated types compile; both drift checks failed on purpose once |
-| **A1** Restructure | The section 5.1 folders, the generated client, the token-aware `api/client.ts`, the `store/` online implementations of section 8, the turn machine moved to `/api/turns/*`, routing by mode | S1, S5 | `npm test && npm run build` pass; the browser app runs a full meeting on the new routes; no screen calls `fetch` |
+| **A1** Restructure (built) | The section 5.1 folders, the generated client, the token-aware `api/client.ts`, the `store/` online implementations of section 8, the turn machine moved to `/api/turns/*`, routing by mode | S1, S5 | `npm test && npm run build` pass; the browser app runs a full meeting on the new routes; no screen calls `fetch` |
 | **A2** Offline core | Section 7, with a storage interface (in-memory for Vitest, SQLCipher in A4) and canonical JSON and hash fixtures shared with the server | S2, A1 | Vitest: an offline meeting is appended, flushed to a test server (CI starts the backend) and gives the same books as online; a repeat flush is all `duplicate` |
 | **A3** Local parser and read-back | Section 9, `voice/parse/` and `voice/readback/` in TS, plus the server-generated `readback.json` | none | Corpus at 0.95 or better in each category; read-back strings identical |
 | **A4** Android shell | `android/`, Capacitor config, `DeviceKey` and `SecureStore` plugins, SQLCipher, enrolment and sign-in screens | S4, A1 | On the phone: enrol, sign in, see Home; the database file is unreadable without the key |

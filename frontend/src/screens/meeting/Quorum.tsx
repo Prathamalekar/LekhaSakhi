@@ -2,13 +2,15 @@
 // they open it with a spoken reason, and the meeting is marked as opened by two.
 import { ArrowLeft, DoorOpen, Mic, Plus, UserCog } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { api, ApiError } from '../api/client'
-import type { Group, Meeting, OfficeBearers, Proposal } from '../api/types'
-import { AppShell, PageTitle } from '../components/AppShell'
-import { SignPanel } from '../components/SignPanel'
-import { Button, Card, ErrorNote, inputClass } from '../components/ui'
-import { canOpenWithTwo, phaseOf } from '../flow/approvals'
-import type { Listener, Speaker } from '../voice/types'
+import * as approvals from '../../store/approvals'
+import * as meetingStore from '../../store/meeting'
+import { ApiError } from '../../store/types'
+import type { Group, Meeting, OfficeBearers, Proposal } from '../../store/types'
+import { AppShell, PageTitle } from '../../components/AppShell'
+import { SignPanel } from '../../components/SignPanel'
+import { Button, Card, ErrorNote, inputClass } from '../../components/ui'
+import { canOpenWithTwo, phaseOf } from '../../flow/approvals'
+import type { Listener, Speaker } from '../../voice/types'
 
 function message(err: unknown): string {
   return err instanceof ApiError ? err.show : 'Kuch gadbad hui. Dobara koshish kijiye.'
@@ -32,8 +34,8 @@ export function Quorum({ group, meeting, speaker, listener, onOpened, onBack, on
 
   useEffect(() => {
     let alive = true
-    Promise.all([api.officeBearers(),
-      meeting.opening_proposal_id ? api.proposal(meeting.opening_proposal_id) : Promise.resolve(null)])
+    Promise.all([approvals.officeBearers(),
+      meeting.opening_proposal_id ? approvals.proposal(meeting.opening_proposal_id) : Promise.resolve(null)])
       .then(([ob, p]) => { if (alive) { setBearers(ob); setProposal(p) } })
       .catch((err) => { if (alive) setError(message(err)) })
     return () => { alive = false }
@@ -42,7 +44,7 @@ export function Quorum({ group, meeting, speaker, listener, onOpened, onBack, on
   async function changed(next: Proposal) {
     setProposal(next)
     if (phaseOf(next) === 'done') {
-      try { onOpened(await api.meeting(meeting.id)) } catch (err) { setError(message(err)) }
+      try { onOpened(await meetingStore.meeting(meeting.id)) } catch (err) { setError(message(err)) }
     }
   }
 
@@ -51,7 +53,7 @@ export function Quorum({ group, meeting, speaker, listener, onOpened, onBack, on
     setBusy(true)
     setError(null)
     try {
-      onOpened(await api.openWithReason(meeting.id, reason.trim()))
+      onOpened(await meetingStore.openWithTwo(meeting.id, reason.trim()))
     } catch (err) {
       setError(message(err))
     } finally {

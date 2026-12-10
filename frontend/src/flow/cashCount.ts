@@ -1,5 +1,5 @@
 // The cash count as data: the note counter's total, the difference, and what comes after the count.
-import type { CashCount, NoteCounts, NoteKey } from '../api/types'
+import type { CashCount, NoteCounts, NoteKey } from '../store/types'
 
 export const NOTES: Array<{ key: NoteKey; value: number }> = [
   { key: '500', value: 500 }, { key: '200', value: 200 }, { key: '100', value: 100 },

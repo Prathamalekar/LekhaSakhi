@@ -1,15 +1,16 @@
 // Approvals as data: who has signed a proposal, who still can, and what comes next. The server
 // decides everything (it checks every signature); this only shapes it for the screen and the voice.
-import type { Meeting, Proposal, ProposalKind, SignerRole } from '../api/types'
+import type { Meeting, Proposal, ProposalKind, SignerRole } from '../store/types'
 
-export const KIND_TITLE: Record<ProposalKind, string> = {
+/** Each kind's title. The server sends the kind as text, so an unknown one has no title. */
+export const KIND_TITLE: Record<ProposalKind, string> & Record<string, string | undefined> = {
   meeting_open: 'Baithak kholna', meeting_seal: 'Baithak ki muhar', loan: 'Loan', withdrawal: 'Bachat nikaalna',
   deposit: 'Jama', correction: 'Galti ka sudhaar', office_bearers: 'Padadhikari badalna',
   pause_money: 'Paisa rokna', resume_money: 'Paisa phir chalu karna', revoke_device: 'Phone hataana',
-  recovery: 'Khoya phone badalna',
+  recovery: 'Khoya phone badalna', group_payment: 'Samooh ka kharcha',
 }
 
-export const ROLE_LABEL: Record<SignerRole, string> = {
+export const ROLE_LABEL: Record<SignerRole, string> & Record<string, string | undefined> = {
   president: 'Adhyaksh', secretary: 'Sachiv', treasurer: 'Koshadhyaksh', crp: 'CRP',
 }
 
@@ -28,7 +29,7 @@ export type RingState = 'signed' | 'refused' | 'ready' | 'blocked'
 export interface Ring {
   personId: string
   name: string
-  role: SignerRole
+  role: SignerRole | string
   state: RingState
   note: string | null
 }

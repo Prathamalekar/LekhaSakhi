@@ -1,7 +1,7 @@
 // Web Speech API in Hindi: interim text for the screen, up to 5 alternatives, a hard time limit.
 // What we learned in voice-check.html: Chrome may stop itself after a pause, may never send an
 // end event, and may split one sentence into several final pieces. All three are handled here.
-import type { Alternative } from '../api/types'
+import type { Alternative } from '../store/types'
 import type { Heard, Listener } from './types'
 
 interface RecAlternative { transcript: string; confidence: number }

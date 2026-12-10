@@ -8,7 +8,7 @@
 // Safety net: "Google हिन्दी" needs internet. If it fails mid-meeting, the line is spoken again with the
 // best on-device voice, and the app stays on that voice for the rest of the session.
 // No Hindi voice at all: the line stays on screen in large text, a chime plays, and we wait to read it.
-import type { Line } from '../api/types'
+import type { Line } from '../store/types'
 import { chime } from './chime'
 import type { Speaker, VoiceInfo } from './types'
 

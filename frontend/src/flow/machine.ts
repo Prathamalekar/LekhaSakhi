@@ -1,17 +1,20 @@
 // One member's turn as a pure reducer: (state, event) -> state. No browser code, so it is fully testable.
-// The state carries the next `effect` (speak, listen, call the API); useMeetingFlow runs it and
+// The state carries the next `effect` (speak, listen, call the store); useMeetingFlow runs it and
 // reports back with an event stamped with the effect's `seq`, so stale replies are ignored.
-import type { Alternative, Amounts, Expect, Field, Id, Line, Phrases, Source, Transaction, Understood } from '../api/types'
+// The turn has its own id on the server (/meetings/{id}/turns): it opens with what she owes today,
+// spoken to her only, and every amount, "haan" and correction is recorded against it.
+import type { Alternative, Amounts, Expect, Field, Id, Line, Phrases, Source, Transaction, Turn, Understood } from '../store/types'
 import { LISTEN_MS, MAX_TRIES, NOISY_TO_KEYPAD, type Mode, type Outcome, type Status } from './states'
 
 export type Effect =
   | { kind: 'none' }
   | { kind: 'speak'; line: Line; chime?: 'ok' | 'error'; then: 'listen' | 'finish' | 'wait' }
   | { kind: 'listen'; expect: Expect; timeoutMs: number }
+  | { kind: 'begin' }
   | { kind: 'understand'; expect: Expect; alternatives: Alternative[]; source: Source }
-  | { kind: 'create'; amounts: Amounts; source: Source; transcript: string; alternatives: Alternative[] }
-  | { kind: 'confirm'; id: Id }
-  | { kind: 'correct'; id: Id; field: Field; amount: number }
+  | { kind: 'record'; turnId: Id; amounts: Amounts; source: Source; transcript: string; alternatives: Alternative[] }
+  | { kind: 'confirm'; turnId: Id; said: string }
+  | { kind: 'correct'; turnId: Id; field: Field; amount: number }
   | { kind: 'finish'; outcome: Outcome }
 
 export interface TurnState {
@@ -26,6 +29,7 @@ export interface TurnState {
   tries: number              // failed tries this turn
   noisy: number              // too noisy / silent in a row
   guess: Amounts | null      // amounts waiting for "haan" before becoming an entry
+  turnId: Id | null          // the turn on the server, once it has opened
   pending: Transaction | null
   field: Field | null
   source: Source
@@ -39,6 +43,7 @@ export interface TurnState {
 export type TurnEvent =
   | { type: 'START'; name: [string, string]; phrases: Phrases }
   | { type: 'SPOKEN'; seq: number }
+  | { type: 'TURN_READY'; seq: number; turn: Turn }
   | { type: 'HEARD'; seq: number; alternatives: Alternative[]; source: Source }
   | { type: 'SILENCE'; seq: number }
   | { type: 'LISTEN_FAILED'; seq: number; error: string }
@@ -61,7 +66,7 @@ const EMPTY_LINE: Line = { speak: '', show: '' }
 export function initialTurn(): TurnState {
   return {
     seq: 0, effect: { kind: 'none' }, mode: 'ask', status: 'waiting', expect: null, question: null,
-    line: null, heard: '', tries: 0, noisy: 0, guess: null, pending: null, field: null,
+    line: null, heard: '', tries: 0, noisy: 0, guess: null, turnId: null, pending: null, field: null,
     source: 'browser', alternatives: [], outcome: null, error: null, name: ['', ''], phrases: {},
   }
 }
@@ -111,9 +116,24 @@ function amountsOf(out: Understood): Amounts {
   return a
 }
 
-function create(s: TurnState, amounts: Amounts, source: Source): TurnState {
-  return next(s, { kind: 'create', amounts, source, transcript: s.heard, alternatives: s.alternatives },
+function record(s: TurnState, amounts: Amounts, source: Source, transcript: string, alternatives: Alternative[]): TurnState {
+  if (!s.turnId) return s
+  return next(s, { kind: 'record', turnId: s.turnId, amounts, source, transcript, alternatives },
     { status: 'thinking', guess: null })
+}
+
+function create(s: TurnState, amounts: Amounts, source: Source): TurnState {
+  return record(s, amounts, source, s.heard, s.alternatives)
+}
+
+/** Her turn opens on the server: her dues are read to her, then she is asked. */
+function begin(s: TurnState): TurnState {
+  return next(s, { kind: 'begin' }, { status: 'thinking', mode: 'ask', expect: null, error: null })
+}
+
+/** Two lines spoken as one. */
+function joined(a: Line, b: Line): Line {
+  return { speak: [a.speak, b.speak].filter(Boolean).join(' '), show: [a.show, b.show].filter(Boolean).join(' ') }
 }
 
 function onAnswer(s: TurnState, out: Understood): TurnState {
@@ -143,8 +163,8 @@ function onAnswer(s: TurnState, out: Understood): TurnState {
       if (out.answer === 'no') return fail(s, p('ask_amount'), { mode: 'ask', expect: 'amounts' })
       return fail(s, s.question ?? p('unusual'))
     case 'readback':
-      if (out.answer === 'yes' && s.pending) {
-        return next(s, { kind: 'confirm', id: s.pending.id }, { status: 'thinking' })
+      if (out.answer === 'yes' && s.pending && s.turnId) {
+        return next(s, { kind: 'confirm', turnId: s.turnId, said: s.heard }, { status: 'thinking' })
       }
       if (out.answer === 'no') return ask(s, p('which_wrong'), 'field', { mode: 'which_field' })
       return fail(s, s.question ?? p('which_wrong'))
@@ -154,8 +174,8 @@ function onAnswer(s: TurnState, out: Understood): TurnState {
       }
       return fail(s, p('which_wrong'))
     case 'correct_amount':
-      if (typeof out.answer === 'number' && s.pending && s.field) {
-        return next(s, { kind: 'correct', id: s.pending.id, field: s.field, amount: out.answer }, { status: 'thinking' })
+      if (typeof out.answer === 'number' && s.pending && s.field && s.turnId) {
+        return next(s, { kind: 'correct', turnId: s.turnId, field: s.field, amount: out.answer }, { status: 'thinking' })
       }
       return fail(s, p('say_correct_amount'), { noisy: true })
     default:
@@ -174,10 +194,10 @@ export function reduce(s: TurnState, e: TurnEvent): TurnState {
   if (s.status === 'finished' && e.type !== 'START') return s
 
   switch (e.type) {
-    case 'START': {
-      const fresh: TurnState = { ...initialTurn(), seq: s.seq, name: e.name, phrases: e.phrases }
-      return ask(fresh, phrase(e.phrases, 'ask_amount', e.name), 'amounts')
-    }
+    case 'START':
+      return begin({ ...initialTurn(), seq: s.seq, name: e.name, phrases: e.phrases })
+    case 'TURN_READY':
+      return ask(s, joined(e.turn.dues.line, phrase(s.phrases, 'ask_amount', s.name)), 'amounts', { turnId: e.turn.id })
     case 'SPOKEN': {
       if (s.effect.kind !== 'speak') return s
       if (s.effect.then === 'listen' && s.expect) {
@@ -195,7 +215,7 @@ export function reduce(s: TurnState, e: TurnEvent): TurnState {
         { status: 'thinking', heard: alternatives[0].text, alternatives, source: e.source })
     }
     case 'TYPED': {
-      if (!e.text.trim() || s.status === 'speaking' || s.status === 'thinking') return s
+      if (!e.text.trim() || !s.turnId || s.status === 'speaking' || s.status === 'thinking') return s
       const expect = s.mode === 'keypad' ? 'amounts' : (s.expect ?? 'amounts')
       const mode = s.mode === 'keypad' ? 'ask' : s.mode
       const alternatives = [{ text: e.text.trim(), confidence: 0 }]
@@ -217,8 +237,9 @@ export function reduce(s: TurnState, e: TurnEvent): TurnState {
       return onAnswer(s, e.out)
     case 'TAP_YES':
     case 'TAP_NO':
+      // A tap is not words she said: nothing is sent as `said`.
       if (s.expect !== 'yes_no' || s.status === 'thinking') return s
-      return onAnswer(s, yesNo(e.type === 'TAP_YES' ? 'yes' : 'no'))
+      return onAnswer({ ...s, heard: '' }, yesNo(e.type === 'TAP_YES' ? 'yes' : 'no'))
     case 'TAP_FIELD':
       if (s.mode !== 'which_field') return s
       return ask(s, phrase(s.phrases, 'say_correct_amount'), 'one_amount', { mode: 'correct_amount', field: e.field })
@@ -234,15 +255,17 @@ export function reduce(s: TurnState, e: TurnEvent): TurnState {
       }
       return waitForTap(s, { error: e.message })
     case 'LISTEN_AGAIN':
-      if (!s.expect || s.status === 'speaking' || s.status === 'thinking') return s
+      if (s.status === 'speaking' || s.status === 'thinking') return s
+      if (!s.turnId) return begin(s)                       // the turn could not open: try again
+      if (!s.expect) return s
       return next(s, { kind: 'listen', expect: s.expect, timeoutMs: LISTEN_MS[s.expect] },
         { status: 'listening', error: null, mode: s.mode === 'keypad' ? 'ask' : s.mode })
     case 'OPEN_KEYPAD':
+      if (!s.turnId) return s
       return waitForTap(s, { mode: 'keypad', expect: 'amounts' })
     case 'KEYPAD_SUBMIT':
       if (!Object.values(e.amounts).some((v) => (v ?? 0) > 0)) return s
-      return next(s, { kind: 'create', amounts: e.amounts, source: 'keypad', transcript: '', alternatives: [] },
-        { status: 'thinking', source: 'keypad', heard: '' })
+      return record({ ...s, source: 'keypad', heard: '' }, e.amounts, 'keypad', '', [])
     case 'CANCEL':
       return next(s, { kind: 'finish', outcome: 'cancelled' }, { status: 'finished', outcome: 'cancelled' })
     case 'SKIP':

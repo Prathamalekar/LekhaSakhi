@@ -2,19 +2,19 @@
 // once; after that, changing the posts needs two of them to approve.
 import { ArrowLeft, Fingerprint, Save, Smartphone } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { api, ApiError } from '../api/client'
-import { createPasskey, PasskeyError, passkeysAvailable } from '../api/passkey'
-import type { Group, Id, OfficeBearers as Bearers, Proposal, Role } from '../api/types'
-import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
-import { SignPanel } from '../components/SignPanel'
-import { Badge, Button, Card, ErrorNote, Field, inputClass } from '../components/ui'
-import { ROLE_LABEL } from '../flow/approvals'
-import type { Speaker } from '../voice/types'
+import * as approvals from '../../store/approvals'
+import { ApiError } from '../../store/types'
+import type { Group, Id, OfficeBearers as Bearers, Proposal, Role } from '../../store/types'
+import { AppShell, PageTitle, type NavTarget } from '../../components/AppShell'
+import { SignPanel } from '../../components/SignPanel'
+import { Badge, Button, Card, ErrorNote, Field, inputClass } from '../../components/ui'
+import { ROLE_LABEL } from '../../flow/approvals'
+import type { Speaker } from '../../voice/types'
 
 const ROLES: Role[] = ['president', 'secretary', 'treasurer']
 
 function message(err: unknown): string {
-  return err instanceof ApiError || err instanceof PasskeyError ? err.show : 'Kuch gadbad hui. Dobara koshish kijiye.'
+  return err instanceof ApiError || err instanceof approvals.PasskeyError ? err.show : 'Kuch gadbad hui. Dobara koshish kijiye.'
 }
 
 export function OfficeBearers({ group, speaker, onNav, onBack }: {
@@ -34,15 +34,15 @@ export function OfficeBearers({ group, speaker, onNav, onBack }: {
     setBearers(ob)
     setPosts((p) => {
       const next = { ...p }
-      for (const b of ob.office_bearers) if (b.member_id) next[b.role] = b.member_id
+      for (const b of ob.office_bearers) if (b.member_id) next[b.role as Role] = b.member_id
       return next
     })
   }, [])
-  const load = useCallback(() => api.officeBearers().then(show), [show])
+  const load = useCallback(() => approvals.officeBearers().then(show), [show])
 
   useEffect(() => {
     let alive = true
-    api.officeBearers().then((ob) => { if (alive) show(ob) }, (err) => { if (alive) setError(message(err)) })
+    approvals.officeBearers().then((ob) => { if (alive) show(ob) }, (err) => { if (alive) setError(message(err)) })
     return () => { alive = false }
   }, [show])
 
@@ -52,8 +52,8 @@ export function OfficeBearers({ group, speaker, onNav, onBack }: {
     setBusy('save')
     setError(null)
     try {
-      if (bearers?.locked) setProposal(await api.proposeOfficeBearers(posts, resolution.trim()))
-      else setBearers(await api.setOfficeBearers(posts, resolution.trim()))
+      if (bearers?.locked) setProposal(await approvals.proposeOfficeBearers(posts, resolution.trim()))
+      else setBearers(await approvals.setOfficeBearers(posts, resolution.trim()))
     } catch (err) {
       setError(message(err))
     } finally {
@@ -65,9 +65,7 @@ export function OfficeBearers({ group, speaker, onNav, onBack }: {
     setBusy(personId)
     setError(null)
     try {
-      const options = await api.passkeyOptions(personId)
-      const credential = await createPasskey(options)
-      const line = await api.addPasskey(personId, credential, navigator.userAgent.includes('Mobile') ? 'phone' : 'computer')
+      const line = await approvals.registerPasskey(personId, navigator.userAgent.includes('Mobile') ? 'phone' : 'computer')
       void speaker.speak(line)
       await load()
     } catch (err) {
@@ -113,7 +111,7 @@ export function OfficeBearers({ group, speaker, onNav, onBack }: {
               <p className="text-xl font-bold">{b.name}</p>
               <p className="text-stone-500">{ROLE_LABEL[b.role]}</p>
               {b.has_passkey ? <Badge tone="green">Phone juda ✓</Badge> : <Badge tone="amber">Phone nahi juda</Badge>}
-              <Button kind={b.has_passkey ? 'secondary' : 'primary'} icon={Fingerprint} disabled={busy !== null || !passkeysAvailable()}
+              <Button kind={b.has_passkey ? 'secondary' : 'primary'} icon={Fingerprint} disabled={busy !== null || !approvals.passkeysAvailable()}
                 onClick={() => void addPhone(b.person_id)}>
                 {busy === b.person_id ? 'Angootha…' : b.has_passkey ? 'Doosra phone jodiye' : 'Angootha jodiye'}
               </Button>
@@ -122,7 +120,7 @@ export function OfficeBearers({ group, speaker, onNav, onBack }: {
         </section>
       )}
 
-      {!passkeysAvailable() && <ErrorNote>Is browser mein angootha (passkey) nahi chalta. Chrome, Edge ya Safari mein localhost par kholiye.</ErrorNote>}
+      {!approvals.passkeysAvailable() && <ErrorNote>Is browser mein angootha (passkey) nahi chalta. Chrome, Edge ya Safari mein localhost par kholiye.</ErrorNote>}
       <ErrorNote>{error}</ErrorNote>
       <p className="text-stone-500">Har padadhikari apne phone par ek baar angootha jodti hai. Ek hi phone par teenon jod sakte hain (demo ke liye).</p>
     </AppShell>

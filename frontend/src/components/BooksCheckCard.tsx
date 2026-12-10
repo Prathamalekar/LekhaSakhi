@@ -1,8 +1,9 @@
 // "Hisaab jaanchiye": anyone can ask the app to prove the books are as they were written.
 import { ShieldAlert, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
-import { api, ApiError } from '../api/client'
-import type { BooksCheck } from '../api/types'
+import * as books from '../store/console/books'
+import { ApiError } from '../store/types'
+import type { BooksCheck } from '../store/types'
 import type { Speaker } from '../voice/types'
 import { Button, Card, ErrorNote } from './ui'
 
@@ -15,7 +16,7 @@ export function BooksCheckCard({ speaker }: { speaker: Speaker }) {
     setBusy(true)
     setError(null)
     try {
-      const r = await api.booksCheck()
+      const r = await books.check()
       setResult(r)
       void speaker.speak(r.line)
     } catch (err) {

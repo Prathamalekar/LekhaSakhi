@@ -1,6 +1,6 @@
 // The treasurer's note counter: tap + for each note as she counts; it totals itself.
 import { Minus, Plus } from 'lucide-react'
-import type { NoteCounts } from '../api/types'
+import type { NoteCounts } from '../store/types'
 import { bump, NOTES, notesTotal } from '../flow/cashCount'
 import { inputClass, rupees } from './ui'
 

@@ -1,8 +1,8 @@
 import { CircleCheck, FileText, History, Vault, Landmark, Mic, PiggyBank, Play, Plus, Stamp, TriangleAlert, UserPlus, Users } from 'lucide-react'
-import type { Group, Id, MeetingListItem } from '../api/types'
-import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
-import { StatusBanner } from '../components/StatusBanner'
-import { Badge, Button, Card, ErrorNote, rupees, Stat } from '../components/ui'
+import type { Group, Id, MeetingListItem } from '../../store/types'
+import { AppShell, PageTitle, type NavTarget } from '../../components/AppShell'
+import { StatusBanner } from '../../components/StatusBanner'
+import { Badge, Button, Card, ErrorNote, rupees, Stat } from '../../components/ui'
 
 function prettyDate(iso: string): string {
   return new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })

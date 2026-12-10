@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { CashCount } from '../api/types'
+import type { CashCount } from '../store/types'
 import { afterCount, bump, counted, differenceOf, notesTotal } from './cashCount'
 
 const result = (o: Partial<CashCount>): CashCount => ({

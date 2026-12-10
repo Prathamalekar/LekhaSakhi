@@ -1,17 +1,18 @@
 import { ArrowLeft, Check, Clock, Keyboard, Mic, X } from 'lucide-react'
-import type { Id, Member, Phrases } from '../api/types'
-import { AmountCard } from '../components/AmountCard'
-import { AppShell } from '../components/AppShell'
-import { Avatar } from '../components/Avatar'
-import { Keypad } from '../components/Keypad'
-import { MicButton } from '../components/MicButton'
-import { SpokenLine } from '../components/SpokenLine'
-import { StepTracker } from '../components/StepTracker'
-import { TryWithoutMic } from '../components/TryWithoutMic'
-import { Button, ErrorNote, rupees } from '../components/ui'
-import type { Outcome } from '../flow/states'
-import { useTurn } from '../flow/useMeetingFlow'
-import type { Listener, Speaker } from '../voice/types'
+import type { Id, Member, Phrases } from '../../store/types'
+import { AmountCard } from '../../components/AmountCard'
+import { AppShell } from '../../components/AppShell'
+import { Avatar } from '../../components/Avatar'
+import { Keypad } from '../../components/Keypad'
+import { MicButton } from '../../components/MicButton'
+import { SpokenLine } from '../../components/SpokenLine'
+import { StepTracker } from '../../components/StepTracker'
+import { TryWithoutMic } from '../../components/TryWithoutMic'
+import { Button, ErrorNote, rupees } from '../../components/ui'
+import type { Outcome } from '../../flow/states'
+import { useTurn } from '../../flow/useMeetingFlow'
+import * as meetingStore from '../../store/meeting'
+import type { Listener, Speaker } from '../../voice/types'
 
 /** One member's turn: ask, listen, read back, "haan", saved. */
 export function Turn({ groupName, meetingId, member, phrases, listener, speaker, usualSavings, demoHelper, onFinish, today }: {
@@ -27,7 +28,7 @@ export function Turn({ groupName, meetingId, member, phrases, listener, speaker,
   today?: { savings: number; repayment: number; fine: number }   // already confirmed in this meeting
 }) {
   const paidToday = today && today.savings + today.repayment + today.fine > 0
-  const { state, dispatch, interim } = useTurn({ meetingId, member, phrases, listener, speaker, onFinish })
+  const { state, dispatch, interim } = useTurn({ meetingId, member, phrases, listener, speaker, calls: meetingStore, onFinish })
   const busy = state.status === 'speaking' || state.status === 'thinking'
   const yesNo = state.expect === 'yes_no' && state.mode !== 'keypad'
   const showPending = state.pending && (state.mode === 'readback' || state.mode === 'which_field' || state.mode === 'correct_amount')

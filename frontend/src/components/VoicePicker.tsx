@@ -1,6 +1,6 @@
 import { Check, Play, Volume2, Wifi, WifiOff } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
-import type { Line } from '../api/types'
+import type { Line } from '../store/types'
 import type { Speaker, VoiceInfo } from '../voice/types'
 import { unlockAudio } from '../voice/chime'
 import { Badge, Card } from './ui'

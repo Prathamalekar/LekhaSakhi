@@ -1,5 +1,5 @@
 // One Listener and one Speaker interface, so engines swap without touching screens.
-import type { Alternative, Line } from '../api/types'
+import type { Alternative, Line } from '../store/types'
 
 export type Heard =
   | { kind: 'heard'; alternatives: Alternative[] }

@@ -1,6 +1,6 @@
 import { Keyboard } from 'lucide-react'
 import { useState } from 'react'
-import type { Amounts } from '../api/types'
+import type { Amounts } from '../store/types'
 import { Button, Card, inputClass } from './ui'
 
 const FIELDS: Array<[keyof Amounts, string]> = [['savings', 'Bachat'], ['repayment', 'Kisht'], ['fine', 'Jurmana']]

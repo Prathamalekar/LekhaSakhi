@@ -63,7 +63,7 @@ models, functions, tests and router, and other modules call its functions, never
 | `trust/` | "Hisaab jaanchiye": re-check chain, seals and signatures | Built |
 | `voice/` | listen, speak, dictate; language packs (`lang/<code>/` phrases, lexicon, voices); parsing numbers, amounts, names and intents (`parse/`); read-back and number words; `llm_extract` (Gemini drafts, read back); provider adapters (own speech server, Sarvam, Wispr Flow, Gemini) | Built (API only; Hindi only; no Bhashini or on-device listening yet) |
 | `notes/`, `assistant/` | meeting notes and Ask Sakhi | Kept; the assistant only drafts proposals |
-| `routes/` | thin HTTP layer over the modules; `access.py` holds one role rule per route (a route with no rule is refused, and a test fails) | Served under `/api/v1` (the contract, each operation `<module>_<function>`) and, unlisted, `/api` for the web app |
+| `routes/` | thin HTTP layer over the modules; `access.py` holds one role rule per route (a route with no rule is refused, and a test fails) | Served under `/api/v1` (the contract, each operation `<module>_<function>`; the web app calls only this) and, unlisted, `/api` (the server's tests) |
 | `models.py` | today's transaction, event, utterance and notes tables (group and member moved to `registry/`, meeting and attendance to `meetings/`) | Splits by module later |
 
 Money moves only through `approvals` executors that post to `ledger`; nothing else writes postings
@@ -77,7 +77,10 @@ one `loan:<member>` account; `loans` says which loan each rupee belongs to. The 
 account's money is the books' `bank`; every other bank account has its own `bank:<id>`. A phone's
 synced event moves money only by calling the same service function as its online route, with the
 same rules. Jobs and the rest do not exist yet; see the spec's function map.
-Frontend code lives in `frontend/src` (`api/`, `flow/`, `voice/`, `screens/`, `components/`).
+Frontend code lives in `frontend/src`: `app/` (start and mode), `api/` (the one `fetch`, typed from the
+contract), `store/` (the only door to the server: screens import data and types from here), `flow/`
+(pure machines; hooks get store functions passed in), `voice/`, `screens/{meeting,console,me,shared}/`,
+`components/`. `src/architecture.test.ts` fails if a screen imports `api/` or anything but `api/client.ts` calls `fetch`.
 The API contract is `frontend/src/api/openapi.json`, with `api/schema.d.ts` generated from it. When a
 route changes, run `cd backend && python -m app.contract`, then `cd frontend && npm run api:types`, and
 commit both: a test and a CI step fail otherwise.

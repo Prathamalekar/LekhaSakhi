@@ -1,10 +1,10 @@
 import { ArrowLeft, Check, UserCheck } from 'lucide-react'
 import { useState } from 'react'
-import type { Id, Line, Member } from '../api/types'
-import { AppShell, PageTitle } from '../components/AppShell'
-import { Avatar } from '../components/Avatar'
-import { SpokenLine } from '../components/SpokenLine'
-import { Button } from '../components/ui'
+import type { Id, Line, Member } from '../../store/types'
+import { AppShell, PageTitle } from '../../components/AppShell'
+import { Avatar } from '../../components/Avatar'
+import { SpokenLine } from '../../components/SpokenLine'
+import { Button } from '../../components/ui'
 
 /** "जो दीदी आई हैं, उनके नाम पर टैप करें।" Taps only, no listening. */
 export function Attendance({ groupName, members, initial, line, busy, onDone, onBack }: {

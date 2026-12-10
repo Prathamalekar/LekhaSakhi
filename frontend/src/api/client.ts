@@ -1,132 +1,155 @@
-// Typed calls to every endpoint the screens use. Errors come back in one shape.
-import type {
-  ActionAnswer, Alternative, Amounts, AskOut, BooksCheck, CashCount, Config, Confirmed, ConsentNotice, Expect, Field,
-  Group, GroupIn, Id, JournalRow, Line, Meeting, MeetingListItem, Member, MemberIn, NoteCounts, NotesOut, OfficeBearers,
-  Phrases, Proposal, Readback, Role, Utterance, UtteranceKind, Source, Summary, Transaction, Understood,
-} from './types'
+// The one way the app talks to the server: /api/v1, typed from the generated contract
+// (schema.d.ts, made from openapi.json), so a call by an old shape does not compile.
+//
+// - Signed in on a phone, every call carries the access token. A 401 refreshes it once and tries
+//   again; if that fails too, the error goes up and the app signs in again (store/session).
+//   In the browser on localhost there is no token: the server's DEV_SIGN_IN answers.
+// - Every write carries an Idempotency-Key, so a write sent twice is applied once (S5).
+// - Reads that got no answer, or a 5xx, are tried again up to three times. A 4xx is never retried,
+//   nor is a 503 (a speech, OCR or LLM provider is not running: the screen falls back instead).
+// Only this file calls fetch (a test checks it).
+import { errorFrom, offlineError } from './errors'
+import type { paths } from './schema'
 
-export class ApiError extends Error {
-  status: number
-  code: string
-  speak: string | null
-  show: string
+export const BASE = '/api/v1'
 
-  constructor(status: number, code: string, message: string, speak: string | null = null, show?: string) {
-    super(message)
-    this.status = status
-    this.code = code
-    this.speak = speak
-    this.show = show ?? message
-  }
+export type Method = 'get' | 'post' | 'put' | 'patch' | 'delete'
+type Strip<K> = K extends `${typeof BASE}${infer R}` ? R : never
+/** A route of the contract without its /api/v1 prefix, e.g. '/meetings/{meeting_id}/turns'. */
+export type Route = Strip<keyof paths>
+type Item<R extends Route> = paths[`${typeof BASE}${R}`]
+/** The routes that answer to this method. */
+export type RoutesFor<M extends Method> = { [R in Route]: Item<R>[M] extends undefined ? never : R }[Route]
+type Op<R extends Route, M extends Method> = NonNullable<Item<R>[M]>
 
-  /** A sentence the member should hear, if the server gave one. */
-  line(): Line | null {
-    return this.speak ? { speak: this.speak, show: this.show } : null
-  }
+type Json<T> = T extends { content: { 'application/json': infer B } } ? B : undefined
+type Answer<O> = O extends { responses: infer Rs }
+  ? 200 extends keyof Rs ? Json<Rs[200]> : 201 extends keyof Rs ? Json<Rs[201]> : undefined
+  : never
+type BodyOf<O> = O extends { requestBody: { content: { 'application/json': infer B } } } ? B
+  : O extends { requestBody?: { content: { 'application/json': infer B } } } ? B
+    : never
+type PathOf<O> = O extends { parameters: { path: infer P } } ? P : never
+type QueryOf<O> = O extends { parameters: { query?: infer Q } } ? NonNullable<Q> : never
+
+export interface Options<O> {
+  path?: PathOf<O>
+  query?: QueryOf<O>
+  body?: BodyOf<O>
+  /** For a write: the key that makes a retry safe. Made fresh when not given. */
+  key?: string
+  /** Signing in: sent without the token, and a 401 is not met with a refresh. */
+  anonymous?: boolean
 }
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-  let res: Response
+export type Answered<M extends Method, R extends RoutesFor<M>> = Answer<Op<R, M>>
+
+/** Who is signed in: the token to send, and how to get a new one when it has expired. */
+export interface Auth {
+  token(): string | null
+  refresh(): Promise<boolean>
+}
+
+let auth: Auth | null = null
+let refreshing: Promise<boolean> | null = null
+
+/** store/session sets this after signing in, and clears it on sign-out. */
+export function setAuth(next: Auth | null): void {
+  auth = next
+  refreshing = null
+}
+
+/** Waits before each retry of a read; tests set these to zero. */
+export const retryDelays = [300, 900, 2000]
+
+const WRITES = new Set<Method>(['post', 'put', 'patch', 'delete'])
+
+/** A fresh Idempotency-Key: 26 characters the server accepts ([A-Za-z0-9_.:-]{8,100}). */
+export function newKey(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('').slice(0, 26)
+}
+
+/** '/meetings/{meeting_id}' with {meeting_id: 'X'} gives '/api/v1/meetings/X', plus the query. */
+export function urlOf(route: string, path?: object, query?: object): string {
+  const params = (path ?? {}) as Record<string, unknown>
+  const filled = route.replace(/\{(\w+)\}/g, (_, name: string) => {
+    if (params[name] === undefined || params[name] === null) throw new Error(`missing path parameter ${name}`)
+    return encodeURIComponent(String(params[name]))
+  })
+  const search = new URLSearchParams()
+  for (const [name, value] of Object.entries((query ?? {}) as Record<string, unknown>)) {
+    if (value !== undefined && value !== null) search.append(name, String(value))
+  }
+  const q = search.toString()
+  return `${BASE}${filled}${q ? `?${q}` : ''}`
+}
+
+function headers(hasBody: boolean, key: string | undefined, anonymous = false): Headers {
+  const h = new Headers()
+  if (hasBody) h.set('Content-Type', 'application/json')
+  if (key) h.set('Idempotency-Key', key)
+  const token = anonymous ? null : auth?.token()
+  if (token) h.set('Authorization', `Bearer ${token}`)
+  return h
+}
+
+async function once(method: Method, url: string, body: unknown, key: string | undefined, anonymous: boolean): Promise<Response> {
+  const hasBody = body !== undefined
   try {
-    res = await fetch(`/api${path}`, {
-      method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+    return await fetch(url, {
+      method: method.toUpperCase(),
+      headers: headers(hasBody, key, anonymous),
+      body: hasBody ? JSON.stringify(body) : undefined,
     })
   } catch {
-    throw new ApiError(0, 'offline', 'Server tak nahi pahunch paaye. Kya app chal rahi hai?')
+    throw offlineError()
   }
-  const data = await res.json().catch(() => null)
-  if (!res.ok) {
-    const e = data?.error
-    throw new ApiError(res.status, e?.code ?? 'http_error', e?.message ?? res.statusText, e?.speak ?? null, e?.show)
-  }
-  return data as T
 }
 
-export const api = {
-  config: () => call<Config>('GET', '/config'),
-  phrases: () => call<Phrases>('GET', '/phrases'),
-  group: () => call<Group>('GET', '/group'),
-  saveGroup: (body: GroupIn) => call<Group>('POST', '/group', body),
-  addMember: (body: MemberIn) => call<Member>('POST', '/members', body),
-  consentNotice: () => call<ConsentNotice>('GET', '/consent-notice'),
-  removeMember: (id: Id) => call<{ ok: boolean }>('DELETE', `/members/${id}`),
-  meetings: () => call<MeetingListItem[]>('GET', '/meetings'),
-  startMeeting: (startNew = false) => call<Meeting>('POST', '/meetings', { start_new: startNew }),
-  setAttendance: (meetingId: Id, presentIds: Id[]) =>
-    call<{ ok: boolean }>('PUT', `/meetings/${meetingId}/attendance`, { present_member_ids: presentIds }),
-  understand: (body: {
-    meeting_id: Id
-    member_id: Id | null
-    expect: Expect
-    alternatives: Alternative[]
-    source: Source
-  }) => call<Understood>('POST', '/understand', body),
-  createTransaction: (body: {
-    meeting_id: Id
-    member_id: Id
-    source: Source
-    transcript?: string
-    alternatives?: Alternative[]
-  } & Amounts) => call<Transaction>('POST', '/transactions', body),
-  confirm: (id: Id) => call<Confirmed>('POST', `/transactions/${id}/confirm`),
-  correct: (id: Id, field: Field, amount: number) =>
-    call<Transaction>('POST', `/transactions/${id}/correct`, { field, amount }),
-  meeting: (meetingId: Id) => call<Meeting>('GET', `/meetings/${meetingId}`),
-  openWithReason: (meetingId: Id, reason: string) =>
-    call<Meeting>('POST', `/meetings/${meetingId}/open-with-reason`, { reason }),
-  summary: (meetingId: Id) => call<Summary>('GET', `/meetings/${meetingId}/summary`),
-  /** The treasurer's count: a total, the note counter's notes, or both (they must agree); and why it differs. */
-  cashCount: (meetingId: Id, body: { counted?: number; notes?: NoteCounts; reason?: string }) =>
-    call<CashCount>('POST', `/meetings/${meetingId}/cash-count`, body),
-  seal: (meetingId: Id) => call<Proposal>('POST', `/meetings/${meetingId}/seal`),
+/** The token expired: one refresh at a time, however many calls noticed. */
+async function refreshed(): Promise<boolean> {
+  if (!auth) return false
+  refreshing ??= auth.refresh().catch(() => false).finally(() => { refreshing = null })
+  return refreshing
+}
 
-  // Office bearers, their passkeys, and proposals they sign
-  officeBearers: () => call<OfficeBearers>('GET', '/office-bearers'),
-  setOfficeBearers: (posts: Record<Role, Id>, resolution = '') =>
-    call<OfficeBearers>('PUT', '/office-bearers', { ...posts, resolution }),
-  proposeOfficeBearers: (posts: Record<Role, Id>, resolution = '') =>
-    call<Proposal>('POST', '/office-bearers/proposals', { ...posts, resolution }),
-  passkeyOptions: (personId: Id) => call<Record<string, unknown>>('POST', `/people/${personId}/passkeys/options`),
-  addPasskey: (personId: Id, credential: Record<string, unknown>, deviceLabel = '') =>
-    call<Line>('POST', `/people/${personId}/passkeys`, { credential, device_label: deviceLabel }),
-  proposals: (meetingId?: Id | null) =>
-    call<Proposal[]>('GET', meetingId ? `/proposals?meeting_id=${meetingId}` : '/proposals'),
-  proposal: (id: Id) => call<Proposal>('GET', `/proposals/${id}`),
-  why: (id: Id) => call<Line>('GET', `/proposals/${id}/why`),
-  signatureOptions: (id: Id, personId: Id) =>
-    call<Record<string, unknown>>('POST', `/proposals/${id}/signatures/options`, { person_id: personId }),
-  sign: (id: Id, credential: Record<string, unknown>, decision: 'approve' | 'reject' = 'approve', reason = '') =>
-    call<Proposal>('POST', `/proposals/${id}/signatures`, { credential, decision, reason }),
-  retryProposal: (id: Id) => call<Proposal>('POST', `/proposals/${id}/execute`),
-  cancelProposal: (id: Id) => call<Proposal>('POST', `/proposals/${id}/cancel`),
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-  // The books
-  booksCheck: () => call<BooksCheck>('GET', '/books/check'),
-  journal: (limit = 50) => call<JournalRow[]>('GET', `/ledger/entries?limit=${limit}`),
-  correction: (entryId: Id, reason: string) => call<Proposal>('POST', '/corrections', { entry_id: entryId, reason }),
-  exportUrl: (meetingId: Id) => `/api/meetings/${meetingId}/export.csv`,
-  addUtterance: (meetingId: Id, body: {
-    kind: UtteranceKind
-    text: string
-    member_id?: Id | null
-    alternatives?: Alternative[]
-    confidence?: number | null
-    source?: Source
-  }) => call<Utterance>('POST', `/meetings/${meetingId}/utterances`, body),
-  draftNotes: (meetingId: Id, force = false) => call<NotesOut>('POST', `/meetings/${meetingId}/notes/draft`, { force }),
-  notes: (meetingId: Id) => call<NotesOut>('GET', `/meetings/${meetingId}/notes`),
-  readback: (meetingId: Id) => call<Readback>('GET', `/meetings/${meetingId}/notes/readback`),
-  approveSection: (meetingId: Id, key: string) =>
-    call<NotesOut>('POST', `/meetings/${meetingId}/notes/sections/${key}/approve`),
-  correctItem: (meetingId: Id, itemId: string, action: 'remove' | 'replace', text = '') =>
-    call<{ section_key: string }>('POST', `/meetings/${meetingId}/notes/items/${itemId}/correct`, { action, text_hi: text }),
-  approveNotes: (meetingId: Id) => call<NotesOut>('POST', `/meetings/${meetingId}/notes/approve`),
-  notesExportUrl: (meetingId: Id, format: 'md' | 'json') => `/api/meetings/${meetingId}/notes/export?format=${format}`,
-  ask: (body: { question: string; alternatives?: string[]; meeting_id?: Id | null; context_member_id?: Id | null }) =>
-    call<AskOut>('POST', '/assistant/ask', body),
-  answerAction: (id: Id, body: { text?: string; alternatives?: string[]; decision?: 'yes' | 'no' }) =>
-    call<ActionAnswer>('POST', `/assistant/actions/${id}/answer`, body),
-  reset: (withDemo: boolean) => call<Group | null>('POST', '/demo/reset', { with_demo: withDemo }),
+/** Sends the request with the rules above and gives back the raw answer, which is ok. */
+async function send(method: Method, url: string, body: unknown, key: string | undefined, anonymous = false): Promise<Response> {
+  const write = WRITES.has(method)
+  const k = write ? (key ?? newKey()) : undefined
+  for (let attempt = 0; ; attempt++) {
+    let res: Response
+    try {
+      res = await once(method, url, body, k, anonymous)
+    } catch (err) {
+      if (write || attempt >= retryDelays.length) throw err
+      await sleep(retryDelays[attempt])
+      continue
+    }
+    if (res.status === 401 && !anonymous && auth?.token() && await refreshed()) {
+      res = await once(method, url, body, k, false)  // the same key: it cannot post twice
+    }
+    if (res.ok) return res
+    const retry = !write && res.status >= 500 && res.status !== 503 && attempt < retryDelays.length
+    if (!retry) throw errorFrom(res.status, await res.json().catch(() => null), res.statusText)
+    await sleep(retryDelays[attempt])
+  }
+}
+
+/** Call one route of the contract. The path, query, body and answer are checked against it. */
+export async function call<M extends Method, R extends RoutesFor<M>>(
+  method: M, route: R, opts: Options<Op<R, M>> = {},
+): Promise<Answered<M, R>> {
+  const res = await send(method, urlOf(route, opts.path, opts.query), opts.body, opts.key, opts.anonymous)
+  if (res.status === 204) return undefined as Answered<M, R>
+  return (await res.json().catch(() => undefined)) as Answered<M, R>
+}
+
+/** A file from a GET route (a CSV, a LokOS workbook), fetched with the token. */
+export async function download<R extends RoutesFor<'get'>>(route: R, opts: Pick<Options<Op<R, 'get'>>, 'path' | 'query'> = {}): Promise<Blob> {
+  const res = await send('get', urlOf(route, opts.path, opts.query), undefined, undefined)
+  return res.blob()
 }

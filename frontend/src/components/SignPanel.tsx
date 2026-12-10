@@ -2,9 +2,9 @@
 // fingerprint. The phone signs a challenge that carries the proposal's hash; the server checks it.
 import { Check, CircleHelp, Fingerprint, Lock, Play, RotateCcw, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { api, ApiError } from '../api/client'
-import { PasskeyError, passkeysAvailable, signWithPasskey } from '../api/passkey'
-import type { Line, Proposal } from '../api/types'
+import * as approvals from '../store/approvals'
+import { ApiError } from '../store/types'
+import type { Line, Proposal } from '../store/types'
 import { KIND_TITLE, phaseOf, rings, ROLE_LABEL, type Ring } from '../flow/approvals'
 import { chime } from '../voice/chime'
 import type { Speaker } from '../voice/types'
@@ -24,7 +24,7 @@ const RING_LOOK: Record<Ring['state'], string> = {
 }
 
 function message(err: unknown): string {
-  if (err instanceof ApiError || err instanceof PasskeyError) return err.show
+  if (err instanceof ApiError || err instanceof approvals.PasskeyError) return err.show
   return 'Angootha nahi lag paaya. Dobara koshish kijiye.'
 }
 
@@ -64,9 +64,7 @@ export function SignPanel({ proposal, speaker, onChange, speakFirst = true, titl
     setBusy(personId)
     setError(null)
     try {
-      const options = await api.signatureOptions(p.id, personId)
-      const credential = await signWithPasskey(options)
-      const next = await api.sign(p.id, credential, decision, decision === 'reject' ? reason.trim() : '')
+      const next = await approvals.sign(p.id, personId, decision, decision === 'reject' ? reason.trim() : '')
       if (!alive.current) return
       chime(decision === 'approve' ? 'ok' : 'error')
       setRefusing(null)
@@ -85,15 +83,15 @@ export function SignPanel({ proposal, speaker, onChange, speakFirst = true, titl
   }
 
   async function why() {
-    try { void say(await api.why(p.id)) } catch (err) { setError(message(err)) }
+    try { void say(await approvals.why(p.id)) } catch (err) { setError(message(err)) }
   }
 
   async function retry() {
-    try { onChange(await api.retryProposal(p.id)) } catch (err) { setError(message(err)) }
+    try { onChange(await approvals.retry(p.id)) } catch (err) { setError(message(err)) }
   }
 
   const [label, tone] = PHASE_BADGE[phase]
-  const canPasskey = passkeysAvailable()
+  const canPasskey = approvals.passkeysAvailable()
 
   return (
     <Card className="space-y-4">

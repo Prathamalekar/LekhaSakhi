@@ -2,8 +2,9 @@
 // or the meeting notes. Push-to-talk, listen or speak never both, every answer spoken in Hindi.
 import { ArrowRight, Bot, Check, HandCoins, LoaderCircle, Mic, MicOff, PiggyBank, Send, Sparkles, Undo2, Volume2, X, Zap } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { api, ApiError } from '../api/client'
-import type { PendingAction } from '../api/types'
+import * as assistant from '../store/assistant'
+import { ApiError } from '../store/types'
+import type { PendingAction } from '../store/types'
 import { rupees } from './ui'
 import { MIC_DELAY_MS } from '../flow/states'
 import { getAssistant, setAssistant, useAssistant, type ChatMessage } from '../voice/assistantStore'
@@ -50,7 +51,7 @@ export function AssistantDock() {
     push({ role: 'user', text: question.trim() })
     setStatus('thinking')
     try {
-      const out = await api.ask({ question: question.trim(), alternatives, meeting_id: getAssistant().meetingId,
+      const out = await assistant.ask({ question: question.trim(), alternatives, meeting_id: getAssistant().meetingId,
         context_member_id: getAssistant().contextMemberId })
       push({ role: 'sakhi', text: out.answer.show, answer: out })
       if (out.member_id) setAssistant({ contextMemberId: out.member_id })
@@ -72,7 +73,7 @@ export function AssistantDock() {
   async function decide(action: PendingAction, body: { text?: string; alternatives?: string[]; decision?: 'yes' | 'no' }, attempt: number) {
     setStatus('thinking')
     try {
-      const res = await api.answerAction(action.id, body)
+      const res = await assistant.answerAction(action.id, body)
       if (res.result !== 'unclear') {
         setAssistant({ messages: getAssistant().messages.map((m) =>
           m.answer?.pending_action?.id === action.id ? { ...m, decided: res.result } : m) })

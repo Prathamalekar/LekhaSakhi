@@ -1,8 +1,8 @@
 // Requests made in this meeting that still wait for the office bearers' fingerprints. A meeting
 // cannot close while any waits, so they are shown on the member grid and at the cash count.
 import { useCallback, useEffect, useState } from 'react'
-import { api } from '../api/client'
-import type { Id, Proposal } from '../api/types'
+import * as approvals from '../store/approvals'
+import type { Id, Proposal } from '../store/types'
 import { phaseOf } from '../flow/approvals'
 import type { Speaker } from '../voice/types'
 import { SignPanel } from './SignPanel'
@@ -17,11 +17,11 @@ export function ProposalsPanel({ meetingId, speaker, refreshKey = 0, onDecided, 
   const [list, setList] = useState<Proposal[]>([])
   const [open, setOpen] = useState<Id | null>(null)
 
-  const load = useCallback(() => api.proposals(meetingId).then(setList, () => setList([])), [meetingId])
+  const load = useCallback(() => approvals.list(meetingId).then(setList, () => setList([])), [meetingId])
 
   useEffect(() => {
     let alive = true
-    api.proposals(meetingId).then((l) => { if (alive) setList(l) }, () => { if (alive) setList([]) })
+    approvals.list(meetingId).then((l) => { if (alive) setList(l) }, () => { if (alive) setList([]) })
     return () => { alive = false }
   }, [meetingId, refreshKey])
 

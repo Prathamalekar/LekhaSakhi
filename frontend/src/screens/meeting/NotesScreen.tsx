@@ -2,16 +2,18 @@
 // or fixes one item by voice or tap. Nothing is approved until the final "haan".
 import { ArrowLeft, Bot, Check, FileJson, FileText, Pencil, PlayCircle, RefreshCw, SkipForward, Square, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { api, ApiError } from '../api/client'
-import type { Id, NotesOut, Phrases } from '../api/types'
-import { AppShell, PageTitle } from '../components/AppShell'
-import { MicButton } from '../components/MicButton'
-import { NoteCard } from '../components/NoteCard'
-import { SpokenLine } from '../components/SpokenLine'
-import { Badge, Button, Card, ErrorNote, inputClass, rupees } from '../components/ui'
-import { phrase } from '../flow/machine'
-import { useNotesFlow } from '../flow/useNotesFlow'
-import type { Listener, Speaker } from '../voice/types'
+import { SaveFile } from '../../components/SaveFile'
+import * as meetingStore from '../../store/meeting'
+import { ApiError } from '../../store/types'
+import type { Id, NotesOut, Phrases } from '../../store/types'
+import { AppShell, PageTitle } from '../../components/AppShell'
+import { MicButton } from '../../components/MicButton'
+import { NoteCard } from '../../components/NoteCard'
+import { SpokenLine } from '../../components/SpokenLine'
+import { Badge, Button, Card, ErrorNote, inputClass, rupees } from '../../components/ui'
+import { phrase } from '../../flow/machine'
+import { useNotesFlow } from '../../flow/useNotesFlow'
+import type { Listener, Speaker } from '../../voice/types'
 
 export function NotesScreen({ meetingId, groupName, phrases, listener, speaker, fresh, onBack }: {
   meetingId: Id
@@ -29,7 +31,7 @@ export function NotesScreen({ meetingId, groupName, phrases, listener, speaker, 
   const [error, setError] = useState<string | null>(null)
   const [typed, setTyped] = useState('')
   const started = useRef(false)
-  const { state, dispatch, interim } = useNotesFlow({ meetingId, phrases, listener, speaker, autoplay: fresh, version })
+  const { state, dispatch, interim } = useNotesFlow({ meetingId, phrases, listener, speaker, calls: meetingStore, autoplay: fresh, version })
 
   async function draft(force: boolean) {
     setDrafting(true)
@@ -37,7 +39,7 @@ export function NotesScreen({ meetingId, groupName, phrases, listener, speaker, 
     const preparing = phrase(phrases, 'notes_preparing')
     void speaker.speak(preparing)               // "नोट्स तैयार हो रहे हैं"
     try {
-      const out = await api.draftNotes(meetingId, force)
+      const out = await meetingStore.draftNotes(meetingId, force)
       speaker.cancel()
       if (out.line) await speaker.speak(out.line)   // "नोट्स साधारण तरीके से बनाए गए" when Gemini failed
       setNotes(out)
@@ -54,7 +56,7 @@ export function NotesScreen({ meetingId, groupName, phrases, listener, speaker, 
     if (started.current) return
     started.current = true
     if (fresh) void draft(false)
-    else api.notes(meetingId).then(setNotes).catch((err) => {
+    else meetingStore.notes(meetingId).then(setNotes).catch((err) => {
       if (err instanceof ApiError && err.code === 'no_notes') setMissing(true)
       else setError('Notes nahi mil paaye.')
     })
@@ -63,7 +65,7 @@ export function NotesScreen({ meetingId, groupName, phrases, listener, speaker, 
 
   // Keep the header (status, drafted by) in step with what the read-back changed.
   useEffect(() => {
-    if (state.approved || state.effect.kind === 'none') void api.notes(meetingId).then(setNotes).catch(() => {})
+    if (state.approved || state.effect.kind === 'none') void meetingStore.notes(meetingId).then(setNotes).catch(() => {})
   }, [state.approved, state.seq, meetingId, state.effect.kind])
 
   const script = state.script
@@ -181,12 +183,12 @@ export function NotesScreen({ meetingId, groupName, phrases, listener, speaker, 
           {notes.status === 'draft' && script && (
             <Button kind="accent" icon={PlayCircle} className="py-4 text-xl" onClick={() => dispatch({ type: 'START_READING' })}>Padh kar sunaiye aur pakka kariye</Button>
           )}
-          <a href={api.notesExportUrl(meetingId, 'md')} download className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-lg font-semibold text-stone-800 shadow-sm ring-1 ring-stone-200 hover:bg-stone-50">
+          <SaveFile load={() => meetingStore.exportNotes(meetingId, 'md')} name="notes.md" className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-lg font-semibold text-stone-800 shadow-sm ring-1 ring-stone-200 hover:bg-stone-50">
             <FileText className="size-5" aria-hidden /> Notes (Markdown)
-          </a>
-          <a href={api.notesExportUrl(meetingId, 'json')} download className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-lg font-semibold text-stone-800 shadow-sm ring-1 ring-stone-200 hover:bg-stone-50">
+          </SaveFile>
+          <SaveFile load={() => meetingStore.exportNotes(meetingId, 'json')} name="notes.json" className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-lg font-semibold text-stone-800 shadow-sm ring-1 ring-stone-200 hover:bg-stone-50">
             <FileJson className="size-5" aria-hidden /> JSON
-          </a>
+          </SaveFile>
           <Button kind="ghost" icon={RefreshCw} disabled={drafting} onClick={() => {
             if (window.confirm('Naya draft banayein? Ise phir se pakka karna hoga.')) void draft(true)
           }}>Naya draft</Button>

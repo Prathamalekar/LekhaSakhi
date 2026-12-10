@@ -1,10 +1,11 @@
 import { Trash2, UserCog, UserPlus, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { ApiError, api } from '../api/client'
-import type { ConsentNotice, Group, Id, MemberIn } from '../api/types'
-import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
-import { Avatar } from '../components/Avatar'
-import { Button, Card, ErrorNote, Field, inputClass, rupees } from '../components/ui'
+import * as session from '../../store/session'
+import { ApiError } from '../../store/types'
+import type { ConsentNotice, Group, Id, MemberIn } from '../../store/types'
+import { AppShell, PageTitle, type NavTarget } from '../../components/AppShell'
+import { Avatar } from '../../components/Avatar'
+import { Button, Card, ErrorNote, Field, inputClass, rupees } from '../../components/ui'
 
 const EMPTY = { name_roman: '', name_devanagari: '', savings_total: '', loan_principal: '' }
 
@@ -23,7 +24,7 @@ export function Members({ group, onAdd, onRemove, onNav, onOfficeBearers }: {
   const [saidYes, setSaidYes] = useState(false)
   useEffect(() => {
     let alive = true
-    api.consentNotice().then((n) => { if (alive) setNotice(n) }, () => { if (alive) setNotice(null) })
+    session.consentNotice().then((n) => { if (alive) setNotice(n) }, () => { if (alive) setNotice(null) })
     return () => { alive = false }
   }, [])
   const whole = (v: string) => v.trim() === '' || /^\d+$/.test(v.trim())

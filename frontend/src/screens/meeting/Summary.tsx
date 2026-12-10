@@ -3,20 +3,21 @@
 // decided; then the meeting closes and the seal comes next.
 // Listen or speak, never both: the mic is aborted before each sentence and opens MIC_DELAY_MS after it.
 import { useEffect, useRef, useState } from 'react'
-import { api, ApiError } from '../api/client'
-import type { Alternative, CashCount, Group, NoteCounts, Source, Summary as SummaryData } from '../api/types'
+import * as meetingStore from '../../store/meeting'
+import { ApiError } from '../../store/types'
+import type { Alternative, CashCount, Group, NoteCounts, Source, Summary as SummaryData } from '../../store/types'
 import { ArrowLeft, BookOpen, Bot, CircleCheck, CircleStop, Coins, House, Mic, MessageSquareText, RotateCcw, Scale, Stamp, TriangleAlert } from 'lucide-react'
-import { AppShell, PageTitle } from '../components/AppShell'
-import { MicButton } from '../components/MicButton'
-import { NoteCounter } from '../components/NoteCounter'
-import { ProposalsPanel } from '../components/ProposalsPanel'
-import { SpokenLine } from '../components/SpokenLine'
-import { TryWithoutMic } from '../components/TryWithoutMic'
-import { Badge, Button, Card, ErrorNote, inputClass, rupees } from '../components/ui'
-import { afterCount, counted as notesCounted, notesTotal } from '../flow/cashCount'
-import { LISTEN_MS, MIC_DELAY_MS, type Status } from '../flow/states'
-import { chime } from '../voice/chime'
-import type { Listener, Speaker } from '../voice/types'
+import { AppShell, PageTitle } from '../../components/AppShell'
+import { MicButton } from '../../components/MicButton'
+import { NoteCounter } from '../../components/NoteCounter'
+import { ProposalsPanel } from '../../components/ProposalsPanel'
+import { SpokenLine } from '../../components/SpokenLine'
+import { TryWithoutMic } from '../../components/TryWithoutMic'
+import { Badge, Button, Card, ErrorNote, inputClass, rupees } from '../../components/ui'
+import { afterCount, counted as notesCounted, notesTotal } from '../../flow/cashCount'
+import { LISTEN_MS, MIC_DELAY_MS, type Status } from '../../flow/states'
+import { chime } from '../../voice/chime'
+import type { Listener, Speaker } from '../../voice/types'
 
 const STATUS: Record<string, [string, 'green' | 'sky' | 'stone' | 'amber']> = {
   confirmed: ['Ho gaya ✓', 'green'], pending: ['Adhoora', 'sky'], waiting: ['Baaki', 'stone'],
@@ -89,7 +90,7 @@ export function Summary({ summary, group, listener, speaker, demoHelper, onCount
     setHeard(alternatives[0]?.text ?? '')
     setStatus('thinking')
     try {
-      const out = await api.understand({ meeting_id: meetingId, member_id: null, expect: 'cash_count', alternatives, source })
+      const out = await meetingStore.understand({ meeting_id: meetingId, member_id: null, expect: 'cash_count', alternatives, source })
       if (!alive.current) return
       if (typeof out.answer === 'number') return count(out.answer)
       setStatus('waiting')
@@ -106,7 +107,7 @@ export function Summary({ summary, group, listener, speaker, demoHelper, onCount
     setStatus('thinking')
     last.current = { counted, notes: counted_notes }
     try {
-      const res = await api.cashCount(meetingId, { counted, notes: counted_notes, reason: why })
+      const res = await meetingStore.countCash(meetingId, { counted, notes: counted_notes, reason: why })
       if (!alive.current) return
       setResult(res)
       onCounted(res)

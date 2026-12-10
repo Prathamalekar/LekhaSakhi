@@ -1,13 +1,13 @@
 import { KeyRound, MonitorSmartphone, RotateCcw, Save, Sparkles, Trash2, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { api } from '../api/client'
-import type { Config, Group, GroupIn } from '../api/types'
-import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
-import { Badge, Button, Card, ErrorNote, Field, inputClass } from '../components/ui'
-import type { Capabilities } from '../voice/capabilities'
-import type { Speaker } from '../voice/types'
-import { VoicePicker } from '../components/VoicePicker'
-import type { Line } from '../api/types'
+import * as session from '../../store/session'
+import type { Config, Group, GroupIn } from '../../store/types'
+import { AppShell, PageTitle, type NavTarget } from '../../components/AppShell'
+import { Badge, Button, Card, ErrorNote, Field, inputClass } from '../../components/ui'
+import type { Capabilities } from '../../voice/capabilities'
+import type { Speaker } from '../../voice/types'
+import { VoicePicker } from '../../components/VoicePicker'
+import type { Line } from '../../store/types'
 
 const NAMES: Record<string, string> = {
   browser: 'Browser (Chrome / Edge)', server: 'Apna server (IndicConformer)', sarvam: 'Sarvam', wispr: 'Wispr Flow',
@@ -37,7 +37,7 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speak
     name: group?.name ?? '', savings: String(group?.savings_per_meeting ?? 100), rate: String(group?.interest_rate_percent_per_month ?? 1),
     fund: String(group?.opening_earnings ?? 0),
   })
-  useEffect(() => { api.config().then(setConfig).catch(() => setError('Server se config nahi mili.')) }, [])
+  useEffect(() => { session.config().then(setConfig).catch(() => setError('Server se config nahi mili.')) }, [])
   const valid = form.name.trim() && /^\d+$/.test(form.savings) && /^\d+$/.test(form.rate) && Number(form.rate) <= 10 && /^\d+$/.test(form.fund)
 
   async function save() {

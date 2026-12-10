@@ -2,14 +2,15 @@
 // After it, any change to this meeting's money shows up in "Hisaab jaanchiye".
 import { BookOpen, House, Stamp } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { api, ApiError } from '../api/client'
-import type { Group, Id, Meeting, Proposal } from '../api/types'
-import { AppShell, PageTitle } from '../components/AppShell'
-import { BooksCheckCard } from '../components/BooksCheckCard'
-import { SignPanel } from '../components/SignPanel'
-import { Badge, Button, Card, ErrorNote, rupees } from '../components/ui'
-import { phaseOf } from '../flow/approvals'
-import type { Speaker } from '../voice/types'
+import * as meetingStore from '../../store/meeting'
+import { ApiError } from '../../store/types'
+import type { Group, Id, Meeting, Proposal } from '../../store/types'
+import { AppShell, PageTitle } from '../../components/AppShell'
+import { BooksCheckCard } from '../../components/BooksCheckCard'
+import { SignPanel } from '../../components/SignPanel'
+import { Badge, Button, Card, ErrorNote, rupees } from '../../components/ui'
+import { phaseOf } from '../../flow/approvals'
+import type { Speaker } from '../../voice/types'
 
 export function Seal({ group, meetingId, speaker, onHome, onLedger }: {
   group: Group
@@ -26,11 +27,11 @@ export function Seal({ group, meetingId, speaker, onHome, onLedger }: {
     let alive = true
     void (async () => {
       try {
-        const m = await api.meeting(meetingId)
+        const m = await meetingStore.meeting(meetingId)
         if (!alive) return
         setMeeting(m)
         if (m.status === 'closed') {
-          const p = await api.seal(meetingId)        // the waiting seal, or a new one with today's totals
+          const p = await meetingStore.requestSeal(meetingId)        // the waiting seal, or a new one with today's totals
           if (alive) setProposal(p)
         }
       } catch (err) {
@@ -42,7 +43,7 @@ export function Seal({ group, meetingId, speaker, onHome, onLedger }: {
 
   async function changed(next: Proposal) {
     setProposal(next)
-    if (phaseOf(next) === 'done') setMeeting(await api.meeting(meetingId))
+    if (phaseOf(next) === 'done') setMeeting(await meetingStore.meeting(meetingId))
   }
 
   const sealed = meeting?.status === 'sealed'

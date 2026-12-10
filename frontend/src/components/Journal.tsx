@@ -2,8 +2,9 @@
 // needs a reason and two office bearers' fingerprints, during an open meeting.
 import { Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { api, ApiError } from '../api/client'
-import type { Group, Id, JournalRow, Proposal } from '../api/types'
+import * as books from '../store/console/books'
+import { ApiError } from '../store/types'
+import type { Group, Id, JournalRow, Proposal } from '../store/types'
 import type { Speaker } from '../voice/types'
 import { SignPanel } from './SignPanel'
 import { Badge, Button, Card, ErrorNote, inputClass, rupees } from './ui'
@@ -18,17 +19,17 @@ export function Journal({ group, speaker, meetingOpen }: { group: Group; speaker
   const [error, setError] = useState<string | null>(null)
   const names = new Map(group.members.map((m) => [m.id, m.name_roman]))
 
-  const load = useCallback(() => api.journal(30).then(setRows, () => setRows([])), [])
+  const load = useCallback(() => books.journal(30).then(setRows, () => setRows([])), [])
   useEffect(() => {
     let alive = true
-    api.journal(30).then((r) => { if (alive) setRows(r) }, () => {})
+    books.journal(30).then((r) => { if (alive) setRows(r) }, () => {})
     return () => { alive = false }
   }, [])
 
   async function propose(entryId: Id) {
     setError(null)
     try {
-      setProposal(await api.correction(entryId, reason.trim()))
+      setProposal(await books.correction(entryId, reason.trim()))
       setFixing(null)
       setReason('')
     } catch (err) {

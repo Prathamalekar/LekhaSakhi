@@ -2,7 +2,7 @@
 // Intro -> money (information only) -> each section: "सही है?" -> haan approves it; nahi asks which item,
 // then remove or correct (the group's own words replace it, Gemini is not called again) -> final "save?".
 // Like the turn machine, the state carries the next `effect`; useNotesFlow runs it and replies with `seq`.
-import type { Alternative, Line, Phrases, Readback, Understood } from '../api/types'
+import type { Alternative, Line, Phrases, Readback, Understood } from '../store/types'
 import { phrase } from './machine'
 
 export type NotesExpect = 'yes_no' | 'one_amount' | 'notes_action' | 'free'
@@ -175,7 +175,7 @@ export function reduceNotes(s: NotesState, e: NotesEvent): NotesState {
         { status: 'thinking', heard: alternatives[0].text })
     }
     case 'UNDERSTOOD':
-      return onAnswer(s, e.out.answer)
+      return onAnswer(s, e.out.answer ?? null)
     case 'SILENCE':
       return retry(s)
     case 'LISTEN_FAILED':

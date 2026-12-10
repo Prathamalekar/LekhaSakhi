@@ -1,19 +1,30 @@
-// Connects the notes read-back machine to the listener, the speaker and the API.
+// Connects the notes read-back machine to the listener, the speaker and the store.
 // Listen or speak, never both: the mic is aborted before every sentence.
+// The store's functions come in as `calls` (store/meeting), so flow/ itself does no I/O.
 import { useEffect, useReducer, useState } from 'react'
-import { api, ApiError } from '../api/client'
-import type { Id, Phrases } from '../api/types'
+import type { Alternative, Expect, Id, NotesOut, Phrases, Readback, Source, Understood } from '../store/types'
+import { ApiError } from '../store/types'
 import { chime } from '../voice/chime'
 import type { Listener, Speaker } from '../voice/types'
 import { initialNotes, reduceNotes, type NotesEvent } from './notesMachine'
 import { MIC_DELAY_MS } from './states'
 
+/** The store calls the notes read-back makes (store/meeting gives all of them). */
+export interface NotesCalls {
+  readback(meetingId: Id): Promise<Readback>
+  understand(body: { meeting_id: Id; member_id?: Id | null; expect: Expect; alternatives: Alternative[]; source: Source }): Promise<Understood>
+  approveSection(meetingId: Id, key: string): Promise<NotesOut>
+  correctItem(meetingId: Id, itemId: string, action: 'remove' | 'replace', text?: string): Promise<unknown>
+  approveNotes(meetingId: Id): Promise<NotesOut>
+}
+
 function failure(seq: number, err: unknown): NotesEvent {
   return { type: 'API_ERROR', seq, message: err instanceof ApiError ? err.show : 'Server se baat nahi ho paayi.' }
 }
 
-export function useNotesFlow({ meetingId, phrases, listener, speaker, autoplay, version }: {
+export function useNotesFlow({ meetingId, phrases, listener, speaker, calls, autoplay, version }: {
   meetingId: Id
+  calls: NotesCalls
   phrases: Phrases
   listener: Listener | null
   speaker: Speaker
@@ -25,10 +36,11 @@ export function useNotesFlow({ meetingId, phrases, listener, speaker, autoplay, 
 
   useEffect(() => {
     let live = true
-    api.readback(meetingId)
+    calls.readback(meetingId)
       .then((script) => live && dispatch({ type: 'LOADED', script, phrases, autoplay }))
       .catch(() => { /* no notes yet: the screen drafts them first */ })
     return () => { live = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meetingId, phrases, autoplay, version])
 
   useEffect(() => {
@@ -58,28 +70,28 @@ export function useNotesFlow({ meetingId, phrases, listener, speaker, autoplay, 
         return () => { live = false; clearTimeout(timer); listener.abort() }
       }
       case 'understand':
-        api.understand({ meeting_id: meetingId, member_id: null, expect: effect.expect,
+        calls.understand({ meeting_id: meetingId, member_id: null, expect: effect.expect,
           alternatives: effect.alternatives, source: 'browser' })
           .then((out) => send({ type: 'UNDERSTOOD', seq, out }))
           .catch((err) => send(failure(seq, err)))
         break
       case 'approve_section':
-        api.approveSection(meetingId, effect.key)
+        calls.approveSection(meetingId, effect.key)
           .then(() => send({ type: 'DONE_SECTION', seq }))
           .catch((err) => send(failure(seq, err)))
         break
       case 'correct':
-        effect.itemIds.reduce<Promise<unknown>>((p, id) => p.then(() => api.correctItem(meetingId, id, effect.action, effect.text)), Promise.resolve())
+        effect.itemIds.reduce<Promise<unknown>>((p, id) => p.then(() => calls.correctItem(meetingId, id, effect.action, effect.text)), Promise.resolve())
           .then(() => send({ type: 'CORRECTED', seq }))
           .catch((err) => send(failure(seq, err)))
         break
       case 'reload':
-        api.readback(meetingId)
+        calls.readback(meetingId)
           .then((script) => send({ type: 'RELOADED', seq, script }))
           .catch((err) => send(failure(seq, err)))
         break
       case 'approve_all':
-        api.approveNotes(meetingId)
+        calls.approveNotes(meetingId)
           .then((out) => send({ type: 'APPROVED_ALL', seq, line: out.line ?? { speak: '', show: 'Saved' } }))
           .catch((err) => send(failure(seq, err)))
         break

@@ -1,5 +1,5 @@
 import { Volume2 } from 'lucide-react'
-import type { Line } from '../api/types'
+import type { Line } from '../store/types'
 
 /** Every spoken line is also shown in large Roman Hinglish, with the Devanagari under it. */
 export function SpokenLine({ line, speaking }: { line: Line | null; speaking: boolean }) {

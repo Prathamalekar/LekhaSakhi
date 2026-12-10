@@ -3538,14 +3538,14 @@ export interface components {
              * Alternatives
              * @default []
              */
-            alternatives: string[];
+            alternatives?: string[];
             /** Decision */
             decision?: ("yes" | "no") | null;
             /**
              * Text
              * @default
              */
-            text: string;
+            text?: string;
         };
         /**
          * ActionAnswerOut
@@ -3597,7 +3597,7 @@ export interface components {
              * Confidence
              * @default 0
              */
-            confidence: number;
+            confidence?: number;
             /** Text */
             text: string;
         };
@@ -3623,7 +3623,7 @@ export interface components {
              * Alternatives
              * @default []
              */
-            alternatives: string[];
+            alternatives?: string[];
             /** Context Member Id */
             context_member_id?: string | null;
             /** Meeting Id */
@@ -3642,7 +3642,7 @@ export interface components {
              * Data
              * @default {}
              */
-            data: {
+            data?: {
                 [key: string]: unknown;
             };
             /** Member Id */
@@ -3653,7 +3653,7 @@ export interface components {
              * Notes
              * @default []
              */
-            notes: string[];
+            notes?: string[];
             /** Pending Action */
             pending_action?: {
                 [key: string]: unknown;
@@ -3790,7 +3790,7 @@ export interface components {
              * Passbook Checked
              * @default false
              */
-            passbook_checked: boolean;
+            passbook_checked?: boolean;
         };
         /** BankAccountOut */
         BankAccountOut: {
@@ -3953,7 +3953,7 @@ export interface components {
              * Language
              * @default hi
              */
-            language: string;
+            language?: string;
             /** Member Id */
             member_id?: string | null;
         };
@@ -3965,12 +3965,12 @@ export interface components {
              * Expect
              * @default amounts
              */
-            expect: string;
+            expect?: string;
             /**
              * Language
              * @default hi
              */
-            language: string;
+            language?: string;
         };
         /**
          * BookOut
@@ -4086,7 +4086,7 @@ export interface components {
              * Reason
              * @default
              */
-            reason: string;
+            reason?: string;
         };
         /** CashCountOut */
         CashCountOut: {
@@ -4213,7 +4213,7 @@ export interface components {
              * Language
              * @default hi
              */
-            language: string;
+            language?: string;
             /** Notice Version */
             notice_version: string;
             /** Purposes */
@@ -4273,7 +4273,7 @@ export interface components {
              * Reason
              * @default
              */
-            reason: string;
+            reason?: string;
         };
         /** CorrectTurnOut */
         CorrectTurnOut: {
@@ -4313,7 +4313,7 @@ export interface components {
              * Earnings
              * @default 0
              */
-            earnings: number;
+            earnings?: number;
             /** Rows */
             rows: {
                 [key: string]: unknown;
@@ -4370,7 +4370,7 @@ export interface components {
              * Abstain
              * @default 0
              */
-            abstain: number;
+            abstain?: number;
             /** Decision */
             decision: string;
             /** Meeting Id */
@@ -4402,12 +4402,12 @@ export interface components {
              * Kind
              * @default personal
              */
-            kind: string;
+            kind?: string;
             /**
              * Label
              * @default
              */
-            label: string;
+            label?: string;
             /** Person Id */
             person_id: string;
             /** Public Key */
@@ -4475,16 +4475,16 @@ export interface components {
              * Fund Source
              * @default group_fund
              */
-            fund_source: string;
+            fund_source?: string;
             /** Meeting Id */
             meeting_id: string;
             /**
              * Paid From
              * @default cash
              */
-            paid_from: string;
+            paid_from?: string;
             /** @default {} */
-            terms: components["schemas"]["TermsIn"];
+            terms?: components["schemas"]["TermsIn"];
         };
         /** DraftIn */
         DraftIn: {
@@ -4492,7 +4492,7 @@ export interface components {
              * Force
              * @default false
              */
-            force: boolean;
+            force?: boolean;
         };
         /** DuesOut */
         DuesOut: {
@@ -4526,7 +4526,7 @@ export interface components {
              * Kind
              * @default personal
              */
-            kind: string;
+            kind?: string;
             /** Person Id */
             person_id: string;
         };
@@ -4595,7 +4595,7 @@ export interface components {
              * Body
              * @default {}
              */
-            body: {
+            body?: {
                 [key: string]: unknown;
             };
             /** Device Id */
@@ -4678,7 +4678,7 @@ export interface components {
              * Kind
              * @default shg
              */
-            kind: string;
+            kind?: string;
             /** Lgd Code */
             lgd_code?: string | null;
             /** Name */
@@ -4744,13 +4744,13 @@ export interface components {
              * Interest Rate Percent Per Month
              * @default 1
              */
-            interest_rate_percent_per_month: number;
+            interest_rate_percent_per_month?: number;
             /**
              * Meeting Frequency
              * @default monthly
              * @enum {string}
              */
-            meeting_frequency: "weekly" | "fortnightly" | "monthly";
+            meeting_frequency?: "weekly" | "fortnightly" | "monthly";
             /** Name */
             name: string;
             /** Opening Earnings */
@@ -4759,7 +4759,7 @@ export interface components {
              * Savings Per Meeting
              * @default 100
              */
-            savings_per_meeting: number;
+            savings_per_meeting?: number;
         };
         /** GroupLoanIn */
         GroupLoanIn: {
@@ -4767,14 +4767,14 @@ export interface components {
              * Account Number
              * @default
              */
-            account_number: string;
+            account_number?: string;
             /** Amount */
             amount: number;
             /**
              * Credit Limit
              * @default 0
              */
-            credit_limit: number;
+            credit_limit?: number;
             /**
              * Disbursed On
              * Format: date
@@ -4784,26 +4784,26 @@ export interface components {
              * Drawing Power
              * @default 0
              */
-            drawing_power: number;
+            drawing_power?: number;
             /** Effective On */
             effective_on?: string | null;
             /**
              * Frequency
              * @default monthly
              */
-            frequency: string;
+            frequency?: string;
             /**
              * Fund Source
              * @default
              */
-            fund_source: string;
+            fund_source?: string;
             /** Institution */
             institution: string;
             /**
              * Lender Name
              * @default
              */
-            lender_name: string;
+            lender_name?: string;
             /** Loan Type */
             loan_type: string;
             /** Meeting Id */
@@ -4812,17 +4812,17 @@ export interface components {
              * Method
              * @default declining
              */
-            method: string;
+            method?: string;
             /**
              * Mode
              * @default bank
              */
-            mode: string;
+            mode?: string;
             /**
              * Moratorium Months
              * @default 0
              */
-            moratorium_months: number;
+            moratorium_months?: number;
             /** Period Months */
             period_months: number;
             /** Rate Bp Per Year */
@@ -4831,7 +4831,7 @@ export interface components {
              * Reference
              * @default
              */
-            reference: string;
+            reference?: string;
             /** Renewal On */
             renewal_on?: string | null;
         };
@@ -4940,7 +4940,7 @@ export interface components {
              * Opening Earnings
              * @default 0
              */
-            opening_earnings: number;
+            opening_earnings?: number;
             /** Savings Per Meeting */
             savings_per_meeting: number;
         };
@@ -4956,12 +4956,12 @@ export interface components {
              * Mode
              * @default cash
              */
-            mode: string;
+            mode?: string;
             /**
              * Reference
              * @default
              */
-            reference: string;
+            reference?: string;
         };
         /**
          * GroupTotalsOut
@@ -4992,12 +4992,12 @@ export interface components {
              * @default
              * @enum {string}
              */
-            institution: "" | "VO" | "CLF" | "SRLM" | "Bank" | "Others";
+            institution?: "" | "VO" | "CLF" | "SRLM" | "Bank" | "Others";
             /**
              * Interest
              * @default 0
              */
-            interest: number;
+            interest?: number;
             /**
              * Kind
              * @enum {string}
@@ -5008,17 +5008,17 @@ export interface components {
              * @default cash
              * @enum {string}
              */
-            mode: "cash" | "bank" | "online";
+            mode?: "cash" | "bank" | "online";
             /**
              * Purpose
              * @default
              */
-            purpose: string;
+            purpose?: string;
             /**
              * Reference
              * @default
              */
-            reference: string;
+            reference?: string;
         };
         /** GroupTransactionOut */
         GroupTransactionOut: {
@@ -5064,7 +5064,7 @@ export interface components {
              * Reason
              * @default
              */
-            reason: string;
+            reason?: string;
             /** Shg Type */
             shg_type?: string | null;
             /** Special Tags */
@@ -5151,17 +5151,17 @@ export interface components {
              * Cheque No
              * @default
              */
-            cheque_no: string;
+            cheque_no?: string;
             /**
              * Cheque Status
              * @default
              */
-            cheque_status: string;
+            cheque_status?: string;
             /**
              * Cheque Type
              * @default
              */
-            cheque_type: string;
+            cheque_type?: string;
             /** Direction */
             direction: string;
             /** Entry Id */
@@ -5174,7 +5174,7 @@ export interface components {
              * Reference
              * @default
              */
-            reference: string;
+            reference?: string;
             /** Task Id */
             task_id?: string | null;
             /**
@@ -5461,19 +5461,19 @@ export interface components {
              * Late
              * @default false
              */
-            late: boolean;
+            late?: boolean;
             /** Member Id */
             member_id: string;
             /**
              * Present
              * @default true
              */
-            present: boolean;
+            present?: boolean;
             /**
              * Reason
              * @default
              */
-            reason: string;
+            reason?: string;
         };
         /** MarkOut */
         MarkOut: {
@@ -5527,7 +5527,7 @@ export interface components {
              * Start New
              * @default false
              */
-            start_new: boolean;
+            start_new?: boolean;
         };
         /** MeetingListItem */
         MeetingListItem: {
@@ -5559,7 +5559,7 @@ export interface components {
              * Cash Reason
              * @default
              */
-            cash_reason: string;
+            cash_reason?: string;
             /** Closing Bank */
             closing_bank?: number | null;
             /** Closing Cash */
@@ -5583,17 +5583,17 @@ export interface components {
              * Opening Reason
              * @default
              */
-            opening_reason: string;
+            opening_reason?: string;
             /**
              * Present Member Ids
              * @default []
              */
-            present_member_ids: string[];
+            present_member_ids?: string[];
             /**
              * Resumed
              * @default false
              */
-            resumed: boolean;
+            resumed?: boolean;
             /** Seal Proposal Id */
             seal_proposal_id?: string | null;
             /** Status */
@@ -5606,7 +5606,7 @@ export interface components {
              * Waiting Proposals
              * @default 0
              */
-            waiting_proposals: number;
+            waiting_proposals?: number;
         };
         /**
          * MeetingTotalsOut
@@ -5673,25 +5673,25 @@ export interface components {
              * Aliases
              * @default []
              */
-            aliases: string[];
+            aliases?: string[];
             consent?: components["schemas"]["ConsentAnswer"] | null;
             /**
              * Loan Principal
              * @default 0
              */
-            loan_principal: number;
+            loan_principal?: number;
             /**
              * Name Devanagari
              * @default
              */
-            name_devanagari: string;
+            name_devanagari?: string;
             /** Name Roman */
             name_roman: string;
             /**
              * Savings Total
              * @default 0
              */
-            savings_total: number;
+            savings_total?: number;
         };
         /** MemberOut */
         MemberOut: {
@@ -5711,7 +5711,7 @@ export interface components {
              * Status
              * @default active
              */
-            status: string;
+            status?: string;
         };
         /** MemberProfileIn */
         MemberProfileIn: {
@@ -5823,7 +5823,7 @@ export interface components {
              * Reason
              * @default
              */
-            reason: string;
+            reason?: string;
             /** Status */
             status: string;
         };
@@ -5870,7 +5870,7 @@ export interface components {
              * Text Hi
              * @default
              */
-            text_hi: string;
+            text_hi?: string;
         };
         /** NoteCorrectedOut */
         NoteCorrectedOut: {
@@ -5944,7 +5944,7 @@ export interface components {
              * Resolution
              * @default
              */
-            resolution: string;
+            resolution?: string;
             /** Secretary */
             secretary: string;
             /** Treasurer */
@@ -6018,7 +6018,7 @@ export interface components {
              * Device Label
              * @default
              */
-            device_label: string;
+            device_label?: string;
         };
         /** PauseIn */
         PauseIn: {
@@ -6026,7 +6026,7 @@ export interface components {
              * Reason
              * @default
              */
-            reason: string;
+            reason?: string;
         };
         /** PeriodOut */
         PeriodOut: {
@@ -6178,32 +6178,32 @@ export interface components {
              * Alternatives
              * @default []
              */
-            alternatives: components["schemas"]["AlternativeIn"][];
+            alternatives?: components["schemas"]["AlternativeIn"][];
             /** Confidence */
             confidence?: number | null;
             /**
              * Fine
              * @default 0
              */
-            fine: number;
+            fine?: number;
             /** Member Id */
             member_id: string;
             /**
              * Repayment
              * @default 0
              */
-            repayment: number;
+            repayment?: number;
             /**
              * Savings
              * @default 0
              */
-            savings: number;
+            savings?: number;
             /**
              * Source
              * @default browser
              * @enum {string}
              */
-            source: "browser" | "server" | "sarvam" | "wispr" | "keypad" | "vosk";
+            source?: "browser" | "server" | "sarvam" | "wispr" | "keypad" | "vosk";
             /** Transcript */
             transcript?: string | null;
         };
@@ -6215,19 +6215,19 @@ export interface components {
              * Frequency
              * @default monthly
              */
-            frequency: string;
+            frequency?: string;
             /**
              * Method
              * @default declining
              */
-            method: string;
+            method?: string;
             /** Months */
             months: number;
             /**
              * Moratorium Months
              * @default 0
              */
-            moratorium_months: number;
+            moratorium_months?: number;
             /** Rate Bp Per Year */
             rate_bp_per_year?: number | null;
             /** Rate Percent Per Month */
@@ -6311,7 +6311,7 @@ export interface components {
              * Consented
              * @default false
              */
-            consented: boolean;
+            consented?: boolean;
             /**
              * Expires At
              * Format: date-time
@@ -6329,7 +6329,7 @@ export interface components {
              * Needs Consent
              * @default false
              */
-            needs_consent: boolean;
+            needs_consent?: boolean;
             /** Payload */
             payload: {
                 [key: string]: unknown;
@@ -6349,7 +6349,7 @@ export interface components {
              * Rules Version
              * @default
              */
-            rules_version: string;
+            rules_version?: string;
             /** Signed */
             signed: components["schemas"]["SignedOut"][];
             /** Signers */
@@ -6551,30 +6551,30 @@ export interface components {
              * Alternatives
              * @default []
              */
-            alternatives: components["schemas"]["AlternativeIn"][];
+            alternatives?: components["schemas"]["AlternativeIn"][];
             /** Confidence */
             confidence?: number | null;
             /**
              * Fine
              * @default 0
              */
-            fine: number;
+            fine?: number;
             /**
              * Repayment
              * @default 0
              */
-            repayment: number;
+            repayment?: number;
             /**
              * Savings
              * @default 0
              */
-            savings: number;
+            savings?: number;
             /**
              * Source
              * @default browser
              * @enum {string}
              */
-            source: "browser" | "server" | "sarvam" | "wispr" | "keypad" | "vosk";
+            source?: "browser" | "server" | "sarvam" | "wispr" | "keypad" | "vosk";
             /** Transcript */
             transcript?: string | null;
         };
@@ -6588,7 +6588,7 @@ export interface components {
              * Label
              * @default
              */
-            label: string;
+            label?: string;
             /** Public Key */
             public_key: string;
         };
@@ -6633,7 +6633,7 @@ export interface components {
              * Kind
              * @default personal
              */
-            kind: string;
+            kind?: string;
             /** Public Key */
             public_key: string;
         };
@@ -6659,7 +6659,7 @@ export interface components {
              * Category
              * @default income
              */
-            category: string;
+            category?: string;
             /** Member Id */
             member_id: string;
             /** Period Months */
@@ -6670,7 +6670,7 @@ export interface components {
              * Utterance
              * @default
              */
-            utterance: string;
+            utterance?: string;
             /** Valid Until */
             valid_until?: string | null;
         };
@@ -6688,7 +6688,7 @@ export interface components {
              * Moratorium Months
              * @default 0
              */
-            moratorium_months: number;
+            moratorium_months?: number;
             /** Reason */
             reason: string;
         };
@@ -6698,7 +6698,7 @@ export interface components {
              * With Demo
              * @default true
              */
-            with_demo: boolean;
+            with_demo?: boolean;
         };
         /** RoleIn */
         RoleIn: {
@@ -6708,7 +6708,7 @@ export interface components {
              * Resolution
              * @default
              */
-            resolution: string;
+            resolution?: string;
             /** Role */
             role: string;
         };
@@ -6850,7 +6850,7 @@ export interface components {
              * Paid In
              * @default cash
              */
-            paid_in: string;
+            paid_in?: string;
             /**
              * Year Start
              * Format: date
@@ -6868,12 +6868,12 @@ export interface components {
              * @default approve
              * @enum {string}
              */
-            decision: "approve" | "reject";
+            decision?: "approve" | "reject";
             /**
              * Reason
              * @default
              */
-            reason: string;
+            reason?: string;
         };
         /** SignatureOptionsIn */
         SignatureOptionsIn: {
@@ -7211,7 +7211,7 @@ export interface components {
              * Token Type
              * @default Bearer
              */
-            token_type: string;
+            token_type?: string;
         };
         /** TransactionCreate */
         TransactionCreate: {
@@ -7219,14 +7219,14 @@ export interface components {
              * Alternatives
              * @default []
              */
-            alternatives: components["schemas"]["AlternativeIn"][];
+            alternatives?: components["schemas"]["AlternativeIn"][];
             /** Confidence */
             confidence?: number | null;
             /**
              * Fine
              * @default 0
              */
-            fine: number;
+            fine?: number;
             /** Meeting Id */
             meeting_id: string;
             /** Member Id */
@@ -7235,18 +7235,18 @@ export interface components {
              * Repayment
              * @default 0
              */
-            repayment: number;
+            repayment?: number;
             /**
              * Savings
              * @default 0
              */
-            savings: number;
+            savings?: number;
             /**
              * Source
              * @default browser
              * @enum {string}
              */
-            source: "browser" | "server" | "sarvam" | "wispr" | "keypad" | "vosk";
+            source?: "browser" | "server" | "sarvam" | "wispr" | "keypad" | "vosk";
             /** Transcript */
             transcript?: string | null;
         };
@@ -7260,7 +7260,7 @@ export interface components {
              * Cheque No
              * @default
              */
-            cheque_no: string;
+            cheque_no?: string;
             /** Kind */
             kind: string;
             /** Meeting Id */
@@ -7269,12 +7269,12 @@ export interface components {
              * Mode
              * @default cash
              */
-            mode: string;
+            mode?: string;
             /**
              * Reference
              * @default
              */
-            reference: string;
+            reference?: string;
             /** To Account Id */
             to_account_id?: string | null;
             /** Value Date */
@@ -7339,19 +7339,19 @@ export interface components {
              * Language
              * @default hi
              */
-            language: string;
+            language?: string;
             /**
              * Pace
              * @default 1
              */
-            pace: number;
+            pace?: number;
             /** Phrase Key */
             phrase_key?: string | null;
             /**
              * Text
              * @default
              */
-            text: string;
+            text?: string;
             /** Voice */
             voice?: string | null;
         };
@@ -7384,7 +7384,7 @@ export interface components {
              * Alternatives
              * @default []
              */
-            alternatives: components["schemas"]["AlternativeIn"][];
+            alternatives?: components["schemas"]["AlternativeIn"][];
             /** Confidence */
             confidence?: number | null;
             /**
@@ -7401,12 +7401,12 @@ export interface components {
              * @default browser
              * @enum {string}
              */
-            source: "browser" | "server" | "sarvam" | "wispr" | "keypad" | "vosk";
+            source?: "browser" | "server" | "sarvam" | "wispr" | "keypad" | "vosk";
             /**
              * Transcript
              * @default
              */
-            transcript: string;
+            transcript?: string;
             /** Waiting For */
             waiting_for?: ("confirm" | "turn") | null;
         };
@@ -7418,7 +7418,7 @@ export interface components {
              * Candidates
              * @default []
              */
-            candidates: string[];
+            candidates?: string[];
             /** Confidence */
             confidence?: number | null;
             /** Fine */
@@ -7438,19 +7438,19 @@ export interface components {
              * Transcript
              * @default
              */
-            transcript: string;
+            transcript?: string;
             /**
              * Unusual
              * @default []
              */
-            unusual: string[];
+            unusual?: string[];
             /** Voluntary */
             voluntary?: number | null;
             /**
              * Warnings
              * @default []
              */
-            warnings: string[];
+            warnings?: string[];
         };
         /** UpiAddressIn */
         UpiAddressIn: {
@@ -7481,7 +7481,7 @@ export interface components {
              * Purpose
              * @default savings
              */
-            purpose: string;
+            purpose?: string;
         };
         /**
          * UpiRequestOut
@@ -7525,7 +7525,7 @@ export interface components {
              * Alternatives
              * @default []
              */
-            alternatives: components["schemas"]["AlternativeIn"][];
+            alternatives?: components["schemas"]["AlternativeIn"][];
             /** Confidence */
             confidence?: number | null;
             /**
@@ -7533,7 +7533,7 @@ export interface components {
              * @default discussion
              * @enum {string}
              */
-            kind: "payment_turn" | "discussion" | "closing_question";
+            kind?: "payment_turn" | "discussion" | "closing_question";
             /** Member Id */
             member_id?: string | null;
             /**
@@ -7541,7 +7541,7 @@ export interface components {
              * @default browser
              * @enum {string}
              */
-            source: "browser" | "server" | "sarvam" | "wispr" | "keypad" | "vosk";
+            source?: "browser" | "server" | "sarvam" | "wispr" | "keypad" | "vosk";
             /** Text */
             text: string;
         };
@@ -7643,7 +7643,7 @@ export interface components {
              * Said
              * @default
              */
-            said: string;
+            said?: string;
         };
         /**
          * WithdrawalIn
@@ -7658,7 +7658,7 @@ export interface components {
              * Savings Type
              * @default compulsory
              */
-            savings_type: string;
+            savings_type?: string;
         };
         /** WriteOffIn */
         WriteOffIn: {
@@ -7694,7 +7694,7 @@ export interface components {
              * Language
              * @default hi
              */
-            language: string;
+            language?: string;
             /** Notice Version */
             notice_version: string;
             /** Purposes */

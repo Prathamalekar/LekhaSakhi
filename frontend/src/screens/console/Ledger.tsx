@@ -1,12 +1,13 @@
 import { Download, Landmark, PiggyBank, Users, Vault } from 'lucide-react'
-import { api } from '../api/client'
-import type { Group, Summary } from '../api/types'
-import { AppShell, PageTitle, type NavTarget } from '../components/AppShell'
-import { Avatar } from '../components/Avatar'
-import { BooksCheckCard } from '../components/BooksCheckCard'
-import { Journal } from '../components/Journal'
-import type { Speaker } from '../voice/types'
-import { Card, rupees, Stat } from '../components/ui'
+import { SaveFile } from '../../components/SaveFile'
+import * as meetingStore from '../../store/meeting'
+import type { Group, Summary } from '../../store/types'
+import { AppShell, PageTitle, type NavTarget } from '../../components/AppShell'
+import { Avatar } from '../../components/Avatar'
+import { BooksCheckCard } from '../../components/BooksCheckCard'
+import { Journal } from '../../components/Journal'
+import type { Speaker } from '../../voice/types'
+import { Card, rupees, Stat } from '../../components/ui'
 
 /** Each member's balances, the latest meeting's confirmed amounts, and the LokOS-style CSV. */
 export function Ledger({ group, summary, onNav, speaker, meetingOpen }: {
@@ -23,10 +24,10 @@ export function Ledger({ group, summary, onNav, speaker, meetingOpen }: {
     <AppShell groupName={group.name} active="ledger" onNav={onNav} wide>
       <PageTitle title="Ledger" subtitle={summary ? `Meeting ${summary.meeting.date} ki entries aur sabka hisaab` : 'Sabka hisaab'}
         actions={summary && (
-          <a href={api.exportUrl(summary.meeting.id)} download
+          <SaveFile load={() => meetingStore.exportCsv(summary.meeting.id)} name={`meeting-${summary.meeting.number}.csv`}
             className="inline-flex items-center gap-2 rounded-2xl bg-emerald-700 px-5 py-3 text-lg font-semibold text-white shadow-lg shadow-emerald-900/20 hover:bg-emerald-800">
             <Download className="size-5" aria-hidden /> CSV (LokOS-style)
-          </a>
+          </SaveFile>
         )} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="Sadasya" value={group.members.length} icon={Users} />

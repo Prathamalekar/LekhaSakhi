@@ -1,8 +1,8 @@
 import { Mic, ShieldCheck, Sparkles, Users } from 'lucide-react'
 import { useState } from 'react'
-import type { GroupIn } from '../api/types'
-import { AppShell } from '../components/AppShell'
-import { Button, Card, ErrorNote, Field, inputClass } from '../components/ui'
+import type { GroupIn } from '../../store/types'
+import { AppShell } from '../../components/AppShell'
+import { Button, Card, ErrorNote, Field, inputClass } from '../../components/ui'
 
 /** First run: the app starts empty. Create your own group, or look around with the demo group. */
 export function Setup({ busy, error, onCreate, onDemo }: {

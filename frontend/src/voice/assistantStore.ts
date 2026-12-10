@@ -1,7 +1,7 @@
 // Shared state for the LekhaSakhi assistant dock: which mic/speaker to use, whether it may listen
 // right now, and the conversation, kept across screens (AppShell remounts on every screen change).
 import { useSyncExternalStore } from 'react'
-import type { ActionAnswer, AskOut, Id } from '../api/types'
+import type { ActionAnswer, AskOut, Id } from '../store/types'
 import type { Listener, Speaker } from './types'
 
 export interface ChatMessage {

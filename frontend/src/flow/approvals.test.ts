@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Proposal } from '../api/types'
+import type { Proposal } from '../store/types'
 import { canOpenWithTwo, left, phaseOf, rings, stageOf } from './approvals'
 
 const proposal = (o: Partial<Proposal> = {}): Proposal => ({

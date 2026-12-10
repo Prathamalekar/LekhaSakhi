@@ -157,6 +157,7 @@ RULES: dict[str, Rule] = {
     "POST /people/{person_id}/roles": _r(PEOPLE),
     "POST /roles/{role_id}/end": _r(PEOPLE, "role"),
     "POST /devices": _r(READ),                          # her own phone; any other needs manage_people
+    "POST /enrolments": _r(PEOPLE),                     # a code that binds a new phone (S4)
     "GET /devices": _r(READ),                           # her own phones; anyone's needs manage_people
     "POST /devices/{device_id}/revocations": _r(READ, "device"),   # her own lost phone, or manage_people
     "GET /members/{member_id}/consents": _r(PEOPLE, "member", own="member"),

@@ -136,7 +136,7 @@ def finish_passkey_registration(session: Session, person_id: str, credential: di
     try:
         verified = verify_registration_response(
             credential=credential, expected_challenge=from_b64url(challenge.challenge),
-            expected_rp_id=settings.webauthn_rp_id, expected_origin=list(settings.webauthn_origins),
+            expected_rp_id=settings.webauthn_rp_id, expected_origin=settings.passkey_origins(),
             require_user_verification=True)
     except (InvalidRegistrationResponse, WebAuthnException, ValueError, TypeError, KeyError):
         fail("passkey_failed", "passkey_failed", 400)
@@ -212,7 +212,7 @@ def _her_key(session: Session, credential: dict[str, Any], challenge: bytes, per
     try:
         verified = verify_authentication_response(
             credential=credential, expected_challenge=challenge,
-            expected_rp_id=settings.webauthn_rp_id, expected_origin=list(settings.webauthn_origins),
+            expected_rp_id=settings.webauthn_rp_id, expected_origin=settings.passkey_origins(),
             credential_public_key=from_b64url(key.public_key), credential_current_sign_count=key.sign_count,
             require_user_verification=True)
     except (InvalidAuthenticationResponse, WebAuthnException, ValueError, TypeError, KeyError):

@@ -65,6 +65,27 @@ class DeviceIn(BaseModel):
     integrity_token: str | None = Field(default=None, max_length=8000)
 
 
+class EnrolmentIn(BaseModel):
+    person_id: str
+    kind: str = "personal"                                    # personal | group_phone
+
+
+class EnrolmentOut(BaseModel):
+    id: str
+    code: str                   # 8 digits, shown this once; read it to her
+    person_id: str
+    kind: str
+    expires_at: datetime
+
+
+class RedeemIn(BaseModel):
+    code: str = Field(pattern=r"^[0-9]{8}$")
+    public_key: str = Field(min_length=40, max_length=400)    # base64url SPKI DER, ECDSA P-256
+    app_version: str = Field(min_length=1, max_length=40)
+    kind: str = "personal"                                    # must be the code's kind
+    integrity_token: str | None = Field(default=None, max_length=8000)
+
+
 class DeviceOut(BaseModel):
     id: str
     person_id: str

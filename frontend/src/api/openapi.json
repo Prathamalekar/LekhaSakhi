@@ -2833,6 +2833,58 @@
         "title": "DuesOut",
         "type": "object"
       },
+      "EnrolmentIn": {
+        "properties": {
+          "kind": {
+            "default": "personal",
+            "title": "Kind",
+            "type": "string"
+          },
+          "person_id": {
+            "title": "Person Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "person_id"
+        ],
+        "title": "EnrolmentIn",
+        "type": "object"
+      },
+      "EnrolmentOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "person_id": {
+            "title": "Person Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "person_id",
+          "kind",
+          "expires_at"
+        ],
+        "title": "EnrolmentOut",
+        "type": "object"
+      },
       "EntryOut": {
         "properties": {
           "amount": {
@@ -8214,6 +8266,51 @@
         "title": "RecoveryOut",
         "type": "object"
       },
+      "RedeemIn": {
+        "properties": {
+          "app_version": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "App Version",
+            "type": "string"
+          },
+          "code": {
+            "pattern": "^[0-9]{8}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "integrity_token": {
+            "anyOf": [
+              {
+                "maxLength": 8000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Integrity Token"
+          },
+          "kind": {
+            "default": "personal",
+            "title": "Kind",
+            "type": "string"
+          },
+          "public_key": {
+            "maxLength": 400,
+            "minLength": 40,
+            "title": "Public Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "public_key",
+          "app_version"
+        ],
+        "title": "RedeemIn",
+        "type": "object"
+      },
       "ReferenceIn": {
         "properties": {
           "reference": {
@@ -12531,6 +12628,84 @@
           }
         },
         "summary": "Get Directory"
+      }
+    },
+    "/api/v1/enrolments": {
+      "post": {
+        "description": "An 8-digit code that binds her new phone (or the group phone) without a token: one use,\n15 minutes. The phone redeems it at POST /enrolments/redeem.",
+        "operationId": "identity_make_code",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrolmentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrolmentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Make Code"
+      }
+    },
+    "/api/v1/enrolments/redeem": {
+      "post": {
+        "description": "A new phone sends its enrolment code and public key, and is bound. Then it signs in.",
+        "operationId": "sign_in_redeem",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Redeem"
       }
     },
     "/api/v1/group": {

@@ -112,12 +112,13 @@ def test_through_the_api_a_person_sees_only_their_groups(fresh_db, owner_engine)
 
 # Sign-in
 SIGN_IN = {("POST", "/api/sessions"), ("POST", "/api/sessions/challenge"), ("POST", "/api/sessions/refresh"),
-           ("POST", "/api/sessions/end")}
+           ("POST", "/api/sessions/end"), ("POST", "/api/enrolments/redeem")}
 
 
 def test_every_route_but_health_and_sign_in_asks_who_is_calling(fresh_db):
     """With sign-in refusing everyone, every /api route but health and sign-in must refuse too.
-    The sign-in routes make the token, so they cannot need one; without a phone's proof they refuse."""
+    The sign-in routes make the token (or bind the phone that will), so they cannot need one;
+    without a phone's proof or an enrolment code they refuse."""
     app = create_app(Settings(database_url=fresh_db, dev_sign_in=True))
 
     def nobody():

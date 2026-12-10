@@ -16,12 +16,14 @@ from ..identity import Person, current_person
 from ..identity.aadhaar import aadhaar_check
 from ..identity.consent import NOTICE_VERSION, PURPOSES, latest, notice_lines, record_consent, withdraw_consent
 from ..identity.devices import GROUP_PHONE, bind_device, get_device, request_device_revocation
+from ..identity.enrolment import make_enrolment
 from ..identity.models import Consent, Device, PersonRecord, Recovery, Role
 from ..identity.pins import check_pin, set_pin, tries_left
 from ..identity.recovery import begin_recovery, finish_recovery, get_recovery
 from ..identity.roles import (OFFICE_BEARER_ROLES, end_role, grant_role, own_members, register_person, require,
                               roles_of)
 from ..identity.schemas import (AadhaarIn, AadhaarOut, ConsentIn, ConsentOut, ConsentsOut, DeviceIn, DeviceOut,
+                                EnrolmentIn, EnrolmentOut,
                                 MeDeviceOut, MeOut, NoticeOut, PersonIn, PinCheckOut, PinIn, ReasonIn,
                                 RecoveryFinishIn, RecoveryIn, RecoveryOut, RoleIn, RoleOut, VoiceCheckOut,
                                 VoiceClipIn, VoiceEnrolIn, VoiceprintOut, WithdrawIn)
@@ -112,7 +114,7 @@ def finish_role(role_id: str, session: Session = Depends(get_session),
 
 # ---- Phones ----------------------------------------------------------------------------------
 
-def _device_out(d: Device) -> DeviceOut:
+def device_out(d: Device) -> DeviceOut:
     return DeviceOut(id=d.id, person_id=d.person_id, kind=d.kind, group_id=d.group_id, label=d.label,
                      app_version=d.app_version, integrity=d.integrity, bound_at=d.bound_at, revoked_at=d.revoked_at)
 
@@ -131,7 +133,19 @@ def add_device(body: DeviceIn, request: Request, session: Session = Depends(get_
                          checker=_provider(request, "integrity_checker"))
     audit(session, "device_bound", person.id, device.id, {"person": device.person_id, "kind": device.kind})
     session.commit()
-    return _device_out(device)
+    return device_out(device)
+
+
+@router.post("/enrolments", response_model=EnrolmentOut)
+def make_code(body: EnrolmentIn, session: Session = Depends(get_session),
+              person: Person = Depends(current_person)) -> EnrolmentOut:
+    """An 8-digit code that binds her new phone (or the group phone) without a token: one use,
+    15 minutes. The phone redeems it at POST /enrolments/redeem."""
+    group = the_group(session)
+    row, code = make_enrolment(session, body.person_id, body.kind, group_id=group.id, created_by=person.id)
+    audit(session, "enrolment_made", person.id, row.id, {"person": row.person_id, "kind": row.kind})
+    session.commit()
+    return EnrolmentOut(id=row.id, code=code, person_id=row.person_id, kind=row.kind, expires_at=row.expires_at)
 
 
 @router.get("/devices", response_model=list[DeviceOut])
@@ -143,7 +157,7 @@ def list_devices(person_id: str | None = None, session: Session = Depends(get_se
     query = select(Device).order_by(Device.bound_at)
     if person_id is not None:
         query = query.where(Device.person_id == person_id)
-    return [_device_out(d) for d in session.exec(query).all()]
+    return [device_out(d) for d in session.exec(query).all()]
 
 
 @router.post("/devices/{device_id}/revocations", response_model=ProposalOut)
@@ -321,4 +335,4 @@ def post_finish_recovery(recovery_id: str, body: RecoveryFinishIn, request: Requ
                              checker=_provider(request, "integrity_checker"))
     audit(session, "recovery_finished", person.id, device.person_id, {"recovery": recovery_id, "device": device.id})
     session.commit()
-    return _device_out(device)
+    return device_out(device)

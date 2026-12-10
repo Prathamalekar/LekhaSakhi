@@ -2114,5 +2114,25 @@
   "offline_sign_subject_unknown": {
     "speak": "जिस बात पर हस्ताक्षर हुआ, वह सर्वर पर नहीं मिली। पहले वह भेजिए।",
     "show": "Jis baat par hastakshar hua, woh server par nahi mili. Pehle woh bhejiye."
+  },
+  "enrolment_code_wrong": {
+    "speak": "यह कोड सही नहीं है। अंक फिर से ध्यान से बोलिए।",
+    "show": "Yeh code sahi nahi hai. Ank phir se dhyan se boliye."
+  },
+  "enrolment_used": {
+    "speak": "यह कोड पहले ही इस्तेमाल हो चुका है। नया कोड मांगिए।",
+    "show": "Yeh code pehle hi istemaal ho chuka hai. Naya code maangiye."
+  },
+  "enrolment_expired": {
+    "speak": "यह कोड पुराना हो गया है। नया कोड मांगिए।",
+    "show": "Yeh code purana ho gaya hai. Naya code maangiye."
+  },
+  "enrolment_locked": {
+    "speak": "गलत कोड कई बार आया, इसलिए यह कोड बंद हो गया। नया कोड मांगिए।",
+    "show": "Galat code kai baar aaya, isliye yeh code band ho gaya. Naya code maangiye."
+  },
+  "enrolment_kind_mismatch": {
+    "speak": "यह कोड दूसरे तरह के फ़ोन के लिए बना है।",
+    "show": "Yeh code doosre tarah ke phone ke liye bana hai."
   }
 }

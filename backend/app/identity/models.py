@@ -206,3 +206,22 @@ class Recovery(SQLModel, table=True):
     approved_at: datetime | None = _optional_stamp()
     finished_at: datetime | None = _optional_stamp()
     new_device_id: str | None = None
+
+
+class Enrolment(SQLModel, table=True):
+    """A single-use code that binds a new phone (S4, identity.enrolment). Only its hash is kept.
+    A code for her own phone made by a people manager belongs to that manager's group; one made by
+    the server's operator for the very first person belongs to no group (only "*" sees it)."""
+    __tablename__ = "enrolment"  # type: ignore[assignment]
+
+    id: str = _id()
+    code_hash: str = Field(index=True, max_length=64)
+    person_id: str = _ref("person", index=False)
+    kind: str                       # personal | group_phone
+    group_id: str | None = _ref("group", optional=True, index=False)
+    created_by: str
+    created_at: datetime = _stamp()
+    expires_at: datetime = Field(sa_type=DateTime(timezone=True))
+    tries: int = 0                  # wrong codes tried while this one was open
+    used_at: datetime | None = _optional_stamp()
+    device_id: str | None = _ref("device", optional=True, index=False)

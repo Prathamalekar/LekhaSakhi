@@ -174,7 +174,8 @@ each person to their groups.
 **WebAuthn settings.**
 
 - `WEBAUTHN_RP_ID` (default `localhost`).
-- `WEBAUTHN_ORIGINS`, a comma-separated list. It can hold an Android origin, see S4.
+- `WEBAUTHN_ORIGINS`, a comma-separated list of the site's addresses.
+- `ANDROID_CERT_FINGERPRINTS` and `ANDROID_PACKAGE` add the Android app's origin, see S4.
 
 ### 3.2 Frontend today [built]
 
@@ -419,22 +420,80 @@ the assertion does not check out), and the online ones (`not_waiting`, `own_requ
 the order it made them; Android's passkeys report no counter, so this matters only for a security
 key. The group phone appends signatures in the order it scanned them.
 
-### S4. Passkeys and the first phone on Android [server: to build]
+### S4. Passkeys and the first phone on Android [server: built]
 
-- **The relying party.** Production sets `WEBAUTHN_RP_ID` to the real domain. `WEBAUTHN_ORIGINS`
-  adds `android:apk-key-hash:<base64url SHA-256 of the app's signing certificate>`. That is the
-  origin Android's Credential Manager reports when the app calls it natively (decision D3).
-- **Digital Asset Links.** Serve `/.well-known/assetlinks.json` on that domain, with the app's
-  package name and its signing-certificate fingerprints (release and debug). Caddy can serve it
-  as a static file.
-- **The first phone (decision D1).** Binding needs a signed-in `manage_people` person, so the
-  first phone cannot bind itself. Add enrolment codes:
-  - `POST /api/enrolments` (an admin, or a CRP already signed in) returns
-    `{code, expires_at}`: 8 digits, single use, valid for 15 minutes, for one person and one
-    device kind.
-  - `POST /api/enrolments/redeem` with `{code, public_key, app_version, kind}` binds the device
-    and returns `DeviceOut`. It needs no token.
-  - Store a hash of the code, refuse after 5 tries, and audit every step.
+Decisions D1 (a), for phones, and D3 (a) are taken. The site is `lekhasakhi.onera.in`. The tests
+in `backend/tests/identity/test_enrolment.py` are a working client.
+
+**The relying party.** Production sets:
+
+- `WEBAUTHN_RP_ID=lekhasakhi.onera.in`
+- `WEBAUTHN_ORIGINS=https://lekhasakhi.onera.in`
+- `DEV_SIGN_IN` off. The server refuses to start with it on for a real domain.
+
+**The Android origin (D3).**
+
+- The app calls Credential Manager natively. Credential Manager reports the origin
+  `android:apk-key-hash:<base64url of the signing certificate's SHA-256>`.
+- `ANDROID_CERT_FINGERPRINTS` lists the app's signing certificates, comma-separated, in the form
+  `./gradlew signingReport` prints them (`AB:CD:...`): the release key and the debug key.
+- Each fingerprint adds one origin. Registering a passkey and signing both accept these origins
+  (`Settings.passkey_origins`).
+- A malformed fingerprint stops the server from starting, because a passkey would otherwise
+  fail without a reason.
+- `ANDROID_PACKAGE` is the app's package name (default `in.onera.lekhasakhi`).
+
+**Digital Asset Links.**
+
+- `GET /.well-known/assetlinks.json` needs no token. FastAPI serves it.
+- It names the package and the fingerprints, with the relations `handle_all_urls` and
+  `get_login_creds`. It is `[]` when no fingerprint is set.
+- Android fetches it from `https://lekhasakhi.onera.in/.well-known/assetlinks.json`. The site
+  must answer there over HTTPS, without a redirect.
+
+**Enrolment codes (D1).** Binding a phone needs a signed-in people manager, so the first phone
+cannot bind itself. A code solves that.
+
+| Step | Route | Who | What happens |
+| --- | --- | --- | --- |
+| Make | `POST /api/enrolments` `{person_id, kind}` | `manage_people` (a CRP, the bookkeeper, an office bearer) | Returns `{id, code, person_id, kind, expires_at}`. The code has 8 digits and is shown only this once: she hears it or reads it. It works once, for 15 minutes, for one person and one kind of phone. A `group_phone` code binds the maker's group's phone. The person must already have a role in the group. |
+| Redeem | `POST /api/enrolments/redeem` `{code, public_key, app_version, kind, integrity_token?}` | no token | The phone is bound as if the code's maker had bound it, with Play Integrity when it is configured. Returns `DeviceOut`. The phone then signs in as section 3.1 shows. |
+
+- **Stored.** Only a hash of the code is kept.
+- **Wrong codes.** A wrong code matches no row, so each wrong try counts against every open
+  code. After 5 wrong tries an open code is dead, and its maker makes a new one. A guesser gets at
+  most 5 tries at each code, out of 100,000,000.
+- **Refusals.**
+  - `enrolment_code_wrong` (401)
+  - `enrolment_used` (409)
+  - `enrolment_expired` (410)
+  - `enrolment_locked` (403, after 5 wrong tries)
+  - `enrolment_kind_mismatch` (422)
+  - `bind_device`'s own refusals (`device_known`, `group_phone_exists`,
+    `device_integrity_failed`)
+
+  Only a wrong code changes anything. Every other refusal leaves the code open.
+- **Audit.** Three rows: `enrolment_made`, `enrolment_refused` (with its code) and
+  `device_bound` (`by: enrolment`). Each request also leaves its `api_write` row.
+
+**The first person on a new server.** The server's operator runs:
+
+```bash
+docker compose exec app python -m app.identity.enrolment --name "Asha Devi" --group-name "Jai Maa Durga SHG"
+```
+
+- The command makes the person and the SHG, in draft, with her as its CRP.
+- It prints her code. Her phone redeems it and signs in.
+- She then fills in the SHG's profile, adds its people and makes their codes.
+- `--person <id>` makes a new code for someone who already exists.
+
+**Not built yet.**
+
+- **Console sign-in by passkey** (D1's second half, `POST /api/sessions/passkey`) waits for the
+  console part. Today a session belongs to a bound phone, so the laptop needs a session without a
+  device key, or a browser device key in WebCrypto. The console part decides which.
+- **The HTTPS site itself** (Caddy or a host in India, and the DNS record at GoDaddy) is set up
+  when the server is first hosted.
 
 ### S5. One API contract [server: built]
 
@@ -550,7 +609,7 @@ start
   ├─ GET /api/me (S1), cached for offline
   │    device.kind == "group_phone" ─▶ meeting/Home
   │    device.kind == "personal"    ─▶ me/Khata   (office bearers also see me/Approvals)
-  └─ running in a browser (no Capacitor) ─▶ console/ (web sign-in decided in D1; today DEV_SIGN_IN on localhost)
+  └─ running in a browser (no Capacitor) ─▶ console/ (passkey sign-in, D1, built with the console; today DEV_SIGN_IN on localhost)
 ```
 
 Offline, the app uses the cached `me` and the last snapshot. It never asks for sign-in while
@@ -1012,14 +1071,15 @@ S4 passkeys origin + enrolment ─▶ A4 Capacitor shell ─▶ A5 passkeys + QR
 - A4 to A6 need Android Studio, with the SDK and an emulator, on the Mac.
 - They also need one low-end Android phone (Android 9 or later, with a fingerprint sensor) for
   passkeys and voice.
-- S4 needs the production domain, to serve `assetlinks.json`.
+- Hosting needs the production domain, `lekhasakhi.onera.in` (a DNS record at GoDaddy), to
+  serve `assetlinks.json` over HTTPS.
 
 | Part | Builds | Needs | Done when |
 | --- | --- | --- | --- |
 | **S1** Roles and `/me` (built) | Section 4, S1 | none | Built: role tests for member, bookkeeper, CRP and office bearer pass on every route; `GET /api/me`, `GET /api/group/totals` |
 | **S2** Sync | Section 4, S2 and Appendix B; a migration for `device_event`, `change` and client ids | S1 | Section 4, S2 "Done when"; a whole meeting replayed from events equals the same meeting done online |
 | **S3** Offline signatures | Section 4, S3; a migration for `offline_nonce` | S2 | Section 4, S3 "Done when" |
-| **S4** Android passkeys and enrolment | Settings, `assetlinks.json`, enrolment routes and migration | S1 | A test with `tests/authenticator.py` using an `android:apk-key-hash:` origin; an enrolment test for single use, expiry and tries |
+| **S4** Android passkeys and enrolment (built) | Settings, `assetlinks.json`, enrolment routes and migration | S1 | Built: a passkey with an `android:apk-key-hash:` origin counts only when its certificate is set; enrolment tests for single use, expiry, tries and the operator's first code |
 | **S5** Contract (built) | `/api/v1`, `operation_id`s, response models, the CI drift check, the withdrawal route, the `Idempotency-Key` store | S1 | Built: generated types compile; both drift checks failed on purpose once |
 | **A1** Restructure | The section 5.1 folders, the generated client, the token-aware `api/client.ts`, the `store/` online implementations of section 8, the turn machine moved to `/api/turns/*`, routing by mode | S1, S5 | `npm test && npm run build` pass; the browser app runs a full meeting on the new routes; no screen calls `fetch` |
 | **A2** Offline core | Section 7, with a storage interface (in-memory for Vitest, SQLCipher in A4) and canonical JSON and hash fixtures shared with the server | S2, A1 | Vitest: an offline meeting is appended, flushed to a test server (CI starts the backend) and gives the same books as online; a repeat flush is all `duplicate` |
@@ -1056,10 +1116,10 @@ Each needs a person's answer before its part starts. The recommended choice is f
 
 | # | Question | Options | Affects |
 | --- | --- | --- | --- |
-| D1 | How does the first phone bind, and how does the console sign in? | (a) Enrolment codes from an admin or CRP (S4), and console sign-in by passkey on the laptop (WebAuthn, new `POST /api/sessions/passkey`). (b) A QR from an already-signed-in phone. | S4, A4, console |
-| D2 | What does an offline signature sign? | (a) The request event's hash (S3). (b) The proposal's payload hash, computed on the phone the server's way (fragile). | S3, A5 |
-| D3 | Passkeys on Android | (a) Native Credential Manager through our plugin, with the server accepting the `android:apk-key-hash:` origin. (b) WebView WebAuthn (`androidx.webkit`) with Capacitor's hostname set to the real domain. | S4, A5 |
-| D4 | How long may an offline approval wait for sync? | 72 hours (recommended), 24 hours, or 7 days (the `withdrawal` rule's own lifetime) | S3 |
+| D1 | How does the first phone bind, and how does the console sign in? | **Taken: (a).** (a) Enrolment codes from an admin or CRP (S4), and console sign-in by passkey on the laptop (WebAuthn, new `POST /api/sessions/passkey`). (b) A QR from an already-signed-in phone. | S4, A4, console |
+| D2 | What does an offline signature sign? | **Taken: (a).** (a) The request event's hash (S3). (b) The proposal's payload hash, computed on the phone the server's way (fragile). | S3, A5 |
+| D3 | Passkeys on Android | **Taken: (a).** (a) Native Credential Manager through our plugin, with the server accepting the `android:apk-key-hash:` origin. (b) WebView WebAuthn (`androidx.webkit`) with Capacitor's hostname set to the real domain. | S4, A5 |
+| D4 | How long may an offline approval wait for sync? | **Taken: 72 hours.** 72 hours (recommended), 24 hours, or 7 days (the `withdrawal` rule's own lifetime) | S3 |
 | D5 | What happens to unsent events on a lost phone? | (a) They are lost; the meeting is re-entered from paper. (b) An encrypted backup to her own Google account (adds risk) | A2, recovery |
 | D6 | What may a member see of the group? | (a) Group totals and meeting list, never another member's balance. (b) Also the member list with no amounts | S1, me/ |
 | D7 | Minimum Android version | 9 (spec). Check passkeys through Play services on the test phone; if they fail, raise the minimum to 10. | A4 |
@@ -1162,6 +1222,7 @@ that way instead of editing it by hand.
 | `GET /api/v1/roles` | read_group |  |  | RoleOut[] |
 | `POST /api/v1/devices/{device_id}/revocations` | read_group |  | `ReasonIn` {reason: str} | ProposalOut |
 | `POST /api/v1/devices` | read_group |  | `DeviceIn` {app_version: str, integrity_token?: str \| null, kind?: str, label?: str, person_id: str, public_key: str} | DeviceOut |
+| `POST /api/v1/enrolments` | manage_people |  | `EnrolmentIn` {kind?: str, person_id: str} | EnrolmentOut |
 | `POST /api/v1/members/{member_id}/aadhaar-check` | manage_people |  | `AadhaarIn` {method: str, token: str} | AadhaarOut |
 | `POST /api/v1/members/{member_id}/consents/{purpose}/withdraw` | manage_people |  | `WithdrawIn` {said?: str} | ConsentsOut |
 | `POST /api/v1/members/{member_id}/consents` | manage_people |  | `app__identity__schemas__ConsentIn` {language?: str, notice_version: str, purposes: str[], said: str} | ConsentsOut |
@@ -1346,6 +1407,7 @@ that way instead of editing it by hand.
 
 | Method and path | Who | Query | Body | Returns |
 | --- | --- | --- | --- | --- |
+| `POST /api/v1/enrolments/redeem` | no token (open) |  | `RedeemIn` {app_version: str, code: str, integrity_token?: str \| null, kind?: str, public_key: str} | DeviceOut |
 | `POST /api/v1/sessions/challenge` | no token (open) |  | `DeviceChallengeIn` {device_id: str} | DeviceChallengeOut |
 | `POST /api/v1/sessions/end` | no token (open) |  |  | nothing (204) |
 | `POST /api/v1/sessions/refresh` | no token (open) |  | `RefreshIn` {challenge: str, refresh_token: str, signature: str} | TokensOut |

@@ -626,6 +626,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/enrolments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Code
+         * @description An 8-digit code that binds her new phone (or the group phone) without a token: one use,
+         *     15 minutes. The phone redeems it at POST /enrolments/redeem.
+         */
+        post: operations["identity_make_code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/enrolments/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redeem
+         * @description A new phone sends its enrolment code and public key, and is bound. Then it signs in.
+         */
+        post: operations["sign_in_redeem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/group": {
         parameters: {
             query?: never;
@@ -4438,6 +4479,32 @@ export interface components {
             /** Voluntary */
             voluntary: number;
         };
+        /** EnrolmentIn */
+        EnrolmentIn: {
+            /**
+             * Kind
+             * @default personal
+             */
+            kind: string;
+            /** Person Id */
+            person_id: string;
+        };
+        /** EnrolmentOut */
+        EnrolmentOut: {
+            /** Code */
+            code: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Person Id */
+            person_id: string;
+        };
         /** EntryOut */
         EntryOut: {
             /** Amount */
@@ -6478,6 +6545,22 @@ export interface components {
             proposal_id: string;
             /** Reason */
             reason: string;
+        };
+        /** RedeemIn */
+        RedeemIn: {
+            /** App Version */
+            app_version: string;
+            /** Code */
+            code: string;
+            /** Integrity Token */
+            integrity_token?: string | null;
+            /**
+             * Kind
+             * @default personal
+             */
+            kind: string;
+            /** Public Key */
+            public_key: string;
         };
         /** ReferenceIn */
         ReferenceIn: {
@@ -8684,6 +8767,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DirectoryOut"];
+                };
+            };
+        };
+    };
+    identity_make_code: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrolmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrolmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_in_redeem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedeemIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

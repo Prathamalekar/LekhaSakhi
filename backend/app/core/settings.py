@@ -18,6 +18,9 @@ import os
 from dataclasses import dataclass, field
 from functools import lru_cache
 
+import base64
+import re
+
 import httpx
 
 APP_VERSION = "0.1.0"
@@ -28,6 +31,8 @@ DEFAULT_GEMINI_FALLBACK = "gemini-3.5-flash-lite"
 DEFAULT_DATABASE_URL = "postgresql+psycopg://lekhasakhi:lekhasakhi@localhost:5433/lekhasakhi"
 DEFAULT_VAULT_PATH = "secret/data/lekhasakhi"
 DEFAULT_WEBAUTHN_ORIGINS = ("http://localhost:8080", "http://localhost:5173")   # KV v2: <mount>/data/<name>
+DEFAULT_ANDROID_PACKAGE = "in.onera.lekhasakhi"
+ANDROID_ORIGIN = "android:apk-key-hash:"
 SECRET_NAMES = ("DATABASE_URL", "SARVAM_API_KEY", "WISPR_API_KEY", "GEMINI_API_KEY", "FIELD_ENCRYPTION_KEY")
 log = logging.getLogger("lekhasakhi.settings")
 
@@ -48,6 +53,26 @@ def _int(name: str, default: int, low: int, high: int) -> int:
         return min(high, max(low, int(_env(name, str(default)))))
     except ValueError:
         return default
+
+
+def android_fingerprints(value: str) -> tuple[str, ...]:
+    """The app's signing-certificate SHA-256 fingerprints, as Android prints them (AB:CD:...),
+    comma-separated. A malformed one stops the app: a passkey would silently never verify."""
+    out = []
+    for raw in value.split(","):
+        hex_digits = raw.strip().replace(":", "").upper()
+        if not hex_digits:
+            continue
+        if not re.fullmatch(r"[0-9A-F]{64}", hex_digits):
+            raise ValueError("ANDROID_CERT_FINGERPRINTS: each must be a SHA-256 fingerprint (32 bytes, AB:CD:...)")
+        out.append(":".join(hex_digits[i:i + 2] for i in range(0, 64, 2)))
+    return tuple(out)
+
+
+def android_origin(fingerprint: str) -> str:
+    """The origin Android's Credential Manager reports for an app signed with this certificate."""
+    digest = bytes.fromhex(fingerprint.replace(":", ""))
+    return ANDROID_ORIGIN + base64.urlsafe_b64encode(digest).decode().rstrip("=")
 
 
 def read_vault(addr: str, token: str, path: str = DEFAULT_VAULT_PATH, timeout: float = 5.0) -> dict[str, str]:
@@ -105,6 +130,11 @@ class Settings:
     webauthn_rp_id: str = "localhost"
     webauthn_rp_name: str = "Lekha Sakhi"
     webauthn_origins: tuple[str, ...] = DEFAULT_WEBAUTHN_ORIGINS
+    # The Android app (S4). Its passkeys come through Credential Manager, which reports the
+    # origin android:apk-key-hash:<signing certificate>, so each fingerprint adds one origin and
+    # is listed in /.well-known/assetlinks.json. Empty: no Android app is linked.
+    android_package: str = DEFAULT_ANDROID_PACKAGE
+    android_cert_fingerprints: tuple[str, ...] = ()
     # Sign-in. Requests with a device-bound access token act as that person. Off by default: every
     # request needs a token. On (DEV_SIGN_IN=true), a request without a token runs as the local
     # development user; the browser screens have no sign-in yet, so docker-compose turns it on for
@@ -140,9 +170,15 @@ class Settings:
             webauthn_rp_name=_env("WEBAUTHN_RP_NAME", "Lekha Sakhi"),
             webauthn_origins=tuple(o.strip().rstrip("/") for o in _env("WEBAUTHN_ORIGINS", "").split(",")
                                    if o.strip()) or DEFAULT_WEBAUTHN_ORIGINS,
+            android_package=_env("ANDROID_PACKAGE", DEFAULT_ANDROID_PACKAGE),
+            android_cert_fingerprints=android_fingerprints(_env("ANDROID_CERT_FINGERPRINTS", "")),
             dev_sign_in=_flag(os.getenv("DEV_SIGN_IN"), False),
             field_encryption_key=secrets["FIELD_ENCRYPTION_KEY"],
         )
+
+    def passkey_origins(self) -> list[str]:
+        """Every origin a passkey may come from: the site's addresses and the Android app's."""
+        return [*self.webauthn_origins, *(android_origin(f) for f in self.android_cert_fingerprints)]
 
     def status(self, provider: str) -> str:
         if provider == "browser":

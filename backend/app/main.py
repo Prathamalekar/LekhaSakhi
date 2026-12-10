@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from .approvals.expiry import expiry_loop
 from .core.audit import install_audit
@@ -86,6 +86,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.include_router(module.router, prefix=prefix, include_in_schema=documented,
                                dependencies=[Depends(check_access)] if guarded else None,
                                generate_unique_id_function=operation_id(module.__name__))
+
+    # Digital Asset Links (S4): Android trusts the app's passkeys for this site only if the site
+    # names the app's package and signing certificates here. Empty when no app is configured.
+    @app.get("/.well-known/assetlinks.json", include_in_schema=False)
+    def assetlinks() -> JSONResponse:
+        if not settings.android_cert_fingerprints:
+            return JSONResponse([])
+        return JSONResponse([{
+            "relation": ["delegate_permission/common.handle_all_urls",
+                         "delegate_permission/common.get_login_creds"],
+            "target": {"namespace": "android_app", "package_name": settings.android_package,
+                       "sha256_cert_fingerprints": list(settings.android_cert_fingerprints)},
+        }])
 
     # Keep this route LAST: it serves the screens and falls back to index.html.
     @app.get("/{full_path:path}", include_in_schema=False)

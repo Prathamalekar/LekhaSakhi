@@ -44,6 +44,16 @@ dependencies {
     // The phone's encrypted database (docs/ANDROID_APP.md 5.2): SQLCipher, opened by our LocalDb plugin.
     implementation "net.zetetic:sqlcipher-android:${rootProject.ext.sqlcipherVersion}@aar"
     implementation "androidx.sqlite:sqlite:${rootProject.ext.androidxSqliteVersion}"
+    // QR scanning with no network (A5): CameraX, and ML Kit's barcode model bundled in the app.
+    implementation "androidx.camera:camera-camera2:${rootProject.ext.cameraxVersion}"
+    implementation "androidx.camera:camera-lifecycle:${rootProject.ext.cameraxVersion}"
+    implementation "androidx.camera:camera-view:${rootProject.ext.cameraxVersion}"
+    implementation "com.google.mlkit:barcode-scanning:${rootProject.ext.mlkitBarcodeVersion}"
+    // Passkeys (A5, D3): Credential Manager, with Play services' passkey provider.
+    implementation "androidx.credentials:credentials:${rootProject.ext.credentialsVersion}"
+    implementation "androidx.credentials:credentials-play-services-auth:${rootProject.ext.credentialsVersion}"
+    // Tests only: draws QR codes for the scanner's model to read.
+    androidTestImplementation "com.google.zxing:core:${rootProject.ext.zxingVersion}"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

@@ -634,7 +634,7 @@ offline: tokens are needed only to sync.
 
 ---
 
-## 6. Native layer (`native/`) [app: device key, secure store and database built in A4; passkeys, QR, screen security and integrity in A5 and A8]
+## 6. Native layer (`native/`) [app: device key, secure store and database built in A4; QR and passkeys in A5; screen security and integrity in A8]
 
 `native/deviceKey.ts` holds the `DeviceKey` interface below, which signs only the two prefixes,
 and `native/webDeviceKey.ts` a WebCrypto version for the browser and tests.
@@ -654,6 +654,30 @@ and `native/webDeviceKey.ts` a WebCrypto version for the browser and tests.
 - `store/device.ts` wires them at start: `useThisPhone` (session on the Keystore key and the
   secure store), `startGroupPhone` (the event log in the database, synced every 30 seconds while
   the app is open), `keptPhrases`.
+
+**Built in A5 (11 December 2026).**
+
+- `QrScanner` (`QrScannerPlugin.java`, `QrScanActivity.java`, `QrFrames.java`): `scan({prompt})`
+  asks for the camera once, then reads QR codes with CameraX and ML Kit's bundled barcode model
+  (no network) until it has every frame of one payload, and returns them; closed, it says
+  `cancelled`. TS: `native/qr.ts` (`scanFrames`, and `qrMatrix`, which draws with
+  `qrcode-generator`).
+- `Passkeys` (`PasskeysPlugin.java`): `create` and `get` hand WebAuthn's JSON to Credential
+  Manager and give its JSON back; a closed prompt says `cancelled`. TS: `native/passkeys.ts`.
+  `store/approvals.ts` uses it on Android (registering her passkey and signing online) and
+  `store/offlineApproval.ts` for signing by QR.
+- Frames (`offline/qrFrames.ts`): `LS1:<n>/<total>:<crc32>:<data>`, the payload's canonical JSON,
+  deflated and base64url, 600 characters to a frame; the reader takes them in any order and
+  checks the CRC.
+- The ask and the answer (`offline/offlineSign.ts`): `askQr`/`readAsk` carry the S3 subject, the
+  nonce, its time and the line to read; `answerQr`/`readAnswer` carry her person id, decision,
+  reason and passkey assertion, and must match the ask.
+- `flow/offlineApproval.ts`: the group phone's `asker` (show, scan her answer, check, done at
+  three) and her phone's `signer` (scan, hear, haan or nahi with a reason, fingerprint, show
+  her answer). Screens: `components/QrApprovalPanel.tsx` on the meeting's opening and its seal,
+  and `screens/me/ScanToApprove.tsx` ("QR se manzoori" on her home).
+- `QrScanTest.java`: on the phone, ML Kit reads a full 600-character frame drawn by zxing, and
+  the frame collector keeps it.
 
 Each function is a TypeScript wrapper over a Capacitor plugin. In the browser it falls back to
 Web APIs, or reports `unavailable`.
@@ -706,8 +730,7 @@ worked), download the zip named in `gradle/wrapper/gradle-wrapper.properties` wi
 
 - **Voice.** The code is typed: saying it waits for on-device listening (A6). The phone's WebView
   has no Hindi voice, so lines are shown, not spoken, until Android TTS (A6).
-- **Passkeys** in the app (the meeting's opening and her approvals) are A5; the WebView says
-  passkeys are not there.
+- **Passkeys** in the app: built in A5 (section 6.3 says what waits).
 - **A revoked phone** is not wiped yet: `DeviceKey.forget`, `LocalDb.destroy` and
   `secureStore.remove` exist, and A8 calls them on a `device_revoked` answer.
 - **Release build.** No release signing key, certificate pins, launcher icon or CI Android build
@@ -716,6 +739,24 @@ worked), download the zip named in `gradle/wrapper/gradle-wrapper.properties` wi
   meeting started offline on a day that is not in the calendar uses the snapshot's dues, which
   are for the next planned meeting.
 - **D7.** Android 9 (API 28) is the minimum; passkeys on it are checked in A5.
+
+### 6.3 What A5 leaves for later
+
+- **Passkeys are not yet tried on a phone.** They need the hosted site: Credential Manager checks
+  `https://<rp id>/.well-known/assetlinks.json`, and the server accepts the app's origin only once
+  `ANDROID_CERT_FINGERPRINTS` names its certificate (`./gradlew signingReport` gives the debug
+  one). Until then, signing by QR is checked in Vitest with a software passkey, and against a
+  real server by `scripts/live-sync.sh`; the camera reading frames is checked on the phone.
+- **Her phone trusts the line in the ask.** She hears what the group phone wrote; her signature
+  is over the request event's hash, so the server refuses it if the event differs, but a group
+  phone that lied in the line alone is caught only by the others reading the same QR.
+- **The group phone check is in the store, not the plugin.** The group phone refuses to sign by
+  QR in `store/offlineApproval.ts`; the native plugin itself does not know which phone it is on
+  (A8).
+- **"Manzoor, jaanch baaki".** After three yeses the meeting opens on the phone; the server checks
+  each signature at sync, and a refused one shows in the outbox like any refused event.
+- **The seal** asked by QR is made by the server when the phone syncs; until then the screen says
+  the three said yes and the seal waits.
 
 ---
 
@@ -1226,7 +1267,7 @@ S4 passkeys origin + enrolment ─▶ A4 Capacitor shell ─▶ A5 passkeys + QR
 | **A2** Offline core (built) | Section 7, with a storage interface (in-memory for Vitest, SQLCipher in A4) and canonical JSON and hash fixtures shared with the server | S2, A1 | Built (see section 7 for what waits for A3 and A4). Vitest: an offline meeting is appended, flushed to a test server (CI starts the backend) and gives the same books as online; a repeat flush is all `duplicate` |
 | **A3** Local parser and read-back (built) | Section 9, `voice/parse/` and `voice/readback/` in TS, plus the server-generated `readback.json` | none | Built: corpus at 0.95 or better in each category, and every parse and read-back answer identical to the server's fixtures |
 | **A4** Android shell (built) | `android/`, Capacitor config, `DeviceKey` and `SecureStore` plugins, SQLCipher, enrolment and sign-in screens | S4, A1 | Built and checked on a vivo phone (Android 14): enrolled as the group phone, signed in with the Keystore key, Home from the snapshot, Home again after a restart with no server, a meeting started (its event signed in DER and accepted); the database file is ciphertext and a wrong key cannot open it |
-| **A5** Passkeys and QR | `Passkeys` plugin, `signWithFingerprint`, `signOffline`, `qr.show`, `qr.scan`, `offlineApprovalMachine` | S3, S4, A4 | An office bearer signs online on her phone; three sign by QR in airplane mode and the server accepts them on sync |
+| **A5** Passkeys and QR (QR built; passkeys wait for hosting) | `Passkeys` plugin, `signWithFingerprint`, `signOffline`, `qr.show`, `qr.scan`, `offlineApprovalMachine` | S3, S4, A4 | QR built: three sign by QR with no network (software passkey) and a real server accepts them on sync (`live-sync.sh`); ML Kit reads a full frame on the phone. Waiting: an office bearer signing with her phone's passkey, online and by QR (section 6.3) |
 | **A6** On-device voice | `Sherpa` plugin (VAD and ASR), model download per language, cached clips, Android TTS | A3, A4 | A turn in airplane mode by voice; read-back starts within 1.5 s on the test phone |
 | **A7** Screens | Section 11, one screen per sub-part; each with its machine and tests | A1 (online), A2 (offline) | Each screen's "Done when"; stage acceptance, section 12.4 |
 | **A8** Hardening | Section 14 checklist, CI Android build, MobSF | all | Checklist ticked; CI green |

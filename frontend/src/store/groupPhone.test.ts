@@ -9,6 +9,7 @@ import type { Phone } from '../offline/log'
 import { readBack } from '../voice/readback'
 import { knownOffline, useGroupPhone } from './groupPhone'
 import * as meetingStore from './meeting'
+import { askOffline } from './offlineApproval'
 
 const SUNITA = '01JD000000000000000000000S'
 const MEENA = '01JD000000000000000000000M'
@@ -70,6 +71,18 @@ describe.each(STORAGES)('the meeting on the group phone, with no network (%s)', 
     expect(s.members.find((x) => x.member_id === SUNITA)).toMatchObject({ status: 'confirmed', savings: 1050 })
     expect(s.members.find((x) => x.member_id === MEENA)).toMatchObject({ status: 'waiting' })
     expect((await p.storage.events()).every((e) => e.status === 'waiting')).toBe(true)
+  })
+
+  it('the seal request waits for its QR answers: asked again, it is the same one, read with today\'s totals', async () => {
+    const p = await groupPhone(make)
+    useGroupPhone(p)
+    down()
+    const m = await meetingStore.startMeeting({ date: '2026-12-11' })
+    const first = await meetingStore.requestSeal(m.id)
+    expect((await meetingStore.requestSeal(m.id)).id).toBe(first.id)
+    const ask = await askOffline(m.id, 'meeting.seal_requested')
+    expect(ask.ask.subject_event_id).toBe(first.id)
+    expect(ask.line.show).toContain('kul jama ₹0')
   })
 
   it('a meeting started with no date is today\'s in India, as online, not the next planned one', async () => {

@@ -84,7 +84,8 @@ contract), `store/` (the only door to the server: screens import data and types 
 `components/`, `offline/` (the group phone's signed event log, outbox and change feed; its canonical JSON
 is checked against the server's by `offline/canonical.fixtures.json`; on the phone it lives in SQLCipher through
 `offline/sqlStorage.ts`), `native/` (the device key, which signs only `lekhasakhi:device:` and
-`lekhasakhi:event:`, the secure store and the database, over our own Java plugins) and `testing/` (test-only,
+`lekhasakhi:event:`, the secure store, the database, the QR scanner and passkeys, over our own Java plugins;
+approvals by QR with no network are `store/offlineApproval.ts`, frames in `offline/qrFrames.ts`) and `testing/` (test-only,
 such as a software passkey and Node's SQLite).
 The Android app is `frontend/android` (Capacitor; plugins in `app/src/main/java/in/onera/lekhasakhi/plugins`):
 `npm run android:sync`, then `cd android && ./gradlew assembleDebug` with `JAVA_HOME` set to Android Studio's

@@ -6,6 +6,8 @@ import com.getcapacitor.BridgeActivity;
 
 import in.onera.lekhasakhi.plugins.DeviceKeyPlugin;
 import in.onera.lekhasakhi.plugins.LocalDbPlugin;
+import in.onera.lekhasakhi.plugins.PasskeysPlugin;
+import in.onera.lekhasakhi.plugins.QrScannerPlugin;
 import in.onera.lekhasakhi.plugins.SecureStorePlugin;
 
 public class MainActivity extends BridgeActivity {
@@ -16,6 +18,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DeviceKeyPlugin.class);
         registerPlugin(SecureStorePlugin.class);
         registerPlugin(LocalDbPlugin.class);
+        registerPlugin(QrScannerPlugin.class);
+        registerPlugin(PasskeysPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

@@ -1,12 +1,15 @@
 // Opening the meeting: the three office bearers each touch their fingerprint. If only two came,
-// they open it with a spoken reason, and the meeting is marked as opened by two.
+// they open it with a spoken reason, and the meeting is marked as opened by two. On the group phone
+// with no network they approve by QR instead (QrApprovalPanel), and the server checks it at sync.
 import { ArrowLeft, DoorOpen, Mic, Plus, UserCog } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import * as approvals from '../../store/approvals'
 import * as meetingStore from '../../store/meeting'
+import { canAskByQr } from '../../store/offlineApproval'
 import { ApiError } from '../../store/types'
 import type { Group, Meeting, OfficeBearers, Proposal } from '../../store/types'
 import { AppShell, PageTitle } from '../../components/AppShell'
+import { QrApprovalPanel } from '../../components/QrApprovalPanel'
 import { SignPanel } from '../../components/SignPanel'
 import { Button, Card, ErrorNote, inputClass } from '../../components/ui'
 import { canOpenWithTwo, phaseOf } from '../../flow/approvals'
@@ -31,15 +34,23 @@ export function Quorum({ group, meeting, speaker, listener, onOpened, onBack, on
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+  const byQr = canAskByQr()
 
   useEffect(() => {
     let alive = true
     Promise.all([approvals.officeBearers(),
       meeting.opening_proposal_id ? approvals.proposal(meeting.opening_proposal_id) : Promise.resolve(null)])
       .then(([ob, p]) => { if (alive) { setBearers(ob); setProposal(p) } })
-      .catch((err) => { if (alive) setError(message(err)) })
+      // On the group phone with no network, the QR panel below is the way in.
+      .catch((err) => { if (alive && !(byQr && err instanceof ApiError && err.status === 0)) setError(message(err)) })
+      .finally(() => { if (alive) setLoaded(true) })
     return () => { alive = false }
-  }, [meeting.opening_proposal_id])
+  }, [meeting.opening_proposal_id, byQr])
+
+  const openedByQr = useCallback(() => {
+    meetingStore.meeting(meeting.id).then(onOpened, (err) => setError(message(err)))
+  }, [meeting.id, onOpened])
 
   async function changed(next: Proposal) {
     setProposal(next)
@@ -88,6 +99,10 @@ export function Quorum({ group, meeting, speaker, listener, onOpened, onBack, on
       )}
 
       {proposal && <SignPanel key={proposal.id} proposal={proposal} speaker={speaker} onChange={(p) => void changed(p)} />}
+
+      {byQr && loaded && meeting.status === 'opening' && (
+        <QrApprovalPanel meetingId={meeting.id} subject="meeting.started" speaker={speaker} startOpen={!proposal} onDone={openedByQr} />
+      )}
 
       {(stopped || (!proposal && bearers)) && (
         <Card className="space-y-3">

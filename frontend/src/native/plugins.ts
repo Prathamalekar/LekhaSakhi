@@ -26,6 +26,19 @@ export interface LocalDbPlugin {
   destroy(): Promise<void>
 }
 
+export interface QrScannerPlugin {
+  /** Every frame of one payload (offline/qrFrames.ts), or cancelled. */
+  scan(options: { prompt: string }): Promise<{ frames: string[]; cancelled: boolean }>
+}
+
+export interface PasskeysPlugin {
+  /** Credential Manager: requestJson is WebAuthn's options as JSON; responseJson the credential. */
+  create(options: { requestJson: string }): Promise<{ responseJson: string; cancelled: boolean }>
+  get(options: { requestJson: string }): Promise<{ responseJson: string; cancelled: boolean }>
+}
+
 export const DeviceKeyNative = registerPlugin<DeviceKeyPlugin>('DeviceKey')
+export const QrScannerNative = registerPlugin<QrScannerPlugin>('QrScanner')
+export const PasskeysNative = registerPlugin<PasskeysPlugin>('Passkeys')
 export const SecureStoreNative = registerPlugin<SecureStorePlugin>('SecureStore')
 export const LocalDbNative = registerPlugin<LocalDbPlugin>('LocalDb')

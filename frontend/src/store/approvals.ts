@@ -2,7 +2,9 @@
 // In the browser a signature is a WebAuthn passkey (api/passkey). On Android the native Passkeys
 // plugin replaces it in A5; signing offline by QR comes with it.
 import { call } from '../api/client'
-import { createPasskey, signWithPasskey } from '../api/passkey'
+import { createPasskey, PasskeyError, passkeysAvailable as inBrowser, signWithPasskey } from '../api/passkey'
+import { createPasskeyNative, PasskeyCancelled, signWithPasskeyNative } from '../native/passkeys'
+import { onAndroid } from '../native/platform'
 import type { Id, Involved, Json, Line, OfficeBearers, Proposal, ProposalStatusOut, Role } from '../api/types'
 
 /** The proposals she is asked to sign, or consent to, or that she asked for. */
@@ -28,12 +30,26 @@ export function why(id: Id): Promise<Line> {
   return call('get', '/proposals/{proposal_id}/why', { path: { proposal_id: id } })
 }
 
+/** On Android the app's own Passkeys plugin (Credential Manager, D3); in the browser, WebAuthn. */
+function native(run: (options: Json) => Promise<Json>): (options: Json) => Promise<Json> {
+  return async (options) => {
+    try {
+      return await run(options)
+    } catch (err) {
+      if (err instanceof PasskeyCancelled) throw new PasskeyError('Angootha nahi laga, ya samay nikal gaya. Dobara dabaiye.')
+      throw new PasskeyError('Angootha nahi chal paaya. Dobara koshish kijiye.')
+    }
+  }
+}
+const signNow = (options: Json) => (onAndroid() ? native(signWithPasskeyNative) : signWithPasskey)(options)
+const createNow = (options: Json) => (onAndroid() ? native(createPasskeyNative) : createPasskey)(options)
+
 /** Her fingerprint on this phone signs the proposal's hash (her passkey). */
 export async function sign(proposalId: Id, personId: Id, decision: 'approve' | 'reject' = 'approve', reason = ''): Promise<Proposal> {
   const options = await call('post', '/proposals/{proposal_id}/signatures/options', {
     path: { proposal_id: proposalId }, body: { person_id: personId },
   }) as Json
-  const credential = await signWithPasskey(options)
+  const credential = await signNow(options)
   return call('post', '/proposals/{proposal_id}/signatures', {
     path: { proposal_id: proposalId }, body: { credential, decision, reason },
   })
@@ -83,10 +99,13 @@ export function addPasskey(personId: Id, credential: Json, deviceLabel = ''): Pr
   return call('post', '/people/{person_id}/passkeys', { path: { person_id: personId }, body: { credential, device_label: deviceLabel } })
 }
 
-export { PasskeyError, passkeysAvailable } from '../api/passkey'
+export { PasskeyError }
+
+/** Whether this phone or browser can make and use her passkey. */
+export const passkeysAvailable = (): boolean => onAndroid() || inBrowser()
 
 /** Her fingerprint becomes her signature on this device: a new passkey, kept by the server. */
 export async function registerPasskey(personId: Id, deviceLabel = ''): Promise<Line> {
-  const credential = await createPasskey(await passkeyOptions(personId))
+  const credential = await createNow(await passkeyOptions(personId))
   return addPasskey(personId, credential, deviceLabel)
 }

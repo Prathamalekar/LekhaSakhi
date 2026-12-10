@@ -15,4 +15,8 @@ ext {
     cordovaAndroidVersion = '15.1.0'
     sqlcipherVersion = '4.21.0'
     androidxSqliteVersion = '2.7.1'
+    cameraxVersion = '1.7.0'
+    mlkitBarcodeVersion = '17.3.0'
+    credentialsVersion = '1.6.0'
+    zxingVersion = '3.5.4'
 }

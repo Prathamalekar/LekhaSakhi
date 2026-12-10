@@ -79,6 +79,94 @@
   "speak": "किस्त लोन से ज़्यादा है, इसलिए बाकी रकम बचत में जाएगी।",
   "show": "Kisht loan se zyada hai, isliye baaki rakam bachat mein jayegi."
  },
+ "proposal_unknown": {
+  "speak": "यह प्रस्ताव नहीं मिला।",
+  "show": "Yeh prastaav nahi mila."
+ },
+ "proposal_already_decided": {
+  "speak": "यह प्रस्ताव पहले ही तय हो चुका है।",
+  "show": "Yeh prastaav pehle hi tay ho chuka hai."
+ },
+ "proposal_changed": {
+  "speak": "यह प्रस्ताव बदला गया है, इस पर मंज़ूरी नहीं हो सकती।",
+  "show": "Yeh prastaav badla gaya hai, is par manzoori nahi ho sakti."
+ },
+ "proposal_not_approved": {
+  "speak": "यह प्रस्ताव अभी मंज़ूर नहीं हुआ।",
+  "show": "Yeh prastaav abhi manzoor nahi hua."
+ },
+ "proposal_loan": {
+  "speak": "{name} जी को {amount} रुपये का लोन।",
+  "show": "{name} ji ko {amount} ka loan."
+ },
+ "proposal_withdrawal": {
+  "speak": "{name} जी की बचत से {amount} रुपये वापस।",
+  "show": "{name} ji ki bachat se {amount} wapas."
+ },
+ "proposal_deposit": {
+  "speak": "{name} जी की बचत में {amount} रुपये जमा।",
+  "show": "{name} ji ki bachat mein {amount} jama."
+ },
+ "proposal_correction": {
+  "speak": "{name} जी की {amount} रुपये की एंट्री रद्द करें। कारण: {reason}।",
+  "show": "{name} ji ki {amount} ki entry radd karein. Kaaran: {reason}."
+ },
+ "proposal_meeting_open": {
+  "speak": "{date} की बैठक नंबर {number} शुरू करें।",
+  "show": "{date} ki baithak number {number} shuru karein."
+ },
+ "proposal_meeting_seal": {
+  "speak": "बैठक नंबर {number} बंद करके मुहर लगाएँ। आज कुल जमा {total} रुपये, गिना हुआ नकद {counted} रुपये।",
+  "show": "Baithak number {number} band karke muhar lagaayein. Aaj kul jama {total}, gina hua nakad {counted}."
+ },
+ "proposal_office_bearers": {
+  "speak": "नए पदाधिकारी: अध्यक्ष {president}, सचिव {secretary}, कोषाध्यक्ष {treasurer}।",
+  "show": "Naye padadhikari: adhyaksh {president}, sachiv {secretary}, koshadhyaksh {treasurer}."
+ },
+ "proposal_pause_money": {
+  "speak": "समूह का पैसा अभी रोक दें।",
+  "show": "Samooh ka paisa abhi rok dein."
+ },
+ "proposal_resume_money": {
+  "speak": "समूह का पैसा फिर से चालू करें।",
+  "show": "Samooh ka paisa phir se chaalu karein."
+ },
+ "proposal_status_draft": {
+  "speak": "सदस्य की हाँ का इंतज़ार है।",
+  "show": "Sadasya ki haan ka intezaar hai."
+ },
+ "proposal_status_approved": {
+  "speak": "मंज़ूर हो गया।",
+  "show": "Manzoor ho gaya."
+ },
+ "proposal_status_executed": {
+  "speak": "मंज़ूर हुआ और दर्ज हो गया।",
+  "show": "Manzoor hua aur darj ho gaya."
+ },
+ "proposal_status_rejected": {
+  "speak": "मंज़ूर नहीं हुआ।",
+  "show": "Manzoor nahi hua."
+ },
+ "proposal_status_rejected_because": {
+  "speak": "मंज़ूर नहीं हुआ। कारण: {reason}",
+  "show": "Manzoor nahi hua. Kaaran: {reason}"
+ },
+ "proposal_status_failed": {
+  "speak": "नहीं हो पाया।",
+  "show": "Nahi ho paaya."
+ },
+ "proposal_status_failed_because": {
+  "speak": "नहीं हो पाया: {reason}",
+  "show": "Nahi ho paaya: {reason}"
+ },
+ "proposal_status_expired": {
+  "speak": "समय निकल गया, प्रस्ताव रद्द हो गया।",
+  "show": "Samay nikal gaya, prastaav radd ho gaya."
+ },
+ "proposal_status_cancelled": {
+  "speak": "प्रस्ताव वापस ले लिया गया।",
+  "show": "Prastaav wapas le liya gaya."
+ },
  "meeting_proposals_waiting": {
   "speak": "नकद गिन लिया। कुछ प्रस्ताव अभी मंज़ूरी का इंतज़ार कर रहे हैं, उनका फ़ैसला कीजिए।",
   "show": "Nakad gin liya. Kuch prastaav abhi manzoori ka intezaar kar rahe hain, unka faisla kijiye."
@@ -99,6 +187,18 @@
   "speak": "{difference} रुपये के अंतर का कारण लिख लिया।",
   "show": "{difference} ke antar ka kaaran likh liya."
  },
+ "proposal_revoke_device": {
+  "speak": "{name} जी का फ़ोन हटाना है। कारण: {reason}।",
+  "show": "{name} ji ka phone hatana hai. Kaaran: {reason}."
+ },
+ "proposal_recovery": {
+  "speak": "{name} जी का खोया फ़ोन बदलना है। उनकी पुरानी सारी चाबियाँ बंद होंगी। कारण: {reason}।",
+  "show": "{name} ji ka khoya phone badalna hai. Unki purani saari chaabiyan band hongi. Kaaran: {reason}."
+ },
+ "proposal_cutoff": {
+  "speak": "कट-ऑफ़ {date} तक: {members} सदस्य, कुल बचत {savings}, लोन बाकी {loan}, पहले की कमाई {earnings}। सीआरपी और दो पदाधिकारी जाँचें।",
+  "show": "Cut-off {date} tak: {members} sadasya, kul bachat {savings}, loan baaki {loan}, pehle ki kamai {earnings}. CRP aur do padadhikari jaanchen."
+ },
  "turn_said_no": {
   "speak": "ठीक है, कौन सी रकम गलत है? बचत, किस्त या जुर्माना?",
   "show": "Theek hai, kaun si rakam galat hai? Bachat, kisht ya jurmaana?"
@@ -110,6 +210,10 @@
  "turn_paid_by": {
   "speak": "{name} जी के हाथ।",
   "show": "{name} ji ke haath."
+ },
+ "proposal_correction_to": {
+  "speak": "{name} जी की {amount} रुपये की एंट्री बदलकर {new} रुपये करें? कारण: {reason}",
+  "show": "{name} ji ki {amount} ki entry badal kar {new} karen? Kaaran: {reason}"
  },
  "dues_name": {
   "speak": "{name} जी",
@@ -170,5 +274,33 @@
  "rb_what_withdrawal": {
   "speak": "बचत से निकासी",
   "show": "bachat se nikasi"
+ },
+ "proposal_share_out": {
+  "speak": "साल का लाभ {total} रुपये, {members} सदस्यों में बँटेगा।",
+  "show": "Saal ka laabh {total}, {members} sadasyon mein bantega."
+ },
+ "proposal_settlement": {
+  "speak": "{name} जी का अंतिम हिसाब: बचत और लाभ {savings} रुपये, बाकी {owed} रुपये, उन्हें {net} रुपये मिलेंगे।",
+  "show": "{name} ji ka antim hisaab: bachat aur laabh {savings}, baaki {owed}, unhe {net} milenge."
+ },
+ "proposal_loan_reschedule": {
+  "speak": "{name} जी के बाकी {amount} रुपये के कर्ज़ की नई किस्तें, {months} महीने में।",
+  "show": "{name} ji ke baaki {amount} ke karz ki nayi kishten, {months} mahine mein."
+ },
+ "proposal_loan_write_off": {
+  "speak": "{name} जी का बाकी {amount} रुपये का कर्ज़ माफ़ करना।",
+  "show": "{name} ji ka baaki {amount} ka karz maaf karna."
+ },
+ "proposal_group_loan_repayment": {
+  "speak": "{institution} को {amount} रुपये लौटाना, जिसमें ब्याज {interest} रुपये।",
+  "show": "{institution} ko {amount} lautana, jismein byaaj {interest}."
+ },
+ "proposal_withdrawal_typed": {
+  "speak": "{name} जी की {savings} से {amount} रुपये वापस।",
+  "show": "{name} ji ki {savings} se {amount} wapas."
+ },
+ "proposal_data_erasure": {
+  "speak": "{name} जी की निजी जानकारी हमेशा के लिए मिटाई जाएगी: नाम, फ़ोन, पहचान, नॉमिनी और उनकी बोली गई बातें। पैसों का हिसाब रहेगा।",
+  "show": "{name} ji ki niji jaankari hamesha ke liye mitaai jaayegi: naam, phone, pehchaan, nominee aur unki boli gayi baatein. Paison ka hisaab rahega."
  }
 }

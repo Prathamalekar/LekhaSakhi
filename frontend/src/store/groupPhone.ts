@@ -331,7 +331,10 @@ export async function closeMeeting(p: Phone, meetingId: Id): Promise<Json> {
 }
 
 export async function requestSeal(p: Phone, meetingId: Id): Promise<Proposal> {
-  const event = await write(p, 'meeting.seal_requested', {}, meetingId)
+  // As the server: the waiting seal request, if there is one (after the close nothing changes, and
+  // the office bearers' QR answers are tied to it), else a new one.
+  const waiting = (await meetingEvents(p, meetingId)).filter((e) => e.type === 'meeting.seal_requested').at(-1)
+  const event = waiting ?? await write(p, 'meeting.seal_requested', {}, meetingId)
   const r = event.result as Json | null
   return { id: String(r?.proposal_id ?? event.id), kind: 'seal', status: String(r?.status ?? 'pending'), meeting_id: meetingId } as Proposal
 }

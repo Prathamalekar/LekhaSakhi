@@ -15,7 +15,8 @@ import { Authenticator } from '../testing/authenticator'
 import { b64url } from './canonical'
 import { cashAwaitingApproval, expectedCash } from './local'
 import { appendEvent, envelopeOf, type Phone } from './log'
-import { addOfflineSignature, askFor, offlineChallenge } from './offlineSign'
+import { addOfflineSignature, answerQr, askFor, askQr, askRequestOptions, offlineChallenge, readAnswer, readAsk } from './offlineSign'
+import { fromFrames, toFrames } from './qrFrames'
 import { flushOutbox } from './outbox'
 import { pullChanges } from './pull'
 import { memoryStorage } from './storage'
@@ -77,12 +78,17 @@ describe.skipIf(!SERVER)('a meeting made offline, synced to a real server', () =
     vi.unstubAllGlobals()
   })
 
-  /** She scans the group phone's QR, touches her fingerprint, and her answer comes back by QR. */
+  /** She scans the group phone's QR, touches her fingerprint, and her answer comes back by QR:
+   *  both ways through the real frames (compressed, split, CRC-checked) and the real request. */
   async function signs(post: Post, subject: StoredEvent, meetingId: string): Promise<StoredEvent> {
     const ask = askFor(subject)
-    const challenge = await offlineChallenge(ask.subject_hash, ask.nonce, ask.issued_at)
-    const credential = await bearer[post].phone.get({ challenge: b64url(challenge) })
-    return addOfflineSignature(phone, ask, { person_id: bearer[post].person, decision: 'approve', credential }, meetingId)
+    const shown = await toFrames(askQr(ask, phone.groupId, { speak: 'बैठक', show: 'Baithak' }) as unknown as Json)
+    const scanned = readAsk(await fromFrames(shown))                                   // on her phone
+    const options = await askRequestOptions(scanned, 'localhost')
+    expect(options.challenge).toBe(b64url(await offlineChallenge(ask.subject_hash, ask.nonce, ask.issued_at)))
+    const credential = await bearer[post].phone.get(options as never)
+    const back = await toFrames(answerQr(scanned, { person_id: bearer[post].person, decision: 'approve', credential }) as unknown as Json)
+    return addOfflineSignature(phone, ask, readAnswer(await fromFrames(back), ask), meetingId)   // on the group phone
   }
 
   it('leaves the books as online would, and a second send changes nothing', async () => {

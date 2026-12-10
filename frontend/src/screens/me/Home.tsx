@@ -1,14 +1,17 @@
-// Her own phone (section 11.2), as far as A1 goes: her savings and loan, each number spoken when
-// tapped and only to her, and the proposals she is asked to sign. The full Khata, Loan, Approvals
-// and Privacy screens come in A7; signing with her fingerprint on Android comes in A5.
+// Her own phone (section 11.2), as far as A5 goes: her savings and loan, each number spoken when
+// tapped and only to her, the proposals she is asked to sign, and signing the group phone's ask by
+// QR when there is no network. The full Khata, Loan, Approvals and Privacy screens come in A7.
+import { QrCode } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AppShell, PageTitle } from '../../components/AppShell'
-import { Card, ErrorNote, rupees } from '../../components/ui'
+import { Button, Card, ErrorNote, rupees } from '../../components/ui'
 import * as approvals from '../../store/approvals'
 import * as mine from '../../store/me'
+import { canScanQr } from '../../store/offlineApproval'
 import type { Involved, Me, Position } from '../../store/types'
 import { shown } from '../../store/types'
 import { createBrowserSpeaker } from '../../voice/speaker'
+import { ScanToApprove } from './ScanToApprove'
 
 const speaker = createBrowserSpeaker()
 
@@ -16,6 +19,7 @@ export function MeHome({ me }: { me: Me }) {
   const [position, setPosition] = useState<Position | null>(null)
   const [asked, setAsked] = useState<Involved[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [scanning, setScanning] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -35,9 +39,12 @@ export function MeHome({ me }: { me: Me }) {
     }
   }
 
+  if (scanning) return <ScanToApprove me={me} speaker={speaker} onBack={() => setScanning(false)} />
+
   return (
     <AppShell groupName={me.name}>
-      <PageTitle title="Mera khata" subtitle="Kisi bhi rakam ko chhuiye, woh sirf aapko sunayi jaayegi." />
+      <PageTitle title="Mera khata" subtitle="Kisi bhi rakam ko chhuiye, woh sirf aapko sunayi jaayegi."
+        actions={canScanQr() ? <Button kind="secondary" icon={QrCode} onClick={() => setScanning(true)}>QR se manzoori</Button> : undefined} />
       {position && (
         <div className="grid grid-cols-2 gap-3">
           <button type="button" onClick={() => void say('savings')} className="rounded-2xl bg-white p-5 text-left shadow-sm ring-1 ring-stone-200">

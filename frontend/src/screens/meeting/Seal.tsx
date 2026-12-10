@@ -1,12 +1,15 @@
 // The seal: the meeting's totals, tied to the books' hash, signed by the three office bearers.
-// After it, any change to this meeting's money shows up in "Hisaab jaanchiye".
+// After it, any change to this meeting's money shows up in "Hisaab jaanchiye". On the group phone
+// with no network the office bearers approve it by QR; the seal itself is made when the phone syncs.
 import { BookOpen, House, Stamp } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import * as meetingStore from '../../store/meeting'
+import { canAskByQr } from '../../store/offlineApproval'
 import { ApiError } from '../../store/types'
 import type { Group, Id, Meeting, Proposal } from '../../store/types'
 import { AppShell, PageTitle } from '../../components/AppShell'
 import { BooksCheckCard } from '../../components/BooksCheckCard'
+import { QrApprovalPanel } from '../../components/QrApprovalPanel'
 import { SignPanel } from '../../components/SignPanel'
 import { Badge, Button, Card, ErrorNote, rupees } from '../../components/ui'
 import { phaseOf } from '../../flow/approvals'
@@ -22,6 +25,9 @@ export function Seal({ group, meetingId, speaker, onHome, onLedger }: {
   const [meeting, setMeeting] = useState<Meeting | null>(null)
   const [proposal, setProposal] = useState<Proposal | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [qrDone, setQrDone] = useState(false)
+  const onQrDone = useCallback(() => setQrDone(true), [])
+  const byQr = canAskByQr()
 
   useEffect(() => {
     let alive = true
@@ -71,8 +77,18 @@ export function Seal({ group, meetingId, speaker, onHome, onLedger }: {
             <p className="text-lg">Ab is baithak ka hisaab badla nahi ja sakta. Galti ho to sudhaar ki manzoori lagegi.</p>
           </div>
         </div>
-      ) : proposal && (
+      ) : proposal?.read_back && (
         <SignPanel key={proposal.id} proposal={proposal} speaker={speaker} onChange={(p) => void changed(p)} />
+      )}
+
+      {!sealed && byQr && proposal && meeting?.status === 'closed' && (
+        <QrApprovalPanel meetingId={meetingId} subject="meeting.seal_requested" speaker={speaker}
+          startOpen={!proposal.read_back} onDone={onQrDone} />
+      )}
+      {!sealed && qrDone && (
+        <Card className="bg-sky-50 ring-sky-200">
+          <p className="text-lg text-sky-950">Teenon ne haan kaha (jaanch baaki). Internet aate hi phone bhej dega aur muhar lag jaayegi.</p>
+        </Card>
       )}
 
       <ErrorNote>{error}</ErrorNote>

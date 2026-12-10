@@ -37,8 +37,16 @@ export interface PasskeysPlugin {
   get(options: { requestJson: string }): Promise<{ responseJson: string; cancelled: boolean }>
 }
 
+export interface SpeechPlugin {
+  voices(): Promise<{ ready: boolean; engine?: string; voices: Array<{ id: string; lang: string; quality: number }> }>
+  speak(opts: { text: string; voice: string; rate?: number }): Promise<{ spoken: boolean }>
+  stop(): Promise<void>
+  installVoice(): Promise<void>
+}
+
 export const DeviceKeyNative = registerPlugin<DeviceKeyPlugin>('DeviceKey')
 export const QrScannerNative = registerPlugin<QrScannerPlugin>('QrScanner')
 export const PasskeysNative = registerPlugin<PasskeysPlugin>('Passkeys')
 export const SecureStoreNative = registerPlugin<SecureStorePlugin>('SecureStore')
+export const SpeechNative = registerPlugin<SpeechPlugin>('Speech')
 export const LocalDbNative = registerPlugin<LocalDbPlugin>('LocalDb')

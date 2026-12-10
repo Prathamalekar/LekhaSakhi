@@ -1,6 +1,7 @@
 import { KeyRound, MonitorSmartphone, RotateCcw, Save, Sparkles, Trash2, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import * as session from '../../store/session'
+import { canInstallVoice, installHindiVoice } from '../../store/speech'
 import type { Config, Group, GroupIn } from '../../store/types'
 import { AppShell, PageTitle, type NavTarget } from '../../components/AppShell'
 import { Badge, Button, Card, ErrorNote, Field, inputClass } from '../../components/ui'
@@ -96,7 +97,8 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speak
           </ul>
         </Card>
 
-        <VoicePicker speaker={speaker} sample={voiceSample} onChanged={onVoiceChanged} />
+        <VoicePicker speaker={speaker} sample={voiceSample} onChanged={onVoiceChanged}
+          onInstall={canInstallVoice() ? () => void installHindiVoice() : undefined} />
 
         {config && engines.map(([title, key]) => {
           const p = config.providers[key]

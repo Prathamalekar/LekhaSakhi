@@ -728,8 +728,8 @@ worked), download the zip named in `gradle/wrapper/gradle-wrapper.properties` wi
 
 ### 6.2 What A4 leaves for later
 
-- **Voice.** The code is typed: saying it waits for on-device listening (A6). The phone's WebView
-  has no Hindi voice, so lines are shown, not spoken, until Android TTS (A6).
+- **Voice.** The code is typed: saying it waits for on-device listening (A6, D8). Lines are
+  spoken by Android's TextToSpeech since A6 (the WebView itself has no Hindi voice).
 - **Passkeys** in the app: built in A5 (section 6.3 says what waits).
 - **A revoked phone** is not wiped yet: `DeviceKey.forget`, `LocalDb.destroy` and
   `secureStore.remove` exist, and A8 calls them on a `device_revoked` answer.
@@ -936,11 +936,29 @@ needs her loan and the interest due, which the snapshot does not carry yet (the 
 | Function | Job | Rules |
 | --- | --- | --- |
 | `listen(expect, timeoutMs)` [app: to build] | Turn her speech into `Alternative[]` (`{text, confidence}`) | Order: on-device sherpa-onnx with VAD (A6); if confidence is under 0.6 and online, send the clip to `POST /api/stt`; then the keypad. The mic opens 330 ms after speaking ends (`MIC_DELAY_MS`), so it never hears itself. Listening times come from `flow/states.ts`. |
-| `speak(line)` [built, grows] | Say a `Line` | Order: a cached clip of a fixed line (by phrase key and its arguments' hash); then Android `TextToSpeech` (Hindi voice installed?); then `POST /api/tts` when online. One utterance at a time; "phir se" repeats the last. |
+| `speak(line)` [built; Android TextToSpeech added in A6] | Say a `Line` | Order: a cached clip of a fixed line (by phrase key and its arguments' hash); then Android `TextToSpeech` (Hindi voice installed?); then `POST /api/tts` when online. One utterance at a time; "phir se" repeats the last. |
 | `parseLocal(expect, alternatives)` [app: built in A3 as `understandLocal`] | The offline `understand`: amounts, numbers, yes/no, field names, member names, intents | A TypeScript port of `backend/app/voice/parse/` (numbers, amounts, intents, names, normalize, classify), with the same lexicon (`backend/app/voice/lang/hi/lexicon.json`, copied at build time). It returns the same shape as `UnderstandOut`. |
 | `readbackLocal(kind, values)` [app: built in A3 as `readBack`, `readBackRequest` and `heardAmounts`] | The read-back sentence for a turn, group money or a request, offline | A port of `backend/app/voice/readback.py` and the phrase templates. Number words in Devanagari ("पाँच सौ पचास"). The same input gives exactly the server's `read_back`. |
 | `numberWords`, `formatRupees` [built in A3: `toWords`, `formatRupees`] | Words and Indian grouping (₹1,25,000) | Shared by readback and screens |
 | `matchName(text)` [built in A3: `matchMember`, with `NameIndex` and `personOf`] | Whose turn, from a spoken name | Uses `directory` entries and their `variants` |
+
+**Speaking on the phone (A6, part 1, 11 December 2026).** `SpeechPlugin.java` (`Speech`) is
+Android's own TextToSpeech with on-device Hindi voices only: a voice that needs the network is never
+listed or used, since a line can carry her balance (rule 6). `voice/engineSpeaker.ts` is the
+`Speaker` over it (India's Hindi first, then the engine's quality; her choice is remembered; no voice
+means the line on screen and a chime), and `store/speech.ts` `createSpeaker()` picks it on Android
+and the browser's voices elsewhere. With no Hindi voice, Settings offers the engine's download
+screen (`installVoice`); after one download it works offline. `SpeechTest.java` lists the phone's
+Hindi voices and checks none we use needs the network. Not yet: cached clips of fixed lines,
+`POST /api/tts` as a last resort, and listening (below).
+
+**Listening on the phone (A6, part 2): waiting for a model choice.** sherpa-onnx has an official
+Android library (`com.k2fsa.sherpa.onnx:sherpa-onnx-android` on Maven Central) and an official
+voice-activity model (Silero), but no official Hindi recogniser. The community models differ in
+size, quality and licence (a 358 MB Whisper-small for Hindi; a 26M-parameter streaming Zipformer
+for Hindi and three other languages; others), so one has to be measured on our Hindi recordings
+before it is chosen (decision D8). Each language's model is downloaded once from our own server,
+so that also waits for hosting.
 
 **The shared corpus is the acceptance test.** Two parts must pass:
 
@@ -1268,7 +1286,7 @@ S4 passkeys origin + enrolment ─▶ A4 Capacitor shell ─▶ A5 passkeys + QR
 | **A3** Local parser and read-back (built) | Section 9, `voice/parse/` and `voice/readback/` in TS, plus the server-generated `readback.json` | none | Built: corpus at 0.95 or better in each category, and every parse and read-back answer identical to the server's fixtures |
 | **A4** Android shell (built) | `android/`, Capacitor config, `DeviceKey` and `SecureStore` plugins, SQLCipher, enrolment and sign-in screens | S4, A1 | Built and checked on a vivo phone (Android 14): enrolled as the group phone, signed in with the Keystore key, Home from the snapshot, Home again after a restart with no server, a meeting started (its event signed in DER and accepted); the database file is ciphertext and a wrong key cannot open it |
 | **A5** Passkeys and QR (QR built; passkeys wait for hosting) | `Passkeys` plugin, `signWithFingerprint`, `signOffline`, `qr.show`, `qr.scan`, `offlineApprovalMachine` | S3, S4, A4 | QR built: three sign by QR with no network (software passkey) and a real server accepts them on sync (`live-sync.sh`); ML Kit reads a full frame on the phone. Waiting: an office bearer signing with her phone's passkey, online and by QR (section 6.3) |
-| **A6** On-device voice | `Sherpa` plugin (VAD and ASR), model download per language, cached clips, Android TTS | A3, A4 | A turn in airplane mode by voice; read-back starts within 1.5 s on the test phone |
+| **A6** On-device voice (Android TTS built; listening waits for D8) | `Sherpa` plugin (VAD and ASR), model download per language, cached clips, Android TTS | A3, A4 | A turn in airplane mode by voice; read-back starts within 1.5 s on the test phone |
 | **A7** Screens | Section 11, one screen per sub-part; each with its machine and tests | A1 (online), A2 (offline) | Each screen's "Done when"; stage acceptance, section 12.4 |
 | **A8** Hardening | Section 14 checklist, CI Android build, MobSF | all | Checklist ticked; CI green |
 
@@ -1305,6 +1323,7 @@ Each needs a person's answer before its part starts. The recommended choice is f
 | D5 | What happens to unsent events on a lost phone? | (a) They are lost; the meeting is re-entered from paper. (b) An encrypted backup to her own Google account (adds risk) | A2, recovery |
 | D6 | What may a member see of the group? | (a) Group totals and meeting list, never another member's balance. (b) Also the member list with no amounts | S1, me/ |
 | D7 | Minimum Android version | 9 (spec). Check passkeys through Play services on the test phone; if they fail, raise the minimum to 10. | A4 |
+| D8 | Which Hindi model listens on the phone? | Open. Measure each candidate (sherpa-onnx's Whisper-small Hindi, a streaming Zipformer, others) on our recorded turns for amount accuracy, speed on the test phone and size, and check its licence | A6 |
 
 ---
 

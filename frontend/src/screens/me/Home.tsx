@@ -10,10 +10,10 @@ import * as mine from '../../store/me'
 import { canScanQr } from '../../store/offlineApproval'
 import type { Involved, Me, Position } from '../../store/types'
 import { shown } from '../../store/types'
-import { createBrowserSpeaker } from '../../voice/speaker'
+import { createSpeaker } from '../../store/speech'
 import { ScanToApprove } from './ScanToApprove'
 
-const speaker = createBrowserSpeaker()
+const speaker = createSpeaker()
 
 export function MeHome({ me }: { me: Me }) {
   const [position, setPosition] = useState<Position | null>(null)

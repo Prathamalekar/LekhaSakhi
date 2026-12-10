@@ -33,11 +33,11 @@ import { canListen, initialCapabilities, problems, requestMic, type Capabilities
 import { unlockAudio } from '../voice/chime'
 import { setAssistant } from '../voice/assistantStore'
 import { createDiscussionRecorder, type RecorderState } from '../voice/discussionRecorder'
-import { createBrowserSpeaker } from '../voice/speaker'
+import { createSpeaker } from '../store/speech'
 
 type Screen = 'loading' | 'setup' | NavTarget | 'officeBearers' | 'quorum' | 'attendance' | 'grid' | 'turn' | 'summary' | 'seal' | 'notes'
 
-const speaker = createBrowserSpeaker()
+const speaker = createSpeaker()
 const browserListener = createBrowserListener('hi-IN')
 
 function message(err: unknown): string {

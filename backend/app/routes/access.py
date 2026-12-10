@@ -29,6 +29,7 @@ from ..loans.models import GroupLoan, Loan, LoanRequest
 from ..meetings.models import GroupTransaction, PracticeMeeting, Turn
 from ..models import Group, Meeting, Member, Transaction
 from ..registry.models import BankAccount, CutoffSheet
+from ..trust.models import Dispute, TrustFlag
 from .common import get_session, the_group
 
 SIGNED_IN = "signed_in"     # anyone signed in; nothing of a group's
@@ -58,6 +59,8 @@ RECORDS: dict[str, tuple[type, str]] = {
     "role": (Role, "role_id"),
     "seal": (Seal, "seal_id"),
     "cutoff_sheet": (CutoffSheet, "sheet_id"),
+    "trust_flag": (TrustFlag, "flag_id"),
+    "dispute": (Dispute, "dispute_id"),
 }
 
 
@@ -288,6 +291,17 @@ RULES: dict[str, Rule] = {
     "GET /lokos/cutoff.xlsx": _r(PEOPLE),
     "GET /lokos/meetings/{meeting_id}.xlsx": _r(PEOPLE, "meeting"),
     "GET /lokos/profiles.xlsx": _r(PEOPLE),
+
+    # Trust: odd patterns, disputes, her data, the published fingerprints
+    "GET /trust/flags": _r(BOOKS),
+    "POST /trust/scan": _r(RUN),
+    "POST /trust/flags/{flag_id}/clear": _r(RUN, "trust_flag"),
+    "GET /trust/fingerprints": _r(SIGNED_IN),           # hashes only, every group's together
+    "POST /members/{member_id}/disputes": _r(RUN, "member", own="member"),
+    "GET /disputes": _r(BOOKS, own="query"),
+    "POST /disputes/{dispute_id}/resolve": _r(RUN, "dispute"),
+    "POST /members/{member_id}/data-requests": _r(PEOPLE, "member", own="member"),
+    "GET /members/{member_id}/data-requests": _r(PEOPLE, "member", own="member"),
 
     # Sync: each event is checked again against its online twin's rule here (sync.events)
     "POST /sync/events": _r(READ),

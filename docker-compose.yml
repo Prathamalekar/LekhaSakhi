@@ -24,7 +24,7 @@ services:
     build: .
     ports:
       - "${APP_PORT:-8080}:8080"
-    environment:
+    environment: &app-environment
       DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://lekhasakhi:${POSTGRES_PASSWORD:-lekhasakhi}@db:5432/lekhasakhi}
       OPENBAO_ADDR: ${OPENBAO_ADDR:-}
       OPENBAO_TOKEN: ${OPENBAO_TOKEN:-}
@@ -40,6 +40,7 @@ services:
       WISPR_API_KEY: ${WISPR_API_KEY:-}
       VOICE_TIMEOUT_SECONDS: ${VOICE_TIMEOUT_SECONDS:-}
       PROPOSAL_EXPIRY_SECONDS: ${PROPOSAL_EXPIRY_SECONDS:-}
+      FINGERPRINT_LOG_URL: ${FINGERPRINT_LOG_URL:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
@@ -61,6 +62,17 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+    restart: unless-stopped
+
+  # The scheduled jobs (app.jobs): expiring proposals, the hourly scans, the nightly chain check and
+  # fingerprint. Same image and settings as the app; it starts once the app has migrated the database.
+  worker:
+    build: .
+    command: ["python", "-m", "app.jobs"]
+    environment: *app-environment
+    depends_on:
+      app:
+        condition: service_healthy
     restart: unless-stopped
 
   db:

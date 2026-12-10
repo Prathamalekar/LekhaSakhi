@@ -69,6 +69,17 @@ def lapse_if_due(session: Session, row: LoanRequest, today: date) -> LoanRequest
     return row
 
 
+def erase_words(session: Session, member_id: str) -> int:
+    """For trust.data_rights' erasure: her loan requests keep their amounts, dates and decisions,
+    but no longer her words (the purpose as she said it, and what was heard)."""
+    rows = session.exec(select(LoanRequest).where(LoanRequest.member_id == member_id)).all()
+    for row in rows:
+        row.purpose, row.utterance = "", ""
+        session.add(row)
+    session.flush()
+    return len(rows)
+
+
 def request_loan(session: Session, group_id: str, member_id: str, *, amount: int, purpose: str, period_months: int,
                  category: str = "income", valid_until: date | None = None, utterance: str = "",
                  requested_by: str, today: date, id: str | None = None) -> LoanRequest:

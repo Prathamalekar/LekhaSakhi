@@ -6,7 +6,6 @@ at the same moment.
 
 from __future__ import annotations
 
-import asyncio
 import threading
 import time
 from datetime import timedelta
@@ -14,10 +13,9 @@ from datetime import timedelta
 import pytest
 from sqlmodel import select
 
-from app.approvals import expiry as expiry_module
 from app.approvals import proposals as proposals_module
 from app.approvals.models import APPROVED, Proposal
-from app.approvals.policy import left_to_sign, required_approvals
+from app.approvals.policy import RULES_VERSION, left_to_sign, required_approvals
 from app.approvals.proposals import (EXECUTORS, _load_executors, create_proposal, execute, involving, run_expiry,
                                      submit)
 from app.core.database import SYSTEM, scoped_session
@@ -62,7 +60,7 @@ def test_the_rules_table_reads_the_bylaws_limit():
 def test_the_group_bylaws_set_the_count_and_a_later_change_does_not_move_it(c):
     _set_large_loan(c, 300)
     p = loan(c)                                            # ₹500: large by these bylaws
-    assert (p["required_count"], p["bylaws_version"], p["rules_version"]) == (3, 2, "2026-12-09.7")
+    assert (p["required_count"], p["bylaws_version"], p["rules_version"]) == (3, 2, RULES_VERSION)
     why = c.get(f"/api/proposals/{p['id']}/why").json()["speak"]
     assert why.startswith("बड़े लोन के लिए तीनों पदाधिकारी") and "समूह के नियम में तीन सौ रुपये" in why
     assert "अनीता जी को भी खुद हाँ कहना है" in why
@@ -153,28 +151,6 @@ def test_the_expiry_job_marks_every_stale_proposal(c, monkeypatch):
     assert run_expiry(c.app.state.engine) == 1
     with scoped_session(c.app.state.engine, SYSTEM) as s:
         assert s.get(Proposal, p["id"]).status == "expired"
-
-
-def test_the_expiry_loop_runs_and_survives_a_failed_run(monkeypatch):
-    runs = []
-
-    def fake(engine):
-        runs.append(engine)
-        if len(runs) == 1:
-            raise RuntimeError("database restarting")
-        return 0
-
-    monkeypatch.setattr(expiry_module, "run_expiry", fake)
-
-    async def drive():
-        job = asyncio.create_task(expiry_module.expiry_loop("engine", 0.01))
-        await asyncio.sleep(0.1)
-        job.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await job
-
-    asyncio.run(drive())
-    assert len(runs) >= 2
 
 
 # ---- Exactly once, even at the same moment -----------------------------------------------------

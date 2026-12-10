@@ -2438,6 +2438,190 @@
         "title": "CutoffRowOut",
         "type": "object"
       },
+      "DataRequestAnswerOut": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProposalOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request": {
+            "$ref": "#/components/schemas/DataRequestOut"
+          }
+        },
+        "required": [
+          "request",
+          "line"
+        ],
+        "title": "DataRequestAnswerOut",
+        "type": "object"
+      },
+      "DataRequestIn": {
+        "properties": {
+          "changes": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changes"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "said": {
+            "title": "Said",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "said"
+        ],
+        "title": "DataRequestIn",
+        "type": "object"
+      },
+      "DataRequestOut": {
+        "description": "One request about her data, and what came of it.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "detail": {
+            "additionalProperties": true,
+            "title": "Detail",
+            "type": "object"
+          },
+          "done_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done At"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "member_id": {
+            "title": "Member Id",
+            "type": "string"
+          },
+          "proposal_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal Id"
+          },
+          "said": {
+            "title": "Said",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "group_id",
+          "member_id",
+          "kind",
+          "said",
+          "status",
+          "proposal_id",
+          "created_by",
+          "created_at",
+          "done_at",
+          "detail"
+        ],
+        "title": "DataRequestOut",
+        "type": "object"
+      },
+      "DayRootOut": {
+        "description": "DayRoot(day: 'date', root: 'str', seal_count: 'int', published: 'bool', receipt: 'str')",
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "published": {
+            "title": "Published",
+            "type": "boolean"
+          },
+          "receipt": {
+            "title": "Receipt",
+            "type": "string"
+          },
+          "root": {
+            "title": "Root",
+            "type": "string"
+          },
+          "seal_count": {
+            "title": "Seal Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "root",
+          "seal_count",
+          "published",
+          "receipt"
+        ],
+        "title": "DayRootOut",
+        "type": "object"
+      },
       "DecisionIn": {
         "properties": {
           "abstain": {
@@ -2755,6 +2939,172 @@
           "meeting_id"
         ],
         "title": "DisbursementIn",
+        "type": "object"
+      },
+      "DisputeAnswerOut": {
+        "properties": {
+          "dispute": {
+            "$ref": "#/components/schemas/DisputeOut"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProposalOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "dispute",
+          "line"
+        ],
+        "title": "DisputeAnswerOut",
+        "type": "object"
+      },
+      "DisputeIn": {
+        "properties": {
+          "entry_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Id"
+          },
+          "said": {
+            "title": "Said",
+            "type": "string"
+          }
+        },
+        "required": [
+          "said"
+        ],
+        "title": "DisputeIn",
+        "type": "object"
+      },
+      "DisputeOut": {
+        "description": "open ──\"correct\"──▶ correcting ──proposal carried out──▶ corrected\n│                  └──proposal refused or expired──▶ open\n└──\"explain\"──▶ explained",
+        "properties": {
+          "decision": {
+            "title": "Decision",
+            "type": "string"
+          },
+          "decision_said": {
+            "title": "Decision Said",
+            "type": "string"
+          },
+          "entry_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Id"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "meeting_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Id"
+          },
+          "member_id": {
+            "title": "Member Id",
+            "type": "string"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "opened_by": {
+            "title": "Opened By",
+            "type": "string"
+          },
+          "proposal_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal Id"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "resolved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved By"
+          },
+          "said": {
+            "title": "Said",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "group_id",
+          "member_id",
+          "entry_id",
+          "said",
+          "status",
+          "opened_by",
+          "opened_at",
+          "meeting_id",
+          "decision",
+          "decision_said",
+          "proposal_id",
+          "resolved_by",
+          "resolved_at"
+        ],
+        "title": "DisputeOut",
         "type": "object"
       },
       "DraftIn": {
@@ -3215,6 +3565,116 @@
           "matches"
         ],
         "title": "FingerprintOut",
+        "type": "object"
+      },
+      "FlagOut": {
+        "description": "An odd pattern for a person to look at. It accuses nobody: the reason says what was seen.",
+        "properties": {
+          "cleared_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cleared At"
+          },
+          "cleared_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cleared By"
+          },
+          "detail": {
+            "additionalProperties": true,
+            "title": "Detail",
+            "type": "object"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "meeting_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Id"
+          },
+          "member_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Id"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "group_id",
+          "rule",
+          "subject",
+          "meeting_id",
+          "member_id",
+          "status",
+          "first_seen_at",
+          "last_seen_at",
+          "cleared_by",
+          "cleared_at",
+          "note",
+          "detail",
+          "line"
+        ],
+        "title": "FlagOut",
         "type": "object"
       },
       "GroupCreateIn": {
@@ -6456,21 +6916,6 @@
         "title": "NoteCorrectedOut",
         "type": "object"
       },
-      "NoteIn": {
-        "properties": {
-          "note": {
-            "maxLength": 300,
-            "minLength": 1,
-            "title": "Note",
-            "type": "string"
-          }
-        },
-        "required": [
-          "note"
-        ],
-        "title": "NoteIn",
-        "type": "object"
-      },
       "NotesOut": {
         "properties": {
           "drafted_by": {
@@ -8562,6 +9007,24 @@
         "title": "ResetIn",
         "type": "object"
       },
+      "ResolveIn": {
+        "properties": {
+          "decision": {
+            "title": "Decision",
+            "type": "string"
+          },
+          "said": {
+            "title": "Said",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "said"
+        ],
+        "title": "ResolveIn",
+        "type": "object"
+      },
       "RoleIn": {
         "properties": {
           "member_id": {
@@ -8688,6 +9151,36 @@
           "said"
         ],
         "title": "SaidIn",
+        "type": "object"
+      },
+      "ScanIn": {
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          }
+        },
+        "title": "ScanIn",
         "type": "object"
       },
       "ScannedOut": {
@@ -11196,6 +11689,21 @@
         "title": "ConsentIn",
         "type": "object"
       },
+      "app__registry__schemas__NoteIn": {
+        "properties": {
+          "note": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "title": "NoteIn",
+        "type": "object"
+      },
       "app__routes__bank__PeriodIn": {
         "properties": {
           "end": {
@@ -11233,6 +11741,19 @@
           "start"
         ],
         "title": "PeriodIn",
+        "type": "object"
+      },
+      "app__routes__trust__NoteIn": {
+        "properties": {
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "title": "NoteIn",
         "type": "object"
       },
       "app__schemas__SplitOut": {
@@ -12769,6 +13290,117 @@
         "summary": "Get Directory"
       }
     },
+    "/api/v1/disputes": {
+      "get": {
+        "description": "The group's disputes, or one member's (she may read her own).",
+        "operationId": "trust_list_disputes",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "member_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Member Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "open_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Open Only",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DisputeOut"
+                  },
+                  "title": "Response Trust List Disputes",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Disputes"
+      }
+    },
+    "/api/v1/disputes/{dispute_id}/resolve": {
+      "post": {
+        "description": "`resolve_dispute`: the group's decision in an open meeting, read aloud.",
+        "operationId": "trust_resolve_a_dispute",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispute_id",
+            "required": true,
+            "schema": {
+              "title": "Dispute Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeAnswerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve A Dispute"
+      }
+    },
     "/api/v1/enrolments": {
       "post": {
         "description": "An 8-digit code that binds her new phone (or the group phone) without a token: one use,\n15 minutes. The phone redeems it at POST /enrolments/redeem.",
@@ -13789,7 +14421,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NoteIn"
+                "$ref": "#/components/schemas/app__registry__schemas__NoteIn"
               }
             }
           },
@@ -17387,6 +18019,147 @@
         "summary": "Take Back Consent"
       }
     },
+    "/api/v1/members/{member_id}/data-requests": {
+      "get": {
+        "operationId": "trust_list_data_requests",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DataRequestOut"
+                  },
+                  "title": "Response Trust List Data Requests",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Data Requests"
+      },
+      "post": {
+        "description": "`data_request`: access, correction, nominee or erasure, with her words.",
+        "operationId": "trust_make_data_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataRequestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataRequestAnswerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Make Data Request"
+      }
+    },
+    "/api/v1/members/{member_id}/disputes": {
+      "post": {
+        "description": "`open_dispute`: she disagrees with her record; her words are kept as said.",
+        "operationId": "trust_open_her_dispute",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeAnswerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open Her Dispute"
+      }
+    },
     "/api/v1/members/{member_id}/lokos-code": {
       "post": {
         "operationId": "registry_post_member_code",
@@ -19481,6 +20254,189 @@
           }
         },
         "summary": "Correct Entry"
+      }
+    },
+    "/api/v1/trust/fingerprints": {
+      "get": {
+        "description": "Each day's root over every group's seals, and whether it reached the public log. Hashes only:\na VO (or anyone signed in) keeps these to check a seal's proof later.",
+        "operationId": "trust_list_fingerprints",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DayRootOut"
+                  },
+                  "title": "Response Trust List Fingerprints",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Fingerprints"
+      }
+    },
+    "/api/v1/trust/flags": {
+      "get": {
+        "description": "Odd patterns found by the scans, for a person to look at: open, cleared or all.",
+        "operationId": "trust_list_flags",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "title": "Status",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FlagOut"
+                  },
+                  "title": "Response Trust List Flags",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Flags"
+      }
+    },
+    "/api/v1/trust/flags/{flag_id}/clear": {
+      "post": {
+        "description": "Someone looked: the flag stays, marked cleared with what they found.",
+        "operationId": "trust_clear_a_flag",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flag_id",
+            "required": true,
+            "schema": {
+              "title": "Flag Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__routes__trust__NoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlagOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Clear A Flag"
+      }
+    },
+    "/api/v1/trust/scan": {
+      "post": {
+        "description": "`scan_anomalies` now, for a period (the last 90 days by default). The worker runs it hourly.",
+        "operationId": "trust_scan_now",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FlagOut"
+                  },
+                  "title": "Response Trust Scan Now",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Scan Now"
       }
     },
     "/api/v1/tts": {

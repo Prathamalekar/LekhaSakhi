@@ -33,6 +33,39 @@ def member_has_identity_records(session: Session, member_id: str) -> bool:
             or session.exec(select(IdentityCheck).where(IdentityCheck.member_id == member_id)).first() is not None)
 
 
+def erase_identity(session: Session, member_id: str) -> dict[str, int]:
+    """For trust.data_rights' erasure: her PIN and voiceprint go; any role she still holds as this
+    member ends; a person who is only her (no other role still held) keeps no name or phone. Her
+    consent rows stay: they prove what she agreed to, and hold no detail beyond her words."""
+    from ..core.time import now
+    from .models import MemberPin, PersonRecord, Role, Voiceprint
+
+    removed = 0
+    for model in (MemberPin, Voiceprint):
+        row = session.get(model, member_id)
+        if row is not None:
+            session.delete(row)
+            removed += 1
+    roles = session.exec(select(Role).where(Role.member_id == member_id)).all()
+    ended = 0
+    for role in roles:
+        if role.ended_at is None:
+            role.ended_at = now()
+            session.add(role)
+            ended += 1
+    session.flush()
+    people = 0
+    for person_id in {r.person_id for r in roles}:
+        still = session.exec(select(Role).where(Role.person_id == person_id, Role.ended_at.is_(None))).first()  # type: ignore[union-attr]
+        person = session.get(PersonRecord, person_id)
+        if still is None and person is not None:
+            person.name, person.phone = "Erased", None
+            session.add(person)
+            people += 1
+    session.flush()
+    return {"pin_and_voiceprint": removed, "roles_ended": ended, "people": people}
+
+
 def notice_lines(purposes: tuple[str, ...] | list[str] = PURPOSES) -> list[Line]:
     """What is read to her before she answers: the notice, then one line per purpose."""
     return [say("consent_notice"), *(say(f"consent_purpose_{p}") for p in purposes)]

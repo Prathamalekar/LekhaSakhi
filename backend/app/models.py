@@ -122,3 +122,5 @@ from .bank import models as _bank_models  # noqa: E402,F401
 from .core import idempotency as _idempotency  # noqa: E402,F401  (safe retries)
 from .sync import models as _sync_models  # noqa: E402,F401
 from .sync import feed as _sync_feed  # noqa: E402,F401  (the change feed's listeners)
+from .trust import models as _trust_models  # noqa: E402,F401
+from .jobs import models as _jobs_models  # noqa: E402,F401

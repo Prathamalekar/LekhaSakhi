@@ -2150,5 +2150,193 @@
   "recheck_note_needed": {
     "speak": "बताइए, जाँच में क्या मिला।",
     "show": "Bataiye, jaanch mein kya mila."
+  },
+  "trust_period_backwards": {
+    "speak": "शुरू की तारीख आखिरी तारीख के बाद नहीं हो सकती।",
+    "show": "Shuru ki taareekh aakhri taareekh ke baad nahi ho sakti."
+  },
+  "trust_unknown_flag": {
+    "speak": "यह चेतावनी नहीं मिली।",
+    "show": "Yeh chetavni nahi mili."
+  },
+  "trust_flag_cleared": {
+    "speak": "यह चेतावनी पहले ही देखी जा चुकी है।",
+    "show": "Yeh chetavni pehle hi dekhi ja chuki hai."
+  },
+  "trust_note_needed": {
+    "speak": "बताइए, जाँच में क्या मिला।",
+    "show": "Bataiye, jaanch mein kya mila."
+  },
+  "trust_flag_noted": {
+    "speak": "ठीक है, जाँच की बात लिख ली गई।",
+    "show": "Theek hai, jaanch ki baat likh li gayi."
+  },
+  "trust_flag_cash_short": {
+    "speak": "बैठक नंबर {number} में गिनी गई नकद हिसाब से {amount} रुपये कम थी।",
+    "show": "Baithak number {number} mein gini gayi nakad hisaab se {amount} kam thi."
+  },
+  "trust_flag_cash_over": {
+    "speak": "बैठक नंबर {number} में गिनी गई नकद हिसाब से {amount} रुपये ज़्यादा थी।",
+    "show": "Baithak number {number} mein gini gayi nakad hisaab se {amount} zyada thi."
+  },
+  "trust_flag_many_corrections": {
+    "speak": "बैठक नंबर {number} की {count} एंट्री बाद में सुधारी गईं।",
+    "show": "Baithak number {number} ki {count} entry baad mein sudhaari gayin."
+  },
+  "trust_flag_same_amounts": {
+    "speak": "बैठक नंबर {number} में लगातार {count} दीदियों के नाम एक जैसी रकम, {amount} रुपये, लिखी गई।",
+    "show": "Baithak number {number} mein lagaataar {count} didiyon ke naam ek jaisi rakam, {amount}, likhi gayi."
+  },
+  "trust_flag_absent_paid": {
+    "speak": "बैठक नंबर {number} में {name} जी गैरहाज़िर थीं, फिर भी उनके नाम पैसा जमा हुआ और कोई लाने वाला दर्ज नहीं है।",
+    "show": "Baithak number {number} mein {name} ji gairhaazir thin, phir bhi unke naam paisa jama hua aur koi laane wala darj nahi hai."
+  },
+  "trust_flag_office_bearer_loan": {
+    "speak": "{name} जी पदाधिकारी हैं और उन्हें {amount} रुपये का लोन मिला, जो नियम की सीमा {limit} रुपये से बड़ा है।",
+    "show": "{name} ji padadhikari hain aur unhe {amount} ka loan mila, jo niyam ki seema {limit} se bada hai."
+  },
+  "trust_flag_phone_refused": {
+    "speak": "समूह के एक फ़ोन की {count} एंट्री सर्वर ने नहीं मानीं। बुककीपर देखें।",
+    "show": "Samooh ke ek phone ki {count} entry server ne nahi maanin. Bookkeeper dekhein."
+  },
+  "trust_flag_phone_silent": {
+    "speak": "समूह का फ़ोन {days} दिन से सर्वर से नहीं जुड़ा।",
+    "show": "Samooh ka phone {days} din se server se nahi juda."
+  },
+  "trust_flag_books_broken": {
+    "speak": "रात की जाँच में हिसाब में गड़बड़ी मिली। अभी हिसाब जाँचिए बटन दबाइए।",
+    "show": "Raat ki jaanch mein hisaab mein gadbadi mili. Abhi Hisaab jaanchiye button dabaiye."
+  },
+  "dispute_words_needed": {
+    "speak": "बताइए, हिसाब में क्या गलत लगा।",
+    "show": "Bataiye, hisaab mein kya galat laga."
+  },
+  "dispute_not_hers": {
+    "speak": "यह एंट्री इन दीदी की नहीं है।",
+    "show": "Yeh entry in didi ki nahi hai."
+  },
+  "dispute_opened": {
+    "speak": "{name} जी की शिकायत दर्ज हो गई। बैठक में सबके सामने इसका फ़ैसला होगा।",
+    "show": "{name} ji ki shikayat darj ho gayi. Baithak mein sabke saamne iska faisla hoga."
+  },
+  "dispute_unknown": {
+    "speak": "यह शिकायत नहीं मिली।",
+    "show": "Yeh shikayat nahi mili."
+  },
+  "dispute_settled": {
+    "speak": "इस शिकायत का फ़ैसला हो चुका है।",
+    "show": "Is shikayat ka faisla ho chuka hai."
+  },
+  "dispute_decision_unknown": {
+    "speak": "फ़ैसला सुधार या समझाना ही हो सकता है।",
+    "show": "Faisla sudhaar ya samjhaana hi ho sakta hai."
+  },
+  "dispute_reason_needed": {
+    "speak": "समूह का फ़ैसला और उसका कारण बोलिए।",
+    "show": "Samooh ka faisla aur uska kaaran boliye."
+  },
+  "dispute_needs_meeting": {
+    "speak": "शिकायत का फ़ैसला बैठक में सबके सामने होता है। पहले बैठक खोलिए।",
+    "show": "Shikayat ka faisla baithak mein sabke saamne hota hai. Pehle baithak kholiye."
+  },
+  "dispute_entry_needed": {
+    "speak": "सुधार के लिए पहले वह एंट्री चुनिए जिसमें गलती है।",
+    "show": "Sudhaar ke liye pehle woh entry chuniye jismein galti hai."
+  },
+  "dispute_correcting": {
+    "speak": "{name} जी की शिकायत सही निकली। एंट्री सुधारने के लिए दो पदाधिकारियों की मंज़ूरी चाहिए।",
+    "show": "{name} ji ki shikayat sahi nikli. Entry sudhaarne ke liye do padadhikariyon ki manzoori chahiye."
+  },
+  "dispute_explained": {
+    "speak": "{name} जी की शिकायत पर समूह का फ़ैसला: {reason}। हिसाब जैसा है वैसा रहेगा।",
+    "show": "{name} ji ki shikayat par samooh ka faisla: {reason}. Hisaab jaisa hai waisa rahega."
+  },
+  "data_request_words_needed": {
+    "speak": "बताइए, आप अपनी जानकारी के बारे में क्या चाहती हैं।",
+    "show": "Bataiye, aap apni jaankari ke baare mein kya chahti hain."
+  },
+  "data_request_not_yes": {
+    "speak": "साफ़ हाँ नहीं सुनाई दिया, इसलिए कुछ नहीं बदला।",
+    "show": "Saaf haan nahi sunai diya, isliye kuch nahi badla."
+  },
+  "data_request_fields": {
+    "speak": "यह जानकारी इस तरह नहीं बदली जा सकती।",
+    "show": "Yeh jaankari is tarah nahi badli ja sakti."
+  },
+  "data_request_unknown": {
+    "speak": "ऐसा अनुरोध नहीं होता। देखना, सुधारना, नॉमिनी या मिटाना चुनिए।",
+    "show": "Aisa anurodh nahi hota. Dekhna, sudhaarna, nominee ya mitaana chuniye."
+  },
+  "data_member_erased": {
+    "speak": "इन दीदी की निजी जानकारी पहले ही मिटाई जा चुकी है।",
+    "show": "In didi ki niji jaankari pehle hi mitaai ja chuki hai."
+  },
+  "data_access_ready": {
+    "speak": "{name} जी, आपके बारे में रखी गई पूरी जानकारी तैयार है।",
+    "show": "{name} ji, aapke baare mein rakhi gayi poori jaankari taiyaar hai."
+  },
+  "data_corrected": {
+    "speak": "{name} जी की जानकारी ठीक कर दी गई।",
+    "show": "{name} ji ki jaankari theek kar di gayi."
+  },
+  "data_nominee_needed": {
+    "speak": "नॉमिनी का नाम बोलिए।",
+    "show": "Nominee ka naam boliye."
+  },
+  "data_nominee_set": {
+    "speak": "{name} जी के नॉमिनी अब {nominee} हैं।",
+    "show": "{name} ji ke nominee ab {nominee} hain."
+  },
+  "data_erasure_not_yet": {
+    "speak": "निजी जानकारी तभी मिटती है जब दीदी समूह छोड़ दें और उनका पूरा हिसाब हो जाए।",
+    "show": "Niji jaankari tabhi mitti hai jab didi samooh chhod dein aur unka poora hisaab ho jaaye."
+  },
+  "data_erasure_waiting": {
+    "speak": "जानकारी मिटाने का अनुरोध पहले से मंज़ूरी के लिए रुका है।",
+    "show": "Jaankari mitaane ka anurodh pehle se manzoori ke liye ruka hai."
+  },
+  "data_erasure_proposed": {
+    "speak": "{name} जी की निजी जानकारी मिटाने के लिए दो पदाधिकारियों की मंज़ूरी चाहिए। पैसों का हिसाब रहेगा।",
+    "show": "{name} ji ki niji jaankari mitaane ke liye do padadhikariyon ki manzoori chahiye. Paison ka hisaab rahega."
+  },
+  "proposal_data_erasure": {
+    "speak": "{name} जी की निजी जानकारी हमेशा के लिए मिटाई जाएगी: नाम, फ़ोन, पहचान, नॉमिनी और उनकी बोली गई बातें। पैसों का हिसाब रहेगा।",
+    "show": "{name} ji ki niji jaankari hamesha ke liye mitaai jaayegi: naam, phone, pehchaan, nominee aur unki boli gayi baatein. Paison ka hisaab rahega."
+  },
+  "why_data_erasure": {
+    "speak": "किसी की निजी जानकारी हमेशा के लिए मिटाने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Kisi ki niji jaankari hamesha ke liye mitaane ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "incident_kind_unknown": {
+    "speak": "ऐसी घटना की किस्म नहीं होती।",
+    "show": "Aisi ghatna ki kism nahi hoti."
+  },
+  "incident_summary_needed": {
+    "speak": "बताइए, क्या हुआ।",
+    "show": "Bataiye, kya hua."
+  },
+  "incident_time_needs_zone": {
+    "speak": "समय के साथ उसका टाइम ज़ोन भी लिखिए।",
+    "show": "Samay ke saath uska time zone bhi likhiye."
+  },
+  "incident_unknown": {
+    "speak": "यह घटना नहीं मिली।",
+    "show": "Yeh ghatna nahi mili."
+  },
+  "incident_closed": {
+    "speak": "यह घटना बंद हो चुकी है।",
+    "show": "Yeh ghatna band ho chuki hai."
+  },
+  "incident_step_unknown": {
+    "speak": "इस घटना में ऐसा कोई कदम नहीं है।",
+    "show": "Is ghatna mein aisa koi kadam nahi hai."
+  },
+  "incident_steps_open": {
+    "speak": "सारे कदम पूरे होने से पहले घटना बंद नहीं हो सकती।",
+    "show": "Saare kadam poore hone se pehle ghatna band nahi ho sakti."
+  },
+  "incident_member_notice": {
+    "speak": "दीदी, लेखा सखी में एक सुरक्षा गड़बड़ी हुई है, जिसमें आपकी जानकारी भी हो सकती है। हम इसे ठीक कर रहे हैं। कोई भी आपसे पिन, ओटीपी या उंगली का निशान माँगे तो न दें। कोई सवाल हो तो {contact} से बात करें।",
+    "show": "Didi, Lekha Sakhi mein ek suraksha gadbadi hui hai, jismein aapki jaankari bhi ho sakti hai. Hum ise theek kar rahe hain. Koi bhi aapse PIN, OTP ya ungli ka nishaan maange to na dein. Koi sawaal ho to {contact} se baat karein."
   }
 }

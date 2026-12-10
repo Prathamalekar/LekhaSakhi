@@ -1,7 +1,5 @@
 """Creates the app, adds the /api routes, serves the built screens, seeds data on first start."""
 
-import asyncio
-import contextlib
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -9,14 +7,13 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 
-from .approvals.expiry import expiry_loop
 from .core.audit import install_audit
 from .core.database import make_engine, migrate
 from .core.errors import install_error_handlers
 from .core.idempotency import IdempotencyMiddleware
 from .core.settings import APP_VERSION, Settings, get_settings
 from .routes import (assistant, bank, books, config, demo, group, health, identity, ledger, loans, lokos, meetings,
-                     members, notes, people, proposals, registry, sign_in, speech, sync, transactions, understand,
+                     members, notes, people, proposals, registry, sign_in, speech, sync, transactions, trust, understand,
                      utterances)
 from .routes.access import check_access
 from .seed import seed_if_empty
@@ -29,7 +26,7 @@ log = logging.getLogger("lekhasakhi")
 LOCAL_SITES = ("localhost", "127.0.0.1")
 # Every routes module behind sign-in and routes.access (health and sign_in are not).
 API_MODULES = (config, group, meetings, understand, transactions, members, speech, demo, utterances, notes,
-               assistant, people, proposals, books, ledger, loans, bank, identity, registry, lokos, sync)
+               assistant, people, proposals, books, ledger, loans, bank, identity, registry, lokos, sync, trust)
 
 
 def operation_id(module_name: str):
@@ -57,13 +54,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             log.warning("DEV_SIGN_IN is on: requests without a token run as the local development user.")
         else:
             log.info("Sign-in: phones with a device key and a token; office bearers sign with passkeys.")
-        job = asyncio.create_task(expiry_loop(engine, settings.proposal_expiry_seconds)) \
-            if settings.proposal_expiry_seconds else None
+        # Scheduled jobs (expiring proposals, the scans, the nightly checks) run in the worker,
+        # `python -m app.jobs`; reads still expire their own group's proposals.
         yield
-        if job is not None:
-            job.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await job
         engine.dispose()
 
     app = FastAPI(title="LekhaSakhi", version=APP_VERSION, lifespan=lifespan)

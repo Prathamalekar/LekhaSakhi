@@ -119,6 +119,9 @@ class Settings:
     wispr_api_key: str = field(default="", repr=False)
     voice_timeout_seconds: int = 15
     proposal_expiry_seconds: int = 300      # how often the job marks unsigned proposals expired; 0: off
+    # The append-only public log each day's fingerprint (hashes only) is sent to (trust.anchor).
+    # Empty: the root is kept and served to federations, and each night's try says "not set".
+    fingerprint_log_url: str = ""
     log_level: str = "info"
     gemini_api_key: str = field(default="", repr=False)
     gemini_model: str = DEFAULT_GEMINI_MODEL
@@ -160,6 +163,7 @@ class Settings:
             wispr_api_key=secrets["WISPR_API_KEY"],
             voice_timeout_seconds=_int("VOICE_TIMEOUT_SECONDS", 15, 3, 60),
             proposal_expiry_seconds=_int("PROPOSAL_EXPIRY_SECONDS", 300, 0, 3600),
+            fingerprint_log_url=_env("FINGERPRINT_LOG_URL", "").rstrip("/"),
             log_level=_env("LOG_LEVEL", "info").lower(),
             gemini_api_key=secrets["GEMINI_API_KEY"],
             gemini_model=_env("GEMINI_MODEL", DEFAULT_GEMINI_MODEL),

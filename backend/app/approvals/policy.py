@@ -20,7 +20,7 @@ from typing import Any
 
 from ..identity.roles import OFFICE_BEARER_ROLES
 
-RULES_VERSION = "2026-12-09.7"
+RULES_VERSION = "2026-12-11.1"
 LARGE_LOAN = 10_000          # without bylaws: a loan this size or more needs all three office bearers
 
 
@@ -58,6 +58,7 @@ POLICY: dict[str, Rule] = {
     "revoke_device": Rule(3, moves_money=False, lasts=7 * DAY, roles=WITH_CRP, must_include=("crp",)),
     "recovery": Rule(3, moves_money=False, lasts=7 * DAY, roles=WITH_CRP, must_include=("crp",)),
     "cutoff": Rule(3, moves_money=False, lasts=14 * DAY, roles=WITH_CRP, must_include=("crp",)),
+    "data_erasure": Rule(2, moves_money=False, lasts=7 * DAY),     # a member who left: her details, for good
 }
 MONEY_KINDS = frozenset(k for k, r in POLICY.items() if r.moves_money)
 

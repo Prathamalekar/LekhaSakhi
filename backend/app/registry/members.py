@@ -195,6 +195,38 @@ def settlement_done(session: Session, member_id: str) -> None:
         session.flush()
 
 
+ERASED_ROMAN, ERASED_DEVANAGARI = "Erased member", "हटाया गया सदस्य"
+ERASED_FIELDS = ("name_roman", "name_devanagari", "relation_name", "relation_type", "date_of_birth", "age_years",
+                 "phones", "kyc_document_type", "kyc_id_type", "kyc_id_sealed", "kyc_id_last4", "insurance_type",
+                 "insurance_valid_until", "cadre_category", "cadre_role", "nominee_name", "nominee_relation",
+                 "photo_key", "status_reason")
+
+
+def erase_member(session: Session, member: Member) -> dict[str, int | list[str]]:
+    """Her personal details, for good: what trust.data_rights runs once she has left, been settled
+    and two office bearers approved. Kept: her id, which her money records carry; her status and
+    dates, gender, language and LokOS code, which the group's books and LokOS still need. Her
+    name variants go too. Returns what was erased (field names and counts, never values)."""
+    member.name_roman = f"{ERASED_ROMAN} {member.id[-4:]}"
+    member.name_devanagari = ERASED_DEVANAGARI
+    member.relation_name = member.relation_type = ""
+    member.date_of_birth, member.age_years = None, None
+    member.phones = "[]"
+    member.kyc_document_type = member.kyc_id_type = member.kyc_id_last4 = ""
+    member.kyc_id_sealed = None
+    member.insurance_type, member.insurance_valid_until = "", None
+    member.cadre_category = member.cadre_role = ""
+    member.nominee_name = member.nominee_relation = ""
+    member.photo_key = None
+    member.status_reason = ""
+    session.add(member)
+    variants = session.exec(select(NameVariant).where(NameVariant.member_id == member.id)).all()
+    for v in variants:
+        session.delete(v)
+    session.flush()
+    return {"fields": list(ERASED_FIELDS), "name_variants": len(variants)}
+
+
 def _variant_text(text: str) -> str:
     return " ".join(text.split())[:60]
 

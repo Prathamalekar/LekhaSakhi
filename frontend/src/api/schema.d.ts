@@ -626,6 +626,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Disputes
+         * @description The group's disputes, or one member's (she may read her own).
+         */
+        get: operations["trust_list_disputes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disputes/{dispute_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve A Dispute
+         * @description `resolve_dispute`: the group's decision in an open meeting, read aloud.
+         */
+        post: operations["trust_resolve_a_dispute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/enrolments": {
         parameters: {
             query?: never;
@@ -2363,6 +2403,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/members/{member_id}/data-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Data Requests */
+        get: operations["trust_list_data_requests"];
+        put?: never;
+        /**
+         * Make Data Request
+         * @description `data_request`: access, correction, nominee or erasure, with her words.
+         */
+        post: operations["trust_make_data_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/members/{member_id}/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Her Dispute
+         * @description `open_dispute`: she disagrees with her record; her words are kept as said.
+         */
+        post: operations["trust_open_her_dispute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/members/{member_id}/lokos-code": {
         parameters: {
             query?: never;
@@ -3311,6 +3392,87 @@ export interface paths {
          * @description After "nahi": replace one field. The old rows stay in history as corrected.
          */
         post: operations["transactions_correct_entry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trust/fingerprints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Fingerprints
+         * @description Each day's root over every group's seals, and whether it reached the public log. Hashes only:
+         *     a VO (or anyone signed in) keeps these to check a seal's proof later.
+         */
+        get: operations["trust_list_fingerprints"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trust/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Flags
+         * @description Odd patterns found by the scans, for a person to look at: open, cleared or all.
+         */
+        get: operations["trust_list_flags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trust/flags/{flag_id}/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear A Flag
+         * @description Someone looked: the flag stays, marked cleared with what they found.
+         */
+        post: operations["trust_clear_a_flag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trust/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Scan Now
+         * @description `scan_anomalies` now, for a period (the last 90 days by default). The worker runs it hourly.
+         */
+        post: operations["trust_scan_now"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4364,6 +4526,79 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** DataRequestAnswerOut */
+        DataRequestAnswerOut: {
+            /** Data */
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            line: components["schemas"]["PhraseOut"];
+            proposal?: components["schemas"]["ProposalOut"] | null;
+            request: components["schemas"]["DataRequestOut"];
+        };
+        /** DataRequestIn */
+        DataRequestIn: {
+            /** Changes */
+            changes?: {
+                [key: string]: unknown;
+            } | null;
+            /** Kind */
+            kind: string;
+            /** Said */
+            said: string;
+        };
+        /**
+         * DataRequestOut
+         * @description One request about her data, and what came of it.
+         */
+        DataRequestOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Detail */
+            detail: {
+                [key: string]: unknown;
+            };
+            /** Done At */
+            done_at: string | null;
+            /** Group Id */
+            group_id: string;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Member Id */
+            member_id: string;
+            /** Proposal Id */
+            proposal_id: string | null;
+            /** Said */
+            said: string;
+            /** Status */
+            status: string;
+        };
+        /**
+         * DayRootOut
+         * @description DayRoot(day: 'date', root: 'str', seal_count: 'int', published: 'bool', receipt: 'str')
+         */
+        DayRootOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Published */
+            published: boolean;
+            /** Receipt */
+            receipt: string;
+            /** Root */
+            root: string;
+            /** Seal Count */
+            seal_count: number;
+        };
         /** DecisionIn */
         DecisionIn: {
             /**
@@ -4485,6 +4720,58 @@ export interface components {
             paid_from?: string;
             /** @default {} */
             terms?: components["schemas"]["TermsIn"];
+        };
+        /** DisputeAnswerOut */
+        DisputeAnswerOut: {
+            dispute: components["schemas"]["DisputeOut"];
+            line: components["schemas"]["PhraseOut"];
+            proposal?: components["schemas"]["ProposalOut"] | null;
+        };
+        /** DisputeIn */
+        DisputeIn: {
+            /** Entry Id */
+            entry_id?: string | null;
+            /** Said */
+            said: string;
+        };
+        /**
+         * DisputeOut
+         * @description open ──"correct"──▶ correcting ──proposal carried out──▶ corrected
+         *     │                  └──proposal refused or expired──▶ open
+         *     └──"explain"──▶ explained
+         */
+        DisputeOut: {
+            /** Decision */
+            decision: string;
+            /** Decision Said */
+            decision_said: string;
+            /** Entry Id */
+            entry_id: string | null;
+            /** Group Id */
+            group_id: string;
+            /** Id */
+            id: string;
+            /** Meeting Id */
+            meeting_id: string | null;
+            /** Member Id */
+            member_id: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Opened By */
+            opened_by: string;
+            /** Proposal Id */
+            proposal_id: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Resolved By */
+            resolved_by: string | null;
+            /** Said */
+            said: string;
+            /** Status */
+            status: string;
         };
         /** DraftIn */
         DraftIn: {
@@ -4667,6 +4954,47 @@ export interface components {
             root: string;
             /** Seal Count */
             seal_count: number;
+        };
+        /**
+         * FlagOut
+         * @description An odd pattern for a person to look at. It accuses nobody: the reason says what was seen.
+         */
+        FlagOut: {
+            /** Cleared At */
+            cleared_at: string | null;
+            /** Cleared By */
+            cleared_by: string | null;
+            /** Detail */
+            detail: {
+                [key: string]: unknown;
+            };
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /** Group Id */
+            group_id: string;
+            /** Id */
+            id: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            line: components["schemas"]["PhraseOut"];
+            /** Meeting Id */
+            meeting_id: string | null;
+            /** Member Id */
+            member_id: string | null;
+            /** Note */
+            note: string;
+            /** Rule */
+            rule: string;
+            /** Status */
+            status: string;
+            /** Subject */
+            subject: string;
         };
         /** GroupCreateIn */
         GroupCreateIn: {
@@ -5879,11 +6207,6 @@ export interface components {
             /** Section Key */
             section_key: string;
         };
-        /** NoteIn */
-        NoteIn: {
-            /** Note */
-            note: string;
-        };
         /** NotesOut */
         NotesOut: {
             /** Drafted By */
@@ -6700,6 +7023,13 @@ export interface components {
              */
             with_demo?: boolean;
         };
+        /** ResolveIn */
+        ResolveIn: {
+            /** Decision */
+            decision: string;
+            /** Said */
+            said: string;
+        };
         /** RoleIn */
         RoleIn: {
             /** Member Id */
@@ -6743,6 +7073,13 @@ export interface components {
         SaidIn: {
             /** Said */
             said: string;
+        };
+        /** ScanIn */
+        ScanIn: {
+            /** End */
+            end?: string | null;
+            /** Start */
+            start?: string | null;
         };
         /** ScannedOut */
         ScannedOut: {
@@ -7717,6 +8054,11 @@ export interface components {
             /** Said */
             said: string;
         };
+        /** NoteIn */
+        app__registry__schemas__NoteIn: {
+            /** Note */
+            note: string;
+        };
         /** PeriodIn */
         app__routes__bank__PeriodIn: {
             /**
@@ -7739,6 +8081,11 @@ export interface components {
              * Format: date
              */
             start: string;
+        };
+        /** NoteIn */
+        app__routes__trust__NoteIn: {
+            /** Note */
+            note: string;
         };
         /** SplitOut */
         app__schemas__SplitOut: {
@@ -8863,6 +9210,73 @@ export interface operations {
             };
         };
     };
+    trust_list_disputes: {
+        parameters: {
+            query?: {
+                member_id?: string | null;
+                open_only?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trust_resolve_a_dispute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeAnswerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     identity_make_code: {
         parameters: {
             query?: never;
@@ -9603,7 +10017,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NoteIn"];
+                "application/json": components["schemas"]["app__registry__schemas__NoteIn"];
             };
         };
         responses: {
@@ -12076,6 +12490,107 @@ export interface operations {
             };
         };
     };
+    trust_list_data_requests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataRequestOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trust_make_data_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DataRequestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataRequestAnswerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trust_open_her_dispute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisputeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeAnswerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     registry_post_member_code: {
         parameters: {
             query?: never;
@@ -13699,6 +14214,136 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TransactionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trust_list_fingerprints: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayRootOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trust_list_flags: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlagOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trust_clear_a_flag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__routes__trust__NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlagOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trust_scan_now: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlagOut"][];
                 };
             };
             /** @description Validation Error */

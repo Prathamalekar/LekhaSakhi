@@ -51,7 +51,7 @@ EXECUTOR_MODULES = ("app.ledger.fund_actions", "app.approvals.pause", "app.ident
                     "app.meetings.lifecycle", "app.meetings.turns", "app.meetings.seal",
                     "app.meetings.group_transactions", "app.registry.approval_executors",
                     "app.ledger.share_out", "app.ledger.settlement", "app.loans.disburse", "app.loans.changes",
-                    "app.loans.group_loans", "app.bank.transactions")
+                    "app.loans.group_loans", "app.bank.transactions", "app.trust.data_rights")
 
 
 def executor(kind: str) -> Callable[[Executor], Executor]:
@@ -516,6 +516,9 @@ def describe(session: Session, p: Proposal) -> Line:
     if kind in ("revoke_device", "recovery"):
         return say(f"proposal_{kind}", name=_person_name(session, data.get("person_id")),
                    reason=Line(data.get("reason", ""), data.get("reason", "")))
+    if kind == "data_erasure":
+        from ..trust.data_rights import describe_erasure
+        return describe_erasure(session, p)
     if kind == "office_bearers":
         names = [_member_name(session, data[r]) for r in ("president", "secretary", "treasurer")]
         return say("proposal_office_bearers", president=Line(*names[0]), secretary=Line(*names[1]),

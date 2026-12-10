@@ -131,3 +131,18 @@ export function readBack(name: Name, savings: number | null = null, repayment: n
 export function readBackRequest(name: Name, kind: 'loan' | 'withdrawal', amount: number): Line {
   return say('rb_draft_request', { name, what: say(`rb_what_${kind}`), amount })
 }
+
+/** What she owes at this meeting (meetings.agenda.Dues). */
+export interface DuesAmounts { savings: number; instalment: number; fines: number; arrears: number }
+
+/** "सुनीता जी, बचत सौ रुपये, किस्त पचास रुपये, कुल डेढ़ सौ रुपये।" Zero parts are not said. */
+export function duesLine(name: Name, dues: DuesAmounts): Line {
+  const parts = [say('dues_name', { name })]
+  for (const [key, amount] of [['dues_savings', dues.savings], ['dues_instalment', dues.instalment],
+    ['dues_fine', dues.fines], ['dues_arrears', dues.arrears]] as const) {
+    if (amount) parts.push(say(key, { amount }))
+  }
+  const total = dues.savings + dues.instalment + dues.fines + dues.arrears
+  parts.push(total ? say('dues_total', { amount: total }) : say('dues_nothing'))
+  return { speak: parts.map((p) => p.speak).join(', ') + '।', show: parts.map((p) => p.show).join(', ') + '.' }
+}

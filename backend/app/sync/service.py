@@ -233,6 +233,7 @@ def device_snapshot(session: Session, group_id: str, *, today: date) -> dict[str
     from ..meetings.agenda import dues_of_members
     from ..meetings.lifecycle import current_meeting
     from ..models import Group, Meeting, Member
+    from ..ledger.positions import Position, positions
     from ..registry.bylaws import bylaws_on
 
     cursor = current_cursor(session)          # first: a change made while this is read is read again
@@ -247,6 +248,7 @@ def device_snapshot(session: Session, group_id: str, *, today: date) -> dict[str
                            date=_next_meeting_day(session, group_id, today), status="planned")
     active = [m for m in members if m.status == "active"]
     dues = dues_of_members(session, dues_for, active)
+    held = positions(session, group_id)
     return {
         "group": {"id": group.id, "name": group.name, "kind": group.kind},
         "members": [{"id": m.id, "name_roman": m.name_roman, "name_devanagari": m.name_devanagari,
@@ -257,6 +259,8 @@ def device_snapshot(session: Session, group_id: str, *, today: date) -> dict[str
             "device_id": meeting.device_id},
         "dues_date": dues_for.date,
         "dues": [{**asdict(d), "total": d.total} for d in dues.values()],
+        "positions": [{"member_id": m.id, "savings_total": p.savings_total, "loan": p.loan}
+                      for m in active for p in [held.get(m.id) or Position()]],
         "proposals": [{"id": p.id, "kind": p.kind, "status": p.status, "meeting_id": p.meeting_id,
                        "for_member_id": p.for_member_id} for p in open_proposals(session, group_id)],
         "phrases_version": phrases_version(),

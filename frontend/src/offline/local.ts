@@ -110,13 +110,28 @@ export interface LocalPosition extends CachedPosition {
   provisional: boolean     // say "pichhle sync tak" ("as of last sync")
 }
 
+interface SnapshotParts {
+  positions?: Array<{ member_id: string; savings_total: number; loan: number }>
+  dues?: Array<{ member_id: string; interest: number; fines: number; arrears: number }>
+}
+
+/** The group phone's copy: the snapshot's position and dues for her (pull.ts keeps it, with its time). */
+async function fromSnapshot(phone: Phone, memberId: string): Promise<CachedPosition | null> {
+  const snap = await phone.storage.cache<SnapshotParts>('snapshot')
+  const held = snap?.positions?.find((p) => p.member_id === memberId)
+  if (!held) return null
+  const dues = snap?.dues?.find((d) => d.member_id === memberId)
+  return { savings_total: held.savings_total, loan: held.loan, interest_due: dues?.interest ?? 0,
+    fines_due: (dues?.fines ?? 0) + (dues?.arrears ?? 0), as_of: (await phone.storage.sync()).snapshot_at ?? '' }
+}
+
 /**
  * Her position at the last sync, plus savings this phone has taken from her since and the server
  * has not yet answered. A kisht is not split here (that needs her schedule), so a position with
  * any local entry is provisional.
  */
 export async function localPosition(phone: Phone, memberId: string): Promise<LocalPosition | null> {
-  const base = await phone.storage.cache<CachedPosition>(`position:${memberId}`)
+  const base = await phone.storage.cache<CachedPosition>(`position:${memberId}`) ?? await fromSnapshot(phone, memberId)
   const local = turnsOf(await phone.storage.events()).filter((t) =>
     t.member_id === memberId && t.confirmed && t.confirmEvent
     && (t.confirmEvent.status === 'waiting' || (t.confirmEvent.answered_at ?? '') > (base?.as_of ?? '')))

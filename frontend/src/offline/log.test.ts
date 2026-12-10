@@ -200,6 +200,9 @@ describe('what the phone says before the server answers', () => {
   it('her position: the last sync, plus her savings here not yet answered, marked provisional', async () => {
     const p = await phone()
     expect(await localPosition(p, 'S1')).toBeNull()
+    await p.storage.setCache('snapshot', { positions: [{ member_id: 'S2', savings_total: 900, loan: 0 }],
+      dues: [{ member_id: 'S2', interest: 0, fines: 10, arrears: 20 }] })
+    expect(await localPosition(p, 'S2')).toMatchObject({ savings_total: 900, fines_due: 30, provisional: false })
     await p.storage.setCache('position:S1', { savings_total: 1200, loan: 5000, interest_due: 50, fines_due: 0, as_of: '2026-12-01T00:00:00+05:30' })
     expect(await localPosition(p, 'S1')).toMatchObject({ savings_total: 1200, provisional: false })
     await appendEvent(p, 'turn.started', { turn_id: 'T1', member_id: 'S1' }, { meetingId: MEETING })

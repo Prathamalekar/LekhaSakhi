@@ -1,20 +1,36 @@
 // Section 8.2: the meeting, on the group phone (and, in the browser, the bookkeeper's laptop).
-// These are the online calls. A2 adds the offline twin of each (an event in the phone's log)
-// behind the same functions, so the screens do not change.
+// In the browser these call the server. On a bound group phone (groupPhone.ts) every write is an
+// event in the phone's log first, the turn is understood on the phone, and reads fall back to
+// what the phone knows when the server cannot be reached. The screens do not change.
 import { call, download } from '../api/client'
+import { ApiError } from '../api/errors'
+import * as local from './groupPhone'
 import type {
   Agenda, Alternative, Amounts, CashCount, CloseOut, Confirmed, CorrectTurnOut, Expect, Field, Group,
   GroupTransaction, GroupTransactionIn, Id, Mark, Meeting, MeetingListItem, NoteCounts, NotesOut, Planned,
   Proposal, Readback, Source, Summary, Totals, Transaction, Turn, Understood, Utterance, UtteranceKind,
 } from '../api/types'
 
+/** On the group phone: the server's answer when it can be had, else the phone's own. */
+async function orLocal<T>(online: () => Promise<T>, offline: (p: NonNullable<ReturnType<typeof local.groupPhone>>) => Promise<T>): Promise<T> {
+  const p = local.groupPhone()
+  if (!p) return online()
+  if (await local.knownOffline(p)) return offline(p)
+  try {
+    return await online()
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 0) return offline(p)
+    throw err
+  }
+}
+
 // ---- The group and the meeting list
 export function group(): Promise<Group> {
-  return call('get', '/group')
+  return orLocal(() => call('get', '/group'), local.group)
 }
 
 export function meetings(): Promise<MeetingListItem[]> {
-  return call('get', '/meetings')
+  return orLocal(() => call('get', '/meetings'), async () => [])   // offline: today's meeting only
 }
 
 /** The calendar from the bylaws, from `start` to `end` (YYYY-MM-DD). */
@@ -23,21 +39,27 @@ export function plan(start: string, end: string): Promise<Planned[]> {
 }
 
 export function meeting(id: Id): Promise<Meeting> {
-  return call('get', '/meetings/{meeting_id}', { path: { meeting_id: id } })
+  return orLocal(() => call('get', '/meetings/{meeting_id}', { path: { meeting_id: id } }), (p) => local.localMeeting(p, id))
 }
 
 /** Start today's meeting, or resume the open one. It opens when three office bearers sign. */
 export function startMeeting(opts: { date?: string; startNew?: boolean } = {}): Promise<Meeting> {
+  const p = local.groupPhone()
+  if (p) return local.startMeeting(p, opts)
   return call('post', '/meetings', { body: { date: opts.date ?? null, start_new: opts.startNew ?? false } })
 }
 
 /** Only two office bearers came: it opens with the spoken reason, marked unverified. */
 export function openWithTwo(meetingId: Id, reason: string): Promise<Meeting> {
+  const p = local.groupPhone()
+  if (p) return local.openWithTwo(p, meetingId, reason)
   return call('post', '/meetings/{meeting_id}/open-with-reason', { path: { meeting_id: meetingId }, body: { reason } })
 }
 
 // ---- Attendance and the agenda
 export function markAttendance(meetingId: Id, marks: Mark[]): Promise<unknown> {
+  const p = local.groupPhone()
+  if (p) return local.markAttendance(p, meetingId, marks)
   return call('post', '/meetings/{meeting_id}/attendance/marks', { path: { meeting_id: meetingId }, body: { marks } })
 }
 
@@ -54,6 +76,8 @@ export function agenda(meetingId: Id): Promise<Agenda> {
 // ---- A member's turn (section 12.3)
 /** Her turn opens with what she owes today (`dues.line`, spoken to her only). */
 export function startTurn(meetingId: Id, memberId: Id, paidBy?: Id): Promise<Turn> {
+  const p = local.groupPhone()
+  if (p) return local.startTurn(p, meetingId, memberId, paidBy)
   return call('post', '/meetings/{meeting_id}/turns', {
     path: { meeting_id: meetingId }, body: { member_id: memberId, paid_by_member_id: paidBy ?? null },
   })
@@ -68,6 +92,8 @@ export interface Heard {
 
 /** The amounts understood, saved as pending, with the read-back to speak. */
 export function recordTurn(turnId: Id, amounts: Amounts, heard: Heard): Promise<Transaction> {
+  const p = local.groupPhone()
+  if (p) return local.recordTurn(p, turnId, amounts, heard)
   return call('post', '/turns/{turn_id}/record', {
     path: { turn_id: turnId },
     body: {
@@ -80,11 +106,15 @@ export function recordTurn(turnId: Id, amounts: Amounts, heard: Heard): Promise<
 
 /** Her "haan": the pending amounts post to the books. */
 export function confirmTurn(turnId: Id, said?: string): Promise<Confirmed> {
+  const p = local.groupPhone()
+  if (p) return local.confirmTurn(p, turnId, said)
   return call('post', '/turns/{turn_id}/confirm', { path: { turn_id: turnId }, body: { said: said?.trim() || null } })
 }
 
 /** Before "haan" one amount is replaced (read it back again); after it, a correction proposal. */
 export function correctTurn(turnId: Id, field: Field, amount: number, reason = ''): Promise<CorrectTurnOut> {
+  const p = local.groupPhone()
+  if (p) return local.correctTurn(p, turnId, field, amount, reason)
   return call('post', '/turns/{turn_id}/correct', { path: { turn_id: turnId }, body: { field, amount, reason } })
 }
 
@@ -96,12 +126,16 @@ export function understand(body: {
   alternatives: Alternative[]
   source: Source
 }): Promise<Understood> {
+  const p = local.groupPhone()
+  if (p) return local.understand(p, body)            // the phone's own parser, word for word the server's
   return call('post', '/understand', { body: { ...body, member_id: body.member_id ?? null } })
 }
 
 // ---- Group money, withdrawals
 /** Money in posts after "haan"; money out becomes a group_payment proposal. */
 export async function addGroupMoney(meetingId: Id, body: GroupTransactionIn, said: string): Promise<GroupTransaction> {
+  const p = local.groupPhone()
+  if (p) return await local.addGroupMoney(p, meetingId, body as never, said) as unknown as GroupTransaction
   const row = await call('post', '/meetings/{meeting_id}/group-transactions', { path: { meeting_id: meetingId }, body })
   return call('post', '/group-transactions/{row_id}/confirm', { path: { row_id: row.id }, body: { said } })
 }
@@ -116,11 +150,14 @@ export function requestWithdrawal(meetingId: Id, memberId: Id, amount: number, s
 // ---- Count, close, seal
 /** The treasurer's count: a total, the note counter's notes, or both; and why it differs. */
 export function countCash(meetingId: Id, body: { counted?: number; notes?: NoteCounts; reason?: string }): Promise<CashCount> {
+  const p = local.groupPhone()
+  if (p) return local.countCash(p, meetingId, body as { counted?: number; notes?: Record<string, number>; reason?: string })
   return call('post', '/meetings/{meeting_id}/cash-count', { path: { meeting_id: meetingId }, body })
 }
 
 export function summary(meetingId: Id): Promise<Summary> {
-  return call('get', '/meetings/{meeting_id}/summary', { path: { meeting_id: meetingId } })
+  return orLocal(() => call('get', '/meetings/{meeting_id}/summary', { path: { meeting_id: meetingId } }),
+    (p) => local.summary(p, meetingId))
 }
 
 export function totals(meetingId: Id): Promise<Totals> {
@@ -128,11 +165,15 @@ export function totals(meetingId: Id): Promise<Totals> {
 }
 
 export function close(meetingId: Id): Promise<CloseOut> {
+  const p = local.groupPhone()
+  if (p) return local.closeMeeting(p, meetingId) as Promise<CloseOut>
   return call('post', '/meetings/{meeting_id}/close', { path: { meeting_id: meetingId } })
 }
 
 /** The seal is a proposal: three office bearers sign it. */
 export function requestSeal(meetingId: Id): Promise<Proposal> {
+  const p = local.groupPhone()
+  if (p) return local.requestSeal(p, meetingId)
   return call('post', '/meetings/{meeting_id}/seal', { path: { meeting_id: meetingId } })
 }
 
@@ -150,6 +191,8 @@ export function addUtterance(meetingId: Id, body: {
   confidence?: number | null
   source?: Source
 }): Promise<Utterance> {
+  const p = local.groupPhone()
+  if (p) return local.addUtterance(p, meetingId, body)
   return call('post', '/meetings/{meeting_id}/utterances', { path: { meeting_id: meetingId }, body })
 }
 

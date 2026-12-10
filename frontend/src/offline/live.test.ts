@@ -8,6 +8,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { call, setAuth } from '../api/client'
 import { webDeviceKey } from '../native/webDeviceKey'
+import { useGroupPhone } from '../store/groupPhone'
+import * as meetingStore from '../store/meeting'
 import { enrol, memoryKeep, signIn, useDevice } from '../store/session'
 import { Authenticator } from '../testing/authenticator'
 import { b64url } from './canonical'
@@ -33,9 +35,11 @@ describe.skipIf(!SERVER)('a meeting made offline, synced to a real server', () =
   const bearer = {} as Record<Post, { person: string; phone: Authenticator }>
   let phone: Phone
   let members: Array<{ id: string; name_roman: string }>
+  let offline = false                                 // the network, cut and restored by the tests
 
   beforeAll(async () => {
-    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => realFetch(SERVER + url, init))
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+      offline ? Promise.reject(new TypeError('Failed to fetch')) : realFetch(SERVER + url, init))
 
     // Set up as the local development user (no token): the office bearers, each with a passkey on
     // her own phone, and the bookkeeper whose name the group phone is in.
@@ -68,6 +72,7 @@ describe.skipIf(!SERVER)('a meeting made offline, synced to a real server', () =
   })
 
   afterAll(() => {
+    useGroupPhone(null)
     setAuth(null)
     vi.unstubAllGlobals()
   })
@@ -138,4 +143,55 @@ describe.skipIf(!SERVER)('a meeting made offline, synced to a real server', () =
     await pullChanges(phone)
     expect((await phone.storage.sync())?.cursor).toBeGreaterThan(0)
   })
+
+  it('the store on the group phone: a meeting with no network says what the server says later', async () => {
+    useGroupPhone(phone)
+    await pullChanges(phone)                                        // the last sync: snapshot with positions
+    const snapshot = await phone.storage.cache<{ dues: Array<{ member_id: string; savings: number }> }>('snapshot')
+    const dues = Object.fromEntries(snapshot!.dues.map((d) => [d.member_id, d.savings]))
+    const bearerIds = new Set(POSTS.map((p) => members.find((m) => m.name_roman === OFFICE_BEARERS[p])!.id))
+    const [first, second] = members.filter((m) => !bearerIds.has(m.id)).map((m) => m.id)
+
+    offline = true                                                  // the meeting runs with no network
+    const opened = await meetingStore.startMeeting({ date: todayInIndia(), startNew: true })
+    expect(opened.status).toBe('opening')
+    const started = (await phone.storage.events(opened.id)).find((e) => e.type === 'meeting.started')!
+    for (const post of POSTS) await signs(post, started, opened.id)
+    expect((await meetingStore.meeting(opened.id)).status).toBe('open')
+    await meetingStore.markPresent(opened.id, members.map((m) => m.id), members.map((m) => m.id))
+
+    for (const [member, wrongFirst] of [[first, false], [second, true]] as const) {
+      const turn = await meetingStore.startTurn(opened.id, member)
+      expect(turn.dues.line.speak).toContain('जी')
+      const said = wrongFirst ? `${dues[member] + 7} बचत` : `${dues[member]} बचत`
+      const out = await meetingStore.understand({ meeting_id: opened.id, member_id: member, expect: 'amounts',
+        alternatives: [{ text: said, confidence: 0.9 }], source: 'browser' })
+      expect(out.savings).toBe(wrongFirst ? dues[member] + 7 : dues[member])
+      let tx = await meetingStore.recordTurn(turn.id, { savings: out.savings ?? 0, repayment: out.repayment ?? 0, fine: out.fine ?? 0 },
+        { transcript: said, alternatives: [{ text: said, confidence: 0.9 }], source: 'browser' })
+      if (wrongFirst) {
+        const fixed = await meetingStore.correctTurn(turn.id, 'savings', dues[member])
+        tx = fixed.pending!
+      }
+      expect(tx.read_back.speak).toContain(String(dues[member]) === '100' ? 'सौ' : 'रुपये')
+      await expect(meetingStore.confirmTurn(turn.id, 'नहीं')).rejects.toMatchObject({ code: 'said_no' })
+      expect((await meetingStore.confirmTurn(turn.id, 'हाँ')).line.show).toBeTruthy()
+    }
+    const local = await meetingStore.summary(opened.id)
+    expect(local.expected_cash).toBe(dues[first] + dues[second])
+    const count = await meetingStore.countCash(opened.id, { counted: local.expected_cash })
+    expect(count.matches).toBe(true)
+
+    offline = false                                                 // back online: the outbox sends it all
+    await flushOutbox(phone, Date.now() + 10 * 60_000)
+    const notAccepted = (await phone.storage.events(opened.id)).filter((e) => e.status !== 'accepted')
+    expect(notAccepted.map((e) => [e.type, e.error_code])).toEqual([])
+    const server = await meetingStore.summary(opened.id)
+    expect(server.expected_cash).toBe(local.expected_cash)
+    for (const member of [first, second]) {
+      const mine = (s: typeof server) => s.members.find((m) => m.member_id === member)!
+      expect([mine(server).status, mine(server).savings]).toEqual([mine(local).status, mine(local).savings])
+    }
+    expect((await call('get', '/books/check')).ok).toBe(true)
+  }, 30_000)
 })

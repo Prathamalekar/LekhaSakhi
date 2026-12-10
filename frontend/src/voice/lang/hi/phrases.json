@@ -15,6 +15,10 @@
   "speak": "एक-एक करके बोलिए।",
   "show": "Ek-ek karke boliye."
  },
+ "saved": {
+  "speak": "दर्ज हो गया।",
+  "show": "Darj ho gaya."
+ },
  "which_wrong": {
   "speak": "कौन सी रकम गलत है, बचत या किस्त?",
   "show": "Kaun si rakam galat hai, bachat ya kisht?"
@@ -22,6 +26,18 @@
  "say_correct_amount": {
   "speak": "सही रकम बोलिए।",
   "show": "Sahi rakam boliye."
+ },
+ "close_meeting": {
+  "speak": "आज कुल जमा {total} रुपये। खजांची जी, नकद गिनकर बोलिए।",
+  "show": "Aaj kul jama {total}. Khajanchi ji, nakad gin kar boliye."
+ },
+ "cash_matches": {
+  "speak": "हिसाब मिल गया।",
+  "show": "Hisaab mil gaya."
+ },
+ "cash_differs": {
+  "speak": "{expected} होना चाहिए, आपने {counted} बताया। अंतर {difference} रुपये।",
+  "show": "{expected} hona chahiye, aapne {counted} bataya. Antar {difference}."
  },
  "rb_name": {
   "speak": "{name} जी",
@@ -62,6 +78,66 @@
  "explain_extra_kisht_to_bachat": {
   "speak": "किस्त लोन से ज़्यादा है, इसलिए बाकी रकम बचत में जाएगी।",
   "show": "Kisht loan se zyada hai, isliye baaki rakam bachat mein jayegi."
+ },
+ "meeting_proposals_waiting": {
+  "speak": "नकद गिन लिया। कुछ प्रस्ताव अभी मंज़ूरी का इंतज़ार कर रहे हैं, उनका फ़ैसला कीजिए।",
+  "show": "Nakad gin liya. Kuch prastaav abhi manzoori ka intezaar kar rahe hain, unka faisla kijiye."
+ },
+ "cash_unknown_note": {
+  "speak": "यह नोट नहीं पहचाना।",
+  "show": "Yeh note nahi pehchaana."
+ },
+ "cash_count_mismatch": {
+  "speak": "नोटों का जोड़ बोली गई रकम से नहीं मिलता।",
+  "show": "Noton ka jod boli gayi rakam se nahi milta."
+ },
+ "cash_count_needed": {
+  "speak": "गिना हुआ नकद बोलिए।",
+  "show": "Gina hua nakad boliye."
+ },
+ "cash_reason_noted": {
+  "speak": "{difference} रुपये के अंतर का कारण लिख लिया।",
+  "show": "{difference} ke antar ka kaaran likh liya."
+ },
+ "turn_said_no": {
+  "speak": "ठीक है, कौन सी रकम गलत है? बचत, किस्त या जुर्माना?",
+  "show": "Theek hai, kaun si rakam galat hai? Bachat, kisht ya jurmaana?"
+ },
+ "turn_say_again": {
+  "speak": "समझ नहीं आया। हाँ या नहीं बोलिए।",
+  "show": "Samajh nahi aaya. Haan ya nahi boliye."
+ },
+ "turn_paid_by": {
+  "speak": "{name} जी के हाथ।",
+  "show": "{name} ji ke haath."
+ },
+ "dues_name": {
+  "speak": "{name} जी",
+  "show": "{name} ji"
+ },
+ "dues_savings": {
+  "speak": "बचत {amount} रुपये",
+  "show": "bachat {amount}"
+ },
+ "dues_instalment": {
+  "speak": "किस्त {amount} रुपये",
+  "show": "kisht {amount}"
+ },
+ "dues_fine": {
+  "speak": "जुर्माना {amount} रुपये",
+  "show": "jurmaana {amount}"
+ },
+ "dues_arrears": {
+  "speak": "पिछला बाकी {amount} रुपये",
+  "show": "pichhla baaki {amount}"
+ },
+ "dues_total": {
+  "speak": "कुल {amount} रुपये",
+  "show": "kul {amount}"
+ },
+ "dues_nothing": {
+  "speak": "आज कुछ देना नहीं",
+  "show": "aaj kuch dena nahi"
  },
  "voice_who_again": {
   "speak": "किसका नाम लिया? नाम दोबारा बोलिए।",

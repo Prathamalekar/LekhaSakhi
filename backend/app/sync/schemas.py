@@ -88,6 +88,14 @@ class SnapshotDuesOut(BaseModel):
     total: int
 
 
+class SnapshotPositionOut(BaseModel):
+    """Her savings and loan at the last sync: the group phone applies the kisht rules offline with
+    it, and says it only to her, in her own turn."""
+    member_id: str
+    savings_total: int
+    loan: int
+
+
 class SnapshotProposalOut(BaseModel):
     id: str
     kind: str
@@ -103,6 +111,7 @@ class SnapshotOut(BaseModel):
     meeting: SnapshotMeetingOut | None      # the meeting being opened or held, if any
     dues_date: date                         # the meeting the dues are for (the open one, or the next planned)
     dues: list[SnapshotDuesOut]
+    positions: list[SnapshotPositionOut]    # each active member's savings and loan now
     proposals: list[SnapshotProposalOut]
     phrases_version: str
     cursor: int                             # read /sync/changes from here

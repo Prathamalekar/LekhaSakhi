@@ -674,11 +674,19 @@ server (`frontend/scripts/live-sync.sh`; the CI job `offline-sync`). What is not
 - **Caches from the change feed.** The feed names what changed, not its contents, so `pullChanges`
   reads the snapshot again when anything changed, the directory when a member or the group
   changed, and the phrases when their version moved. Open proposals come with the snapshot.
-- **Positions.** Nothing fills `position:<member id>` yet. Her phone will store what
-  `GET /ledger/positions/{member_id}` answered when the store's `myPosition` is wired (below).
-- **The store does not use the log yet.** The meeting functions of section 8.2 still call the
-  server. They move to `appendEvent` on a bound group phone after A3, whose local parser and
-  read-back the offline turn needs; `isYes` in `local.ts` is a stopgap word list until then.
+- **Positions.** The snapshot now carries each active member's `positions` (savings and loan),
+  so the group phone applies the kisht rules offline and `localPosition` starts from them. Her own
+  phone's `position:<member id>` entry is filled when `myPosition` is wired (A7).
+- **The store on the group phone (built after A3).** `store/groupPhone.ts`: once A4 calls
+  `useGroupPhone(phone)`, every meeting write of section 8.2 is `appendEvent` then a flush. When the
+  server answers, a refusal is thrown with its spoken reason; offline, the phone answers from the
+  log and the snapshot in the online route's shape (dues line, read-back, "saved", cash count,
+  summary). The turn is understood on the phone (`understandLocal`). Reads ask the server first,
+  and go straight to the phone's answer while the outbox is backing off. `live.test.ts` runs a
+  meeting through the store with the network cut and checks the server's summary after sync.
+  Offline it cannot give the kisht's interest and principal split or the shortfall line (the
+  schedules are the server's), the group's khata, or the list of past meetings. `isYes` in
+  `local.ts` (the cash rule) is still a short word list; the turn uses the real `yesNo`.
 - **Money going out.** The phone cannot know offline when a proposal's rules are met (the rules
   table is the server's), so `expectedCash` leaves proposals out and `cashAwaitingApproval` says
   how the cash box changes once they are carried out. The cash count screen shows both.

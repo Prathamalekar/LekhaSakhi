@@ -7004,8 +7004,23 @@ export interface components {
             members: components["schemas"]["SnapshotMemberOut"][];
             /** Phrases Version */
             phrases_version: string;
+            /** Positions */
+            positions: components["schemas"]["SnapshotPositionOut"][];
             /** Proposals */
             proposals: components["schemas"]["SnapshotProposalOut"][];
+        };
+        /**
+         * SnapshotPositionOut
+         * @description Her savings and loan at the last sync: the group phone applies the kisht rules offline with
+         *     it, and says it only to her, in her own turn.
+         */
+        SnapshotPositionOut: {
+            /** Loan */
+            loan: number;
+            /** Member Id */
+            member_id: string;
+            /** Savings Total */
+            savings_total: number;
         };
         /** SnapshotProposalOut */
         SnapshotProposalOut: {

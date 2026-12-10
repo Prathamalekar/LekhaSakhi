@@ -9294,6 +9294,13 @@
             "title": "Phrases Version",
             "type": "string"
           },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/SnapshotPositionOut"
+            },
+            "title": "Positions",
+            "type": "array"
+          },
           "proposals": {
             "items": {
               "$ref": "#/components/schemas/SnapshotProposalOut"
@@ -9309,11 +9316,36 @@
           "meeting",
           "dues_date",
           "dues",
+          "positions",
           "proposals",
           "phrases_version",
           "cursor"
         ],
         "title": "SnapshotOut",
+        "type": "object"
+      },
+      "SnapshotPositionOut": {
+        "description": "Her savings and loan at the last sync: the group phone applies the kisht rules offline with\nit, and says it only to her, in her own turn.",
+        "properties": {
+          "loan": {
+            "title": "Loan",
+            "type": "integer"
+          },
+          "member_id": {
+            "title": "Member Id",
+            "type": "string"
+          },
+          "savings_total": {
+            "title": "Savings Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "member_id",
+          "savings_total",
+          "loan"
+        ],
+        "title": "SnapshotPositionOut",
         "type": "object"
       },
       "SnapshotProposalOut": {

@@ -22,6 +22,7 @@ from pathlib import Path
 
 from ..core.phrases import phrases_file
 from ..ledger.engine import Balance, GroupRules
+from ..meetings.agenda import Dues, dues_line
 from .parse.amounts import Alternative, parse_amounts, parse_best
 from .parse.classify import CONFIRM, TURN, IntentContext, classify_intent
 from .parse.intents import balance_question, cash_count, notes_action, one_amount, which_field, yes_no
@@ -35,10 +36,11 @@ FRONTEND_LANG = BACKEND.parent / "frontend" / "src" / "voice" / "lang"
 FIXTURES = BACKEND / "tests" / "fixtures"
 SEED = BACKEND / "seed" / "jai_maa_durga_shg.json"
 
-# The phrases the phone's parser and read-back speak; the rest come with the phrases cache (A2).
-PHONE_PHRASE_PREFIXES = ("rb_", "explain_")
+# The phrases the phone's parser, read-back and offline turn speak; the rest come with the phrases cache (A2).
+PHONE_PHRASE_PREFIXES = ("rb_", "explain_", "dues_", "cash_")
 PHONE_PHRASES = ("too_noisy", "one_at_a_time", "unusual", "maybe_heard", "voice_member_heard", "voice_which_member",
-                 "voice_who_again", "say_correct_amount", "which_wrong", "notes_remove_or_correct")
+                 "voice_who_again", "say_correct_amount", "which_wrong", "notes_remove_or_correct", "saved",
+                 "turn_paid_by", "turn_said_no", "turn_say_again", "meeting_proposals_waiting", "close_meeting")
 
 # Sentences beyond the corpus: the corners of each rule, so the port cannot pass by luck.
 EDGES = [
@@ -169,6 +171,12 @@ def _readback_cases(lang: str) -> dict:
                   for s, r, f in amounts for t in (None,)] + [[[None, None, None, 600], asdict(heard_amounts(total=600))]],
         "read_back": [[list(name), [s, r, f], v, asdict(read_back(name, s, r, f, voluntary=v))]
                       for name in names for s, r, f in amounts for v in (None, 0, 50)],
+        "dues": [[list(name), d, asdict(dues_line(name, Dues(member_id="M", **d)))]
+                 for name in names for d in (
+                     {"savings": 100, "voluntary": 0, "interest": 50, "instalment": 550, "fines": 0, "arrears": 0},
+                     {"savings": 100, "voluntary": 50, "interest": 0, "instalment": 0, "fines": 10, "arrears": 200},
+                     {"savings": 0, "voluntary": 0, "interest": 0, "instalment": 0, "fines": 0, "arrears": 0},
+                     {"savings": 50, "voluntary": 0, "interest": 13, "instalment": 13, "fines": 0, "arrears": 0})],
         "request": [[list(name), kind, amount, asdict(read_back_request(name, kind, amount))]
                     for name in names for kind in ("loan", "withdrawal") for amount in (500, 10000, 125000)],
         "roman_to_devanagari": [[w, roman_to_devanagari(w)] for w in (

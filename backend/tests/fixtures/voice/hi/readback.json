@@ -1779,6 +1779,152 @@
    }
   ]
  ],
+ "dues": [
+  [
+   [
+    "सुनीता",
+    "Sunita"
+   ],
+   {
+    "savings": 100,
+    "voluntary": 0,
+    "interest": 50,
+    "instalment": 550,
+    "fines": 0,
+    "arrears": 0
+   },
+   {
+    "speak": "सुनीता जी, बचत सौ रुपये, किस्त पाँच सौ पचास रुपये, कुल छह सौ पचास रुपये।",
+    "show": "Sunita ji, bachat ₹100, kisht ₹550, kul ₹650."
+   }
+  ],
+  [
+   [
+    "सुनीता",
+    "Sunita"
+   ],
+   {
+    "savings": 100,
+    "voluntary": 50,
+    "interest": 0,
+    "instalment": 0,
+    "fines": 10,
+    "arrears": 200
+   },
+   {
+    "speak": "सुनीता जी, बचत सौ रुपये, जुर्माना दस रुपये, पिछला बाकी दो सौ रुपये, कुल तीन सौ दस रुपये।",
+    "show": "Sunita ji, bachat ₹100, jurmaana ₹10, pichhla baaki ₹200, kul ₹310."
+   }
+  ],
+  [
+   [
+    "सुनीता",
+    "Sunita"
+   ],
+   {
+    "savings": 0,
+    "voluntary": 0,
+    "interest": 0,
+    "instalment": 0,
+    "fines": 0,
+    "arrears": 0
+   },
+   {
+    "speak": "सुनीता जी, आज कुछ देना नहीं।",
+    "show": "Sunita ji, aaj kuch dena nahi."
+   }
+  ],
+  [
+   [
+    "सुनीता",
+    "Sunita"
+   ],
+   {
+    "savings": 50,
+    "voluntary": 0,
+    "interest": 13,
+    "instalment": 13,
+    "fines": 0,
+    "arrears": 0
+   },
+   {
+    "speak": "सुनीता जी, बचत पचास रुपये, किस्त तेरह रुपये, कुल तिरसठ रुपये।",
+    "show": "Sunita ji, bachat ₹50, kisht ₹13, kul ₹63."
+   }
+  ],
+  [
+   [
+    "रोसे मर्य",
+    "Rose Mary"
+   ],
+   {
+    "savings": 100,
+    "voluntary": 0,
+    "interest": 50,
+    "instalment": 550,
+    "fines": 0,
+    "arrears": 0
+   },
+   {
+    "speak": "रोसे मर्य जी, बचत सौ रुपये, किस्त पाँच सौ पचास रुपये, कुल छह सौ पचास रुपये।",
+    "show": "Rose Mary ji, bachat ₹100, kisht ₹550, kul ₹650."
+   }
+  ],
+  [
+   [
+    "रोसे मर्य",
+    "Rose Mary"
+   ],
+   {
+    "savings": 100,
+    "voluntary": 50,
+    "interest": 0,
+    "instalment": 0,
+    "fines": 10,
+    "arrears": 200
+   },
+   {
+    "speak": "रोसे मर्य जी, बचत सौ रुपये, जुर्माना दस रुपये, पिछला बाकी दो सौ रुपये, कुल तीन सौ दस रुपये।",
+    "show": "Rose Mary ji, bachat ₹100, jurmaana ₹10, pichhla baaki ₹200, kul ₹310."
+   }
+  ],
+  [
+   [
+    "रोसे मर्य",
+    "Rose Mary"
+   ],
+   {
+    "savings": 0,
+    "voluntary": 0,
+    "interest": 0,
+    "instalment": 0,
+    "fines": 0,
+    "arrears": 0
+   },
+   {
+    "speak": "रोसे मर्य जी, आज कुछ देना नहीं।",
+    "show": "Rose Mary ji, aaj kuch dena nahi."
+   }
+  ],
+  [
+   [
+    "रोसे मर्य",
+    "Rose Mary"
+   ],
+   {
+    "savings": 50,
+    "voluntary": 0,
+    "interest": 13,
+    "instalment": 13,
+    "fines": 0,
+    "arrears": 0
+   },
+   {
+    "speak": "रोसे मर्य जी, बचत पचास रुपये, किस्त तेरह रुपये, कुल तिरसठ रुपये।",
+    "show": "Rose Mary ji, bachat ₹50, kisht ₹13, kul ₹63."
+   }
+  ]
+ ],
  "request": [
   [
    [

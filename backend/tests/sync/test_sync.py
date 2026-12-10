@@ -312,6 +312,11 @@ def test_a_new_phone_gets_its_starting_state(client, world):
     assert before["meeting"] is None and before["members"] and before["dues"]
     assert before["bylaws"]["rules"]["compulsory_savings"] == before["dues"][0]["savings"]
     assert len(before["phrases_version"]) == 16
+    held = {p["member_id"]: p for p in before["positions"]}          # for the kisht rules offline
+    assert set(held) == {d["member_id"] for d in before["dues"]}
+    for member_id, p in held.items():
+        position = client.get(f"/api/v1/ledger/positions/{member_id}").json()
+        assert (p["savings_total"], p["loan"]) == (position["savings_total"], position["loan"])
     meeting_id = _start(phone, bearers)
     after = phone.get("/sync/snapshot").json()
     assert after["meeting"]["id"] == meeting_id and after["meeting"]["device_id"] == phone.phone.device_id

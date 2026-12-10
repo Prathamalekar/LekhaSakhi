@@ -87,7 +87,9 @@ signs only `lekhasakhi:device:` and `lekhasakhi:event:`) and `testing/` (test-on
 `frontend/scripts/live-sync.sh` runs an offline meeting against a scratch server (needs the dev database).
 The API contract is `frontend/src/api/openapi.json`, with `api/schema.d.ts` generated from it. When a
 route changes, run `cd backend && python -m app.contract`, then `cd frontend && npm run api:types`, and
-commit both: a test and a CI step fail otherwise.
+commit both: a test and a CI step fail otherwise. When the lexicon, the phrases or the parser change, run
+`cd backend && python -m app.voice.phone_fixtures` and commit what it writes: the phone's parser (`src/voice/parse/`)
+is checked word for word against those fixtures.
 Passkeys use the browser's WebAuthn directly (`api/passkey.ts`, no library).
 
 ## Tests (run both before calling a task done)

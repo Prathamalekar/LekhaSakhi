@@ -1,0 +1,98 @@
+{
+ "maybe_heard": {
+  "speak": "मैंने शायद {heard} सुना। सही है?",
+  "show": "Maine shayad {heard} suna. Sahi hai?"
+ },
+ "too_noisy": {
+  "speak": "आवाज़ साफ़ नहीं आई, फ़ोन पास लाकर दोबारा बोलिए।",
+  "show": "Awaaz saaf nahi aayi, phone paas laakar dobara boliye."
+ },
+ "unusual": {
+  "speak": "यह रकम आम से अलग है, सही है?",
+  "show": "Yeh rakam aam se alag hai, sahi hai?"
+ },
+ "one_at_a_time": {
+  "speak": "एक-एक करके बोलिए।",
+  "show": "Ek-ek karke boliye."
+ },
+ "which_wrong": {
+  "speak": "कौन सी रकम गलत है, बचत या किस्त?",
+  "show": "Kaun si rakam galat hai, bachat ya kisht?"
+ },
+ "say_correct_amount": {
+  "speak": "सही रकम बोलिए।",
+  "show": "Sahi rakam boliye."
+ },
+ "rb_name": {
+  "speak": "{name} जी",
+  "show": "{name} ji"
+ },
+ "rb_savings": {
+  "speak": "बचत {amount} रुपये",
+  "show": "bachat {amount}"
+ },
+ "rb_repayment": {
+  "speak": "किस्त {amount} रुपये",
+  "show": "kisht {amount}"
+ },
+ "rb_fine": {
+  "speak": "जुर्माना {amount} रुपये",
+  "show": "jurmana {amount}"
+ },
+ "rb_total": {
+  "speak": "कुल {amount} रुपये",
+  "show": "kul {amount}"
+ },
+ "rb_only_total": {
+  "speak": "{amount} रुपये",
+  "show": "{amount}"
+ },
+ "rb_question": {
+  "speak": "सही है?",
+  "show": "Sahi hai?"
+ },
+ "notes_remove_or_correct": {
+  "speak": "हटा दें या सही करें?",
+  "show": "Hata dein ya sahi karein?"
+ },
+ "explain_no_loan_kisht_to_bachat": {
+  "speak": "{name} जी का कोई लोन नहीं है, इसलिए पूरी रकम बचत में जाएगी।",
+  "show": "{name} ji ka koi loan nahi hai, isliye poori rakam bachat mein jayegi."
+ },
+ "explain_extra_kisht_to_bachat": {
+  "speak": "किस्त लोन से ज़्यादा है, इसलिए बाकी रकम बचत में जाएगी।",
+  "show": "Kisht loan se zyada hai, isliye baaki rakam bachat mein jayegi."
+ },
+ "voice_who_again": {
+  "speak": "किसका नाम लिया? नाम दोबारा बोलिए।",
+  "show": "Kiska naam liya? Naam dobara boliye."
+ },
+ "voice_which_member": {
+  "speak": "{first} या {second}? नाम पूरा बोलिए।",
+  "show": "{first} ya {second}? Naam poora boliye."
+ },
+ "voice_member_heard": {
+  "speak": "{name} जी। सही है?",
+  "show": "{name} ji. Sahi hai?"
+ },
+ "rb_voluntary_note": {
+  "speak": "इसमें {amount} रुपये स्वैच्छिक बचत है।",
+  "show": "Ismein {amount} swaichhik bachat hai."
+ },
+ "rb_other_separately": {
+  "speak": "{amount} रुपये की दूसरी रकम समूह की आमदनी में अलग से लिखिए।",
+  "show": "{amount} ki doosri rakam samooh ki aamdani mein alag se likhiye."
+ },
+ "rb_draft_request": {
+  "speak": "{name} जी, {what} {amount} रुपये। सही है?",
+  "show": "{name} ji, {what} {amount}. Sahi hai?"
+ },
+ "rb_what_loan": {
+  "speak": "लोन",
+  "show": "loan"
+ },
+ "rb_what_withdrawal": {
+  "speak": "बचत से निकासी",
+  "show": "bachat se nikasi"
+ }
+}

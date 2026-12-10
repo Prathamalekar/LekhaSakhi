@@ -1,0 +1,133 @@
+// Numbers into words she hears, and the read-back lines, with no network. A port of
+// backend/app/voice/readback.py and core.phrases.say, using the same phrase templates
+// (lang/hi/phrases.json, written by `python -m app.voice.phone_fixtures`). The same input gives
+// exactly the server's line: src/voice/parity.test.ts checks it against the server's readback.json.
+//
+//   4550 -> "चार हज़ार पाँच सौ पचास" (spoken) and "₹4,550" (shown)
+import phrasesHi from './lang/hi/phrases.json'
+import { lexicon } from './parse/normalize'
+
+/** A line to say (Devanagari) and to show (Roman). The same shape as the server's Line. */
+export interface Line { speak: string; show: string }
+/** [spoken, shown], e.g. ['सुनीता', 'Sunita']. */
+export type Name = readonly [string, string]
+
+export const MAX_SPEAKABLE = 99_99_999      // 99 lakh: far above any SHG amount
+
+const canonical = (entry: string) => entry.split('|')[0]
+
+function words(script: 'dev' | 'roman') {
+  const lex = lexicon()
+  return script === 'dev'
+    ? { units: lex.units_devanagari.map(canonical), mult: Object.fromEntries(Object.entries(lex.multipliers).map(([k, v]) => [k, canonical(v)])) }
+    : { units: lex.units_roman.map(canonical), mult: Object.fromEntries(Object.entries(lex.multipliers).map(([k, v]) => [k, v.split('|')[1]])) }
+}
+
+function checkRupees(n: number): void {
+  if (typeof n !== 'number' || !Number.isSafeInteger(n)) throw new TypeError(`amounts must be whole rupees, got ${n}`)
+}
+
+/** 4550 -> 'चार हज़ार पाँच सौ पचास'; with roman, 'chaar hazaar paanch sau pachaas'. */
+export function toWords(n: number, { roman = false } = {}): string {
+  checkRupees(n)
+  if (n < 0 || n > MAX_SPEAKABLE) throw new RangeError(`amount out of range: ${n}`)
+  const { units, mult } = words(roman ? 'roman' : 'dev')
+  if (n === 0) return units[0]
+  if (n === 100) return mult['100']                    // "सौ", as people say it: "बचत सौ रुपये"
+  const parts: string[] = []
+  const lakh = Math.floor(n / 1_00_000)
+  let rest = n % 1_00_000
+  const thousand = Math.floor(rest / 1000); rest %= 1000
+  const hundred = Math.floor(rest / 100); rest %= 100
+  if (lakh) parts.push(units[lakh], mult['100000'])
+  if (thousand) parts.push(units[thousand], mult['1000'])
+  if (hundred) parts.push(units[hundred], mult['100'])
+  if (rest) parts.push(units[rest])
+  return parts.join(' ')
+}
+
+/** 150000 -> '₹1,50,000' (Indian grouping). */
+export function formatRupees(n: number): string {
+  checkRupees(n)
+  const sign = n < 0 ? '-' : ''
+  let digits = String(Math.abs(n))
+  if (digits.length > 3) {
+    let head = digits.slice(0, -3)
+    const tail = digits.slice(-3)
+    const groups: string[] = []
+    while (head.length > 2) { groups.unshift(head.slice(-2)); head = head.slice(0, -2) }
+    if (head) groups.unshift(head)
+    digits = [...groups, tail].join(',')
+  }
+  return `${sign}₹${digits}`
+}
+
+const MONTHS_HI = ['जनवरी', 'फ़रवरी', 'मार्च',
+  'अप्रैल', 'मई', 'जून', 'जुलाई',
+  'अगस्त', 'सितंबर', 'अक्टूबर',
+  'नवंबर', 'दिसंबर']
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** '2026-12-08' -> she hears 'आठ दिसंबर', sees '8 Dec'. */
+export function dateLine(day: string): Line {
+  const [, month, date] = day.split('-').map(Number)
+  return { speak: `${toWords(date)} ${MONTHS_HI[month - 1]}`, show: `${date} ${MONTHS_EN[month - 1]}` }
+}
+
+type Phrases = Record<string, { speak: string; show: string }>
+const PHRASES = phrasesHi as Phrases
+
+/** Fill a phrase: numbers become words to speak and ₹ digits to show; a Line fills both. */
+export function say(key: string, values: { name?: Name } & Record<string, number | Line | Name | undefined> = {}): Line {
+  const template = PHRASES[key]
+  if (!template) throw new Error(`no phrase ${key} on the phone`)
+  const speak: Record<string, string> = {}, show: Record<string, string> = {}
+  for (const [k, v] of Object.entries(values)) {
+    if (v === undefined) continue
+    if (k === 'name') { [speak[k], show[k]] = v as Name; continue }
+    if (typeof v === 'number') { speak[k] = toWords(v); show[k] = formatRupees(v) }
+    else { const line = v as Line; speak[k] = line.speak; show[k] = line.show }
+  }
+  const fill = (text: string, from: Record<string, string>) => text.replace(/\{(\w+)\}/g, (_, k: string) => {
+    if (!(k in from)) throw new Error(`phrase ${key} needs ${k}`)
+    return from[k]
+  })
+  return { speak: fill(template.speak, speak), show: fill(template.show, show) }
+}
+
+/** A plain count (not rupees): words to speak, digits to show. */
+export const countLine = (n: number): Line => ({ speak: toWords(n), show: String(n) })
+
+const join = (lines: Line[], sep: string, showSep = sep): Line =>
+  ({ speak: lines.map((l) => l.speak).join(sep), show: lines.map((l) => l.show).join(showSep) })
+
+/** 'बचत सौ रुपये, किस्त पाँच सौ रुपये, कुल छह सौ रुपये' and its Roman line. */
+export function heardAmounts(savings: number | null = null, repayment: number | null = null,
+  fine: number | null = null, total: number | null = null): Line {
+  const parts = ([['savings', savings], ['repayment', repayment], ['fine', fine]] as const)
+    .filter(([, amount]) => amount !== null).map(([field, amount]) => say(`rb_${field}`, { amount: amount! }))
+  if (!parts.length) {
+    if (total === null) throw new Error('nothing to read back')
+    return say('rb_only_total', { amount: total })
+  }
+  if (parts.length > 1) parts.push(say('rb_total', { amount: (savings ?? 0) + (repayment ?? 0) + (fine ?? 0) }))
+  return join(parts, ', ')
+}
+
+/** 'सुनीता जी, बचत सौ रुपये, किस्त पाँच सौ रुपये, कुल छह सौ रुपये। सही है?' */
+export function readBack(name: Name, savings: number | null = null, repayment: number | null = null,
+  fine: number | null = null, voluntary: number | null = null): Line {
+  const who = say('rb_name', { name })
+  let amounts = heardAmounts(savings, repayment, fine)
+  if (voluntary) {
+    const note = say('rb_voluntary_note', { amount: voluntary })
+    amounts = { speak: `${amounts.speak}। ${note.speak}`, show: `${amounts.show}. ${note.show}` }
+  }
+  const question = say('rb_question')
+  return { speak: `${who.speak}, ${amounts.speak}। ${question.speak}`, show: `${who.show}, ${amounts.show}. ${question.show}` }
+}
+
+/** A request read back before anything happens: 'सुनीता जी, लोन दस हज़ार रुपये। सही है?' */
+export function readBackRequest(name: Name, kind: 'loan' | 'withdrawal', amount: number): Line {
+  return say('rb_draft_request', { name, what: say(`rb_what_${kind}`), amount })
+}

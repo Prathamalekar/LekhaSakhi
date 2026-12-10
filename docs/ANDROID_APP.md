@@ -807,14 +807,26 @@ in full and, of 8.5, the members, group and books calls today's screens use.
 
 ## 9. Voice on the phone (`voice/`)
 
+The parser and read-back were built in A3 (11 December 2026): `voice/parse/` (normalize, numbers,
+amounts, intents, classify, names, with difflib's similarity ported step for step),
+`voice/readback.ts` (`toWords`, `formatRupees`, `dateLine`, `say`, `heardAmounts`, `readBack`,
+`readBackRequest`) and `voice/understand.ts` (`understandLocal`, the offline `POST /understand`,
+with the kisht rules `paymentFromTotal`, `normalisePayment` and `unusualReasons`). The server writes
+what the phone needs with `python -m app.voice.phone_fixtures`: `voice/lang/hi/lexicon.json`, the
+phrases the parser speaks, and the fixtures `readback.json` and `parse.json` (every corpus sentence,
+every recorded utterance and about 150 edge cases, with the server's answers). `src/voice/parity.test.ts`
+fails on any answer that differs, and `tests/voice/test_phone_fixtures.py` when the files are stale.
+Not yet: the Gemini draft for an unclear payment (online only), and `understandLocal` for amounts
+needs her loan and the interest due, which the snapshot does not carry yet (the store wiring adds them).
+
 | Function | Job | Rules |
 | --- | --- | --- |
 | `listen(expect, timeoutMs)` [app: to build] | Turn her speech into `Alternative[]` (`{text, confidence}`) | Order: on-device sherpa-onnx with VAD (A6); if confidence is under 0.6 and online, send the clip to `POST /api/stt`; then the keypad. The mic opens 330 ms after speaking ends (`MIC_DELAY_MS`), so it never hears itself. Listening times come from `flow/states.ts`. |
 | `speak(line)` [built, grows] | Say a `Line` | Order: a cached clip of a fixed line (by phrase key and its arguments' hash); then Android `TextToSpeech` (Hindi voice installed?); then `POST /api/tts` when online. One utterance at a time; "phir se" repeats the last. |
-| `parseLocal(expect, alternatives)` [app: to build] | The offline `understand`: amounts, numbers, yes/no, field names, member names, intents | A TypeScript port of `backend/app/voice/parse/` (numbers, amounts, intents, names, normalize, classify), with the same lexicon (`backend/app/voice/lang/hi/lexicon.json`, copied at build time). It returns the same shape as `UnderstandOut`. |
-| `readbackLocal(kind, values)` [app: to build] | The read-back sentence for a turn, group money or a request, offline | A port of `backend/app/voice/readback.py` and the phrase templates. Number words in Devanagari ("पाँच सौ पचास"). The same input gives exactly the server's `read_back`. |
-| `numberWords`, `formatRupees` | Words and Indian grouping (₹1,25,000) | Shared by readback and screens |
-| `matchName(text)` | Whose turn, from a spoken name | Uses `directory` entries and their `variants` |
+| `parseLocal(expect, alternatives)` [app: built in A3 as `understandLocal`] | The offline `understand`: amounts, numbers, yes/no, field names, member names, intents | A TypeScript port of `backend/app/voice/parse/` (numbers, amounts, intents, names, normalize, classify), with the same lexicon (`backend/app/voice/lang/hi/lexicon.json`, copied at build time). It returns the same shape as `UnderstandOut`. |
+| `readbackLocal(kind, values)` [app: built in A3 as `readBack`, `readBackRequest` and `heardAmounts`] | The read-back sentence for a turn, group money or a request, offline | A port of `backend/app/voice/readback.py` and the phrase templates. Number words in Devanagari ("पाँच सौ पचास"). The same input gives exactly the server's `read_back`. |
+| `numberWords`, `formatRupees` [built in A3: `toWords`, `formatRupees`] | Words and Indian grouping (₹1,25,000) | Shared by readback and screens |
+| `matchName(text)` [built in A3: `matchMember`, with `NameIndex` and `personOf`] | Whose turn, from a spoken name | Uses `directory` entries and their `variants` |
 
 **The shared corpus is the acceptance test.** Two parts must pass:
 
@@ -1134,7 +1146,7 @@ S4 passkeys origin + enrolment ─▶ A4 Capacitor shell ─▶ A5 passkeys + QR
 | **S5** Contract (built) | `/api/v1`, `operation_id`s, response models, the CI drift check, the withdrawal route, the `Idempotency-Key` store | S1 | Built: generated types compile; both drift checks failed on purpose once |
 | **A1** Restructure (built) | The section 5.1 folders, the generated client, the token-aware `api/client.ts`, the `store/` online implementations of section 8, the turn machine moved to `/api/turns/*`, routing by mode | S1, S5 | `npm test && npm run build` pass; the browser app runs a full meeting on the new routes; no screen calls `fetch` |
 | **A2** Offline core (built) | Section 7, with a storage interface (in-memory for Vitest, SQLCipher in A4) and canonical JSON and hash fixtures shared with the server | S2, A1 | Built (see section 7 for what waits for A3 and A4). Vitest: an offline meeting is appended, flushed to a test server (CI starts the backend) and gives the same books as online; a repeat flush is all `duplicate` |
-| **A3** Local parser and read-back | Section 9, `voice/parse/` and `voice/readback/` in TS, plus the server-generated `readback.json` | none | Corpus at 0.95 or better in each category; read-back strings identical |
+| **A3** Local parser and read-back (built) | Section 9, `voice/parse/` and `voice/readback/` in TS, plus the server-generated `readback.json` | none | Built: corpus at 0.95 or better in each category, and every parse and read-back answer identical to the server's fixtures |
 | **A4** Android shell | `android/`, Capacitor config, `DeviceKey` and `SecureStore` plugins, SQLCipher, enrolment and sign-in screens | S4, A1 | On the phone: enrol, sign in, see Home; the database file is unreadable without the key |
 | **A5** Passkeys and QR | `Passkeys` plugin, `signWithFingerprint`, `signOffline`, `qr.show`, `qr.scan`, `offlineApprovalMachine` | S3, S4, A4 | An office bearer signs online on her phone; three sign by QR in airplane mode and the server accepts them on sync |
 | **A6** On-device voice | `Sherpa` plugin (VAD and ASR), model download per language, cached clips, Android TTS | A3, A4 | A turn in airplane mode by voice; read-back starts within 1.5 s on the test phone |

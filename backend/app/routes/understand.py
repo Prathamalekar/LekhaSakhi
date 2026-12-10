@@ -17,7 +17,7 @@ from ..voice.parse.classify import IntentContext, classify_intent
 from ..voice.parse.names import NameIndex, person_from_row
 from ..core.phrases import Line, say
 from ..voice.readback import heard_amounts, read_back
-from ..ledger.engine import Payment, normalise_payment, payment_from_total, unusual_reasons
+from ..ledger.engine import Balance, GroupRules, Payment, normalise_payment, payment_from_total, unusual_reasons
 from ..models import Member
 from ..registry.members import variants_by_member
 from ..core.errors import ApiError
@@ -70,6 +70,13 @@ def _amounts(body: UnderstandIn, session: Session, alts: list[Alternative], extr
     r: AmountsResult = parse_best(alts, members=[aliases_of(m, variants.get(m.id)) for m in everyone])
     if not r.valid and r.kind not in (TWO_SPEAKERS, TOO_NOISY) and alts and extractor is not None:
         r = _from_draft(alts, member, [person_from_row(m, variants.get(m.id, ())) for m in everyone], extractor) or r
+    return amounts_answer(r, name_of(member), balance_of(session, member), rules_of(session, group))
+
+
+def amounts_answer(r: AmountsResult, name: tuple[str, str], balance: Balance, rules: GroupRules) -> UnderstandOut:
+    """What the parser heard, turned into her turn by the group's rules and read back. Pure: the
+    phone runs the same steps offline (frontend/src/voice/understand.ts, checked by the fixtures
+    `python -m app.voice.phone_fixtures` writes)."""
     out = UnderstandOut(result=r.kind, savings=r.savings, repayment=r.repayment, fine=r.fine,
                         voluntary=r.voluntary, other=r.other, total=r.total, warnings=r.warnings,
                         transcript=r.transcript)
@@ -84,7 +91,6 @@ def _amounts(body: UnderstandIn, session: Session, alts: list[Alternative], extr
         out.result, out.total = "other_receipt", None
         out.line = phrase(other)
     elif r.kind in (ONLY_TOTAL, CLEAR):
-        balance, rules = balance_of(session, member), rules_of(session, group)
         if r.kind == ONLY_TOTAL:
             # By definition: bachat first (the group's amount), the rest is kisht if she has a loan.
             payment, moved = payment_from_total(r.total, balance, rules), []
@@ -104,9 +110,9 @@ def _amounts(body: UnderstandIn, session: Session, alts: list[Alternative], extr
         out.fine = payment.fine or None
         out.total = payment.total
         out.unusual = moved + unusual_reasons(payment, balance, rules)
-        explain = [say(f"explain_{m}", name=name_of(member)) for m in moved]
+        explain = [say(f"explain_{m}", name=name) for m in moved]
         voluntary = r.voluntary if r.voluntary and out.savings and r.voluntary <= out.savings else None
-        rb = read_back(name_of(member), out.savings, out.repayment, out.fine, voluntary=voluntary)
+        rb = read_back(name, out.savings, out.repayment, out.fine, voluntary=voluntary)
         if [u for u in out.unusual if u not in moved]:
             out.result = "unusual"
             heard, unusual = heard_amounts(out.savings, out.repayment, out.fine), say("unusual")

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date as Date
+from datetime import date as Date, datetime
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
@@ -79,6 +79,7 @@ class TurnOut(BaseModel):
     status: str                       # active | done | left
     paid_by_member_id: str | None
     dues: DuesOut
+    recheck: str | None = None        # the server referee's mark: amounts_differ | not_understood
 
 
 class RecordIn(BaseModel):
@@ -210,3 +211,21 @@ class MeetingTotalsOut(BaseModel):
 class AttendanceSetOut(BaseModel):
     ok: bool
     present_member_ids: list[str]
+
+
+class RecheckOut(BaseModel):
+    """A confirmed turn the server referee marked: what the phone recorded and what the server read."""
+    turn_id: str
+    meeting_id: str
+    member_id: str
+    reason: str                       # amounts_differ | not_understood
+    recorded: dict[str, int]          # savings, repayment, fine: the amounts she said "haan" to
+    heard: dict[str, Any]             # the server parser's reading: result, amounts, warnings
+    cleared_by: str | None = None
+    cleared_at: datetime | None = None
+    note: str | None = None
+    line: PhraseOut
+
+
+class RecheckClearIn(BaseModel):
+    note: str = Field(min_length=1, max_length=500)   # what was found: "paper says 200, correction asked"

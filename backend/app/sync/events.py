@@ -333,8 +333,10 @@ def _turn_started(ctx: Context, body: TurnStarted) -> dict[str, Any]:
 
 def _turn_recorded(ctx: Context, body: TurnRecorded) -> dict[str, Any]:
     from ..ledger.engine import Payment
+    from ..meetings.referee import referee_turn
     from ..meetings.turns import Heard, alternatives_json, get_turn, readback, record_turn
     from ..routes.common import log_event
+    from ..voice.parse.amounts import Alternative as ParsedAlternative
 
     turn = get_turn(ctx.session, body.turn_id)
     heard = Heard(body.transcript, alternatives_json(_alternatives(body.alternatives)), _milli(body.confidence),
@@ -344,7 +346,11 @@ def _turn_recorded(ctx: Context, body: TurnRecorded) -> dict[str, Any]:
     rb = readback(ctx.session, turn)
     log_event(ctx.session, "read_back", turn.meeting_id, turn.member_id, savings=rb.payment.savings,
               repayment=rb.payment.repayment, fine=rb.payment.fine, unusual=moved + rb.unusual, source=body.source)
-    return {"turn_id": turn.id, "unusual": moved + rb.unusual, "lines": {"read_back": _line(rb.line)}}
+    # The server referee: her words read again by the server's parser. The phone's amounts stand.
+    recheck = referee_turn(ctx.session, turn, rb.payment, transcript=body.transcript, source=body.source,
+                           alternatives=[ParsedAlternative(a.text, a.confidence / 1000) for a in body.alternatives])
+    return {"turn_id": turn.id, "unusual": moved + rb.unusual, "recheck": recheck,
+            "lines": {"read_back": _line(rb.line)}}
 
 
 def _turn_confirmed(ctx: Context, body: TurnConfirmed) -> dict[str, Any]:

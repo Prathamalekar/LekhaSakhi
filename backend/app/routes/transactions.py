@@ -6,6 +6,8 @@ Those three routes are deprecated: the app uses /meetings/{id}/turns and /turns/
 by turn id, with the spoken "haan" and corrections after it.
 """
 
+import json
+
 from fastapi import APIRouter, Depends
 from sqlmodel import Session
 
@@ -13,10 +15,11 @@ from ..core.audit import audit
 from ..core.errors import ApiError
 from ..core.phrases import say
 from ..identity import Person, current_person
-from ..ledger.engine import CONFIRMED, PENDING, Payment
+from ..ledger.engine import CONFIRMED, PENDING, Entry, Payment, field_totals
 from ..meetings.agenda import dues_of, dues_line
-from ..meetings.schemas import (ConfirmTurnIn, CorrectTurnIn, CorrectTurnOut, DuesOut, RecordIn, TurnIn,
-                                TurnOut)
+from ..meetings.referee import clear_recheck, open_rechecks
+from ..meetings.schemas import (ConfirmTurnIn, CorrectTurnIn, CorrectTurnOut, DuesOut, RecheckClearIn, RecheckOut,
+                                RecordIn, TurnIn, TurnOut)
 from ..meetings.turns import (Heard, Turn, alternatives_json, confirm_turn, correct_turn, device_of, get_turn,
                               name_of, readback, record_turn, start_turn, turn_rows)
 from ..models import Member, Transaction
@@ -47,7 +50,18 @@ def dues_out(dues, member: Member) -> DuesOut:
 def turn_out(session: Session, turn: Turn) -> TurnOut:
     meeting, member = the_meeting(session, turn.meeting_id), the_member(session, turn.member_id)
     return TurnOut(id=turn.id, meeting_id=turn.meeting_id, member_id=turn.member_id, status=turn.status,
-                   paid_by_member_id=turn.paid_by_member_id, dues=dues_out(dues_of(session, meeting, member.id), member))
+                   paid_by_member_id=turn.paid_by_member_id, dues=dues_out(dues_of(session, meeting, member.id), member),
+                   recheck=turn.recheck if turn.recheck_cleared_at is None else None)
+
+
+def recheck_out(session: Session, turn: Turn) -> RecheckOut:
+    member = the_member(session, turn.member_id)
+    recorded = field_totals([Entry(r.type, r.amount, r.status) for r in turn_rows(session, turn, CONFIRMED)])
+    return RecheckOut(turn_id=turn.id, meeting_id=turn.meeting_id, member_id=turn.member_id, reason=turn.recheck,
+                      recorded={f: recorded.get(f, 0) for f in ("savings", "repayment", "fine")},
+                      heard=json.loads(turn.recheck_heard or "{}"), cleared_by=turn.recheck_cleared_by,
+                      cleared_at=turn.recheck_cleared_at, note=turn.recheck_note,
+                      line=phrase(say(f"recheck_{turn.recheck}", name=name_of(member))))
 
 
 def _record(session: Session, turn: Turn, body: RecordIn | TransactionCreate) -> TransactionOut:
@@ -143,6 +157,23 @@ def record(turn_id: str, body: RecordIn, session: Session = Depends(get_session)
 def confirm(turn_id: str, body: ConfirmTurnIn, session: Session = Depends(get_session),
             person: Person = Depends(current_person)) -> ConfirmOut:
     return _confirmed(session, get_turn(session, turn_id), person, body.said)
+
+
+@router.get("/rechecks", response_model=list[RecheckOut])
+def rechecks(session: Session = Depends(get_session)) -> list[RecheckOut]:
+    """Confirmed turns the server referee marked, not yet checked: the bookkeeper's list."""
+    return [recheck_out(session, t) for t in open_rechecks(session, the_group(session).id)]
+
+
+@router.post("/turns/{turn_id}/recheck/clear", response_model=RecheckOut)
+def clear(turn_id: str, body: RecheckClearIn, session: Session = Depends(get_session),
+          person: Person = Depends(current_person)) -> RecheckOut:
+    """She was asked, or the paper was checked: the note says what was found. A wrong amount is
+    fixed with a correction (POST /turns/{turn_id}/correct), which the office bearers sign."""
+    turn = clear_recheck(session, get_turn(session, turn_id), cleared_by=person.id, note=body.note)
+    audit(session, "recheck_cleared", person.id, turn.id, {"reason": turn.recheck})
+    session.commit()
+    return recheck_out(session, turn)
 
 
 @router.post("/turns/{turn_id}/correct", response_model=CorrectTurnOut)

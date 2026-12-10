@@ -2134,5 +2134,21 @@
   "enrolment_kind_mismatch": {
     "speak": "यह कोड दूसरे तरह के फ़ोन के लिए बना है।",
     "show": "Yeh code doosre tarah ke phone ke liye bana hai."
+  },
+  "recheck_amounts_differ": {
+    "speak": "{name} जी की बारी दोबारा देखिए: सर्वर ने उनकी बात में अलग रकम सुनी।",
+    "show": "{name} ji ki baari dobara dekhiye: server ne unki baat mein alag rakam suni."
+  },
+  "recheck_not_understood": {
+    "speak": "{name} जी की बारी दोबारा देखिए: सर्वर उनकी बात से रकम नहीं समझ पाया।",
+    "show": "{name} ji ki baari dobara dekhiye: server unki baat se rakam nahi samajh paaya."
+  },
+  "recheck_none": {
+    "speak": "इस बारी में दोबारा देखने को कुछ नहीं है।",
+    "show": "Is baari mein dobara dekhne ko kuch nahi hai."
+  },
+  "recheck_note_needed": {
+    "speak": "बताइए, जाँच में क्या मिला।",
+    "show": "Bataiye, jaanch mein kya mila."
   }
 }

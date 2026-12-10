@@ -280,6 +280,9 @@ def correct_turn(session: Session, turn: Turn, field: str, amount: int, *, reaso
         template = rows[0]
         _add_rows(session, entries, turn, Heard(template.transcript, template.alternatives, template.confidence,
                                                 template.source))
+        # She fixed the amount herself before "haan": the referee's reading of her first words no longer applies.
+        turn.recheck = turn.recheck_heard = None
+        session.add(turn)
         session.flush()
         return Correction(pending=True)
     if turn.status != DONE:

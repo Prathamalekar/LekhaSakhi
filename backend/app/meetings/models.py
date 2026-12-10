@@ -97,6 +97,14 @@ class Turn(SQLModel, table=True):
     started_by: str
     started_at: datetime = _stamp()
     ended_at: datetime | None = _optional_stamp()
+    # The server referee (meetings.referee): when the server's own reading of a synced turn's words
+    # differs from the amounts the phone recorded. The phone's amounts stand (her "haan" was to
+    # them); a bookkeeper or office bearer checks and clears the mark.
+    recheck: str | None = None              # amounts_differ | not_understood
+    recheck_heard: str | None = None        # JSON: what the server read
+    recheck_cleared_by: str | None = None
+    recheck_cleared_at: datetime | None = _optional_stamp()
+    recheck_note: str | None = None
 
 
 class GroupTransaction(SQLModel, table=True):

@@ -2991,6 +2991,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rechecks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rechecks
+         * @description Confirmed turns the server referee marked, not yet checked: the bookkeeper's list.
+         */
+        get: operations["transactions_rechecks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recoveries": {
         parameters: {
             query?: never;
@@ -3365,6 +3385,27 @@ export interface paths {
          * @description Before "haan": the amount is replaced and read back again. After it: a correction proposal.
          */
         post: operations["transactions_correct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/turns/{turn_id}/recheck/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear
+         * @description She was asked, or the paper was checked: the note says what was found. A wrong amount is
+         *     fixed with a correction (POST /turns/{turn_id}/correct), which the office bearers sign.
+         */
+        post: operations["transactions_clear"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6425,6 +6466,40 @@ export interface components {
             /** Total Receipts */
             total_receipts: number;
         };
+        /** RecheckClearIn */
+        RecheckClearIn: {
+            /** Note */
+            note: string;
+        };
+        /**
+         * RecheckOut
+         * @description A confirmed turn the server referee marked: what the phone recorded and what the server read.
+         */
+        RecheckOut: {
+            /** Cleared At */
+            cleared_at?: string | null;
+            /** Cleared By */
+            cleared_by?: string | null;
+            /** Heard */
+            heard: {
+                [key: string]: unknown;
+            };
+            line: components["schemas"]["PhraseOut"];
+            /** Meeting Id */
+            meeting_id: string;
+            /** Member Id */
+            member_id: string;
+            /** Note */
+            note?: string | null;
+            /** Reason */
+            reason: string;
+            /** Recorded */
+            recorded: {
+                [key: string]: number;
+            };
+            /** Turn Id */
+            turn_id: string;
+        };
         /**
          * ReconciliationOut
          * @description Reconciliation(account_id: 'str', start: 'date', end: 'date', matched: 'list[Item]' = <factory>, unmatched_bank: 'list[Item]' = <factory>, unmatched_books: 'list[Item]' = <factory>, book_balance: 'int' = 0, bank_balance: 'int | None' = None, issued_not_presented: 'int' = 0, deposited_not_credited: 'int' = 0, bank_credits_not_in_books: 'int' = 0, bank_debits_not_in_books: 'int' = 0, adjusted_balance: 'int' = 0, difference: 'int | None' = None, tasks_opened: 'int' = 0)
@@ -7298,6 +7373,8 @@ export interface components {
             member_id: string;
             /** Paid By Member Id */
             paid_by_member_id: string | null;
+            /** Recheck */
+            recheck?: string | null;
             /** Status */
             status: string;
         };
@@ -13116,6 +13193,26 @@ export interface operations {
             };
         };
     };
+    transactions_rechecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecheckOut"][];
+                };
+            };
+        };
+    };
     identity_post_recovery: {
         parameters: {
             query?: never;
@@ -13721,6 +13818,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CorrectTurnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transactions_clear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecheckClearIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecheckOut"];
                 };
             };
             /** @description Validation Error */

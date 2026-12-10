@@ -351,8 +351,6 @@ its own savepoint, so a refusal undoes only that event; the whole batch commits 
 
 **Not built yet.**
 
-- **The server referee** (section 9): `turn.recorded` keeps the phone's amounts but does not yet
-  re-parse the transcript and mark a mismatch `recheck`. It needs a `recheck` mark on turns.
 - **The lock binds sync only.** An online write from another phone into a locked meeting is not
   refused yet.
 - **Profile edits** are online only; `profile_changed` comes with them.
@@ -793,9 +791,28 @@ which A2 builds. All paths are under `/api`; Appendix A gives every body.
   `backend/tests/fixtures/voice/hi/readback.json`. The server generates that file, so the two can
   never drift.
 
-**Server referee.** At sync, the server re-parses each `turn.recorded` transcript and compares it
-with the amounts the phone recorded. A mismatch does not refuse the event: her "haan" was to the
-amounts read back, so those amounts stand. It marks the turn `recheck` and tells the bookkeeper.
+**Server referee [server: built].** At sync, the server re-parses each `turn.recorded` transcript
+(`meetings.referee`) and compares it with the amounts the phone recorded. A mismatch does not
+refuse the event: her "haan" was to the amounts read back, so those amounts stand.
+
+- **Marks.** The turn is marked `amounts_differ` when the server reads other amounts. It is
+  marked `not_understood` when the server reads no amounts at all.
+- **Compared how.** Both sides go through the same normalising, so a kisht above her loan
+  that moved to bachat still counts as agreement. A total with no split ("paanch sau") is
+  compared as a total, because the phone asked her how it splits.
+- **Not judged.** A turn with `source: "keypad"`, or with no words, is not re-read. The phone
+  must send the recogniser's name as `source` whenever the amounts came from her voice.
+- **What the phone hears back.** The event's result carries `recheck`: the mark, or `null`.
+- **How it reaches the bookkeeper.** The mark shows in `GET /api/turns/{id}` and in the change
+  feed (entity `turn`). `GET /api/rechecks` (`see_books`) lists confirmed turns still marked,
+  with what she said "haan" to, what the server read, and a line to speak.
+- **Clearing.** A bookkeeper or office bearer listens to her or checks the paper, then calls
+  `POST /api/turns/{id}/recheck/clear` with a note. A wrong amount is fixed with the usual
+  correction, which the office bearers sign.
+- **Her own fix.** A correction before "haan" drops the mark, because she fixed the amount
+  herself.
+- **Online.** The referee runs only on synced turns. Online, the server's own parser
+  (`POST /api/understand`) already read her words.
 
 ---
 
@@ -1434,6 +1451,7 @@ that way instead of editing it by hand.
 
 | Method and path | Who | Query | Body | Returns |
 | --- | --- | --- | --- | --- |
+| `GET /api/v1/rechecks` | see_books |  |  | RecheckOut[] |
 | `GET /api/v1/turns/{turn_id}` | run_meeting |  |  | TurnOut |
 | `POST /api/v1/meetings/{meeting_id}/turns` | run_meeting |  | `TurnIn` {member_id: str, paid_by_member_id?: str \| null} | TurnOut |
 | `POST /api/v1/transactions/{transaction_id}/confirm` (deprecated) | run_meeting |  |  | ConfirmOut |
@@ -1441,6 +1459,7 @@ that way instead of editing it by hand.
 | `POST /api/v1/transactions` (deprecated) | run_meeting |  | `TransactionCreate` {alternatives?: AlternativeIn[], confidence?: number \| null, fine?: int, meeting_id: str, member_id: str, repayment?: int, savings?: int, source?: browser\|server\|sarvam\|wispr\|keypad\|vosk, transcript?: str \| null} | TransactionOut |
 | `POST /api/v1/turns/{turn_id}/confirm` | run_meeting |  | `ConfirmTurnIn` {said?: str \| null} | ConfirmOut |
 | `POST /api/v1/turns/{turn_id}/correct` | run_meeting |  | `CorrectTurnIn` {amount: int, field: savings\|repayment\|fine, reason?: str} | CorrectTurnOut |
+| `POST /api/v1/turns/{turn_id}/recheck/clear` | run_meeting |  | `RecheckClearIn` {note: str} | RecheckOut |
 | `POST /api/v1/turns/{turn_id}/record` | run_meeting |  | `RecordIn` {alternatives?: AlternativeIn[], confidence?: number \| null, fine?: int, repayment?: int, savings?: int, source?: browser\|server\|sarvam\|wispr\|keypad\|vosk, transcript?: str \| null} | TransactionOut |
 
 ### `routes/understand.py`
@@ -1475,7 +1494,7 @@ not listed here is refused (`sync_bad_body`). `backend/app/sync/events.py` holds
 | `meeting.opened_with_reason` | `{reason}` | `POST /meetings/{id}/open-with-reason` | `meetings.lifecycle` open with two |
 | `attendance.marked` | `{marks: [{member_id, present, late, reason}]}` | `POST /meetings/{id}/attendance/marks` | `meetings.attendance.mark_attendance` |
 | `turn.started` | `{turn_id, member_id, paid_by_member_id?}` | `POST /meetings/{id}/turns` | `meetings.turns` start |
-| `turn.recorded` | `{turn_id, savings, repayment, fine, transcript?, alternatives: [{text, confidence}], confidence?, source}` | `POST /turns/{id}/record` | `meetings.turns.record_turn` (the server parser as referee: not built yet) |
+| `turn.recorded` | `{turn_id, savings, repayment, fine, transcript?, alternatives: [{text, confidence}], confidence?, source}` | `POST /turns/{id}/record` | `meetings.turns.record_turn`, then `meetings.referee.referee_turn` (the server parser as referee; the result carries `recheck`) |
 | `turn.confirmed` | `{turn_id, said}` | `POST /turns/{id}/confirm` | `meetings.turns` confirm |
 | `turn.corrected` | `{turn_id, field, amount, reason}` | `POST /turns/{id}/correct` | `meetings.turns.correct_turn` |
 | `group_transaction.added` | `{row_id, kind, amount, interest, mode, institution, reference, purpose}` | `POST /meetings/{id}/group-transactions` | `meetings.group_transactions.add_group_transaction` |

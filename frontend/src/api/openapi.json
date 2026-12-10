@@ -7946,6 +7946,102 @@
         "title": "ReceiptsAndPaymentsOut",
         "type": "object"
       },
+      "RecheckClearIn": {
+        "properties": {
+          "note": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "title": "RecheckClearIn",
+        "type": "object"
+      },
+      "RecheckOut": {
+        "description": "A confirmed turn the server referee marked: what the phone recorded and what the server read.",
+        "properties": {
+          "cleared_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cleared At"
+          },
+          "cleared_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cleared By"
+          },
+          "heard": {
+            "additionalProperties": true,
+            "title": "Heard",
+            "type": "object"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "meeting_id": {
+            "title": "Meeting Id",
+            "type": "string"
+          },
+          "member_id": {
+            "title": "Member Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "recorded": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Recorded",
+            "type": "object"
+          },
+          "turn_id": {
+            "title": "Turn Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "turn_id",
+          "meeting_id",
+          "member_id",
+          "reason",
+          "recorded",
+          "heard",
+          "line"
+        ],
+        "title": "RecheckOut",
+        "type": "object"
+      },
       "ReconciliationOut": {
         "description": "Reconciliation(account_id: 'str', start: 'date', end: 'date', matched: 'list[Item]' = <factory>, unmatched_bank: 'list[Item]' = <factory>, unmatched_books: 'list[Item]' = <factory>, book_balance: 'int' = 0, bank_balance: 'int | None' = None, issued_not_presented: 'int' = 0, deposited_not_credited: 'int' = 0, bank_credits_not_in_books: 'int' = 0, bank_debits_not_in_books: 'int' = 0, adjusted_balance: 'int' = 0, difference: 'int | None' = None, tasks_opened: 'int' = 0)",
         "properties": {
@@ -10168,6 +10264,17 @@
               }
             ],
             "title": "Paid By Member Id"
+          },
+          "recheck": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recheck"
           },
           "status": {
             "title": "Status",
@@ -18724,6 +18831,29 @@
         "summary": "Why"
       }
     },
+    "/api/v1/rechecks": {
+      "get": {
+        "description": "Confirmed turns the server referee marked, not yet checked: the bookkeeper's list.",
+        "operationId": "transactions_rechecks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecheckOut"
+                  },
+                  "title": "Response Transactions Rechecks",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rechecks"
+      }
+    },
     "/api/v1/recoveries": {
       "post": {
         "description": "Her phone is lost: two office bearers and the CRP must sign before her old keys are revoked.",
@@ -19496,6 +19626,56 @@
           }
         },
         "summary": "Correct"
+      }
+    },
+    "/api/v1/turns/{turn_id}/recheck/clear": {
+      "post": {
+        "description": "She was asked, or the paper was checked: the note says what was found. A wrong amount is\nfixed with a correction (POST /turns/{turn_id}/correct), which the office bearers sign.",
+        "operationId": "transactions_clear",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "turn_id",
+            "required": true,
+            "schema": {
+              "title": "Turn Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecheckClearIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecheckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Clear"
       }
     },
     "/api/v1/turns/{turn_id}/record": {

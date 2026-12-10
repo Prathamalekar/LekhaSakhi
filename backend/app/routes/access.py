@@ -126,6 +126,8 @@ RULES: dict[str, Rule] = {
     "POST /turns/{turn_id}/record": _r(RUN, "turn"),
     "POST /turns/{turn_id}/confirm": _r(RUN, "turn"),
     "POST /turns/{turn_id}/correct": _r(RUN, "turn"),
+    "GET /rechecks": _r(BOOKS),                         # the server referee's marks (her words read again)
+    "POST /turns/{turn_id}/recheck/clear": _r(RUN, "turn"),
     "POST /stt": _r(READ),
     "POST /tts": _r(READ),
     "POST /meetings/{meeting_id}/dictate": _r(RUN, "meeting"),

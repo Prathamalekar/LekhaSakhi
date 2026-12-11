@@ -5,6 +5,7 @@ import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
 
 import in.onera.lekhasakhi.plugins.DeviceKeyPlugin;
+import in.onera.lekhasakhi.plugins.ListenPlugin;
 import in.onera.lekhasakhi.plugins.LocalDbPlugin;
 import in.onera.lekhasakhi.plugins.PasskeysPlugin;
 import in.onera.lekhasakhi.plugins.QrScannerPlugin;
@@ -22,6 +23,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(QrScannerPlugin.class);
         registerPlugin(PasskeysPlugin.class);
         registerPlugin(SpeechPlugin.class);
+        registerPlugin(ListenPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

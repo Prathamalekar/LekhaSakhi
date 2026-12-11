@@ -16,7 +16,11 @@ import { Members } from '../screens/console/Members'
 import { OfficeBearers } from '../screens/console/OfficeBearers'
 import { Settings } from '../screens/console/Settings'
 import { Setup } from '../screens/console/Setup'
+import { Agenda } from '../screens/meeting/Agenda'
 import { Attendance } from '../screens/meeting/Attendance'
+import { Attention } from '../screens/meeting/Attention'
+import { GroupMoney } from '../screens/meeting/GroupMoney'
+import { Requests } from '../screens/meeting/Requests'
 import { Home } from '../screens/meeting/Home'
 import { MemberGrid } from '../screens/meeting/MemberGrid'
 import { NotesScreen } from '../screens/meeting/NotesScreen'
@@ -33,12 +37,14 @@ import { canListen, initialCapabilities, problems, requestMic, type Capabilities
 import { unlockAudio } from '../voice/chime'
 import { setAssistant } from '../voice/assistantStore'
 import { createDiscussionRecorder, type RecorderState } from '../voice/discussionRecorder'
-import { createSpeaker } from '../store/speech'
+import { createPhoneListener, createSpeaker } from '../store/speech'
 
 type Screen = 'loading' | 'setup' | NavTarget | 'officeBearers' | 'quorum' | 'attendance' | 'grid' | 'turn' | 'summary' | 'seal' | 'notes'
+  | 'agenda' | 'requests' | 'money' | 'attention'
 
 const speaker = createSpeaker()
 const browserListener = createBrowserListener('hi-IN')
+const phoneListener = createPhoneListener()      // Android's own recognizer; null in a browser
 
 function message(err: unknown): string {
   return err instanceof ApiError ? err.show : 'Kuch gadbad hui. Dobara koshish kijiye.'
@@ -47,7 +53,11 @@ function message(err: unknown): string {
 /** `console`: the browser, with every screen. `meeting`: the group phone, the meeting screens only. */
 export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phrases: Phrases }) {
   const [screen, setScreen] = useState<Screen>('loading')
-  const [caps, setCaps] = useState<Capabilities>(initialCapabilities)
+  // On the phone its own recognizer listens, so the browser's "no speech recognition" note never shows.
+  const [caps, setCaps] = useState<Capabilities>(() => {
+    const c = initialCapabilities()
+    return phoneListener ? { ...c, recognition: true } : c
+  })
   const [group, setGroup] = useState<Group | null>(null)
   const [meetings, setMeetings] = useState<MeetingListItem[]>([])
   const [meeting, setMeeting] = useState<Meeting | null>(null)
@@ -61,6 +71,7 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
   const [notesFor, setNotesFor] = useState<{ id: Id; fresh: boolean } | null>(null)
   const [sealFor, setSealFor] = useState<Id | null>(null)
   const [proposalsKey, setProposalsKey] = useState(0)      // reload the waiting proposals
+  const [attention, setAttention] = useState(0)            // refused events on this group phone
 
   // ---- Discussion recording (docs/NOTES_ARCHITECTURE.md): text only, never audio ----
   const [rec, setRec] = useState<{ state: RecorderState; interim: string; lastSaved: string | null; error?: string }>(
@@ -109,7 +120,7 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
     onState: (state, error) => setRec((r) => ({ ...r, state, error })),
   }), [])
 
-  const listener = useMemo(() => (canListen(caps) ? browserListener : null), [caps])
+  const listener = useMemo(() => phoneListener ?? (canListen(caps) ? browserListener : null), [caps])
 
   /** Load the group (or learn there is none yet) and the meeting list. */
   const loadAll = useCallback(async (): Promise<Group | null> => {
@@ -141,6 +152,14 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
       flushRef.current()
     }
   }, [screen, closing.active, recorder])
+
+  // How many of this group phone's events the server refused, shown on the grid ("Dhyaan dijiye").
+  useEffect(() => {
+    if (screen !== 'grid' && screen !== 'home') return
+    let alive = true
+    void meetingStore.needsAttention().then((a) => { if (alive) setAttention(a.length) })
+    return () => { alive = false }
+  }, [screen])
 
   // The LekhaSakhi dock: shown where it can't clash with a turn, the cash count or the notes read-back.
   useEffect(() => {
@@ -438,6 +457,20 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
         busy={busy} onDone={saveAttendance} onBack={() => { speaker.cancel(); nav('home') }} />
     )
   }
+  if (screen === 'agenda' && meeting) {
+    return <Agenda groupName={group.name} meetingId={meeting.id} speaker={speaker} onBack={() => setScreen('grid')} />
+  }
+  if (screen === 'requests' && meeting) {
+    return <Requests groupName={group.name} meetingId={meeting.id} members={group.members} speaker={speaker}
+      onBack={() => setScreen('grid')} onProposed={() => setProposalsKey((k) => k + 1)} />
+  }
+  if (screen === 'money' && meeting) {
+    return <GroupMoney groupName={group.name} meetingId={meeting.id} speaker={speaker} onBack={() => setScreen('grid')}
+      onDone={() => { setProposalsKey((k) => k + 1); void refreshMeeting(meeting.id) }} />
+  }
+  if (screen === 'attention') {
+    return <Attention groupName={group.name} speaker={speaker} onBack={() => setScreen(meeting ? 'grid' : 'home')} />
+  }
   if (screen === 'grid' && meeting) {
     return (
       <MemberGrid group={group} summary={summary} recheck={recheck} problems={issues}
@@ -448,6 +481,7 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
         recording={{ ...rec, speaker: group.members.find((m) => m.id === speakerTag)?.name_roman ?? null }}
         canRecord={Boolean(listener)} onToggleRecording={toggleRecording} onTagSpeaker={setSpeakerTag}
         onNotes={() => { recorder.stop(); flushRef.current(); openNotes(meeting.id, true) }}
+        onMore={(to) => { speaker.cancel(); setScreen(to) }} attention={attention}
         proposals={<ProposalsPanel meetingId={meeting.id} speaker={speaker} refreshKey={proposalsKey}
           skip={['meeting_open', 'meeting_seal']} onDecided={() => void refreshMeeting(meeting.id).then(() => loadAll())} />} />
     )

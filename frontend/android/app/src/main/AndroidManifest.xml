@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Android 11+ shows the app a text-to-speech engine only when asked for (SpeechPlugin). -->
+    <!-- Android 11+ shows the app a text-to-speech engine (SpeechPlugin) and a speech recognizer
+         (ListenPlugin) only when asked for. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
     </queries>
 

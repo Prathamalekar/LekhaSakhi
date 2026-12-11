@@ -44,7 +44,17 @@ export interface SpeechPlugin {
   installVoice(): Promise<void>
 }
 
+export interface ListenPlugin {
+  available(): Promise<{ available: boolean; onDevice: boolean; microphone: boolean }>
+  /** One utterance in Hindi, preferring the on-device model. */
+  listen(opts: { preferOffline?: boolean }): Promise<{ alternatives: Array<{ text: string; confidence: number }>; error?: string }>
+  finish(): Promise<void>
+  stop(): Promise<void>
+  addListener(event: 'partial', cb: (e: { text: string }) => void): Promise<{ remove: () => Promise<void> }>
+}
+
 export const DeviceKeyNative = registerPlugin<DeviceKeyPlugin>('DeviceKey')
+export const ListenNative = registerPlugin<ListenPlugin>('Listen')
 export const QrScannerNative = registerPlugin<QrScannerPlugin>('QrScanner')
 export const PasskeysNative = registerPlugin<PasskeysPlugin>('Passkeys')
 export const SecureStoreNative = registerPlugin<SecureStorePlugin>('SecureStore')

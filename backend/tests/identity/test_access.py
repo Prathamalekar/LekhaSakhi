@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from app.core.settings import Settings
 from app.identity.roles import PERMISSIONS
 from app.main import API_MODULES, create_app
-from app.routes.access import ADMIN, RULES, SIGNED_IN, rule_key
+from app.routes.access import ADMIN, OWN, RULES, SIGNED_IN, rule_key
 from tests.helpers import start_meeting, OFFICE_BEARERS, bearers_of
 from tests.identity.phones import Phone
 
@@ -82,7 +82,7 @@ def test_every_route_has_exactly_one_rule():
 
 def _expected(key: str, roles: set[str], role: str) -> bool:
     rule = RULES[key]
-    if rule.action == ADMIN:
+    if rule.action in (ADMIN, OWN):     # OWN: only her own record, and NOBODY is no one's
         return False
     if role in ROUTE_NARROWS.get(key, set()):
         return False

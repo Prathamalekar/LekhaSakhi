@@ -1,6 +1,5 @@
 import { BookOpen, House, Settings, Users, type LucideIcon } from 'lucide-react'
 import { useContext, type ReactNode } from 'react'
-import { AssistantDock } from './AssistantDock'
 import { NavTargets, type NavTarget } from './navTargets'
 
 export type { NavTarget }
@@ -44,7 +43,6 @@ export function AppShell({ groupName, active, onNav, children, wide = false }: {
         </div>
       </header>
       <main className={`mx-auto flex flex-col gap-5 px-4 py-6 sm:px-6 ${wide ? 'max-w-6xl' : 'max-w-5xl'}`}>{children}</main>
-      <AssistantDock />
       {onNav && (
         <nav className="fixed inset-x-0 bottom-0 z-20 grid border-t border-stone-200 bg-white/95 backdrop-blur sm:hidden"
           style={{ gridTemplateColumns: `repeat(${nav.length}, minmax(0, 1fr))` }}>

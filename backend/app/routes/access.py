@@ -27,12 +27,15 @@ from ..identity.roles import can, own_members
 from ..ledger.models import Seal
 from ..loans.models import GroupLoan, Loan, LoanRequest
 from ..meetings.models import GroupTransaction, PracticeMeeting, Turn
+from ..livelihoods.models import IncomeEntry
 from ..models import Group, Meeting, Member, Transaction
+from ..planner.models import Goal
 from ..registry.models import BankAccount, CutoffSheet
 from ..trust.models import Dispute, TrustFlag
 from .common import get_session, the_group
 
 SIGNED_IN = "signed_in"     # anyone signed in; nothing of a group's
+OWN = "own"                 # only she herself (her goals, her income diary): no role sees another's
 ADMIN = "admin"             # the local development user only (DEV_SIGN_IN, localhost)
 
 # The record a path id names, and its id parameter: its group is the group the rule is checked in.
@@ -61,6 +64,8 @@ RECORDS: dict[str, tuple[type, str]] = {
     "cutoff_sheet": (CutoffSheet, "sheet_id"),
     "trust_flag": (TrustFlag, "flag_id"),
     "dispute": (Dispute, "dispute_id"),
+    "goal": (Goal, "goal_id"),
+    "income_entry": (IncomeEntry, "entry_id"),
 }
 
 
@@ -315,6 +320,23 @@ RULES: dict[str, Rule] = {
     "POST /sync/events": _r(READ),
     "GET /sync/changes": _r(READ),                      # filtered: a member reads only what she may
     "GET /sync/snapshot": _r(RUN),                      # every member's dues: the meeting's phone
+
+    # Planner and livelihoods: her goals and her diary are hers alone; schemes also with the CRP's help
+    "GET /members/{member_id}/goals": _r(OWN, "member", own="member"),
+    "POST /members/{member_id}/goals": _r(OWN, "member", own="member"),
+    "POST /planner/goals/{goal_id}/answer": _r(OWN, "goal", own="goal"),
+    "POST /planner/goals/{goal_id}/close": _r(OWN, "goal", own="goal"),
+    "GET /schemes": _r(SIGNED_IN),                      # the scheme files: public facts
+    "GET /members/{member_id}/schemes": _r(PEOPLE, "member", own="member"),
+    "POST /members/{member_id}/schemes/{scheme_id}": _r(PEOPLE, "member", own="member"),
+    "GET /planner/readiness": _r(READ),
+    "GET /members/{member_id}/income": _r(OWN, "member", own="member"),
+    "POST /members/{member_id}/activities": _r(OWN, "member", own="member"),
+    "POST /members/{member_id}/income": _r(OWN, "member", own="member"),
+    "POST /livelihoods/entries/{entry_id}/answer": _r(OWN, "income_entry", own="income_entry"),
+
+    # Ask Sakhi: every tool checks her role itself (assistant/sakhi_tools.py); row-level security holds
+    "POST /sakhi/ask": _r(SIGNED_IN),
 }
 
 
@@ -360,6 +382,12 @@ def allowed_with(session: Session, person: Person, rule: Rule, params: Mapping[s
         return True
     if rule.action == ADMIN:
         return person.admin
+    if rule.action == OWN:              # hers alone: no role reads it, the development user aside
+        if person.admin:
+            return True
+        found = _group_of(session, _record(session, rule.of, params)) if rule.of else None
+        member_id = _member_of(session, rule, params, query or {})
+        return bool(found and member_id) and member_id in own_members(session, person.id, found)
     if person.admin:                    # the development user: anything but signing (identity.roles)
         return can(session, person, rule.action, "")
     found = _group_of(session, _record(session, rule.of, params)) if rule.of else None

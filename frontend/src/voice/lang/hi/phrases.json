@@ -578,5 +578,109 @@
  "route_to_help": {
   "speak": "खाता, लोन, मंज़ूरी, पासबुक या फ़ोन पर हिसाब: इनमें से कोई भी बोलिए।",
   "show": "Khata, loan, manzoori, passbook ya phone par hisaab: inmein se koi bhi boliye."
+ },
+ "sakhi_position": {
+  "speak": "आपकी बचत {savings} है और लोन {loan} बाकी है।",
+  "show": "Aapki bachat {savings} hai aur loan {loan} baaki hai."
+ },
+ "sakhi_loans": {
+  "speak": "आपका लोन {amount} बाकी है।",
+  "show": "Aapka loan {amount} baaki hai."
+ },
+ "sakhi_no_loan": {
+  "speak": "आपका कोई लोन बाकी नहीं है।",
+  "show": "Aapka koi loan baaki nahin hai."
+ },
+ "sakhi_no_goals": {
+  "speak": "अभी आपका कोई लक्ष्य नहीं है। बोलिए, किस चीज़ के लिए बचत करनी है?",
+  "show": "Abhi aapka koi lakshya nahin hai. Boliye, kis cheez ke liye bachat karni hai?"
+ },
+ "sakhi_schemes": {
+  "speak": "{count} योजनाओं में आप शायद जुड़ सकती हैं। फ़ैसला बैंक या दफ़्तर करेगा।",
+  "show": "{count} yojanaon mein aap shaayad jud sakti hain. Faisla bank ya daftar karega."
+ },
+ "sakhi_income": {
+  "speak": "आपकी डायरी में कमाई {income} और ख़र्च {costs} है।",
+  "show": "Aapki diary mein kamaai {income} aur kharch {costs} hai."
+ },
+ "sakhi_sip": {
+  "speak": "हर महीने {monthly}, {years} साल तक: बाज़ार के हिसाब से लगभग {low} से {high} तक हो सकता है। यह पक्का नहीं है, बाज़ार गिर भी सकता है।",
+  "show": "Har mahine {monthly}, {years} saal tak: bazaar ke hisaab se lagbhag {low} se {high} tak ho sakta hai. Yeh pakka nahin hai, bazaar gir bhi sakta hai."
+ },
+ "sakhi_group": {
+  "speak": "समूह की कुल बचत {savings} है और हाथ में {cash} है।",
+  "show": "Samooh ki kul bachat {savings} hai aur haath mein {cash} hai."
+ },
+ "sakhi_bank_loan": {
+  "speak": "अंदाज़ा है कि बैंक से लगभग {amount} का लोन मिल सकता है। फ़ैसला बैंक करेगा।",
+  "show": "Andaaza hai ki bank se lagbhag {amount} ka loan mil sakta hai. Faisla bank karega."
+ },
+ "sakhi_opening": {
+  "speak": "खोल रही हूँ।",
+  "show": "Khol rahi hoon."
+ },
+ "sakhi_cannot": {
+  "speak": "माफ़ कीजिए, यह मुझे नहीं पता। बुककीपर दीदी से पूछिए।",
+  "show": "Maaf kijiye, yeh mujhe nahin pata. Bookkeeper didi se poochhiye."
+ },
+ "sakhi_not_set": {
+  "speak": "सखी अभी ऑनलाइन नहीं है। फ़ोन ख़ुद समझने की कोशिश करेगा।",
+  "show": "Sakhi abhi online nahin hai. Phone khud samajhne ki koshish karega."
+ },
+ "sakhi_busy": {
+  "speak": "सखी अभी व्यस्त है। थोड़ी देर में फिर पूछिए।",
+  "show": "Sakhi abhi vyast hai. Thodi der mein phir poochhiye."
+ },
+ "route_to_goals": {
+  "speak": "आपके लक्ष्य खोल रही हूँ।",
+  "show": "Aapke lakshya khol rahi hoon."
+ },
+ "route_to_schemes": {
+  "speak": "आपके लिए योजनाएँ खोल रही हूँ।",
+  "show": "Aapke liye yojanaayein khol rahi hoon."
+ },
+ "route_to_income": {
+  "speak": "आपकी कमाई की डायरी खोल रही हूँ।",
+  "show": "Aapki kamaai ki diary khol rahi hoon."
+ },
+ "route_to_settings": {
+  "speak": "भाषा और आवाज़ खोल रही हूँ।",
+  "show": "Bhasha aur awaaz khol rahi hoon."
+ },
+ "route_to_members": {
+  "speak": "समूह के सदस्य खोल रही हूँ।",
+  "show": "Samooh ke sadasya khol rahi hoon."
+ },
+ "route_to_ledger": {
+  "speak": "समूह की बही खोल रही हूँ।",
+  "show": "Samooh ki bahi khol rahi hoon."
+ },
+ "route_to_meeting": {
+  "speak": "बैठक खोल रही हूँ। शुरू करने के लिए बटन दबाइए।",
+  "show": "Baithak khol rahi hoon. Shuru karne ke liye button dabaiye."
+ },
+ "route_offline_note": {
+  "speak": "इंटरनेट नहीं है, इसलिए फ़ोन ख़ुद समझ रहा है: अभी सिर्फ़ स्क्रीन खोल सकती हूँ।",
+  "show": "Internet nahin hai, isliye phone khud samajh raha hai: abhi sirf screen khol sakti hoon."
+ },
+ "me_help_goals": {
+  "speak": "यहाँ आपके बचत के लक्ष्य हैं। नया लक्ष्य बोलिए, जैसे: बेटी की पढ़ाई के लिए पाँच साल में पचास हज़ार।",
+  "show": "Yahan aapke bachat ke lakshya hain. Naya lakshya boliye, jaise: beti ki padhai ke liye paanch saal mein pachaas hazaar."
+ },
+ "me_help_schemes": {
+  "speak": "ये सरकारी योजनाएँ आपके लिए हो सकती हैं। फ़ैसला बैंक या दफ़्तर करेगा।",
+  "show": "Ye sarkari yojanaayein aapke liye ho sakti hain. Faisla bank ya daftar karega."
+ },
+ "me_help_income": {
+  "speak": "यह आपकी कमाई और ख़र्च की डायरी है। यह सिर्फ़ आप देख सकती हैं।",
+  "show": "Yeh aapki kamaai aur kharch ki diary hai. Yeh sirf aap dekh sakti hain."
+ },
+ "me_help_settings": {
+  "speak": "यहाँ भाषा, आवाज़ की रफ़्तार और अक्षरों का आकार बदलिए।",
+  "show": "Yahan bhasha, awaaz ki raftaar aur aksharon ka aakaar badaliye."
+ },
+ "me_voice_sample": {
+  "speak": "मैं इस रफ़्तार से बोलूँगी।",
+  "show": "Main is raftaar se boloongi."
  }
 }

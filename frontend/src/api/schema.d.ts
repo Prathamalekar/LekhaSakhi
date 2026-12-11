@@ -1396,6 +1396,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/livelihoods/entries/{entry_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer Entry */
+        post: operations["livelihoods_answer_entry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/loans": {
         parameters: {
             query?: never;
@@ -2365,6 +2382,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/members/{member_id}/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Activity */
+        post: operations["livelihoods_add_activity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/members/{member_id}/balance": {
         parameters: {
             query?: never;
@@ -2475,6 +2509,54 @@ export interface paths {
          * @description `open_dispute`: she disagrees with her record; her words are kept as said.
          */
         post: operations["trust_open_her_dispute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/members/{member_id}/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Goals
+         * @description `goal_progress` for each of her active goals, with `goal_plan`'s amount per meeting.
+         */
+        get: operations["planner_my_goals"];
+        put?: never;
+        /**
+         * New Goal
+         * @description `create_goal`: a draft, read back; kept only after her "haan".
+         */
+        post: operations["planner_new_goal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/members/{member_id}/income": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Income
+         * @description `income_summary` over the last year, her recent entries and `lakhpati_progress`.
+         */
+        get: operations["livelihoods_my_income"];
+        put?: never;
+        /**
+         * Log Income
+         * @description `log_income`: a draft, read back; it counts after her "haan".
+         */
+        post: operations["livelihoods_log_income"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2622,6 +2704,47 @@ export interface paths {
         head?: never;
         /** Patch Member */
         patch: operations["registry_patch_member"];
+        trace?: never;
+    };
+    "/api/v1/members/{member_id}/schemes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Schemes
+         * @description `match_schemes` and `premium_calendar`: what she may join, and when money must be ready.
+         */
+        get: operations["planner_my_schemes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/members/{member_id}/schemes/{scheme_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Enrolment
+         * @description `record_enrolment`: she is joining or joined; an active insurance fills LokOS's insurance type
+         *     and validity date on her profile.
+         */
+        post: operations["planner_record_enrolment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/members/{member_id}/settlement": {
@@ -2899,6 +3022,63 @@ export interface paths {
          * @description Every fixed sentence by name: speak (Devanagari) and show (Roman).
          */
         get: operations["config_all_phrases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/goals/{goal_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Goal
+         * @description Her "haan" keeps the goal; "nahi" drops it; anything else asks again.
+         */
+        post: operations["planner_answer_goal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/goals/{goal_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Goal */
+        post: operations["planner_close_goal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planner/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Readiness
+         * @description `loan_readiness` and `fund_readiness`: estimates from the books; the bank or the mission decides.
+         */
+        get: operations["planner_readiness"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3314,6 +3494,46 @@ export interface paths {
         put?: never;
         /** Finish Role */
         post: operations["identity_finish_role"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sakhi/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask
+         * @description Each tool checks her role itself; row-level security keeps every read inside her groups.
+         */
+        post: operations["sakhi_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schemes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Schemes
+         * @description Every scheme's facts, from the checked files in planner/schemes/.
+         */
+        get: operations["planner_schemes"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3888,6 +4108,29 @@ export interface components {
             savings_total: number;
             /** Status */
             status: string;
+        };
+        /** ActivityIn */
+        ActivityIn: {
+            /** Kind */
+            kind: string;
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+            /** Started On */
+            started_on?: string | null;
+        };
+        /** ActivityOut */
+        ActivityOut: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Started On */
+            started_on: string | null;
         };
         /** AgendaItemOut */
         AgendaItemOut: {
@@ -4832,6 +5075,48 @@ export interface components {
             /** Revoked At */
             revoked_at: string | null;
         };
+        /** DiaryEntryIn */
+        DiaryEntryIn: {
+            /** Activity Id */
+            activity_id?: string | null;
+            /** Amount */
+            amount: number;
+            /** Day */
+            day?: string | null;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "in" | "out";
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * Utterance
+             * @default
+             */
+            utterance?: string;
+        };
+        /** DiaryEntryOut */
+        DiaryEntryOut: {
+            /** Activity Id */
+            activity_id: string | null;
+            /** Amount */
+            amount: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Direction */
+            direction: string;
+            /** Id */
+            id: string;
+            /** Note */
+            note: string;
+        };
         /** DictateOut */
         DictateOut: {
             /** Provider */
@@ -4941,6 +5226,17 @@ export interface components {
              */
             force?: boolean;
         };
+        /** DueOut */
+        DueOut: {
+            /** Amount */
+            amount: number | null;
+            /** Every */
+            every: string;
+            /** On */
+            on: string | null;
+            /** Scheme */
+            scheme: string;
+        };
         /** DuesOut */
         DuesOut: {
             /** Arrears */
@@ -4992,6 +5288,39 @@ export interface components {
             kind: string;
             /** Person Id */
             person_id: string;
+        };
+        /** EntryAnswerIn */
+        EntryAnswerIn: {
+            /**
+             * Alternatives
+             * @default []
+             */
+            alternatives?: string[];
+            /** Decision */
+            decision?: ("yes" | "no") | null;
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+        };
+        /** EntryAnswerOut */
+        EntryAnswerOut: {
+            /** Entry Id */
+            entry_id: string;
+            line: components["schemas"]["PhraseOut"];
+            /** Result */
+            result: string;
+            /** Status */
+            status: string;
+        };
+        /** EntryDraftOut */
+        EntryDraftOut: {
+            /** Entry Id */
+            entry_id: string;
+            line: components["schemas"]["PhraseOut"];
+            /** Status */
+            status: string;
         };
         /** EntryOut */
         EntryOut: {
@@ -5155,6 +5484,102 @@ export interface components {
             status: string;
             /** Subject */
             subject: string;
+        };
+        /** GoalAnswerIn */
+        GoalAnswerIn: {
+            /**
+             * Alternatives
+             * @default []
+             */
+            alternatives?: string[];
+            /** Decision */
+            decision?: ("yes" | "no") | null;
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+        };
+        /** GoalAnswerOut */
+        GoalAnswerOut: {
+            /** Goal Id */
+            goal_id: string;
+            line: components["schemas"]["PhraseOut"];
+            /** Result */
+            result: string;
+            /** Status */
+            status: string;
+        };
+        /** GoalCloseIn */
+        GoalCloseIn: {
+            /** Reached */
+            reached: boolean;
+        };
+        /** GoalDraftOut */
+        GoalDraftOut: {
+            /** Goal Id */
+            goal_id: string;
+            line: components["schemas"]["PhraseOut"];
+            /** Status */
+            status: string;
+        };
+        /** GoalIn */
+        GoalIn: {
+            /** Amount */
+            amount: number;
+            /** Kind */
+            kind: string;
+            /**
+             * Target Date
+             * Format: date
+             */
+            target_date: string;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /**
+             * Utterance
+             * @default
+             */
+            utterance?: string;
+        };
+        /** GoalOut */
+        GoalOut: {
+            /** Amount */
+            amount: number;
+            /** Goal Id */
+            goal_id: string;
+            /** Kind */
+            kind: string;
+            line: components["schemas"]["PhraseOut"];
+            /** Meetings Left */
+            meetings_left: number;
+            /** Per Meeting */
+            per_meeting: number;
+            /** Per Meeting With Interest */
+            per_meeting_with_interest: number;
+            /** Saved */
+            saved: number;
+            /** Status */
+            status: string;
+            /** Still Needed */
+            still_needed: number;
+            /**
+             * Target Date
+             * Format: date
+             */
+            target_date: string;
+            /** Title */
+            title: string;
+        };
+        /** GoalsOut */
+        GoalsOut: {
+            /** Goals */
+            goals: components["schemas"]["GoalOut"][];
+            /** Kinds */
+            kinds: string[];
         };
         /** GroupCreateIn */
         GroupCreateIn: {
@@ -5602,6 +6027,23 @@ export interface components {
             /** Total Income */
             total_income: number;
         };
+        /** IncomeOut */
+        IncomeOut: {
+            /** Activities */
+            activities: components["schemas"]["ActivityOut"][];
+            /** Costs */
+            costs: number;
+            /** Income */
+            income: number;
+            /** Kinds */
+            kinds: string[];
+            lakhpati: components["schemas"]["LakhpatiOut"];
+            line: components["schemas"]["PhraseOut"];
+            /** Net */
+            net: number;
+            /** Recent */
+            recent: components["schemas"]["DiaryEntryOut"][];
+        };
         /** InstalmentOut */
         InstalmentOut: {
             /**
@@ -5686,6 +6128,23 @@ export interface components {
             loans_out: number;
             /** Savings */
             savings: number;
+        };
+        /** LakhpatiOut */
+        LakhpatiOut: {
+            /** Gap */
+            gap: number;
+            /** Mark */
+            mark: number;
+            /** Months Recorded */
+            months_recorded: number;
+            /** Reached */
+            reached: boolean;
+            /** Seasons Needed */
+            seasons_needed: number;
+            /** Seasons Recorded */
+            seasons_recorded: number;
+            /** Yearly Estimate */
+            yearly_estimate: number;
         };
         /** LanguageOut */
         LanguageOut: {
@@ -5980,6 +6439,55 @@ export interface components {
         MarksIn: {
             /** Marks */
             marks: components["schemas"]["MarkIn"][];
+        };
+        /** MatchOut */
+        MatchOut: {
+            /** Age From */
+            age_from: number | null;
+            /** Age To */
+            age_to: number | null;
+            /** Amount */
+            amount: number | null;
+            /** At Most Per Year */
+            at_most_per_year: number | null;
+            /** Benefit */
+            benefit: string;
+            /** Checked */
+            checked: boolean;
+            /** Contribution At Her Age */
+            contribution_at_her_age: {
+                [key: string]: number;
+            };
+            /** Cover From */
+            cover_from: string | null;
+            /** Daughter Under */
+            daughter_under: number | null;
+            /** Documents */
+            documents: string[];
+            /** Every */
+            every: string;
+            /** How */
+            how: string;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Name Hi */
+            name_hi: string;
+            /** Needs */
+            needs: string[];
+            /** Pay By */
+            pay_by: string | null;
+            /** Reasons */
+            reasons: string[];
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
+            /** Where To Apply */
+            where_to_apply: string[];
         };
         /** MeDeviceOut */
         MeDeviceOut: {
@@ -6388,6 +6896,18 @@ export interface components {
              */
             utterance?: string;
         };
+        /** MySchemesOut */
+        MySchemesOut: {
+            /** Calendar */
+            calendar: components["schemas"]["DueOut"][];
+            /** Enrolled */
+            enrolled: {
+                [key: string]: string;
+            };
+            line: components["schemas"]["PhraseOut"];
+            /** Schemes */
+            schemes: components["schemas"]["MatchOut"][];
+        };
         /** NoteCorrectIn */
         NoteCorrectIn: {
             /**
@@ -6486,6 +7006,13 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
+        /** OpenOut */
+        OpenOut: {
+            /** Amount */
+            amount?: number | null;
+            /** Place */
+            place: string;
+        };
         /** OpenWithReasonIn */
         OpenWithReasonIn: {
             /** Reason */
@@ -6575,6 +7102,14 @@ export interface components {
              * @default
              */
             reason?: string;
+        };
+        /** PendingOut */
+        PendingOut: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            line: components["schemas"]["PhraseOut"];
         };
         /** PeriodOut */
         PeriodOut: {
@@ -6958,6 +7493,18 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** ReadinessOut */
+        ReadinessOut: {
+            /** Funds */
+            funds: {
+                [key: string]: unknown;
+            };
+            line: components["schemas"]["PhraseOut"];
+            /** Loan */
+            loan: {
+                [key: string]: unknown;
+            };
+        };
         /** ReasonIn */
         ReasonIn: {
             /** Reason */
@@ -7313,6 +7860,37 @@ export interface components {
             /** Said */
             said: string;
         };
+        /** SakhiIn */
+        SakhiIn: {
+            /** Group Id */
+            group_id?: string | null;
+            /** Meeting Id */
+            meeting_id?: string | null;
+            /** Member Id */
+            member_id?: string | null;
+            /**
+             * Places
+             * @default []
+             */
+            places?: string[];
+            /** Question */
+            question: string;
+        };
+        /** SakhiOut */
+        SakhiOut: {
+            answer: components["schemas"]["PhraseOut"];
+            /** Model */
+            model?: string | null;
+            open?: components["schemas"]["OpenOut"] | null;
+            pending?: components["schemas"]["PendingOut"] | null;
+            /**
+             * Tools
+             * @default []
+             */
+            tools?: string[];
+            /** Via */
+            via: string;
+        };
         /** ScanIn */
         ScanIn: {
             /** End */
@@ -7403,6 +7981,69 @@ export interface components {
             starts_on: string;
             /** Version */
             version: number;
+        };
+        /** SchemeEnrolmentIn */
+        SchemeEnrolmentIn: {
+            /** Amount */
+            amount?: number | null;
+            /** Enrolled On */
+            enrolled_on?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "interested" | "applied" | "active" | "stopped";
+            /** Valid Until */
+            valid_until?: string | null;
+        };
+        /** SchemeEnrolmentOut */
+        SchemeEnrolmentOut: {
+            line: components["schemas"]["PhraseOut"];
+            /** Scheme */
+            scheme: string;
+            /** Status */
+            status: string;
+        };
+        /** SchemeOut */
+        SchemeOut: {
+            /** Age From */
+            age_from: number | null;
+            /** Age To */
+            age_to: number | null;
+            /** Amount */
+            amount: number | null;
+            /** At Most Per Year */
+            at_most_per_year: number | null;
+            /** Benefit */
+            benefit: string;
+            /** Checked */
+            checked: boolean;
+            /** Cover From */
+            cover_from: string | null;
+            /** Daughter Under */
+            daughter_under: number | null;
+            /** Documents */
+            documents: string[];
+            /** Every */
+            every: string;
+            /** How */
+            how: string;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Name Hi */
+            name_hi: string;
+            /** Needs */
+            needs: string[];
+            /** Pay By */
+            pay_by: string | null;
+            /** Source */
+            source: string;
+            /** Where To Apply */
+            where_to_apply: string[];
         };
         /** SessionIn */
         SessionIn: {
@@ -10883,6 +11524,41 @@ export interface operations {
             };
         };
     };
+    livelihoods_answer_entry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryAnswerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     loans_list_loans: {
         parameters: {
             query?: {
@@ -12625,6 +13301,41 @@ export interface operations {
             };
         };
     };
+    livelihoods_add_activity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     members_balance: {
         parameters: {
             query?: {
@@ -12879,6 +13590,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DisputeAnswerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    planner_my_goals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    planner_new_goal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalDraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    livelihoods_my_income: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    livelihoods_log_income: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiaryEntryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryDraftOut"];
                 };
             };
             /** @description Validation Error */
@@ -13188,6 +14031,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemberProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    planner_my_schemes: {
+        parameters: {
+            query?: {
+                daughter_under_10?: boolean | null;
+            };
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySchemesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    planner_record_enrolment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+                scheme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchemeEnrolmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemeEnrolmentOut"];
                 };
             };
             /** @description Validation Error */
@@ -13689,6 +14601,107 @@ export interface operations {
                             [key: string]: string;
                         };
                     };
+                };
+            };
+        };
+    };
+    planner_answer_goal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalAnswerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    planner_close_goal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalCloseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalAnswerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    planner_readiness: {
+        parameters: {
+            query?: {
+                want?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadinessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -14356,6 +15369,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sakhi_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SakhiIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SakhiOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    planner_schemes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemeOut"][];
                 };
             };
         };

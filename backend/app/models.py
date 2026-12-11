@@ -125,3 +125,5 @@ from .sync import feed as _sync_feed  # noqa: E402,F401  (the change feed's list
 from .trust import models as _trust_models  # noqa: E402,F401
 from .jobs import models as _jobs_models  # noqa: E402,F401
 from .notify import models as _notify_models  # noqa: E402,F401
+from .planner import models as _planner_models  # noqa: E402,F401
+from .livelihoods import models as _livelihood_models  # noqa: E402,F401

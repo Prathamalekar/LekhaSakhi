@@ -334,3 +334,14 @@ def subvention_estimate(session: Session, group_id: str, start: date, end: date)
     return {"label": "estimate", "start": start.isoformat(), "end": end.isoformat(), "loans": rows,
             "total": sum(r["estimate"] for r in rows),
             "note": say("subvention_note").show}
+
+
+def borrowing_history(session: Session, group_id: str) -> dict[str, int]:
+    """How many loans the group has taken, by lender and by kind ("Bank", "cif", "rf", ...), counting
+    those repaid: the planner's next bank dose and fund readiness read it."""
+    counts: dict[str, int] = {}
+    for row in session.exec(select(GroupLoan).where(GroupLoan.group_id == group_id,
+                                                     GroupLoan.status.in_(("active", "closed")))).all():
+        for key in (row.institution, row.loan_type):
+            counts[key] = counts.get(key, 0) + 1
+    return counts

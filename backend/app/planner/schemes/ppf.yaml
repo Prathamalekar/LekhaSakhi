@@ -1,0 +1,20 @@
+# Scheme facts: format in docs/PROTOTYPE_PLAN.md section 3.3. The interest rate is set each
+# quarter, so it is not kept here.
+id: ppf
+name: Public Provident Fund
+name_hi: लोक भविष्य निधि
+kind: savings
+who_can_join:
+  age_from: 18
+  needs: []
+cost:
+  amount: 500
+  every: year
+  how: cash
+  at_most_per_year: 150000
+benefit: "Long-term savings for 15 years with a rate the government sets each quarter"
+documents: [aadhaar_card, pan_card, photos]
+where_to_apply: [post_office, bank_branch]
+source: https://www.indiapost.gov.in/Financial/Pages/Content/Public-Provident-Fund.aspx
+checked_on: 2026-12-12
+checked_by: ""

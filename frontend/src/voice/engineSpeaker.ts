@@ -4,6 +4,7 @@
 // to read, as the browser speaker does.
 import type { Line } from '../store/types'
 import { chime } from './chime'
+import { speechRate } from './preferences'
 import type { Speaker, VoiceInfo } from './types'
 
 export interface EngineVoice {
@@ -21,7 +22,7 @@ export interface SpeechEngine {
 }
 
 const PREF_KEY = 'lekhasakhi.voice'
-const RATE = 0.9
+
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
 /** Best first: India's Hindi, then the engine's quality. */
@@ -80,7 +81,7 @@ export function createEngineSpeaker(engine: SpeechEngine, opts: { label?: (v: En
         return
       }
       try {
-        await engine.speak(line.speak, voice.id, RATE)
+        await engine.speak(line.speak, voice.id, speechRate())
       } catch {
         chime('ok')                       // the engine failed: the line is on screen
       }

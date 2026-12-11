@@ -171,3 +171,19 @@ export interface PendingAction {
 
 export type AskOut = Omit<S['AskOut'], 'pending_action'> & { pending_action: PendingAction | null }
 export type ActionAnswer = S['ActionAnswerOut']
+
+// ---- Planner and livelihoods (her goals, schemes, income diary) and Ask Sakhi
+export type Goal = S['GoalOut']
+export type Goals = S['GoalsOut']
+export type GoalDraft = S['GoalDraftOut']
+export type GoalAnswer = S['GoalAnswerOut']
+export type Scheme = S['SchemeOut']
+export type SchemeMatch = S['MatchOut']
+export type MySchemes = S['MySchemesOut']
+export type Readiness = S['ReadinessOut']
+export type Income = S['IncomeOut']
+export type IncomeEntry = S['DiaryEntryOut']
+export type EntryDraft = S['EntryDraftOut']
+export type EntryAnswer = S['EntryAnswerOut']
+export type Activity = S['ActivityOut']
+export type SakhiOut = S['SakhiOut']

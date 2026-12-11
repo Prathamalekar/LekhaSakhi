@@ -6,7 +6,14 @@
 import { ArrowLeft, LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavTargets } from '../components/navTargets'
+import { SakhiButton } from '../components/SakhiButton'
+import type { Place } from '../flow/route'
+import { applyTextSize } from '../voice/preferences'
+import { useAssistant } from '../voice/assistantStore'
+import { useSakhiBus } from '../voice/sakhiBus'
 import { MeApp } from './MeApp'
+import { GROUP_PLACES, ME_PLACES, mePlaces } from './places'
+import { listener, speaker } from './voices'
 import { Enrol } from '../screens/shared/Enrol'
 import { SignIn } from '../screens/shared/SignIn'
 import * as device from '../store/device'
@@ -57,10 +64,30 @@ async function start(): Promise<Started> {
   return { mode: modeFor({ native, bound, me }), me, phrases, problem }
 }
 
+/** The one Sakhi button, on every screen. On the group's screens it uses their speaker and mic. */
+function Sakhi({ places, memberId, raised }: { places: Place[]; memberId: string | null; raised: boolean }) {
+  const env = useAssistant()
+  return <SakhiButton speaker={env.speaker ?? speaker} listener={env.listener ?? listener} places={places}
+    memberId={memberId} raised={raised} />
+}
+
 export default function App() {
   const [started, setStarted] = useState<Started | null>(null)
   const [round, setRound] = useState(0)
   const [managing, setManaging] = useState(false)
+  const bus = useSakhiBus()
+
+  useEffect(() => { applyTextSize() }, [])
+
+  // "Members kholo" on her own phone opens the group's screens, and "mera khata" brings her back:
+  // decided while rendering, once for each place Sakhi asks for.
+  const [switchedFor, setSwitchedFor] = useState(0)
+  const opening = bus.opening
+  if (opening && opening.n !== switchedFor && started?.mode === 'me') {
+    setSwitchedFor(opening.n)
+    if (!managing && GROUP_PLACES.includes(opening.place) && started.me && managesGroup(started.me)) setManaging(true)
+    else if (managing && opening.place !== 'settings' && ME_PLACES.includes(opening.place)) setManaging(false)   // settings: the group's own
+  }
 
   useEffect(() => {
     let alive = true
@@ -85,6 +112,7 @@ export default function App() {
     return (
       <NavTargets.Provider value={navFor(mode)}>
         <GroupApp mode={mode} phrases={phrases} />
+        <Sakhi places={[...GROUP_PLACES].filter((p) => mode === 'console' || !['members', 'ledger'].includes(p))} memberId={null} raised={false} />
       </NavTargets.Provider>
     )
   }
@@ -98,10 +126,18 @@ export default function App() {
           <ArrowLeft className="size-5" aria-hidden /> Mera khata
         </button>
         <GroupApp mode="console" phrases={phrases} />
+        <Sakhi places={mePlaces(me, true)} memberId={me.member_id ?? null} raised={false} />
       </NavTargets.Provider>
     )
   }
-  if (mode === 'me' && me) return <MeApp me={me} onManage={managesGroup(me) ? () => setManaging(true) : undefined} />
+  if (mode === 'me' && me) {
+    return (
+      <>
+        <MeApp me={me} onManage={managesGroup(me) ? () => setManaging(true) : undefined} />
+        <Sakhi places={mePlaces(me, managesGroup(me))} memberId={me.member_id ?? null} raised />
+      </>
+    )
+  }
   if (mode === 'enrol') return <Enrol onDone={again} />
   return <SignIn reason={problem} onRetry={again} />
 }

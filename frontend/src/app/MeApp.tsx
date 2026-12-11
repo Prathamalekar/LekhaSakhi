@@ -1,30 +1,65 @@
-// Her own phone (section 11.2): Khata first, with her voice home on top (she says what she wants and
-// it opens), then Loan (and Loan maangiye), Approvals, Scan to approve and Privacy.
-// Pay by UPI, Ask Sakhi and Language and voice come in the next part of A7.
-import { useState } from 'react'
+// Her own phone (section 11.2): Khata first, then Loan (and Loan maangiye), Goals, Schemes, Income,
+// Approvals, Scan to approve, Privacy, and Language and voice. The Sakhi button (App) sits on every
+// screen: when she says "… kholo", the place comes through voice/sakhiBus and opens here.
+import { useEffect, useState } from 'react'
 import { Approvals } from '../screens/me/Approvals'
+import { Goals } from '../screens/me/Goals'
+import { Income } from '../screens/me/Income'
 import { Khata, type MeScreen } from '../screens/me/Khata'
 import { Loan } from '../screens/me/Loan'
 import { Privacy } from '../screens/me/Privacy'
 import { ScanToApprove } from '../screens/me/ScanToApprove'
-import { createPhoneListener, createSpeaker } from '../store/speech'
-import type { Me } from '../store/types'
-import { createBrowserListener } from '../voice/browserListener'
+import { Schemes } from '../screens/me/Schemes'
+import { Settings } from '../screens/me/Settings'
+import * as mine from '../store/me'
+import * as reports from '../store/reports'
+import { ApiError, type Line, type Me } from '../store/types'
+import { takeOpening, useSakhiBus } from '../voice/sakhiBus'
+import { ME_PLACES } from './places'
+import { listener, speaker } from './voices'
 
-const speaker = createSpeaker()
-// Android's own recognizer on the phone; the browser's, where it has one, for testing on a computer.
-const listener = createPhoneListener() ?? createBrowserListener('hi-IN')
+/** Say a line from the server, or what went wrong. */
+function sayFrom(work: Promise<{ line: Line }>): void {
+  speaker.cancel()
+  work.then((r) => speaker.speak(r.line), (err) => {
+    if (err instanceof ApiError) void speaker.speak({ speak: err.speak ?? '', show: err.show })
+  })
+}
 
 export function MeApp({ me, onManage }: { me: Me; onManage?: () => void }) {
   const [screen, setScreen] = useState<MeScreen>('khata')
   const [ask, setAsk] = useState<{ amount: number | null } | null>(null)
+  const bus = useSakhiBus()
   const home = () => { setAsk(null); setScreen('khata') }
+
+  useEffect(() => {
+    takeOpening(ME_PLACES, bus.opening, (o) => {
+      switch (o.place) {
+        case 'loan_request': setAsk({ amount: o.amount }); setScreen('loan'); break
+        case 'khata': case 'call': case 'passbook': {
+          setScreen('khata')
+          const id = me.member_id
+          if (!id) break
+          if (o.place === 'khata') sayFrom(mine.sayBalance(id, 'savings'))
+          else if (o.place === 'call') sayFrom(mine.callMe(id))
+          else sayFrom(reports.passbook(id).then(async (r) => { await reports.keepFile(await reports.passbookPdf(id), 'passbook.pdf'); return r }))
+          break
+        }
+        case 'help': break
+        default: setAsk(null); setScreen(o.place as MeScreen)
+      }
+    })
+  }, [bus.opening, me.member_id])
+
   switch (screen) {
     case 'loan': return <Loan me={me} speaker={speaker} listener={listener} ask={ask} onBack={home} />
+    case 'goals': return <Goals me={me} speaker={speaker} listener={listener} onBack={home} />
+    case 'schemes': return <Schemes me={me} speaker={speaker} onBack={home} />
+    case 'income': return <Income me={me} speaker={speaker} listener={listener} onBack={home} />
+    case 'settings': return <Settings me={me} speaker={speaker} onBack={home} />
     case 'approvals': return <Approvals me={me} speaker={speaker} onBack={home} />
     case 'scan': return <ScanToApprove me={me} speaker={speaker} onBack={home} />
     case 'privacy': return <Privacy me={me} speaker={speaker} onBack={home} />
-    default: return <Khata me={me} speaker={speaker} listener={listener} onGo={setScreen}
-      onAsk={(amount) => { setAsk({ amount }); setScreen('loan') }} onManage={onManage} />
+    default: return <Khata me={me} speaker={speaker} onGo={setScreen} onManage={onManage} />
   }
 }

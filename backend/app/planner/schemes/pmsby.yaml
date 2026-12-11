@@ -1,0 +1,23 @@
+# Scheme facts: format in docs/PROTOTYPE_PLAN.md section 3.3.
+id: pmsby
+name: Pradhan Mantri Suraksha Bima Yojana
+name_hi: प्रधानमंत्री सुरक्षा बीमा योजना
+kind: accident_insurance
+who_can_join:
+  age_from: 18
+  age_to: 70
+  needs: [bank_account, auto_debit_consent]
+cost:
+  amount: 20
+  every: year
+  how: auto_debit
+dates:
+  cover_from: "06-01"
+  pay_by: "05-31"
+benefit: "₹2 lakh on accidental death or full disability, ₹1 lakh on partial disability"
+lokos_insurance: PMSBY
+documents: [bank_passbook, aadhaar_card, nominee_name]
+where_to_apply: [bank_branch, bank_mitra]
+source: https://jansuraksha.gov.in/
+checked_on: 2026-12-12
+checked_by: ""

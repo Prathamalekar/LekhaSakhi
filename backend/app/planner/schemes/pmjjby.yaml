@@ -1,0 +1,24 @@
+# Scheme facts: format in docs/PROTOTYPE_PLAN.md section 3.3. A person checks this file against
+# `source` and writes their name in `checked_by`; until then the app says "may be eligible".
+id: pmjjby
+name: Pradhan Mantri Jeevan Jyoti Bima Yojana
+name_hi: प्रधानमंत्री जीवन ज्योति बीमा योजना
+kind: life_insurance
+who_can_join:
+  age_from: 18
+  age_to: 50
+  needs: [bank_account, auto_debit_consent]
+cost:
+  amount: 436
+  every: year
+  how: auto_debit
+dates:
+  cover_from: "06-01"
+  pay_by: "05-31"
+benefit: "₹2 lakh to the nominee on death, any cause"
+lokos_insurance: PMJJBY
+documents: [bank_passbook, aadhaar_card, nominee_name]
+where_to_apply: [bank_branch, bank_mitra]
+source: https://jansuraksha.gov.in/
+checked_on: 2026-12-12
+checked_by: ""

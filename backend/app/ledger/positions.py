@@ -154,3 +154,15 @@ def trial_balance(session: Session, group_id: str, on: date | None = None) -> Tr
             d, c = (0, amount) if amount >= 0 else (-amount, 0)
         rows.append((account.code, account.name, d, c))
     return TrialBalance(rows, sum(r[2] for r in rows), sum(r[3] for r in rows))
+
+
+def meetings_with_savings(session: Session, group_id: str, meeting_ids: list[str]) -> set[str]:
+    """Which of these meetings took in any member's savings (for the Panchasutra's regular saving)."""
+    if not meeting_ids:
+        return set()
+    rows = session.exec(
+        select(JournalEntry.meeting_id).join(Posting, Posting.entry_id == JournalEntry.id)
+        .join(Account, Account.id == Posting.account_id)
+        .where(JournalEntry.group_id == group_id, JournalEntry.meeting_id.in_(meeting_ids),
+               Account.head == "savings", Posting.credit > 0).distinct()).all()
+    return {r for r in rows if r}

@@ -36,6 +36,8 @@ import { createBrowserListener } from '../voice/browserListener'
 import { canListen, initialCapabilities, problems, requestMic, type Capabilities } from '../voice/capabilities'
 import { unlockAudio } from '../voice/chime'
 import { setAssistant } from '../voice/assistantStore'
+import { askSakhi, takeOpening, useSakhiBus } from '../voice/sakhiBus'
+import { GROUP_PLACES } from './places'
 import { createDiscussionRecorder, type RecorderState } from '../voice/discussionRecorder'
 import { createPhoneListener, createSpeaker } from '../store/speech'
 
@@ -141,7 +143,7 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
   }, [])
 
   useEffect(() => {
-    if (window.location.hash === '#ask') setAssistant({ open: true })   // deep link: localhost:8080/#ask
+    if (window.location.hash === '#ask') askSakhi(false)   // deep link: localhost:8080/#ask
     loadAll()
       .then((g) => setScreen(g ? 'home' : 'setup'))
       .catch((err) => { setError(message(err)); setScreen('setup') })
@@ -162,11 +164,10 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
     return () => { alive = false }
   }, [screen])
 
-  // The LekhaSakhi dock: shown where it can't clash with a turn, the cash count or the notes read-back.
+  // The Sakhi button: its mic waits while a turn, the cash count or the notes read-back is listening.
   useEffect(() => {
     setAssistant({
-      enabled: Boolean(group) && ['home', 'members', 'ledger', 'settings', 'grid', 'attendance'].includes(screen),
-      micBusy: rec.state !== 'off' || closing.active,
+      micBusy: rec.state !== 'off' || closing.active || !['home', 'members', 'ledger', 'settings', 'grid', 'attendance'].includes(screen),
       meetingId: meeting?.id ?? meetings[0]?.id ?? null,
       listener,
       speaker,
@@ -175,8 +176,6 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
         void loadAll().catch(() => {})
         if (meeting) void meetingStore.summary(meeting.id).then(setSummary).catch(() => {})
       },
-      sampleName: group?.members[0]?.name_devanagari && group.members[0].name_devanagari !== group.members[0].name_roman
-        ? group.members[0].name_devanagari : group?.members[0]?.name_roman ?? null,
     })
   }, [group, screen, rec.state, closing.active, meeting, meetings, listener, loadAll])
 
@@ -251,6 +250,18 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
     }
     setScreen(target)
   }
+  // Sakhi's "… kholo" for the group's screens.
+  const bus = useSakhiBus()
+  useEffect(() => {
+    takeOpening(GROUP_PLACES, bus.opening, (o) => {
+      if (o.place === 'meeting' && meeting?.status === 'open') { setScreen('grid'); return }
+      const to: NavTarget = o.place === 'members' || o.place === 'ledger' || o.place === 'settings' ? o.place : 'home'
+      nav(navFor(mode).includes(to) ? to : 'home')
+    })
+    // Once for each place Sakhi asks for.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bus.opening])
+
 
   /** Start (or resume) a meeting. This tap also unlocks sound and asks for the mic, once. */
   function start(startNew: boolean) {

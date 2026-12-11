@@ -107,3 +107,14 @@ def next_planned(session: Session, group_id: str, after: date) -> date | None:
     dates = planned_dates(versions, _anchor(session, group_id, versions), after + timedelta(days=1),
                           after + timedelta(days=MAX_DAYS))
     return dates[0] if dates else None
+
+
+def count_planned(session: Session, group_id: str, after: date, until: date) -> int | None:
+    """How many meetings the bylaws plan after one day up to and including another (any span: a
+    goal may be years away). None when the group has no bylaws yet."""
+    versions = history(session, group_id)
+    if not versions:
+        return None
+    if until <= after:
+        return 0
+    return len(planned_dates(versions, _anchor(session, group_id, versions), after + timedelta(days=1), until))

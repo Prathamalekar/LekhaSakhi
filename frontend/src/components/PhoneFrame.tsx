@@ -4,6 +4,7 @@
 import { ArrowLeft, CircleHelp, Mic, Wifi, WifiOff, type LucideIcon } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import type { Line } from '../store/types'
+import { askSakhi } from '../voice/sakhiBus'
 import type { Speaker } from '../voice/types'
 
 export interface BigAction {
@@ -23,7 +24,7 @@ export function PhoneFrame({ title, who, online, speaker, help, sayOnOpen = true
   help: Line
   sayOnOpen?: boolean
   onBack?: () => void
-  /** Listening on the phone comes with on-device speech (A6); until then the mic is shown, dimmed. */
+  /** The mic: by default it opens Sakhi, listening (voice/sakhiBus). */
   onMic?: () => void
   action?: BigAction
   children: ReactNode
@@ -64,7 +65,7 @@ export function PhoneFrame({ title, who, online, speaker, help, sayOnOpen = true
           </div>
         )}
         <nav className="mx-auto grid max-w-xl grid-cols-3">
-          <button type="button" onClick={onMic} disabled={!onMic} aria-label="Boliye"
+          <button type="button" onClick={onMic ?? (() => askSakhi(true))} aria-label="Boliye"
             className="flex min-h-16 flex-col items-center justify-center gap-0.5 text-base text-stone-700 disabled:text-stone-300">
             <Mic className="size-7" aria-hidden /> Boliye
           </button>

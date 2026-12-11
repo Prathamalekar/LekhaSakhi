@@ -1,0 +1,35 @@
+# The planner's dated rules. A person reviews every change (docs/PRODUCT_SPEC.md, planner).
+# Each figure is an estimate the app says aloud as such: the bank or the mission decides.
+checked_on: 2026-12-12
+checked_by: ""                   # a person, once they have read it against each source
+
+bank_linkage:
+  source: "RBI Master Circular, Deendayal Antyodaya Yojana - National Rural Livelihoods Mission (SHG-Bank Linkage), latest edition"
+  # The corpus: members' savings plus the group's own earnings and the mission's funds it holds.
+  doses:
+    - {dose: 1, times_corpus: 6, at_least: 150000}
+    - {dose: 2, times_corpus: 8, at_least: 300000}
+    - {dose: 3, times_corpus: null, at_least: 600000}     # from the Micro Credit Plan
+    - {dose: 4, times_corpus: null, at_least: 1000000}    # and later doses
+
+funds:
+  source: "DAY-NRLM framework: Revolving Fund and Community Investment Fund"
+  revolving_fund:
+    amount_min: 20000
+    amount_max: 30000
+    months_since_forming: 3
+  community_investment_fund:
+    months_since_forming: 6
+    needs_micro_credit_plan: true
+
+panchasutra:
+  # The five habits, checked from the books over the last `months` months.
+  months: 3
+  meetings_share: 0.75        # at least this share of the planned meetings were held
+  savings_share: 0.75         # at least this share of the held meetings had savings
+  overdue_share: 0.2          # at most this share of the members with a loan are late
+
+lakhpati:
+  source: "Ministry of Rural Development, Lakhpati Didi: household income of Rs 1 lakh a year or more, over at least four seasons or business cycles"
+  yearly_income: 100000
+  seasons: 4

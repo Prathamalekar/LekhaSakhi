@@ -27,6 +27,7 @@ Before a real pilot with real groups, each hosted service is replaced by one in 
 | Speaking (the Sakhi voice) | Sarvam | Same, or the phone's own voice | `TTS_PROVIDER=sarvam` (set) |
 | Notes, Ask Sakhi, messy sentences | Gemini | Same, or an India-hosted model | `GEMINI_API_KEY`, `LLM_PROVIDER=gemini` (set) |
 | Her voice home: which screen her sentence asks for | **Gemini** (the sentence only; a place comes back, never an amount) | Same, or an India-hosted model | `GEMINI_API_KEY` (no `LLM_PROVIDER` needed) |
+| Ask Sakhi: answers from the app's own tools, opens screens, drafts for her "haan" | **Gemini** with function calling (sees what the tools return for this person: her group's names and numbers) | An India-hosted model: names with amounts must not leave India for a real pilot (rule 6) | `GEMINI_API_KEY` |
 | The same with no internet | **Multilingual MiniLM on the phone** (ONNX Runtime; 135 MB from Hugging Face at a pinned revision, each file's SHA-256 checked, downloaded once when she taps it), after keyword rules | The files from our own server in India | none |
 | Passbook photo to text (OCR) | **Google Cloud Vision** | Our OCR server | `GOOGLE_VISION_API_KEY` |
 | Listening with no internet | **Android's own speech recognition** (Hindi pack on the phone) | Sherpa with our Hindi model | none |
@@ -222,8 +223,13 @@ Recordings (3.1) and photos (3.2) need a person, not an agent.
 6a. **Her voice home** (built): "Sakhi se boliye" on her khata; online Gemini picks the screen,
    offline keyword rules and then the phone's own small model (multilingual MiniLM, measured at
    12 ms a sentence on a laptop); "Loan maangiye" on her own phone, read back, then her "haan".
-7. **Planner** (goals, bank-loan readiness, schemes from your files) and **livelihoods** (her
-   income diary), with her phone's screens for them; **Ask Sakhi** and voice settings.
+7. **Planner** (built: goals, bank-loan and fund readiness, schemes from the files in 3.3, which
+   wait for your `checked_by`) and **livelihoods** (built: her income diary and Lakhpati progress),
+   with her phone's screens (Mere lakshya, Yojanaayein, Meri kamaai, Bhasha aur awaaz). **Ask Sakhi**
+   (built): one button on every screen. Online the server's Gemini runs the app's own tools in a
+   sandbox (`backend/app/assistant/sakhi.py`: her role decides the tools, reads change nothing, a
+   draft's amount must be one she said, every number it says must come from the tools); offline,
+   or with no `GEMINI_API_KEY`, the phone's own rules and model open the screen she asks for.
 8. **Razorpay** UPI with automatic match.
 9. **Federation** (VO and CLF) and the bookkeeper's and CRP's console screens.
 10. **More languages** with Sarvam translation; **hardening** (docs/ANDROID_APP.md section 14).

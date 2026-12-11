@@ -1,0 +1,20 @@
+# Scheme facts: format in docs/PROTOTYPE_PLAN.md section 3.3. The interest rate is set each
+# quarter, so it is not kept here.
+id: ssy
+name: Sukanya Samriddhi Yojana
+name_hi: सुकन्या समृद्धि योजना
+kind: savings
+who_can_join:
+  daughter_under: 10
+  needs: [daughter_under_10]
+cost:
+  amount: 250
+  every: year
+  how: cash
+  at_most_per_year: 150000
+benefit: "A savings account in the daughter's name for her education and marriage; deposits for 15 years"
+documents: [daughter_birth_certificate, aadhaar_card, address_proof, photos]
+where_to_apply: [post_office, bank_branch]
+source: https://www.indiapost.gov.in/Financial/Pages/Content/Sukanya-Samriddhi-Account.aspx
+checked_on: 2026-12-12
+checked_by: ""

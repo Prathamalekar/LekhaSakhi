@@ -273,6 +273,72 @@
         "title": "ActionAnswerOut",
         "type": "object"
       },
+      "ActivityIn": {
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "started_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started On"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "ActivityIn",
+        "type": "object"
+      },
+      "ActivityOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "started_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started On"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "started_on"
+        ],
+        "title": "ActivityOut",
+        "type": "object"
+      },
       "AgendaItemOut": {
         "properties": {
           "dues": {
@@ -2825,6 +2891,108 @@
         "title": "DeviceOut",
         "type": "object"
       },
+      "DiaryEntryIn": {
+        "properties": {
+          "activity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Id"
+          },
+          "amount": {
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "direction": {
+            "enum": [
+              "in",
+              "out"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "utterance": {
+            "default": "",
+            "title": "Utterance",
+            "type": "string"
+          }
+        },
+        "required": [
+          "direction",
+          "amount"
+        ],
+        "title": "DiaryEntryIn",
+        "type": "object"
+      },
+      "DiaryEntryOut": {
+        "properties": {
+          "activity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Id"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "direction": {
+            "title": "Direction",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "activity_id",
+          "direction",
+          "amount",
+          "day",
+          "note"
+        ],
+        "title": "DiaryEntryOut",
+        "type": "object"
+      },
       "DictateOut": {
         "properties": {
           "provider": {
@@ -3135,6 +3303,49 @@
         "title": "DraftIn",
         "type": "object"
       },
+      "DueOut": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "every": {
+            "title": "Every",
+            "type": "string"
+          },
+          "on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On"
+          },
+          "scheme": {
+            "title": "Scheme",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scheme",
+          "on",
+          "amount",
+          "every"
+        ],
+        "title": "DueOut",
+        "type": "object"
+      },
       "DuesOut": {
         "properties": {
           "arrears": {
@@ -3250,6 +3461,89 @@
           "expires_at"
         ],
         "title": "EnrolmentOut",
+        "type": "object"
+      },
+      "EntryAnswerIn": {
+        "properties": {
+          "alternatives": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "yes",
+                  "no"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "title": "EntryAnswerIn",
+        "type": "object"
+      },
+      "EntryAnswerOut": {
+        "properties": {
+          "entry_id": {
+            "title": "Entry Id",
+            "type": "string"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entry_id",
+          "result",
+          "status",
+          "line"
+        ],
+        "title": "EntryAnswerOut",
+        "type": "object"
+      },
+      "EntryDraftOut": {
+        "properties": {
+          "entry_id": {
+            "title": "Entry Id",
+            "type": "string"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entry_id",
+          "status",
+          "line"
+        ],
+        "title": "EntryDraftOut",
         "type": "object"
       },
       "EntryOut": {
@@ -3692,6 +3986,229 @@
           "line"
         ],
         "title": "FlagOut",
+        "type": "object"
+      },
+      "GoalAnswerIn": {
+        "properties": {
+          "alternatives": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "yes",
+                  "no"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "title": "GoalAnswerIn",
+        "type": "object"
+      },
+      "GoalAnswerOut": {
+        "properties": {
+          "goal_id": {
+            "title": "Goal Id",
+            "type": "string"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal_id",
+          "result",
+          "status",
+          "line"
+        ],
+        "title": "GoalAnswerOut",
+        "type": "object"
+      },
+      "GoalCloseIn": {
+        "properties": {
+          "reached": {
+            "title": "Reached",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reached"
+        ],
+        "title": "GoalCloseIn",
+        "type": "object"
+      },
+      "GoalDraftOut": {
+        "properties": {
+          "goal_id": {
+            "title": "Goal Id",
+            "type": "string"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal_id",
+          "status",
+          "line"
+        ],
+        "title": "GoalDraftOut",
+        "type": "object"
+      },
+      "GoalIn": {
+        "properties": {
+          "amount": {
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "target_date": {
+            "format": "date",
+            "title": "Target Date",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          },
+          "utterance": {
+            "default": "",
+            "title": "Utterance",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "amount",
+          "target_date"
+        ],
+        "title": "GoalIn",
+        "type": "object"
+      },
+      "GoalOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "goal_id": {
+            "title": "Goal Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "meetings_left": {
+            "title": "Meetings Left",
+            "type": "integer"
+          },
+          "per_meeting": {
+            "title": "Per Meeting",
+            "type": "integer"
+          },
+          "per_meeting_with_interest": {
+            "title": "Per Meeting With Interest",
+            "type": "integer"
+          },
+          "saved": {
+            "title": "Saved",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "still_needed": {
+            "title": "Still Needed",
+            "type": "integer"
+          },
+          "target_date": {
+            "format": "date",
+            "title": "Target Date",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "goal_id",
+          "kind",
+          "title",
+          "amount",
+          "target_date",
+          "saved",
+          "still_needed",
+          "status",
+          "meetings_left",
+          "per_meeting",
+          "per_meeting_with_interest",
+          "line"
+        ],
+        "title": "GoalOut",
+        "type": "object"
+      },
+      "GoalsOut": {
+        "properties": {
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/GoalOut"
+            },
+            "title": "Goals",
+            "type": "array"
+          },
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Kinds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "goals",
+          "kinds"
+        ],
+        "title": "GoalsOut",
         "type": "object"
       },
       "GroupCreateIn": {
@@ -4801,6 +5318,61 @@
         "title": "IncomeAndExpenditureOut",
         "type": "object"
       },
+      "IncomeOut": {
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityOut"
+            },
+            "title": "Activities",
+            "type": "array"
+          },
+          "costs": {
+            "title": "Costs",
+            "type": "integer"
+          },
+          "income": {
+            "title": "Income",
+            "type": "integer"
+          },
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Kinds",
+            "type": "array"
+          },
+          "lakhpati": {
+            "$ref": "#/components/schemas/LakhpatiOut"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "net": {
+            "title": "Net",
+            "type": "integer"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/DiaryEntryOut"
+            },
+            "title": "Recent",
+            "type": "array"
+          }
+        },
+        "required": [
+          "activities",
+          "kinds",
+          "income",
+          "costs",
+          "net",
+          "recent",
+          "lakhpati",
+          "line"
+        ],
+        "title": "IncomeOut",
+        "type": "object"
+      },
       "InstalmentOut": {
         "properties": {
           "due_on": {
@@ -4977,6 +5549,49 @@
           "available"
         ],
         "title": "KhataOut",
+        "type": "object"
+      },
+      "LakhpatiOut": {
+        "properties": {
+          "gap": {
+            "title": "Gap",
+            "type": "integer"
+          },
+          "mark": {
+            "title": "Mark",
+            "type": "integer"
+          },
+          "months_recorded": {
+            "title": "Months Recorded",
+            "type": "integer"
+          },
+          "reached": {
+            "title": "Reached",
+            "type": "boolean"
+          },
+          "seasons_needed": {
+            "title": "Seasons Needed",
+            "type": "integer"
+          },
+          "seasons_recorded": {
+            "title": "Seasons Recorded",
+            "type": "integer"
+          },
+          "yearly_estimate": {
+            "title": "Yearly Estimate",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "yearly_estimate",
+          "mark",
+          "gap",
+          "months_recorded",
+          "seasons_recorded",
+          "seasons_needed",
+          "reached"
+        ],
+        "title": "LakhpatiOut",
         "type": "object"
       },
       "LanguageOut": {
@@ -5736,6 +6351,188 @@
           "marks"
         ],
         "title": "MarksIn",
+        "type": "object"
+      },
+      "MatchOut": {
+        "properties": {
+          "age_from": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age From"
+          },
+          "age_to": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age To"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "at_most_per_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At Most Per Year"
+          },
+          "benefit": {
+            "title": "Benefit",
+            "type": "string"
+          },
+          "checked": {
+            "title": "Checked",
+            "type": "boolean"
+          },
+          "contribution_at_her_age": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Contribution At Her Age",
+            "type": "object"
+          },
+          "cover_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover From"
+          },
+          "daughter_under": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daughter Under"
+          },
+          "documents": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Documents",
+            "type": "array"
+          },
+          "every": {
+            "title": "Every",
+            "type": "string"
+          },
+          "how": {
+            "title": "How",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "name_hi": {
+            "title": "Name Hi",
+            "type": "string"
+          },
+          "needs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Needs",
+            "type": "array"
+          },
+          "pay_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay By"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "where_to_apply": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Where To Apply",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "name_hi",
+          "kind",
+          "age_from",
+          "age_to",
+          "daughter_under",
+          "needs",
+          "amount",
+          "every",
+          "how",
+          "at_most_per_year",
+          "cover_from",
+          "pay_by",
+          "benefit",
+          "documents",
+          "where_to_apply",
+          "source",
+          "checked",
+          "status",
+          "reasons",
+          "contribution_at_her_age"
+        ],
+        "title": "MatchOut",
         "type": "object"
       },
       "MeDeviceOut": {
@@ -6975,6 +7772,42 @@
         "title": "MyRequestIn",
         "type": "object"
       },
+      "MySchemesOut": {
+        "properties": {
+          "calendar": {
+            "items": {
+              "$ref": "#/components/schemas/DueOut"
+            },
+            "title": "Calendar",
+            "type": "array"
+          },
+          "enrolled": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Enrolled",
+            "type": "object"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "schemes": {
+            "items": {
+              "$ref": "#/components/schemas/MatchOut"
+            },
+            "title": "Schemes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "schemes",
+          "enrolled",
+          "calendar",
+          "line"
+        ],
+        "title": "MySchemesOut",
+        "type": "object"
+      },
       "NoteCorrectIn": {
         "properties": {
           "action": {
@@ -7248,6 +8081,30 @@
         "title": "OkOut",
         "type": "object"
       },
+      "OpenOut": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "place": {
+            "title": "Place",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place"
+        ],
+        "title": "OpenOut",
+        "type": "object"
+      },
       "OpenWithReasonIn": {
         "properties": {
           "reason": {
@@ -7433,6 +8290,28 @@
           }
         },
         "title": "PauseIn",
+        "type": "object"
+      },
+      "PendingOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "line"
+        ],
+        "title": "PendingOut",
         "type": "object"
       },
       "PeriodOut": {
@@ -8413,6 +9292,30 @@
         "title": "ReadbackSectionOut",
         "type": "object"
       },
+      "ReadinessOut": {
+        "properties": {
+          "funds": {
+            "additionalProperties": true,
+            "title": "Funds",
+            "type": "object"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "loan": {
+            "additionalProperties": true,
+            "title": "Loan",
+            "type": "object"
+          }
+        },
+        "required": [
+          "loan",
+          "funds",
+          "line"
+        ],
+        "title": "ReadinessOut",
+        "type": "object"
+      },
       "ReasonIn": {
         "properties": {
           "reason": {
@@ -9360,6 +10263,117 @@
         "title": "SaidIn",
         "type": "object"
       },
+      "SakhiIn": {
+        "properties": {
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "meeting_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting Id"
+          },
+          "member_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Id"
+          },
+          "places": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "question": {
+            "maxLength": 1000,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "SakhiIn",
+        "type": "object"
+      },
+      "SakhiOut": {
+        "properties": {
+          "answer": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "open": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OpenOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pending": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PendingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tools": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Tools",
+            "type": "array"
+          },
+          "via": {
+            "title": "Via",
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer",
+          "via"
+        ],
+        "title": "SakhiOut",
+        "type": "object"
+      },
       "ScanIn": {
         "properties": {
           "end": {
@@ -9581,6 +10595,244 @@
           "instalments"
         ],
         "title": "ScheduleVersionOut",
+        "type": "object"
+      },
+      "SchemeEnrolmentIn": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "enrolled_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enrolled On"
+          },
+          "status": {
+            "enum": [
+              "interested",
+              "applied",
+              "active",
+              "stopped"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "SchemeEnrolmentIn",
+        "type": "object"
+      },
+      "SchemeEnrolmentOut": {
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "scheme": {
+            "title": "Scheme",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scheme",
+          "status",
+          "line"
+        ],
+        "title": "SchemeEnrolmentOut",
+        "type": "object"
+      },
+      "SchemeOut": {
+        "properties": {
+          "age_from": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age From"
+          },
+          "age_to": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age To"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "at_most_per_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At Most Per Year"
+          },
+          "benefit": {
+            "title": "Benefit",
+            "type": "string"
+          },
+          "checked": {
+            "title": "Checked",
+            "type": "boolean"
+          },
+          "cover_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover From"
+          },
+          "daughter_under": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daughter Under"
+          },
+          "documents": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Documents",
+            "type": "array"
+          },
+          "every": {
+            "title": "Every",
+            "type": "string"
+          },
+          "how": {
+            "title": "How",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "name_hi": {
+            "title": "Name Hi",
+            "type": "string"
+          },
+          "needs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Needs",
+            "type": "array"
+          },
+          "pay_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay By"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "where_to_apply": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Where To Apply",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "name_hi",
+          "kind",
+          "age_from",
+          "age_to",
+          "daughter_under",
+          "needs",
+          "amount",
+          "every",
+          "how",
+          "at_most_per_year",
+          "cover_from",
+          "pay_by",
+          "benefit",
+          "documents",
+          "where_to_apply",
+          "source",
+          "checked"
+        ],
+        "title": "SchemeOut",
         "type": "object"
       },
       "SessionIn": {
@@ -15631,6 +16883,55 @@
         "summary": "Get Trial Balance"
       }
     },
+    "/api/v1/livelihoods/entries/{entry_id}/answer": {
+      "post": {
+        "operationId": "livelihoods_answer_entry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entry_id",
+            "required": true,
+            "schema": {
+              "title": "Entry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntryAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryAnswerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer Entry"
+      }
+    },
     "/api/v1/loans": {
       "get": {
         "operationId": "loans_list_loans",
@@ -18063,6 +19364,55 @@
         "summary": "Post Aadhaar Check"
       }
     },
+    "/api/v1/members/{member_id}/activities": {
+      "post": {
+        "operationId": "livelihoods_add_activity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivityIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Activity"
+      }
+    },
     "/api/v1/members/{member_id}/balance": {
       "get": {
         "description": "The sentence to speak when she asks \"मेरा कितना जमा है?\" or \"मेरा बाकी बताओ\".",
@@ -18440,6 +19790,182 @@
           }
         },
         "summary": "Open Her Dispute"
+      }
+    },
+    "/api/v1/members/{member_id}/goals": {
+      "get": {
+        "description": "`goal_progress` for each of her active goals, with `goal_plan`'s amount per meeting.",
+        "operationId": "planner_my_goals",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Goals"
+      },
+      "post": {
+        "description": "`create_goal`: a draft, read back; kept only after her \"haan\".",
+        "operationId": "planner_new_goal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalDraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "New Goal"
+      }
+    },
+    "/api/v1/members/{member_id}/income": {
+      "get": {
+        "description": "`income_summary` over the last year, her recent entries and `lakhpati_progress`.",
+        "operationId": "livelihoods_my_income",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncomeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Income"
+      },
+      "post": {
+        "description": "`log_income`: a draft, read back; it counts after her \"haan\".",
+        "operationId": "livelihoods_log_income",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiaryEntryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryDraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Log Income"
       }
     },
     "/api/v1/members/{member_id}/loan-requests": {
@@ -18915,6 +20441,121 @@
           }
         },
         "summary": "Patch Member"
+      }
+    },
+    "/api/v1/members/{member_id}/schemes": {
+      "get": {
+        "description": "`match_schemes` and `premium_calendar`: what she may join, and when money must be ready.",
+        "operationId": "planner_my_schemes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "daughter_under_10",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Daughter Under 10"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySchemesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Schemes"
+      }
+    },
+    "/api/v1/members/{member_id}/schemes/{scheme_id}": {
+      "post": {
+        "description": "`record_enrolment`: she is joining or joined; an active insurance fills LokOS's insurance type\nand validity date on her profile.",
+        "operationId": "planner_record_enrolment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "scheme_id",
+            "required": true,
+            "schema": {
+              "title": "Scheme Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchemeEnrolmentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchemeEnrolmentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Enrolment"
       }
     },
     "/api/v1/members/{member_id}/settlement": {
@@ -19536,6 +21177,152 @@
           }
         },
         "summary": "All Phrases"
+      }
+    },
+    "/api/v1/planner/goals/{goal_id}/answer": {
+      "post": {
+        "description": "Her \"haan\" keeps the goal; \"nahi\" drops it; anything else asks again.",
+        "operationId": "planner_answer_goal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "goal_id",
+            "required": true,
+            "schema": {
+              "title": "Goal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalAnswerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer Goal"
+      }
+    },
+    "/api/v1/planner/goals/{goal_id}/close": {
+      "post": {
+        "operationId": "planner_close_goal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "goal_id",
+            "required": true,
+            "schema": {
+              "title": "Goal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalCloseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalAnswerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Close Goal"
+      }
+    },
+    "/api/v1/planner/readiness": {
+      "get": {
+        "description": "`loan_readiness` and `fund_readiness`: estimates from the books; the bank or the mission decides.",
+        "operationId": "planner_readiness",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "want",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Want"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Readiness"
       }
     },
     "/api/v1/practice-meetings": {
@@ -20428,6 +22215,68 @@
           }
         },
         "summary": "Finish Role"
+      }
+    },
+    "/api/v1/sakhi/ask": {
+      "post": {
+        "description": "Each tool checks her role itself; row-level security keeps every read inside her groups.",
+        "operationId": "sakhi_ask",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SakhiIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SakhiOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask"
+      }
+    },
+    "/api/v1/schemes": {
+      "get": {
+        "description": "Every scheme's facts, from the checked files in planner/schemes/.",
+        "operationId": "planner_schemes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SchemeOut"
+                  },
+                  "title": "Response Planner Schemes",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Schemes"
       }
     },
     "/api/v1/sessions": {

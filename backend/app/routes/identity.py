@@ -24,7 +24,7 @@ from ..identity.roles import (OFFICE_BEARER_ROLES, end_role, grant_role, own_mem
                               roles_of)
 from ..identity.schemas import (AadhaarIn, AadhaarOut, ConsentIn, ConsentOut, ConsentsOut, DeviceIn, DeviceOut,
                                 EnrolmentIn, EnrolmentOut,
-                                MeDeviceOut, MeOut, NoticeOut, PersonIn, PinCheckOut, PinIn, ReasonIn,
+                                MeDeviceOut, MeFederationOut, MeOut, NoticeOut, PersonIn, PinCheckOut, PinIn, ReasonIn,
                                 RecoveryFinishIn, RecoveryIn, RecoveryOut, RoleIn, RoleOut, VoiceCheckOut,
                                 VoiceClipIn, VoiceEnrolIn, VoiceprintOut, WithdrawIn)
 from ..identity.voice import check_voice, enrol_voice
@@ -56,8 +56,14 @@ def me(session: Session = Depends(get_session), person: Person = Depends(current
     roles = sorted(roles_of(session, person.id, group.id)) if group else []
     members = sorted(own_members(session, person.id, group.id)) if group else []
     device = MeDeviceOut(id=person.device_id, kind=person.device_kind or "personal") if person.device_id else None
+    served = session.exec(select(Group).where(Group.kind.in_(("vo", "clf")))  # type: ignore[attr-defined]
+                          .order_by(Group.name, Group.id)).all()
+    federations = [MeFederationOut(group_id=g.id, name=g.name, kind=g.kind,
+                                   roles=sorted(roles_of(session, person.id, g.id)))
+                   for g in served if person.admin or g.id in person.group_ids]
     return MeOut(person_id=person.id, name=person.name, group_id=group.id if group else None,
-                 member_id=members[0] if members else None, roles=roles, admin=person.admin, device=device)
+                 member_id=members[0] if members else None, roles=roles, admin=person.admin, device=device,
+                 federations=[f for f in federations if f.roles or person.admin])
 
 
 @router.post("/people", response_model=dict[str, str])

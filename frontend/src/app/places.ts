@@ -5,7 +5,7 @@ import type { Me } from '../store/types'
 
 /** The places her phone opens itself (the group's screens are the App's to switch to). */
 export const ME_PLACES: readonly Place[] = ['khata', 'loan', 'loan_request', 'goals', 'schemes', 'income', 'approvals',
-  'scan', 'privacy', 'settings', 'call', 'passbook', 'help']
+  'scan', 'privacy', 'settings', 'call', 'passbook', 'federation', 'help']
 
 /** The group's screens Sakhi can open ("sadasya kholo"); settings is the group phone's own there. */
 export const GROUP_PLACES: readonly Place[] = ['group', 'members', 'ledger', 'meeting', 'settings']
@@ -14,5 +14,6 @@ export const GROUP_PLACES: readonly Place[] = ['group', 'members', 'ledger', 'me
 export function mePlaces(me: Me, manages: boolean): Place[] {
   const own: Place[] = me.member_id ? ['loan_request', 'goals', 'schemes', 'income', 'call', 'passbook'] : []
   return ['khata', 'loan', ...own, 'approvals', 'privacy', 'settings', 'help', ...(canScanQr() ? ['scan' as const] : []),
-    ...(manages ? ['group', 'members', 'ledger', 'meeting'] as const : [])]
+    ...(manages ? ['group', 'members', 'ledger', 'meeting'] as const : []),
+    ...(me.federations?.length ? ['federation' as const] : [])]
 }

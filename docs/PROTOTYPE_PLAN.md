@@ -231,7 +231,12 @@ Recordings (3.1) and photos (3.2) need a person, not an agent.
    draft's amount must be one she said, every number it says must come from the tools); offline,
    or with no `GEMINI_API_KEY`, the phone's own rules and model open the screen she asks for.
 8. **Razorpay** UPI with automatic match.
-9. **Federation** (VO and CLF) and the bookkeeper's and CRP's console screens.
+9. **Federation** (built: VO and CLF dashboards in totals with alerts and a next step, the seal inbox
+   with each SHG's books re-checked, CIF asked by the SHG, signed by the VO's own office bearers and
+   repaid after the VO's "haan"; "Gram sangathan" on a VO office bearer's own phone, and Sakhi's
+   `federation_overview`). A VO's people come in with `python -m app.identity.enrolment --name …
+   --vo-name … --role president --link-shg <SHG id>`. The bookkeeper's and CRP's console screens in a
+   browser wait for passkey sign-in there; today they use their own phones ("Samooh sambhaliye").
 10. **More languages** with Sarvam translation; **hardening** (docs/ANDROID_APP.md section 14).
 
 Each part is committed on its own, with both test suites passing, and checked on the phone.

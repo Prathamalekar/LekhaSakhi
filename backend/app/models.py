@@ -127,3 +127,4 @@ from .jobs import models as _jobs_models  # noqa: E402,F401
 from .notify import models as _notify_models  # noqa: E402,F401
 from .planner import models as _planner_models  # noqa: E402,F401
 from .livelihoods import models as _livelihood_models  # noqa: E402,F401
+from .federation import models as _federation_models  # noqa: E402,F401

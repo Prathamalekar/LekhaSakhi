@@ -28,7 +28,8 @@ APP_TABLES = ("group", "member", "meeting", "attendance", "transaction", "event"
               "group_loan_payment", "bank_transaction", "bank_statement_line", "bank_task", "upi_request",
               "idempotent_request", "device_event", "change", "offline_nonce", "enrolment", "trust_flag", "dispute",
               "data_request", "fingerprint_publication", "incident", "job_run", "notify_message",
-              "planner_goal", "planner_enrolment", "livelihood_entry", "livelihood_activity")
+              "planner_goal", "planner_enrolment", "livelihood_entry", "livelihood_activity",
+              "federation_cif_payment", "federation_cif")
 SEED_FILE = Path(__file__).resolve().parent.parent / "seed" / "jai_maa_durga_shg.json"
 
 

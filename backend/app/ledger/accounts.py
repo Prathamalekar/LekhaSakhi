@@ -18,6 +18,8 @@
     expense:written_off          expense    members' loan principal written off (loans.changes.write_off)
     borrowing:vo, borrowing:clf  liability  what the group owes its VO (CIF) or CLF
     borrowing:bank               liability  what the group owes its bank (term loan or cash credit)
+    lent:<group>                 asset      what a group this one lends to owes it: a VO's CIF to its SHG
+                                            (federation), opened by `open_lent_account`
     savings:<type>:<member>      liability  what the group owes her: her savings, compulsory and voluntary
     loan:<member>                asset      what she owes the group: her loan principal, all her loans
                                             together (the loans module says which loan each rupee is)
@@ -79,6 +81,10 @@ def dividend_code(member_id: str) -> str:
 
 def bank_code(bank_account_id: str) -> str:
     return f"bank:{bank_account_id}"
+
+
+def lent_code(borrower_group_id: str) -> str:
+    return f"lent:{borrower_group_id}"
 
 
 def accounts_by_code(session: Session, group_id: str) -> dict[str, Account]:
@@ -149,3 +155,17 @@ def ensure_accounts(session: Session, group_id: str, codes: list[str]) -> dict[s
             session.add(existing[code])
     session.flush()
     return existing
+
+
+def open_lent_account(session: Session, group_id: str, borrower) -> Account:
+    """The account for what `borrower` (a registry Group directly under this group) owes it."""
+    if borrower.parent_id != group_id:
+        raise ValueError("the borrower is not a group under this one")
+    existing = accounts_by_code(session, group_id)
+    code = lent_code(borrower.id)
+    if code not in existing:
+        existing[code] = Account(group_id=group_id, code=code, kind=ASSET, head="lent",
+                                 name=f"Lent to {borrower.name}"[:120])
+        session.add(existing[code])
+        session.flush()
+    return existing[code]

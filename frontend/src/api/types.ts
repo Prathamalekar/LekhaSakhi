@@ -187,3 +187,13 @@ export type EntryDraft = S['EntryDraftOut']
 export type EntryAnswer = S['EntryAnswerOut']
 export type Activity = S['ActivityOut']
 export type SakhiOut = S['SakhiOut']
+
+// Federation: a VO's or CLF's view of its groups, and the community investment fund
+export type FederationDashboard = S['DashboardOut']
+export type GroupHealth = S['GroupHealthOut']
+export type FederationAlert = S['AlertOut']
+export type SealInbox = S['SealInboxOut']
+export type CifLoan = S['CifOut']
+export type CifList = S['CifListOut']
+export type CifPayment = S['CifPaymentOut']
+export type MeFederation = S['MeFederationOut']

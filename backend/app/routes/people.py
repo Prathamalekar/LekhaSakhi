@@ -50,14 +50,25 @@ def set_office_bearers(body: OfficeBearersIn, session: Session = Depends(get_ses
 
 
 def _signer(session: Session, person: Person, person_id: str) -> PersonRecord:
-    """Someone who signs (an office bearer or the CRP). Never from a shared group phone."""
-    group = the_group(session)
-    require(session, person, "manage_people", group.id)
+    """Someone who signs (an office bearer or the CRP) in a group, an SHG or a VO or CLF, where the
+    one asking may manage people. Never from a shared group phone."""
+    from sqlmodel import select
+
+    from ..identity.models import Role
+    from ..identity.roles import can
+
     if person.device_kind == "group_phone":
         fail("passkey_not_on_shared_phone", "passkey_not_on_shared_phone", 403)
+    if not person.admin and not any(can(session, person, "manage_people", g) for g in person.group_ids):
+        fail("not_allowed", "not_allowed", 403)
     record = session.get(PersonRecord, person_id)
-    if record is None or signing_role(session, person_id, group.id, SIGNING_ORDER) is None:
+    held = select(Role.group_id).where(Role.person_id == person_id, Role.ended_at.is_(None))  # type: ignore[union-attr]
+    groups = sorted(set(session.exec(held).all()))
+    signs_in = [g for g in groups if signing_role(session, person_id, g, SIGNING_ORDER) is not None]
+    if record is None or not signs_in:
         raise api_error("unknown_person", "person_unknown", 404)
+    if not any(can(session, person, "manage_people", g) for g in signs_in):
+        fail("not_allowed", "not_allowed", 403)
     return record
 
 

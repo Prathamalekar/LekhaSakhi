@@ -103,6 +103,13 @@ class MeDeviceOut(BaseModel):
     kind: str                   # personal | group_phone
 
 
+class MeFederationOut(BaseModel):
+    group_id: str
+    name: str
+    kind: str                   # vo | clf
+    roles: list[str]
+
+
 class MeOut(BaseModel):
     """Who this phone is signed in as: the app picks its mode (meeting, her space, console) from it."""
     person_id: str
@@ -112,6 +119,7 @@ class MeOut(BaseModel):
     roles: list[str]            # her roles there today
     admin: bool                 # the local development user only
     device: MeDeviceOut | None  # the phone the token belongs to (none for the development user)
+    federations: list[MeFederationOut] = []   # the VOs and CLFs where she holds a role
 
 
 class ReasonIn(BaseModel):

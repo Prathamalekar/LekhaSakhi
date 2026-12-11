@@ -104,6 +104,13 @@ def main(argv: list[str] | None = None) -> None:
 
     --group-name makes that SHG in draft, with her as its CRP, so she can fill in its profile,
     add its people and make their codes. Without it she has no role and can do nothing yet.
+
+    docker compose exec app python -m app.identity.enrolment --name "Meera" --vo-name "Ujala VO" --role president
+    docker compose exec app python -m app.identity.enrolment --name "Gauri" --vo <VO id> --role secretary
+
+    --vo-name makes a VO with her in that post; --vo gives her a post in a VO that exists.
+    --link-shg <SHG id> (with either) puts that SHG under the VO: in the app neither side can see
+    the other until they are linked, so the operator links them for now.
     """
     from ..core.audit import audit
     from ..core.database import SYSTEM, make_engine, scoped_session
@@ -113,7 +120,13 @@ def main(argv: list[str] | None = None) -> None:
     who = parser.add_mutually_exclusive_group(required=True)
     who.add_argument("--name", help="a new person's name")
     who.add_argument("--person", help="an existing person's id")
-    parser.add_argument("--group-name", help="a new SHG, in draft, with her as its CRP")
+    place = parser.add_mutually_exclusive_group()
+    place.add_argument("--group-name", help="a new SHG, in draft, with her as its CRP")
+    place.add_argument("--vo-name", help="a new VO, with her in --role")
+    place.add_argument("--vo", help="an existing VO's id, with her in --role")
+    parser.add_argument("--role", default="president", choices=("president", "secretary", "treasurer", "bookkeeper"),
+                        help="her post in the VO (default president)")
+    parser.add_argument("--link-shg", action="append", default=[], help="an SHG's id to put under the VO")
     args = parser.parse_args(argv)
     settings = get_settings()
     engine = make_engine(settings.database_url)
@@ -131,6 +144,26 @@ def main(argv: list[str] | None = None) -> None:
                                     require_complete=False).id
             grant_role(session, person_id, group_id, "crp", granted_by=OPERATOR, resolution="first CRP, by the operator")
             audit(session, "group_created", OPERATOR, group_id, {"kind": "shg"})
+        elif args.vo_name or args.vo:
+            from ..models import Group
+            from ..registry.shg_vo_clf import create_group, link_to_federation
+            from .roles import grant_role
+            if args.vo_name:
+                group_id = create_group(session, {"name": args.vo_name}, kind="vo", created_by=OPERATOR,
+                                        require_complete=False).id
+                audit(session, "group_created", OPERATOR, group_id, {"kind": "vo"})
+            else:
+                found = session.get(Group, args.vo)
+                if found is None or found.kind != "vo":
+                    raise SystemExit(f"no VO with id {args.vo}")
+                group_id = found.id
+            grant_role(session, person_id, group_id, args.role, granted_by=OPERATOR, resolution="by the operator")
+            for shg_id in args.link_shg:
+                shg = session.get(Group, shg_id)
+                if shg is None:
+                    raise SystemExit(f"no SHG with id {shg_id}")
+                link_to_federation(session, shg, session.get(Group, group_id), linked_by=OPERATOR)
+                audit(session, "group_linked", OPERATOR, shg.id, {"parent": group_id})
         row, code = make_enrolment(session, person_id, "personal", group_id=group_id, created_by=OPERATOR)
         audit(session, "enrolment_made", OPERATOR, row.id, {"person": person_id, "kind": row.kind})
         until = row.expires_at.astimezone(zone(settings.tz))

@@ -1,6 +1,6 @@
 // Her khata (section 11.2): savings by type, her loan, and what she owes, each number spoken when
 // she taps it and only to her. With no network, the last answer this phone had, marked so.
-import { BookOpen, CircleCheck, HandCoins, Landmark, Mic, PhoneCall, PiggyBank, QrCode, Settings2, ShieldCheck, UsersRound, Wallet } from 'lucide-react'
+import { BookOpen, CircleCheck, HandCoins, Landmark, Mic, Network, PhoneCall, PiggyBank, QrCode, Settings2, ShieldCheck, UsersRound, Wallet } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { PhoneFrame } from '../../components/PhoneFrame'
 import { ErrorNote, rupees } from '../../components/ui'
@@ -15,7 +15,7 @@ import { say } from '../../voice/readback'
 import { askSakhi } from '../../voice/sakhiBus'
 import type { Speaker } from '../../voice/types'
 
-export type MeScreen = 'khata' | 'loan' | 'goals' | 'schemes' | 'income' | 'settings' | 'approvals' | 'scan' | 'privacy'
+export type MeScreen = 'khata' | 'loan' | 'goals' | 'schemes' | 'income' | 'settings' | 'approvals' | 'scan' | 'privacy' | 'federation'
 
 export function Khata({ me, speaker, onGo, onManage }: {
   me: Me
@@ -165,6 +165,11 @@ export function Khata({ me, speaker, onGo, onManage }: {
         {onManage && (
           <button type="button" onClick={onManage} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
             <UsersRound className="size-7 text-emerald-700" aria-hidden /> Samooh sambhaliye
+          </button>
+        )}
+        {Boolean(me.federations?.length) && (
+          <button type="button" onClick={() => onGo('federation')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
+            <Network className="size-7 text-emerald-700" aria-hidden /> Gram sangathan
           </button>
         )}
         {canScanQr() && (

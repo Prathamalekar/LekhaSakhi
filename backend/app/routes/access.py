@@ -21,6 +21,7 @@ from sqlmodel import Session
 from ..approvals.models import Proposal
 from ..bank.models import BankStatementLine, BankTask, BankTransaction, UpiRequest
 from ..core.errors import fail
+from ..federation.models import CifLoan, CifPayment
 from ..identity import Person, current_person
 from ..identity.models import Device, Recovery, Role
 from ..identity.roles import can, own_members
@@ -66,6 +67,8 @@ RECORDS: dict[str, tuple[type, str]] = {
     "dispute": (Dispute, "dispute_id"),
     "goal": (Goal, "goal_id"),
     "income_entry": (IncomeEntry, "entry_id"),
+    "cif": (CifLoan, "cif_id"),                     # its group is the VO that lends
+    "cif_payment": (CifPayment, "payment_id"),
 }
 
 
@@ -167,8 +170,10 @@ RULES: dict[str, Rule] = {
     "GET /office-bearers": _r(READ),
     "PUT /office-bearers": _r(PEOPLE),
     "POST /office-bearers/proposals": _r(PEOPLE),
-    "POST /people/{person_id}/passkeys/options": _r(PEOPLE),
-    "POST /people/{person_id}/passkeys": _r(PEOPLE),
+    # a signer's fingerprint, in whichever group she signs (an SHG, or a VO or CLF): the route checks
+    # that the one asking manages people there (routes/people._signer)
+    "POST /people/{person_id}/passkeys/options": _r(SIGNED_IN),
+    "POST /people/{person_id}/passkeys": _r(SIGNED_IN),
     "POST /people": _r(PEOPLE),
     "GET /roles": _r(READ),
     "POST /people/{person_id}/roles": _r(PEOPLE),
@@ -191,7 +196,7 @@ RULES: dict[str, Rule] = {
 
     # Proposals: signing is proved by her passkey (approvals.add_signature)
     "GET /proposals": _r(BOOKS),
-    "GET /proposals/mine": _r(READ),
+    "GET /proposals/mine": _r(SIGNED_IN),           # only what she is part of, in each of her groups
     "GET /proposals/{proposal_id}": _r(BOOKS, "proposal", own="proposal"),
     "GET /proposals/{proposal_id}/why": _r(BOOKS, "proposal", own="proposal"),
     "GET /proposals/{proposal_id}/status": _r(BOOKS, "proposal", own="proposal"),
@@ -337,6 +342,18 @@ RULES: dict[str, Rule] = {
 
     # Ask Sakhi: every tool checks her role itself (assistant/sakhi_tools.py); row-level security holds
     "POST /sakhi/ask": _r(SIGNED_IN),
+
+    # Federation: the rule is checked in the VO or CLF; the route then reads the groups under it
+    # (federation.scope) and answers in totals. The SHG asks for CIF; the VO decides and collects.
+    "GET /federation/{group_id}/dashboard": _r(BOOKS, "group"),
+    "GET /federation/{group_id}/seals": _r(BOOKS, "group"),
+    "GET /federation/{group_id}/cif": _r(BOOKS, "group"),
+    "POST /federation/cif/{cif_id}/approve": _r(RUN, "cif"),       # a proposal: the VO's office bearers sign
+    "POST /federation/cif/{cif_id}/decline": _r(RUN, "cif"),
+    "POST /federation/cif/{cif_id}/payments": _r(RUN, "cif"),
+    "POST /federation/cif-payments/{payment_id}/answer": _r(RUN, "cif_payment"),
+    "POST /groups/{group_id}/cif": _r(RUN, "group"),
+    "GET /groups/{group_id}/cif": _r(READ, "group"),
 }
 
 

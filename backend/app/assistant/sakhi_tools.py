@@ -62,6 +62,7 @@ PLACES = {
     "members": "the group's members (group phone)",
     "ledger": "the group's books (group phone)",
     "meeting": "start or continue today's meeting (group phone)",
+    "federation": "the VO's or CLF's view of its groups: alerts, CIF, seals (gram sangathan)",
     "help": "how to use the app",
 }
 
@@ -251,6 +252,26 @@ def group_overview(ctx: SakhiCtx, _args: dict) -> dict[str, Any]:
             "cash": totals.cash, "earnings": totals.earnings, "next_meeting": nxt.isoformat() if nxt else None}
 
 
+def federation_overview(ctx: SakhiCtx, _args: dict) -> dict[str, Any]:
+    """A VO's or CLF's groups in totals: no member's name or balance (federation.dashboard)."""
+    from ..federation.dashboard import dashboard, summary_line
+    from ..federation.scope import FEDERATION_KINDS, federation_session
+
+    found = ctx.group if ctx.group.kind in FEDERATION_KINDS else next(
+        (g for g in ctx.session.exec(select(Group).where(Group.kind.in_(FEDERATION_KINDS))  # type: ignore[attr-defined]
+                                     .order_by(Group.name, Group.id)).all()
+         if can(ctx.session, ctx.person, "see_books", g.id)), None)
+    if found is None:
+        raise ToolRefused("not_a_federation")
+    with federation_session(ctx.session.get_bind(), found.id) as fs:
+        d = dashboard(fs, fs.get(Group, found.id), ctx.day)
+    ctx.lines.append(summary_line(d))
+    keep = ("name", "members", "savings", "loans_out", "cash", "days_since_meeting", "unsealed_meetings",
+            "late_borrowers", "overdue", "open_flags", "cif_outstanding", "panchasutra_ok")
+    return {"name": d.name, "kind": d.kind, "totals": d.totals,
+            "groups": [{k: getattr(g, k) for k in keep} | {"alerts": [a.rule for a in g.alerts]} for g in d.groups]}
+
+
 def bank_loan_readiness(ctx: SakhiCtx, args: dict) -> dict[str, Any]:
     want = args.get("want") if isinstance(args.get("want"), int) and args.get("want", 0) > 0 else None
     r = loan_readiness(ctx.session, ctx.group, ctx.day, want)
@@ -381,6 +402,9 @@ TOOLS: dict[str, Tool] = {t.name: t for t in (
     Tool("member_position", "One member's savings, loans and overdue, by name (office bearers and bookkeeper).",
          _obj({"name": STR}, ["name"]), BOOKS, member_position),
     Tool("who_is_late", "Members with late loan instalments, most late first.", _obj(), BOOKS, who_is_late),
+    Tool("federation_overview", "For a VO or CLF: each group under it in totals (members, savings, loans, overdue, "
+         "days since its last meeting, unsealed meetings, CIF owed) and its alerts.", _obj(), ANY,
+         federation_overview),   # checks itself: her VO or CLF where she may see the books
     Tool("meeting_helper", "Today's meeting: money collected today, who has not paid, a member's balance, the "
          "meeting notes and summary, and a loan, withdrawal or deposit from the group fund for a member (drafted "
          "for her haan, then the office bearers sign). It hears her own words.", _obj(), RUN, meeting_helper,

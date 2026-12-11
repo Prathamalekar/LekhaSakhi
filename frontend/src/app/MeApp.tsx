@@ -1,8 +1,9 @@
 // Her own phone (section 11.2): Khata first, then Loan (and Loan maangiye), Goals, Schemes, Income,
-// Approvals, Scan to approve, Privacy, and Language and voice. The Sakhi button (App) sits on every
+// Approvals, Scan to approve, Privacy, Language and voice, and her VO's or CLF's view (Gram sangathan). The Sakhi button (App) sits on every
 // screen: when she says "… kholo", the place comes through voice/sakhiBus and opens here.
 import { useEffect, useState } from 'react'
 import { Approvals } from '../screens/me/Approvals'
+import { Federation } from '../screens/me/Federation'
 import { Goals } from '../screens/me/Goals'
 import { Income } from '../screens/me/Income'
 import { Khata, type MeScreen } from '../screens/me/Khata'
@@ -27,10 +28,12 @@ function sayFrom(work: Promise<{ line: Line }>): void {
 }
 
 export function MeApp({ me, onManage }: { me: Me; onManage?: () => void }) {
-  const [screen, setScreen] = useState<MeScreen>('khata')
+  // Someone who serves only a VO or CLF starts on its screen; everyone else on her khata.
+  const start: MeScreen = me.roles.length === 0 && me.federations?.length ? 'federation' : 'khata'
+  const [screen, setScreen] = useState<MeScreen>(start)
   const [ask, setAsk] = useState<{ amount: number | null } | null>(null)
   const bus = useSakhiBus()
-  const home = () => { setAsk(null); setScreen('khata') }
+  const home = () => { setAsk(null); setScreen(start) }
 
   useEffect(() => {
     takeOpening(ME_PLACES, bus.opening, (o) => {
@@ -60,6 +63,8 @@ export function MeApp({ me, onManage }: { me: Me; onManage?: () => void }) {
     case 'approvals': return <Approvals me={me} speaker={speaker} onBack={home} />
     case 'scan': return <ScanToApprove me={me} speaker={speaker} onBack={home} />
     case 'privacy': return <Privacy me={me} speaker={speaker} onBack={home} />
+    case 'federation': return <Federation me={me} speaker={speaker} listener={listener}
+      onBack={start === 'federation' ? undefined : home} onSign={() => setScreen('approvals')} />
     default: return <Khata me={me} speaker={speaker} onGo={setScreen} onManage={onManage} />
   }
 }

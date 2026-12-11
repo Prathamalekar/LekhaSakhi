@@ -707,6 +707,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/federation/cif-payments/{payment_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Cif Payment
+         * @description After the read-back: "haan" posts it in the VO's books, "nahi" drops it.
+         */
+        post: operations["federation_answer_cif_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/cif/{cif_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Cif
+         * @description `approve_cif`: a proposal for the VO's office bearers; the money moves when they have signed.
+         */
+        post: operations["federation_approve_cif"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/cif/{cif_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline Cif
+         * @description The VO says no, with the reason the SHG hears.
+         */
+        post: operations["federation_decline_cif"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/cif/{cif_id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Collect Cif
+         * @description `collect_cif`: what the SHG paid back, read back; it posts after the VO's "haan".
+         */
+        post: operations["federation_collect_cif"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/{group_id}/cif": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Federation Cif
+         * @description The VO's CIF loans and requests, newest first.
+         */
+        get: operations["federation_federation_cif"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/{group_id}/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Federation Dashboard
+         * @description `vo_dashboard` for a VO, `clf_dashboard` for a CLF: each group's health and the alerts.
+         */
+        get: operations["federation_federation_dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/{group_id}/seals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Federation Seals
+         * @description The seal inbox (`receive_seal`): each SHG's recent seals and whether its books still hold.
+         */
+        get: operations["federation_federation_seals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/group": {
         parameters: {
             query?: never;
@@ -978,6 +1118,31 @@ export interface paths {
         get: operations["registry_get_bylaws_on"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{group_id}/cif": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shg Cif
+         * @description The SHG's own CIF requests and loans, newest first. The outstanding figure is the VO's books'
+         *     and is not shown here: the SHG's own books say what it owes (loans.group_loans).
+         */
+        get: operations["federation_shg_cif"];
+        put?: never;
+        /**
+         * Request Cif
+         * @description `request_cif`: the SHG asks its VO for the community investment fund.
+         */
+        post: operations["federation_request_cif"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3201,7 +3366,8 @@ export interface paths {
         };
         /**
          * Mine
-         * @description The open proposals this person is part of, each with the line her phone says.
+         * @description The open proposals this person is part of, each with the line her phone says: in her SHG, and
+         *     in a VO or CLF where she holds a post (a CIF loan she signs).
          */
         get: operations["proposals_mine"];
         put?: never;
@@ -4150,6 +4316,18 @@ export interface components {
             /** Meeting Id */
             meeting_id: string;
         };
+        /** AlertOut */
+        AlertOut: {
+            /** Group Id */
+            group_id: string;
+            /** Group Name */
+            group_name: string;
+            line: components["schemas"]["PhraseOut"];
+            /** Rule */
+            rule: string;
+            /** Value */
+            value: number;
+        };
         /** AlternativeIn */
         AlternativeIn: {
             /**
@@ -4736,6 +4914,96 @@ export interface components {
             /** Value */
             value: number | null;
         };
+        /** CifApproveIn */
+        CifApproveIn: {
+            /** Rate Bp Per Year */
+            rate_bp_per_year: number;
+        };
+        /** CifDeclineIn */
+        CifDeclineIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** CifListOut */
+        CifListOut: {
+            /** Loans */
+            loans: components["schemas"]["CifOut"][];
+        };
+        /** CifOut */
+        CifOut: {
+            /** Amount */
+            amount: number;
+            /** Cif Id */
+            cif_id: string;
+            /** Disbursed On */
+            disbursed_on: string | null;
+            line: components["schemas"]["PhraseOut"];
+            /** Outstanding */
+            outstanding: number;
+            /** Period Months */
+            period_months: number;
+            /** Proposal Id */
+            proposal_id: string | null;
+            /** Purpose */
+            purpose: string;
+            /** Rate Bp Per Year */
+            rate_bp_per_year: number;
+            /** Reason */
+            reason: string;
+            /** Shg Id */
+            shg_id: string;
+            /** Shg Name */
+            shg_name: string;
+            /** Status */
+            status: string;
+            /** Vo Id */
+            vo_id: string;
+        };
+        /** CifPaymentAnswerIn */
+        CifPaymentAnswerIn: {
+            /** Said */
+            said: string;
+        };
+        /** CifPaymentIn */
+        CifPaymentIn: {
+            /**
+             * Interest
+             * @default 0
+             */
+            interest?: number;
+            /**
+             * Mode
+             * @default bank
+             * @enum {string}
+             */
+            mode?: "cash" | "bank";
+            /** Paid On */
+            paid_on?: string | null;
+            /** Principal */
+            principal: number;
+        };
+        /** CifPaymentOut */
+        CifPaymentOut: {
+            /** Cif Id */
+            cif_id: string;
+            line: components["schemas"]["PhraseOut"];
+            /** Payment Id */
+            payment_id: string;
+            /** Status */
+            status: string;
+        };
+        /** CifRequestIn */
+        CifRequestIn: {
+            /** Amount */
+            amount: number;
+            /** Period Months */
+            period_months: number;
+            /**
+             * Purpose
+             * @default
+             */
+            purpose?: string;
+        };
         /** CloseOut */
         CloseOut: {
             /** Closing Bank */
@@ -4926,6 +5194,24 @@ export interface components {
             row: number;
             /** Savings */
             savings: {
+                [key: string]: number;
+            };
+        };
+        /** DashboardOut */
+        DashboardOut: {
+            /** Alerts */
+            alerts: components["schemas"]["AlertOut"][];
+            /** Group Id */
+            group_id: string;
+            /** Groups */
+            groups: components["schemas"]["GroupHealthOut"][];
+            /** Kind */
+            kind: string;
+            line: components["schemas"]["PhraseOut"];
+            /** Name */
+            name: string;
+            /** Totals */
+            totals: {
                 [key: string]: number;
             };
         };
@@ -5650,6 +5936,55 @@ export interface components {
             loans: components["schemas"]["GroupDueOut"][];
             /** Total */
             total: number;
+        };
+        /** GroupHealthOut */
+        GroupHealthOut: {
+            /** Alerts */
+            alerts: components["schemas"]["AlertOut"][];
+            /** Borrowers */
+            borrowers: number;
+            /** Cash */
+            cash: number;
+            /** Cash Gap */
+            cash_gap: number | null;
+            /** Cif Outstanding */
+            cif_outstanding: number;
+            /** Days Since Meeting */
+            days_since_meeting: number | null;
+            /** Group Id */
+            group_id: string;
+            /** Kind */
+            kind: string;
+            /** Last Meeting On */
+            last_meeting_on: string | null;
+            /** Last Seal On */
+            last_seal_on: string | null;
+            /** Late Borrowers */
+            late_borrowers: number;
+            /** Loans Out */
+            loans_out: number;
+            /** Long Overdue Borrowers */
+            long_overdue_borrowers: number;
+            /** Meetings Held */
+            meetings_held: number;
+            /** Members */
+            members: number;
+            /** Name */
+            name: string;
+            /** Open Flags */
+            open_flags: number;
+            /** Overdue */
+            overdue: number;
+            /** Panchasutra Known */
+            panchasutra_known: number;
+            /** Panchasutra Ok */
+            panchasutra_ok: number;
+            /** Savings */
+            savings: number;
+            /** Status */
+            status: string;
+            /** Unsealed Meetings */
+            unsealed_meetings: number;
         };
         /** GroupIn */
         GroupIn: {
@@ -6496,6 +6831,17 @@ export interface components {
             /** Kind */
             kind: string;
         };
+        /** MeFederationOut */
+        MeFederationOut: {
+            /** Group Id */
+            group_id: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Roles */
+            roles: string[];
+        };
         /**
          * MeOut
          * @description Who this phone is signed in as: the app picks its mode (meeting, her space, console) from it.
@@ -6504,6 +6850,11 @@ export interface components {
             /** Admin */
             admin: boolean;
             device: components["schemas"]["MeDeviceOut"] | null;
+            /**
+             * Federations
+             * @default []
+             */
+            federations?: components["schemas"]["MeFederationOut"][];
             /** Group Id */
             group_id: string | null;
             /** Member Id */
@@ -8045,6 +8396,33 @@ export interface components {
             /** Where To Apply */
             where_to_apply: string[];
         };
+        /** SealInboxOut */
+        SealInboxOut: {
+            /** Groups */
+            groups: components["schemas"]["ShgSealsOut"][];
+        };
+        /** SealRowOut */
+        SealRowOut: {
+            /** Cash Expected */
+            cash_expected: number;
+            /** Collected */
+            collected: number;
+            /** Counted Cash */
+            counted_cash: number;
+            /** Meeting On */
+            meeting_on: string | null;
+            /** Number */
+            number: number;
+            /** Present */
+            present: number;
+            /** Seal Id */
+            seal_id: string;
+            /**
+             * Sealed On
+             * Format: date
+             */
+            sealed_on: string;
+        };
         /** SessionIn */
         SessionIn: {
             /** Challenge */
@@ -8073,6 +8451,20 @@ export interface components {
              * Format: date
              */
             year_start: string;
+        };
+        /** ShgSealsOut */
+        ShgSealsOut: {
+            /** Books Ok */
+            books_ok: boolean;
+            /** Group Id */
+            group_id: string;
+            line: components["schemas"]["PhraseOut"];
+            /** Name */
+            name: string;
+            /** Problem */
+            problem: string | null;
+            /** Seals */
+            seals: components["schemas"]["SealRowOut"][];
         };
         /** SignatureIn */
         SignatureIn: {
@@ -10223,6 +10615,239 @@ export interface operations {
             };
         };
     };
+    federation_answer_cif_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CifPaymentAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CifPaymentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    federation_approve_cif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cif_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CifApproveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CifOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    federation_decline_cif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cif_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CifDeclineIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CifOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    federation_collect_cif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cif_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CifPaymentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CifPaymentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    federation_federation_cif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CifListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    federation_federation_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    federation_federation_seals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SealInboxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     group_get_group: {
         parameters: {
             query?: never;
@@ -10803,6 +11428,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BylawsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    federation_shg_cif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CifListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    federation_request_cif: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CifRequestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CifOut"];
                 };
             };
             /** @description Validation Error */

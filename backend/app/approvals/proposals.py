@@ -51,7 +51,8 @@ EXECUTOR_MODULES = ("app.ledger.fund_actions", "app.approvals.pause", "app.ident
                     "app.meetings.lifecycle", "app.meetings.turns", "app.meetings.seal",
                     "app.meetings.group_transactions", "app.registry.approval_executors",
                     "app.ledger.share_out", "app.ledger.settlement", "app.loans.disburse", "app.loans.changes",
-                    "app.loans.group_loans", "app.bank.transactions", "app.trust.data_rights")
+                    "app.loans.group_loans", "app.bank.transactions", "app.trust.data_rights",
+                    "app.federation.cif")
 
 
 def executor(kind: str) -> Callable[[Executor], Executor]:
@@ -130,7 +131,7 @@ def create_proposal(session: Session, group_id: str, kind: str, payload: dict[st
     rule = rule_for(kind)
     meeting = session.get(Meeting, meeting_id) if meeting_id else None
     if kind in MONEY_KINDS:
-        if meeting is None or meeting.status != "open" or meeting.group_id != group_id:
+        if rule.in_meeting and (meeting is None or meeting.status != "open" or meeting.group_id != group_id):
             fail("needs_meeting", "approval_needs_meeting", 409)
         if is_paused(session, group_id):
             fail("money_paused", "money_paused", 423)
@@ -519,6 +520,9 @@ def describe(session: Session, p: Proposal) -> Line:
     if kind == "data_erasure":
         from ..trust.data_rights import describe_erasure
         return describe_erasure(session, p)
+    if kind == "cif_loan":
+        from ..federation.cif import describe as describe_cif
+        return describe_cif(session, p)
     if kind == "office_bearers":
         names = [_member_name(session, data[r]) for r in ("president", "secretary", "treasurer")]
         return say("proposal_office_bearers", president=Line(*names[0]), secretary=Line(*names[1]),

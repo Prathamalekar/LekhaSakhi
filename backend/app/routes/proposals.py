@@ -52,9 +52,11 @@ def list_open(meeting_id: str | None = None, session: Session = Depends(get_sess
 
 @router.get("/proposals/mine", response_model=list[InvolvedOut], response_model_by_alias=True)
 def mine(person: Person = Depends(current_person), session: Session = Depends(get_session)) -> list[InvolvedOut]:
-    """The open proposals this person is part of, each with the line her phone says."""
-    group = the_group(session)
-    out = [InvolvedOut(proposal=proposal_out(session, p), as_=how) for p, how in involving(session, group.id, person.id)]
+    """The open proposals this person is part of, each with the line her phone says: in her SHG, and
+    in a VO or CLF where she holds a post (a CIF loan she signs)."""
+    groups = [the_group(session).id] if person.all_groups else sorted(person.group_ids)
+    out = [InvolvedOut(proposal=proposal_out(session, p), as_=how)
+           for group_id in groups for p, how in involving(session, group_id, person.id)]
     session.commit()
     return out
 

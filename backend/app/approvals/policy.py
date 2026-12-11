@@ -20,7 +20,7 @@ from typing import Any
 
 from ..identity.roles import OFFICE_BEARER_ROLES
 
-RULES_VERSION = "2026-12-11.1"
+RULES_VERSION = "2026-12-12.1"
 LARGE_LOAN = 10_000          # without bylaws: a loan this size or more needs all three office bearers
 
 
@@ -33,6 +33,8 @@ class Rule:
     must_include: tuple[str, ...] = ()   # roles that must be among the approvers
     consent: bool = False            # the member it is for says "haan" herself before anyone signs
     resolution: bool = False         # the payload carries the group's resolution, in words
+    in_meeting: bool = True          # money that moves needs the group's open meeting (False: a VO's
+                                     # executive decides between meetings; the quorum still signs)
 
 
 DAY = timedelta(days=1)
@@ -59,6 +61,7 @@ POLICY: dict[str, Rule] = {
     "recovery": Rule(3, moves_money=False, lasts=7 * DAY, roles=WITH_CRP, must_include=("crp",)),
     "cutoff": Rule(3, moves_money=False, lasts=14 * DAY, roles=WITH_CRP, must_include=("crp",)),
     "data_erasure": Rule(2, moves_money=False, lasts=7 * DAY),     # a member who left: her details, for good
+    "cif_loan": Rule(2, moves_money=True, lasts=14 * DAY, in_meeting=False),   # a VO lends CIF to its SHG
 }
 MONEY_KINDS = frozenset(k for k, r in POLICY.items() if r.moves_money)
 

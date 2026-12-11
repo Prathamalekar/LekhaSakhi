@@ -409,6 +409,38 @@
         "title": "AgendaOut",
         "type": "object"
       },
+      "AlertOut": {
+        "properties": {
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "group_name": {
+            "title": "Group Name",
+            "type": "string"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rule",
+          "group_id",
+          "group_name",
+          "value",
+          "line"
+        ],
+        "title": "AlertOut",
+        "type": "object"
+      },
       "AlternativeIn": {
         "properties": {
           "confidence": {
@@ -2015,6 +2047,249 @@
         "title": "CheckOut",
         "type": "object"
       },
+      "CifApproveIn": {
+        "properties": {
+          "rate_bp_per_year": {
+            "maximum": 2400.0,
+            "minimum": 0.0,
+            "title": "Rate Bp Per Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rate_bp_per_year"
+        ],
+        "title": "CifApproveIn",
+        "type": "object"
+      },
+      "CifDeclineIn": {
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "CifDeclineIn",
+        "type": "object"
+      },
+      "CifListOut": {
+        "properties": {
+          "loans": {
+            "items": {
+              "$ref": "#/components/schemas/CifOut"
+            },
+            "title": "Loans",
+            "type": "array"
+          }
+        },
+        "required": [
+          "loans"
+        ],
+        "title": "CifListOut",
+        "type": "object"
+      },
+      "CifOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "cif_id": {
+            "title": "Cif Id",
+            "type": "string"
+          },
+          "disbursed_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disbursed On"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "outstanding": {
+            "title": "Outstanding",
+            "type": "integer"
+          },
+          "period_months": {
+            "title": "Period Months",
+            "type": "integer"
+          },
+          "proposal_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal Id"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "rate_bp_per_year": {
+            "title": "Rate Bp Per Year",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "shg_id": {
+            "title": "Shg Id",
+            "type": "string"
+          },
+          "shg_name": {
+            "title": "Shg Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "vo_id": {
+            "title": "Vo Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cif_id",
+          "vo_id",
+          "shg_id",
+          "shg_name",
+          "amount",
+          "period_months",
+          "purpose",
+          "rate_bp_per_year",
+          "status",
+          "reason",
+          "proposal_id",
+          "disbursed_on",
+          "outstanding",
+          "line"
+        ],
+        "title": "CifOut",
+        "type": "object"
+      },
+      "CifPaymentAnswerIn": {
+        "properties": {
+          "said": {
+            "title": "Said",
+            "type": "string"
+          }
+        },
+        "required": [
+          "said"
+        ],
+        "title": "CifPaymentAnswerIn",
+        "type": "object"
+      },
+      "CifPaymentIn": {
+        "properties": {
+          "interest": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Interest",
+            "type": "integer"
+          },
+          "mode": {
+            "default": "bank",
+            "enum": [
+              "cash",
+              "bank"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "paid_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid On"
+          },
+          "principal": {
+            "minimum": 0.0,
+            "title": "Principal",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "principal"
+        ],
+        "title": "CifPaymentIn",
+        "type": "object"
+      },
+      "CifPaymentOut": {
+        "properties": {
+          "cif_id": {
+            "title": "Cif Id",
+            "type": "string"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "payment_id": {
+            "title": "Payment Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payment_id",
+          "cif_id",
+          "status",
+          "line"
+        ],
+        "title": "CifPaymentOut",
+        "type": "object"
+      },
+      "CifRequestIn": {
+        "properties": {
+          "amount": {
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "period_months": {
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Period Months",
+            "type": "integer"
+          },
+          "purpose": {
+            "default": "",
+            "title": "Purpose",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "period_months"
+        ],
+        "title": "CifRequestIn",
+        "type": "object"
+      },
       "CloseOut": {
         "properties": {
           "closing_bank": {
@@ -2519,6 +2794,57 @@
           "line"
         ],
         "title": "CutoffRowOut",
+        "type": "object"
+      },
+      "DashboardOut": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/AlertOut"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupHealthOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "totals": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Totals",
+            "type": "object"
+          }
+        },
+        "required": [
+          "group_id",
+          "name",
+          "kind",
+          "groups",
+          "totals",
+          "alerts",
+          "line"
+        ],
+        "title": "DashboardOut",
         "type": "object"
       },
       "DataRequestAnswerOut": {
@@ -4424,6 +4750,162 @@
           "total"
         ],
         "title": "GroupDuesOut",
+        "type": "object"
+      },
+      "GroupHealthOut": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/AlertOut"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "borrowers": {
+            "title": "Borrowers",
+            "type": "integer"
+          },
+          "cash": {
+            "title": "Cash",
+            "type": "integer"
+          },
+          "cash_gap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cash Gap"
+          },
+          "cif_outstanding": {
+            "title": "Cif Outstanding",
+            "type": "integer"
+          },
+          "days_since_meeting": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Since Meeting"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_meeting_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Meeting On"
+          },
+          "last_seal_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seal On"
+          },
+          "late_borrowers": {
+            "title": "Late Borrowers",
+            "type": "integer"
+          },
+          "loans_out": {
+            "title": "Loans Out",
+            "type": "integer"
+          },
+          "long_overdue_borrowers": {
+            "title": "Long Overdue Borrowers",
+            "type": "integer"
+          },
+          "meetings_held": {
+            "title": "Meetings Held",
+            "type": "integer"
+          },
+          "members": {
+            "title": "Members",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "open_flags": {
+            "title": "Open Flags",
+            "type": "integer"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "integer"
+          },
+          "panchasutra_known": {
+            "title": "Panchasutra Known",
+            "type": "integer"
+          },
+          "panchasutra_ok": {
+            "title": "Panchasutra Ok",
+            "type": "integer"
+          },
+          "savings": {
+            "title": "Savings",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "unsealed_meetings": {
+            "title": "Unsealed Meetings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group_id",
+          "name",
+          "kind",
+          "status",
+          "members",
+          "savings",
+          "loans_out",
+          "cash",
+          "last_meeting_on",
+          "days_since_meeting",
+          "meetings_held",
+          "last_seal_on",
+          "unsealed_meetings",
+          "cash_gap",
+          "borrowers",
+          "late_borrowers",
+          "overdue",
+          "long_overdue_borrowers",
+          "open_flags",
+          "panchasutra_ok",
+          "panchasutra_known",
+          "cif_outstanding",
+          "alerts"
+        ],
+        "title": "GroupHealthOut",
         "type": "object"
       },
       "GroupIn": {
@@ -6553,6 +7035,37 @@
         "title": "MeDeviceOut",
         "type": "object"
       },
+      "MeFederationOut": {
+        "properties": {
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "group_id",
+          "name",
+          "kind",
+          "roles"
+        ],
+        "title": "MeFederationOut",
+        "type": "object"
+      },
       "MeOut": {
         "description": "Who this phone is signed in as: the app picks its mode (meeting, her space, console) from it.",
         "properties": {
@@ -6569,6 +7082,14 @@
                 "type": "null"
               }
             ]
+          },
+          "federations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MeFederationOut"
+            },
+            "title": "Federations",
+            "type": "array"
           },
           "group_id": {
             "anyOf": [
@@ -10835,6 +11356,79 @@
         "title": "SchemeOut",
         "type": "object"
       },
+      "SealInboxOut": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/ShgSealsOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          }
+        },
+        "required": [
+          "groups"
+        ],
+        "title": "SealInboxOut",
+        "type": "object"
+      },
+      "SealRowOut": {
+        "properties": {
+          "cash_expected": {
+            "title": "Cash Expected",
+            "type": "integer"
+          },
+          "collected": {
+            "title": "Collected",
+            "type": "integer"
+          },
+          "counted_cash": {
+            "title": "Counted Cash",
+            "type": "integer"
+          },
+          "meeting_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meeting On"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "present": {
+            "title": "Present",
+            "type": "integer"
+          },
+          "seal_id": {
+            "title": "Seal Id",
+            "type": "string"
+          },
+          "sealed_on": {
+            "format": "date",
+            "title": "Sealed On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seal_id",
+          "number",
+          "meeting_on",
+          "sealed_on",
+          "present",
+          "collected",
+          "cash_expected",
+          "counted_cash"
+        ],
+        "title": "SealRowOut",
+        "type": "object"
+      },
       "SessionIn": {
         "properties": {
           "challenge": {
@@ -10893,6 +11487,53 @@
           "meeting_id"
         ],
         "title": "ShareOutIn",
+        "type": "object"
+      },
+      "ShgSealsOut": {
+        "properties": {
+          "books_ok": {
+            "title": "Books Ok",
+            "type": "boolean"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "seals": {
+            "items": {
+              "$ref": "#/components/schemas/SealRowOut"
+            },
+            "title": "Seals",
+            "type": "array"
+          }
+        },
+        "required": [
+          "group_id",
+          "name",
+          "books_ok",
+          "problem",
+          "seals",
+          "line"
+        ],
+        "title": "ShgSealsOut",
         "type": "object"
       },
       "SignatureIn": {
@@ -14938,6 +15579,326 @@
         "summary": "Redeem"
       }
     },
+    "/api/v1/federation/cif-payments/{payment_id}/answer": {
+      "post": {
+        "description": "After the read-back: \"haan\" posts it in the VO's books, \"nahi\" drops it.",
+        "operationId": "federation_answer_cif_payment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "payment_id",
+            "required": true,
+            "schema": {
+              "title": "Payment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CifPaymentAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CifPaymentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer Cif Payment"
+      }
+    },
+    "/api/v1/federation/cif/{cif_id}/approve": {
+      "post": {
+        "description": "`approve_cif`: a proposal for the VO's office bearers; the money moves when they have signed.",
+        "operationId": "federation_approve_cif",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cif_id",
+            "required": true,
+            "schema": {
+              "title": "Cif Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CifApproveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CifOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve Cif"
+      }
+    },
+    "/api/v1/federation/cif/{cif_id}/decline": {
+      "post": {
+        "description": "The VO says no, with the reason the SHG hears.",
+        "operationId": "federation_decline_cif",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cif_id",
+            "required": true,
+            "schema": {
+              "title": "Cif Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CifDeclineIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CifOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decline Cif"
+      }
+    },
+    "/api/v1/federation/cif/{cif_id}/payments": {
+      "post": {
+        "description": "`collect_cif`: what the SHG paid back, read back; it posts after the VO's \"haan\".",
+        "operationId": "federation_collect_cif",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cif_id",
+            "required": true,
+            "schema": {
+              "title": "Cif Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CifPaymentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CifPaymentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Collect Cif"
+      }
+    },
+    "/api/v1/federation/{group_id}/cif": {
+      "get": {
+        "description": "The VO's CIF loans and requests, newest first.",
+        "operationId": "federation_federation_cif",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CifListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Federation Cif"
+      }
+    },
+    "/api/v1/federation/{group_id}/dashboard": {
+      "get": {
+        "description": "`vo_dashboard` for a VO, `clf_dashboard` for a CLF: each group's health and the alerts.",
+        "operationId": "federation_federation_dashboard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Federation Dashboard"
+      }
+    },
+    "/api/v1/federation/{group_id}/seals": {
+      "get": {
+        "description": "The seal inbox (`receive_seal`): each SHG's recent seals and whether its books still hold.",
+        "operationId": "federation_federation_seals",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SealInboxOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Federation Seals"
+      }
+    },
     "/api/v1/group": {
       "get": {
         "description": "Group rules and members with balances. 404 no_group until the first group is created.",
@@ -15760,6 +16721,94 @@
           }
         },
         "summary": "Get Bylaws On"
+      }
+    },
+    "/api/v1/groups/{group_id}/cif": {
+      "get": {
+        "description": "The SHG's own CIF requests and loans, newest first. The outstanding figure is the VO's books'\nand is not shown here: the SHG's own books say what it owes (loans.group_loans).",
+        "operationId": "federation_shg_cif",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CifListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Shg Cif"
+      },
+      "post": {
+        "description": "`request_cif`: the SHG asks its VO for the community investment fund.",
+        "operationId": "federation_request_cif",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CifRequestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CifOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Request Cif"
       }
     },
     "/api/v1/groups/{group_id}/lokos-code": {
@@ -21572,7 +22621,7 @@
     },
     "/api/v1/proposals/mine": {
       "get": {
-        "description": "The open proposals this person is part of, each with the line her phone says.",
+        "description": "The open proposals this person is part of, each with the line her phone says: in her SHG, and\nin a VO or CLF where she holds a post (a CIF loan she signs).",
         "operationId": "proposals_mine",
         "responses": {
           "200": {

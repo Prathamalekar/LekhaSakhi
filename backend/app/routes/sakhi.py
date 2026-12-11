@@ -11,6 +11,7 @@ from sqlmodel import Session
 
 from ..assistant.sakhi import ask_sakhi, default_agent
 from ..assistant.sakhi_tools import PLACES
+from ..core.errors import ApiError
 from ..core.settings import Settings
 from ..identity import Person, current_person
 from ..models import Group
@@ -48,12 +49,26 @@ class SakhiOut(BaseModel):
     tools: list[str] = []
 
 
+def _home(session: Session, person: Person) -> Group:
+    """Her SHG; or, for a VO's or CLF's people with no SHG, the first federation she serves."""
+    from sqlmodel import select
+
+    try:
+        return the_group(session)
+    except ApiError:
+        found = session.exec(select(Group).where(Group.kind.in_(("vo", "clf")))  # type: ignore[attr-defined]
+                             .order_by(Group.name, Group.id)).first()
+        if found is None:
+            raise
+        return found
+
+
 @router.post("/sakhi/ask", response_model=SakhiOut)
 def ask(body: SakhiIn, request: Request, session: Session = Depends(get_session),
         settings: Settings = Depends(get_settings), person: Person = Depends(current_person)) -> SakhiOut:
     """Each tool checks her role itself; row-level security keeps every read inside her groups."""
     group = session.get(Group, body.group_id) if body.group_id else None
-    group = group or the_group(session)
+    group = group or _home(session, person)
     factory = getattr(request.app.state, "sakhi_agent_factory", default_agent)
     r = ask_sakhi(session, settings, person, group, body.question, places=[p for p in body.places if p in PLACES],
                   day=today(settings), agent=factory(settings), member_id=body.member_id,

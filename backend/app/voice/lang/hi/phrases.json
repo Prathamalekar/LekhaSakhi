@@ -2751,5 +2751,145 @@
   "me_voice_sample": {
     "speak": "मैं इस रफ़्तार से बोलूँगी।",
     "show": "Main is raftaar se boloongi."
+  },
+  "federation_not_found": {
+    "speak": "यह ग्राम संगठन या संकुल संघ नहीं है।",
+    "show": "Yeh gram sangathan ya sankul sangh nahin hai."
+  },
+  "cif_unknown": {
+    "speak": "यह सामुदायिक निवेश कोष की माँग नहीं मिली।",
+    "show": "CIF ki yeh maang nahin mili."
+  },
+  "cif_no_vo": {
+    "speak": "इस समूह का कोई ग्राम संगठन नहीं जुड़ा है, इसलिए CIF नहीं माँग सकते।",
+    "show": "Is samooh ka koi VO nahin juda, isliye CIF nahin maang sakte."
+  },
+  "cif_decided": {
+    "speak": "इस माँग पर फ़ैसला पहले ही हो चुका है।",
+    "show": "Is maang par faisla pehle hi ho chuka hai."
+  },
+  "cif_reason_required": {
+    "speak": "मना करने का कारण बताइए।",
+    "show": "Mana karne ka kaaran bataiye."
+  },
+  "cif_not_enough": {
+    "speak": "ग्राम संगठन के बैंक खाते में इतने पैसे नहीं हैं।",
+    "show": "VO ke bank khaate mein itne paise nahin hain."
+  },
+  "cif_not_under": {
+    "speak": "यह समूह इस ग्राम संगठन से नहीं जुड़ा है।",
+    "show": "Yeh samooh is VO se nahin juda hai."
+  },
+  "cif_not_active": {
+    "speak": "यह CIF अभी चालू नहीं है।",
+    "show": "Yeh CIF abhi chaalu nahin hai."
+  },
+  "cif_too_much": {
+    "speak": "यह मूलधन बाकी CIF से ज़्यादा है।",
+    "show": "Yeh moondhan baaki CIF se zyada hai."
+  },
+  "proposal_cif_loan": {
+    "speak": "{shg} को {amount} रुपये का CIF, सालाना {rate} प्रतिशत ब्याज, {months} महीने के लिए।",
+    "show": "{shg} ko {amount} ka CIF, saalana {rate} pratishat byaaj, {months} mahine ke liye."
+  },
+  "why_cif_loan": {
+    "speak": "ग्राम संगठन का पैसा जाता है, इसलिए उसके दो पदाधिकारी हस्ताक्षर करते हैं।",
+    "show": "VO ka paisa jaata hai, isliye uske do padadhikari hastakshar karte hain."
+  },
+  "cif_payment_readback": {
+    "speak": "{shg} से CIF की वापसी: मूलधन {principal} रुपये, ब्याज {interest} रुपये।",
+    "show": "{shg} se CIF ki vaapsi: moondhan {principal}, byaaj {interest}."
+  },
+  "cif_line_requested": {
+    "speak": "{shg} ने {amount} रुपये का CIF माँगा है। ग्राम संगठन के फ़ैसले का इंतज़ार है।",
+    "show": "{shg} ne {amount} ka CIF maanga hai. VO ke faisle ka intezaar hai."
+  },
+  "cif_line_proposed": {
+    "speak": "{shg} के {amount} रुपये के CIF पर ग्राम संगठन के पदाधिकारियों के हस्ताक्षर बाकी हैं।",
+    "show": "{shg} ke {amount} ke CIF par VO ke padadhikariyon ke hastakshar baaki hain."
+  },
+  "cif_line_active": {
+    "speak": "{shg} को {amount} रुपये का CIF दिया गया। अभी {left} रुपये बाकी हैं।",
+    "show": "{shg} ko {amount} ka CIF diya gaya. Abhi {left} baaki hain."
+  },
+  "cif_line_declined": {
+    "speak": "{shg} के {amount} रुपये के CIF को ग्राम संगठन ने मना किया: {reason}",
+    "show": "{shg} ke {amount} ke CIF ko VO ne mana kiya: {reason}"
+  },
+  "cif_line_closed": {
+    "speak": "{shg} ने {amount} रुपये का CIF पूरा लौटा दिया।",
+    "show": "{shg} ne {amount} ka CIF poora lauta diya."
+  },
+  "fed_alert_no_meeting": {
+    "speak": "{shg} की {value} दिन से बैठक नहीं हुई।",
+    "show": "{shg} ki {value} din se baithak nahin hui."
+  },
+  "fed_alert_no_meeting_never": {
+    "speak": "{shg} की अभी तक कोई बैठक नहीं हुई।",
+    "show": "{shg} ki abhi tak koi baithak nahin hui."
+  },
+  "fed_alert_cash_gap": {
+    "speak": "{shg} की पिछली बैठक में गिनी हुई नकदी और हिसाब में {value} रुपये का फ़र्क था।",
+    "show": "{shg} ki pichhli baithak mein gini hui nakdi aur hisaab mein {value} ka farq tha."
+  },
+  "fed_alert_unsealed": {
+    "speak": "{shg} की {value} बैठकें बंद हैं पर उन पर मुहर नहीं लगी।",
+    "show": "{shg} ki {value} baithakein band hain par un par muhar nahin lagi."
+  },
+  "fed_alert_overdue": {
+    "speak": "{shg} में {value} सदस्यों का कर्ज़ नब्बे दिन से ज़्यादा बकाया है।",
+    "show": "{shg} mein {value} sadasyon ka karz 90 din se zyada bakaaya hai."
+  },
+  "fed_alert_flags": {
+    "speak": "{shg} के हिसाब में {value} बातें जाँचनी हैं।",
+    "show": "{shg} ke hisaab mein {value} baatein jaanchni hain."
+  },
+  "fed_step_visit": {
+    "speak": "सी.आर.पी. समूह से मिलें और अगली बैठक तय करवाएँ।",
+    "show": "CRP samooh se milein aur agli baithak tay karwaayein."
+  },
+  "fed_step_cash": {
+    "speak": "कोषाध्यक्ष के साथ नकदी फिर से गिनें।",
+    "show": "Koshadhyaksh ke saath nakdi phir se ginein."
+  },
+  "fed_step_seal": {
+    "speak": "पदाधिकारी बैठक पर मुहर लगाएँ।",
+    "show": "Padadhikari baithak par muhar lagaayein."
+  },
+  "fed_step_overdue": {
+    "speak": "अगली बैठक में वसूली की योजना बनाएँ।",
+    "show": "Agli baithak mein vasooli ki yojana banaayein."
+  },
+  "fed_step_flags": {
+    "speak": "बुककीपर हिसाब जाँचें और कारण लिखें।",
+    "show": "Bookkeeper hisaab jaanchein aur kaaran likhein."
+  },
+  "fed_summary": {
+    "speak": "{groups} समूह, कुल बचत {savings} रुपये, सदस्यों के पास कर्ज़ {loans} रुपये, {alerts} चेतावनियाँ।",
+    "show": "{groups} samooh, kul bachat {savings}, sadasyon ke paas karz {loans}, {alerts} chetaavniyaan."
+  },
+  "fed_seals_ok": {
+    "speak": "{shg} का हिसाब सही है।",
+    "show": "{shg} ka hisaab sahi hai."
+  },
+  "fed_seals_broken": {
+    "speak": "{shg} के हिसाब में गड़बड़ी है। तुरंत जाँच कीजिए।",
+    "show": "{shg} ke hisaab mein gadbadi hai. Turant jaanch kijiye."
+  },
+  "route_to_federation": {
+    "speak": "ग्राम संगठन का हाल खोल रही हूँ।",
+    "show": "VO ka haal khol rahi hoon."
+  },
+  "cif_payment_dropped": {
+    "speak": "ठीक है, यह वापसी नहीं लिखी।",
+    "show": "Theek hai, yeh vaapsi nahin likhi."
+  },
+  "cif_line_given": {
+    "speak": "{shg} को {amount} रुपये का CIF मिला है। अपनी बैठक में इसे हाँ बोलकर लिखिए।",
+    "show": "{shg} ko {amount} ka CIF mila hai. Apni baithak mein ise haan bolkar likhiye."
+  },
+  "me_help_federation": {
+    "speak": "यह आपके ग्राम संगठन के समूहों का हाल है: बचत, कर्ज़, चेतावनियाँ और सीआईएफ की माँगें। किसी भी पंक्ति को छूकर सुनिए।",
+    "show": "Yeh aapke gram sangathan ke samoohon ka haal hai: bachat, karz, chetaavniyaan aur CIF ki maangein. Kisi bhi pankti ko chhookar suniye."
   }
 }

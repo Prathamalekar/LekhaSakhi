@@ -682,5 +682,17 @@
  "me_voice_sample": {
   "speak": "मैं इस रफ़्तार से बोलूँगी।",
   "show": "Main is raftaar se boloongi."
+ },
+ "proposal_cif_loan": {
+  "speak": "{shg} को {amount} रुपये का CIF, सालाना {rate} प्रतिशत ब्याज, {months} महीने के लिए।",
+  "show": "{shg} ko {amount} ka CIF, saalana {rate} pratishat byaaj, {months} mahine ke liye."
+ },
+ "route_to_federation": {
+  "speak": "ग्राम संगठन का हाल खोल रही हूँ।",
+  "show": "VO ka haal khol rahi hoon."
+ },
+ "me_help_federation": {
+  "speak": "यह आपके ग्राम संगठन के समूहों का हाल है: बचत, कर्ज़, चेतावनियाँ और सीआईएफ की माँगें। किसी भी पंक्ति को छूकर सुनिए।",
+  "show": "Yeh aapke gram sangathan ke samoohon ka haal hai: bachat, karz, chetaavniyaan aur CIF ki maangein. Kisi bhi pankti ko chhookar suniye."
  }
 }

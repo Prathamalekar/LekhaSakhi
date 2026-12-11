@@ -5,7 +5,7 @@
 // screen it opens, read back by the server, and counts only after her "haan" (rule 2).
 
 export const PLACES = ['khata', 'loan', 'loan_request', 'goals', 'schemes', 'income', 'approvals', 'scan', 'privacy', 'settings',
-  'call', 'passbook', 'group', 'members', 'ledger', 'meeting', 'help'] as const
+  'call', 'passbook', 'group', 'members', 'ledger', 'meeting', 'federation', 'help'] as const
 export type Place = typeof PLACES[number]
 
 /** What she might say for each place, in the words the phone's recognizer writes (Devanagari) and
@@ -39,6 +39,8 @@ export const EXAMPLES: Record<Place, string[]> = {
   call: ['मुझे फ़ोन करके बताओ', 'कॉल करो', 'फ़ोन पर मेरा हिसाब सुनाओ', 'मुझे कॉल करके बचत बताओ', 'call karke batao', 'phone par sunao'],
   passbook: ['मेरी पासबुक दिखाओ', 'पासबुक चाहिए', 'पासबुक की पर्ची निकालो', 'passbook nikalo', 'passbook dikhao'],
   group: ['समूह संभालना है', 'समूह का हिसाब देखना है', 'samooh ka hisaab', 'samooh sambhaliye'],
+  federation: ['ग्राम संगठन खोलो', 'सारे समूहों का हाल', 'वीओ की रिपोर्ट', 'सीआईएफ की माँग देखो', 'gram sangathan kholo',
+    'VO ka haal', 'CIF dekho'],
   help: ['मदद चाहिए', 'यह कैसे चलाते हैं', 'समझ नहीं आया', 'मुझे नहीं पता क्या करूँ', 'madad karo', 'samajh nahi aaya'],
 }
 
@@ -62,6 +64,7 @@ const WORDS: [Place, RegExp][] = [
   ['approvals', /मंजूर|मंजूरी|साइन|प्रस्ताव|अंगूठा|हां बोल|हां या|manzoor|manjoor|sign|prastav|angootha/],
   ['privacy', /सहमति|जानकारी|डेटा|प्राइवेसी|निजी|sahmati|jaankari|privacy|data/],
   ['loan', /लोन|कर्ज|किस्त|किश्त|loan|karz|kisht|kist/],
+  ['federation', /संगठन|समूहों|वीओ|सीआईएफ|सी आई एफ|sangathan|samoohon|\bvo\b|\bcif\b|federation/],
   ['meeting', /मीटिंग|बैठक|meeting|baithak/],
   ['members', /सदस्य|members|sadasya/],
   ['ledger', /बही|लेजर|ledger|bahi/],

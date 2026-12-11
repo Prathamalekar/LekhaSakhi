@@ -22,9 +22,10 @@ FILL = {"day": "2026-01-01", "row": "1"}
 # Routes whose rule lets a role in, but which then narrow it themselves; the role each still refuses.
 ROUTE_NARROWS: dict[str, set[str]] = {
     "GET /devices": {"member"},                             # anyone's phones (no person_id): manage_people
+    "POST /people/{person_id}/passkeys/options": {"member"},   # manage_people where the signer signs
 }
 # Checked in the route after its body is read, so an empty body says nothing: tested on its own below.
-OWN_TEST = {"POST /groups"}
+OWN_TEST = {"POST /groups", "POST /people/{person_id}/passkeys"}
 
 
 @pytest.fixture
@@ -170,6 +171,13 @@ def test_only_a_crp_or_bookkeeper_creates_a_group_profile(client, people):
     for role, refused in (("member", True), ("president", True), ("crp", False), ("bookkeeper", False)):
         r = client.post("/api/groups", headers=people["headers"][role], json={"kind": "vo", "name": f"VO {role}"})
         assert (r.status_code == 403) == refused, (role, r.text)      # allowed: then the profile's own checks
+
+
+def test_only_those_who_manage_people_add_a_signers_passkey(client, people):
+    signer = people["person"]["president"]
+    for role, refused in (("member", True), ("bookkeeper", False), ("crp", False)):
+        r = client.post(f"/api/people/{signer}/passkeys", headers=people["headers"][role], json={"credential": {}})
+        assert (r.status_code == 403) == refused, (role, r.text)      # allowed: then the passkey's own checks
 
 
 def test_me_says_who_is_signed_in(client, people):

@@ -1,12 +1,13 @@
 """`scan_passbook`: a photo of a passbook page becomes candidate rows, each read back before use.
 
 Reading the photo is our own OCR server's job (Tesseract with Hindi data, or PaddleOCR, both
-Apache 2.0, run on our servers in India), behind one small contract:
+Apache 2.0, run on our servers in India), behind one small contract. Until it runs, the prototype
+uses Google Cloud Vision (`bank.vision`, GOOGLE_VISION_API_KEY; docs/PROTOTYPE_PLAN.md):
 
     POST <OCR_SERVER_URL>/ocr   multipart: file (the photo), languages (hin+eng)
     200 {"text": "01/04/2026 BY CASH 5,000.00 12,500.00\\n..."}
 
-Without OCR_SERVER_URL the photo is "not running"; text the phone already read (its own OCR) is
+With neither set, the photo is "not running"; text the phone already read (its own OCR) is
 parsed the same way. The parser here finds, line by line, a date, the amount and the running
 balance. Whether money came in or went out is worked out from the balance before and after,
 else from the words on the line (BY, CR, जमा: in; TO, DR, निकासी: out); if neither says, she is
@@ -25,7 +26,7 @@ from datetime import date
 import httpx
 from sqlmodel import Session
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.phrases import Line, say
 from ..core.settings import Settings
 from ..registry.models import BankAccount
@@ -172,13 +173,20 @@ def parse_passbook_text(text: str) -> list[ParsedRow]:
 
 def read_photo(settings: Settings, image: bytes, content_type: str, *,
                transport: httpx.BaseTransport | None = None) -> str:
-    """The text on the photo, from our own OCR server."""
+    """The text on the photo: from our own OCR server, else Google Cloud Vision."""
     if content_type not in IMAGE_TYPES:
         fail("photo_type", "bank_photo_type", 415)
     if not image or len(image) > MAX_IMAGE_BYTES:
         fail("photo_size", "bank_photo_size", 413)
     if not settings.ocr_server_url:
-        fail("ocr_not_running", "bank_ocr_not_running", 503)
+        if not settings.google_vision_api_key:
+            fail("ocr_not_running", "bank_ocr_not_running", 503)
+        from .vision import read_with_vision
+        try:
+            return read_with_vision(settings.google_vision_api_key, image,
+                                    timeout=float(settings.voice_timeout_seconds) * 2, transport=transport)
+        except ProviderError:
+            raise api_error("ocr_failed", "bank_ocr_failed", 502) from None
     try:
         with client(float(settings.voice_timeout_seconds) * 2, transport) as http:
             response = call(NAME, lambda: http.post(f"{settings.ocr_server_url}/ocr", data={"languages": "hin+eng"},

@@ -13,7 +13,7 @@ from app.core.settings import Settings
 from app.identity.roles import PERMISSIONS
 from app.main import API_MODULES, create_app
 from app.routes.access import ADMIN, RULES, SIGNED_IN, rule_key
-from tests.helpers import OFFICE_BEARERS, bearers_of
+from tests.helpers import start_meeting, OFFICE_BEARERS, bearers_of
 from tests.identity.phones import Phone
 
 NOBODY = "01JZZZZZZZZZZZZZZZZZZZZZZZ"           # a well-formed id no record has
@@ -119,6 +119,17 @@ def test_a_member_sees_her_own_money_and_nobody_elses(client, people):
     totals = client.get("/api/group/totals", headers=h)
     assert totals.status_code == 200
     assert set(totals.json()) == {"group_id", "name", "members", "savings", "loans_out", "earnings", "cash"}
+
+
+def test_the_crp_manages_the_group_from_her_own_phone(client, people):
+    """She joins as the CRP with her own phone, then opens the group's screens (Samooh sambhaliye):
+    the group with its members, and a meeting's summary on the Ledger screen."""
+    h = people["headers"]["crp"]
+    group = client.get("/api/group", headers=h)
+    assert group.status_code == 200, group.text
+    assert len(group.json()["members"]) >= 3
+    meeting = start_meeting(client)
+    assert client.get(f"/api/meetings/{meeting['id']}/summary", headers=h).status_code == 200
 
 
 def test_she_answers_her_own_loan_request_and_not_another_members(client, people):

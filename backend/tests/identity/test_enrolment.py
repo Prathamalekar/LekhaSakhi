@@ -162,6 +162,25 @@ def test_the_operator_command_can_make_the_first_shg_with_her_as_its_crp(fresh_d
         assert made.status_code == 200, made.text
 
 
+def test_her_draft_group_gets_its_rules_from_setup_on_her_own_phone(fresh_db, monkeypatch, capsys):
+    """The operator's group has no rules yet: loading it says so (the app shows Setup), and Setup,
+    sent by the CRP from her own phone, gives it its first rules and its new name."""
+    with TestClient(create_app(Settings(database_url=fresh_db))) as c:
+        monkeypatch.setattr("app.core.settings.get_settings", lambda: Settings(database_url=fresh_db))
+        enrolment_module.main(["--name", "Asha Devi", "--group-name", "Test Samooh"])
+        printed = dict(line.split(" ", 1) for line in capsys.readouterr().out.splitlines())
+        phone = Phone()
+        redeem(c, phone, printed["code"].split(" ", 1)[0])
+        h = bearer(phone.sign_in(c).json())
+        assert error(c.get("/api/group", headers=h)) == (409, "no_bylaws")
+        made = c.post("/api/group", headers=h, json={"name": "Jai Maa Durga SHG", "savings_per_meeting": 100,
+                                                     "interest_rate_percent_per_month": 1, "meeting_frequency": "monthly",
+                                                     "opening_earnings": 0})
+        assert made.status_code == 200, made.text
+        group = c.get("/api/group", headers=h).json()
+        assert (group["id"], group["name"], group["savings_per_meeting"]) == (printed["group"], "Jai Maa Durga SHG", 100)
+
+
 def test_android_fingerprints_become_origins_and_bad_ones_stop_the_app():
     assert android_fingerprints("ab" * 32 + ", ") == (FINGERPRINT,)
     digest = base64.urlsafe_b64encode(bytes([0xAB] * 32)).decode().rstrip("=")

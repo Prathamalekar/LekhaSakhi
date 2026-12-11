@@ -10,7 +10,7 @@ from ..ledger.accounts import open_accounts
 from ..ledger.opening import earnings_brought_forward, set_earnings_brought_forward
 from ..ledger.positions import Position, group_totals, positions
 from ..core.time import today
-from ..registry.bylaws import bylaws_on, set_bylaws
+from ..registry.bylaws import bylaws_on, history, set_bylaws
 from ..registry.shg_vo_clf import create_group, update_group
 from .common import get_session, group_khata, member_out, rules_of, the_group
 
@@ -66,10 +66,13 @@ def save_group(body: GroupIn, session: Session = Depends(get_session),
               "meeting_frequency": values["meeting_frequency"]}
     if group is None:
         group = create_group(session, {"name": values["name"]}, created_by=person.id, require_complete=False)
+    else:
+        update_group(session, group, {"name": values["name"]}, changed_by=person.id, reason="setup")
+    if not history(session, group.id):
+        # A new group, or one the operator made in draft for its CRP (identity.enrolment): its first rules.
         set_bylaws(session, group.id, wanted, effective_from=today(), resolution="Samooh ke niyam (setup)",
                    set_by=person.id)
     else:
-        update_group(session, group, {"name": values["name"]}, changed_by=person.id, reason="setup")
         current = bylaws_on(session, group.id, today()).rules
         if any(getattr(current, k) != v for k, v in wanted.items()):
             set_bylaws(session, group.id, {**asdict(current), **wanted}, effective_from=today(),

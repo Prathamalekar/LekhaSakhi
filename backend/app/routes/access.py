@@ -88,7 +88,7 @@ RULES: dict[str, Rule] = {
     "GET /me": _r(SIGNED_IN),
 
     # The group: members with balances for those who run the meeting; totals with no names for all
-    "GET /group": _r(RUN),
+    "GET /group": _r(BOOKS),                    # every member's balance: the books' keepers and the CRP
     "POST /group": _r(PEOPLE),
     "GET /group/totals": _r(READ),
 
@@ -106,12 +106,12 @@ RULES: dict[str, Rule] = {
     "POST /meetings/{meeting_id}/group-transactions": _r(RUN, "meeting"),
     "GET /meetings/{meeting_id}/group-transactions": _r(READ, "meeting"),
     "POST /group-transactions/{row_id}/confirm": _r(RUN, "group_transaction"),
-    "GET /meetings/{meeting_id}/summary": _r(RUN, "meeting"),          # who paid, by name
+    "GET /meetings/{meeting_id}/summary": _r(BOOKS, "meeting"),        # who paid, by name
     "POST /meetings/{meeting_id}/cash-count": _r(RUN, "meeting"),
     "POST /meetings/{meeting_id}/close": _r(RUN, "meeting"),
     "GET /meetings/{meeting_id}/totals": _r(READ, "meeting"),
     "POST /meetings/{meeting_id}/seal": _r(RUN, "meeting"),
-    "GET /meetings/{meeting_id}/export.csv": _r(RUN, "meeting"),
+    "GET /meetings/{meeting_id}/export.csv": _r(BOOKS, "meeting"),     # the same names and amounts as the summary
     "POST /meetings/{meeting_id}/withdrawals": _r(RUN, "meeting"),   # she consents on /proposals/{id}/consent
     "POST /practice-meetings": _r(READ),
     "GET /practice-meetings/{practice_id}": _r(READ, "practice"),

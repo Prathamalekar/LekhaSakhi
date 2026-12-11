@@ -130,7 +130,8 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
       setMeetings(await meetingStore.meetings())
       return g
     } catch (err) {
-      if (err instanceof ApiError && err.code === 'no_group') {
+      // No group yet, or one made in draft for its CRP with no rules yet: Setup gives it its rules.
+      if (err instanceof ApiError && (err.code === 'no_group' || err.code === 'no_bylaws')) {
         setGroup(null)
         setMeetings([])
         return null

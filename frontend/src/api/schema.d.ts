@@ -5764,7 +5764,7 @@ export interface components {
          * DisputeOut
          * @description open ──"correct"──▶ correcting ──proposal carried out──▶ corrected
          *     │                  └──proposal refused or expired──▶ open
-         *     └──"explain"──▶ explained ──she sends it to her VO──▶ open (with the VO's advice to come)
+         *     └──"explain"──▶ explained ──she sends it to her VO──▶ open (the VO's advice to come)
          */
         DisputeOut: {
             /** Advised At */

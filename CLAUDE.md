@@ -7,6 +7,11 @@ TypeScript in `frontend/`, FastAPI (Python) in `backend/`, PostgreSQL behind Ale
 "Conventions for every module" list and the function table of the module you are working on
 before you change anything. Build in the order of its "Build order" table, one stage at a time.
 
+**Prototype phase (since 2026-12-11): [docs/PROTOTYPE_PLAN.md](docs/PROTOTYPE_PLAN.md).** Hosted APIs stand in
+for our own servers (Google Cloud Vision, Twilio, Razorpay, Sarvam, Gemini), each behind one server function;
+India-only hosting (rule 6) comes back before a real pilot. A new setting goes in settings.py, docker-compose.yml,
+.env.example and that plan together.
+
 docs/ARCHITECTURE.md describes the hackathon version; read it only to understand older code.
 Where it disagrees with the spec, the spec wins. The meeting-notes pipeline is still described in
 docs/NOTES_ARCHITECTURE.md: read it before touching `backend/app/notes` or the notes screens.

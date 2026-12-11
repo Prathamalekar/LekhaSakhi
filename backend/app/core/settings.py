@@ -34,7 +34,8 @@ DEFAULT_APP_ORIGINS = ("https://localhost",)   # the Android app (Capacitor's an
 DEFAULT_ANDROID_PACKAGE = "in.onera.lekhasakhi"
 ANDROID_ORIGIN = "android:apk-key-hash:"
 SECRET_NAMES = ("DATABASE_URL", "POSTGRES_PASSWORD", "SARVAM_API_KEY", "WISPR_API_KEY", "GEMINI_API_KEY",
-                "FIELD_ENCRYPTION_KEY")
+                "FIELD_ENCRYPTION_KEY", "GOOGLE_VISION_API_KEY", "TWILIO_AUTH_TOKEN", "RAZORPAY_KEY_SECRET",
+                "RAZORPAY_WEBHOOK_SECRET")
 log = logging.getLogger("lekhasakhi.settings")
 
 
@@ -129,6 +130,18 @@ class Settings:
     speech_server_url: str = ""
     # Our own passbook reader (Tesseract with Hindi data, or PaddleOCR, behind POST <url>/ocr).
     ocr_server_url: str = ""
+    # Prototype services (docs/PROTOTYPE_PLAN.md): hosted APIs now, our own servers later behind the
+    # same functions. Google Cloud Vision reads passbook photos when OCR_SERVER_URL is not set.
+    google_vision_api_key: str = field(default="", repr=False)
+    # Twilio: WhatsApp messages (the sandbox for the prototype) and voice calls.
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = field(default="", repr=False)
+    twilio_whatsapp_from: str = ""          # e.g. whatsapp:+14155238886 (the sandbox number)
+    twilio_call_from: str = ""              # the Twilio phone number calls come from, +1...
+    # Razorpay (test mode for the prototype): UPI payment links and the "paid" notification.
+    razorpay_key_id: str = ""
+    razorpay_key_secret: str = field(default="", repr=False)
+    razorpay_webhook_secret: str = field(default="", repr=False)
     # Wispr Flow for dictated notes only, never for money.
     wispr_api_key: str = field(default="", repr=False)
     voice_timeout_seconds: int = 15
@@ -179,6 +192,14 @@ class Settings:
             speech_server_url=_env("SPEECH_SERVER_URL", "").rstrip("/"),
             ocr_server_url=_env("OCR_SERVER_URL", "").rstrip("/"),
             wispr_api_key=secrets["WISPR_API_KEY"],
+            google_vision_api_key=secrets["GOOGLE_VISION_API_KEY"],
+            twilio_account_sid=_env("TWILIO_ACCOUNT_SID", ""),
+            twilio_auth_token=secrets["TWILIO_AUTH_TOKEN"],
+            twilio_whatsapp_from=_env("TWILIO_WHATSAPP_FROM", ""),
+            twilio_call_from=_env("TWILIO_CALL_FROM", ""),
+            razorpay_key_id=_env("RAZORPAY_KEY_ID", ""),
+            razorpay_key_secret=secrets["RAZORPAY_KEY_SECRET"],
+            razorpay_webhook_secret=secrets["RAZORPAY_WEBHOOK_SECRET"],
             voice_timeout_seconds=_int("VOICE_TIMEOUT_SECONDS", 15, 3, 60),
             proposal_expiry_seconds=_int("PROPOSAL_EXPIRY_SECONDS", 300, 0, 3600),
             fingerprint_log_url=_env("FINGERPRINT_LOG_URL", "").rstrip("/"),
@@ -215,7 +236,20 @@ class Settings:
             return READY if self.wispr_api_key else KEY_NOT_SET
         if provider == "gemini":
             return READY if self.gemini_api_key else KEY_NOT_SET
+        if provider == "ocr_server":
+            return READY if self.ocr_server_url else NOT_RUNNING
+        if provider == "google_vision":
+            return READY if self.google_vision_api_key else KEY_NOT_SET
+        if provider == "twilio_whatsapp":
+            return READY if self.twilio_account_sid and self.twilio_auth_token and self.twilio_whatsapp_from else KEY_NOT_SET
+        if provider == "twilio_call":
+            return READY if self.twilio_account_sid and self.twilio_auth_token and self.twilio_call_from else KEY_NOT_SET
+        if provider == "razorpay":
+            return READY if self.razorpay_key_id and self.razorpay_key_secret else KEY_NOT_SET
         return NOT_RUNNING
+
+    def _first_ready(self, options: tuple[str, ...], fallback: str) -> str:
+        return next((p for p in options if self.status(p) == READY), fallback)
 
     @property
     def llm_ready(self) -> bool:
@@ -242,7 +276,17 @@ class Settings:
                       "model": self.gemini_model,
                       "fallback_model": self.gemini_fallback_model,
                       "options": {"gemini": self.status("gemini"), "template": READY}},
+            # Passbook photos: our server first, then Google Vision; else only text the phone read.
+            "ocr": self._service(("ocr_server", "google_vision"), "phone"),
+            "whatsapp": self._service(("twilio_whatsapp",), "none"),
+            "calls": self._service(("twilio_call",), "none"),
+            # UPI: a Razorpay payment link that confirms itself, else the plain UPI link (her "haan").
+            "upi": self._service(("razorpay",), "upi_link"),
         }
+
+    def _service(self, options: tuple[str, ...], fallback: str) -> dict:
+        active = self._first_ready(options, fallback)
+        return {"chosen": options[0], "active": active, "options": {p: self.status(p) for p in options}}
 
 
 @lru_cache(maxsize=1)

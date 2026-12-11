@@ -84,3 +84,16 @@ def test_no_database_url_is_a_clear_refusal_not_a_passwordless_fallback():
     for start in (make_engine, migrate):
         with pytest.raises(RuntimeError, match="DATABASE_URL is not set"):
             start("")
+
+
+def test_prototype_services_say_key_not_set_until_their_keys_are_there():
+    empty = Settings().providers()
+    assert empty["ocr"]["active"] == "phone" and empty["ocr"]["options"]["google_vision"] == KEY_NOT_SET
+    assert (empty["whatsapp"]["active"], empty["calls"]["active"], empty["upi"]["active"]) == ("none", "none", "upi_link")
+    keys = Settings(google_vision_api_key="g", twilio_account_sid="AC1", twilio_auth_token="t",
+                    twilio_whatsapp_from="whatsapp:+1", razorpay_key_id="rzp_test_1", razorpay_key_secret="s")
+    on = keys.providers()
+    assert (on["ocr"]["active"], on["whatsapp"]["active"], on["upi"]["active"]) == ("google_vision", "twilio_whatsapp", "razorpay")
+    assert on["calls"]["active"] == "none"                     # a call needs its own from-number
+    assert Settings(ocr_server_url="http://ocr", google_vision_api_key="g").providers()["ocr"]["active"] == "ocr_server"
+    assert "tw-secret" not in repr(Settings(twilio_auth_token="tw-secret", razorpay_key_secret="tw-secret"))

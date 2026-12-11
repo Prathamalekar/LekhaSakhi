@@ -13,6 +13,8 @@ import type { Line } from '../../store/types'
 const NAMES: Record<string, string> = {
   browser: 'Browser (Chrome / Edge)', server: 'Apna server (IndicConformer)', sarvam: 'Sarvam', wispr: 'Wispr Flow',
   gemini: 'Gemini', template: 'Template (bina AI)', none: 'Band',
+  ocr_server: 'Apna OCR server', google_vision: 'Google Cloud Vision', phone: 'Phone ne padha (bina server)',
+  twilio_whatsapp: 'Twilio WhatsApp', twilio_call: 'Twilio call', razorpay: 'Razorpay', upi_link: 'UPI link (haan se)',
 }
 
 function Status({ value }: { value: string }) {
@@ -63,6 +65,8 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speak
   const engines: Array<[string, keyof Config['providers']]> = [
     ['Sunna (speech-to-text)', 'stt'], ['Bolna (text-to-speech)', 'tts'], ['Bolkar notes likhna', 'dictate'],
     ['Ulajhe vaakya ke liye AI helper', 'llm_helper'], ['Baithak ke notes (Gemini)', 'notes'],
+    ['Passbook photo padhna (OCR)', 'ocr'], ['WhatsApp sandesh', 'whatsapp'], ['Phone call par balance', 'calls'],
+    ['UPI bhugtaan', 'upi'],
   ]
 
   return (

@@ -83,6 +83,8 @@ export type Json = Record<string, unknown>
 // ---- Signing in (S1, S4)
 export type Me = S['MeOut']
 export type Device = S['DeviceOut']
+export type Enrolment = S['EnrolmentOut']
+export type RoleRow = S['RoleOut']
 export type Tokens = S['TokensOut']
 
 // ---- Her space
@@ -111,6 +113,8 @@ export interface Config {
   providers: {
     stt: ProviderInfo; tts: ProviderInfo; dictate?: ProviderInfo; llm_helper: ProviderInfo
     notes?: ProviderInfo & { model?: string }
+    // Prototype services (docs/PROTOTYPE_PLAN.md); absent on an older server
+    ocr?: ProviderInfo; whatsapp?: ProviderInfo; calls?: ProviderInfo; upi?: ProviderInfo
   }
 }
 

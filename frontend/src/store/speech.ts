@@ -52,3 +52,27 @@ export const androidListen: RecognitionEngine = {
 export function createPhoneListener(): Listener | null {
   return onAndroid() ? createEngineListener(androidListen) : null
 }
+
+export type ListeningPack = 'installed' | 'pending' | 'available' | 'unsupported' | 'unknown'
+
+/** The phone's offline Hindi pack for listening (Android 13 and later); "unknown" elsewhere. */
+export async function listeningPack(): Promise<ListeningPack> {
+  if (!onAndroid()) return 'unknown'
+  try {
+    return (await ListenNative.offlinePack()).state
+  } catch {
+    return 'unknown'
+  }
+}
+
+/** Ask the phone to download it: it does so itself, often later on Wi-Fi. `percent` gets progress. */
+export async function downloadListeningPack(percent: (n: number) => void = () => undefined): Promise<ListeningPack> {
+  if (!onAndroid()) return 'unknown'
+  const handle = await ListenNative.addListener('packProgress', (e) => percent(e.percent))
+  try {
+    const { state } = await ListenNative.downloadOfflinePack()
+    return state === 'installed' ? 'installed' : state === 'scheduled' ? 'pending' : await listeningPack()
+  } finally {
+    void handle.remove()
+  }
+}

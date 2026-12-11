@@ -50,7 +50,12 @@ export interface ListenPlugin {
   listen(opts: { preferOffline?: boolean }): Promise<{ alternatives: Array<{ text: string; confidence: number }>; error?: string }>
   finish(): Promise<void>
   stop(): Promise<void>
+  /** The offline Hindi pack for listening (Android 13 and later). */
+  offlinePack(): Promise<{ state: 'installed' | 'pending' | 'available' | 'unsupported' | 'unknown'; error?: string }>
+  /** Download it: "installed", "scheduled" (later, on Wi-Fi) or an error name. */
+  downloadOfflinePack(): Promise<{ state: string }>
   addListener(event: 'partial', cb: (e: { text: string }) => void): Promise<{ remove: () => Promise<void> }>
+  addListener(event: 'packProgress', cb: (e: { percent: number }) => void): Promise<{ remove: () => Promise<void> }>
 }
 
 export interface FilesPlugin {

@@ -6,7 +6,10 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.speech.ModelDownloadListener;
 import android.speech.RecognitionListener;
+import android.speech.RecognitionSupport;
+import android.speech.RecognitionSupportCallback;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 
@@ -21,6 +24,8 @@ import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
 import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Executor;
 
 /**
  * Listening on the phone (the prototype's A6, docs/PROTOTYPE_PLAN.md): Android's own speech
@@ -67,6 +72,103 @@ public class ListenPlugin extends Plugin {
     private void afterMicrophone(PluginCall call) {
         if (getPermissionState("microphone") == PermissionState.GRANTED) main.post(() -> start(call, call.getBoolean("preferOffline", true)));
         else answer(call, new ArrayList<>(), null, "not-allowed");
+    }
+
+    private Intent hindi() {
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, LANGUAGE);
+        return intent;
+    }
+
+    private static boolean has(List<String> tags) {
+        for (String tag : tags) if (tag.equalsIgnoreCase(LANGUAGE) || tag.equalsIgnoreCase("hi")) return true;
+        return false;
+    }
+
+    /**
+     * The phone's offline Hindi pack for listening: "installed", "pending" (downloading),
+     * "available" (can be downloaded), "unsupported" (the on-device recognizer has no Hindi) or
+     * "unknown" (Android before 13, or no on-device recognizer).
+     */
+    @PluginMethod
+    public void offlinePack(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 33 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext())) {
+            JSObject out = new JSObject();
+            out.put("state", "unknown");
+            call.resolve(out);
+            return;
+        }
+        main.post(() -> {
+            SpeechRecognizer onDevice = SpeechRecognizer.createOnDeviceSpeechRecognizer(getContext());
+            Executor now = Runnable::run;
+            onDevice.checkRecognitionSupport(hindi(), now, new RecognitionSupportCallback() {
+                @Override
+                public void onSupportResult(RecognitionSupport support) {
+                    String state = has(support.getInstalledOnDeviceLanguages()) ? "installed"
+                        : has(support.getPendingOnDeviceLanguages()) ? "pending"
+                        : has(support.getSupportedOnDeviceLanguages()) ? "available" : "unsupported";
+                    JSObject out = new JSObject();
+                    out.put("state", state);
+                    main.post(onDevice::destroy);
+                    call.resolve(out);
+                }
+
+                @Override
+                public void onError(int error) {
+                    JSObject out = new JSObject();
+                    out.put("state", "unknown");
+                    out.put("error", errorName(error));
+                    main.post(onDevice::destroy);
+                    call.resolve(out);
+                }
+            });
+        });
+    }
+
+    /**
+     * Download the offline Hindi pack (Android 14 and later report progress as "packProgress"
+     * events). Resolves with "installed", "scheduled" (the phone will download it later, on Wi-Fi)
+     * or an error name.
+     */
+    @PluginMethod
+    public void downloadOfflinePack(PluginCall call) {
+        if (Build.VERSION.SDK_INT < 33 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext())) {
+            JSObject out = new JSObject();
+            out.put("state", "unsupported");
+            call.resolve(out);
+            return;
+        }
+        main.post(() -> {
+            SpeechRecognizer onDevice = SpeechRecognizer.createOnDeviceSpeechRecognizer(getContext());
+            if (Build.VERSION.SDK_INT < 34) {
+                onDevice.triggerModelDownload(hindi());       // Android 13: the phone shows its own progress
+                main.post(onDevice::destroy);
+                JSObject out = new JSObject();
+                out.put("state", "scheduled");
+                call.resolve(out);
+                return;
+            }
+            onDevice.triggerModelDownload(hindi(), Runnable::run, new ModelDownloadListener() {
+                private void done(String state) {
+                    JSObject out = new JSObject();
+                    out.put("state", state);
+                    main.post(onDevice::destroy);
+                    call.resolve(out);
+                }
+
+                @Override
+                public void onProgress(int completedPercent) {
+                    JSObject event = new JSObject();
+                    event.put("percent", completedPercent);
+                    notifyListeners("packProgress", event);
+                }
+
+                @Override public void onSuccess() { done("installed"); }
+                @Override public void onScheduled() { done("scheduled"); }
+                @Override public void onError(int error) { done(errorName(error)); }
+            });
+        });
     }
 
     /** Ask for the result now: the recognizer stops listening and sends what it heard. */

@@ -7,6 +7,7 @@ import { Button } from '../../components/ui'
 import type { Place } from '../../flow/route'
 import * as model from '../../store/intentModel'
 import { decide, type Decision } from '../../store/route'
+import { downloadListeningPack, listeningPack, type ListeningPack } from '../../store/speech'
 import { say } from '../../voice/readback'
 import type { Listener, Speaker } from '../../voice/types'
 
@@ -45,6 +46,7 @@ export function SpeakToGo({ speaker, listener, places, onPlace, micRef }: {
   const [typed, setTyped] = useState('')
   const [result, setResult] = useState<string | null>(null)
   const [micProblem, setMicProblem] = useState<string | null>(null)
+  const [pack, setPack] = useState<ListeningPack | 'asking'>('unknown')
   const [state, setState] = useState<ModelState>({ kind: 'checking' })
 
   async function load() {
@@ -60,6 +62,7 @@ export function SpeakToGo({ speaker, listener, places, onPlace, micRef }: {
   // A model kept on this phone is loaded at once, so it is ready when the internet is not.
   useEffect(() => {
     let alive = true
+    void listeningPack().then((p) => { if (alive) setPack(p) })
     void model.modelKept().then((kept) => {
       if (!alive) return
       if (kept) void load()
@@ -76,6 +79,11 @@ export function SpeakToGo({ speaker, listener, places, onPlace, micRef }: {
     } catch (err) {
       setState({ kind: 'failed', message: err instanceof Error ? err.message : String(err) })
     }
+  }
+
+  async function getPack() {
+    setPack('asking')
+    setPack(await downloadListeningPack())
   }
 
   async function go(text: string) {
@@ -139,6 +147,13 @@ export function SpeakToGo({ speaker, listener, places, onPlace, micRef }: {
         {state.kind === 'loading' && <p>Phone ka model khul raha hai…</p>}
         {state.kind === 'ready' && <p>Phone ka model taiyaar hai: bina internet bhi samjhegi ({state.warmMs} ms).</p>}
         {state.kind === 'failed' && <p className="text-amber-200">{state.message}</p>}
+      </div>
+      <div className="text-sm text-emerald-100">
+        {pack === 'available' && (
+          <Button kind="secondary" icon={Download} onClick={() => void getPack()}>Bina internet sunne ke liye Hindi pack</Button>
+        )}
+        {(pack === 'pending' || pack === 'asking') && <p>Hindi sunne ka pack phone utaar raha hai (Wi-Fi par, kuch der mein). Tab tak internet se sunegi.</p>}
+        {pack === 'installed' && <p>Hindi sunne ka pack phone mein hai: bina internet bhi sunegi.</p>}
       </div>
     </section>
   )

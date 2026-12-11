@@ -572,6 +572,23 @@
         "title": "AttendanceSetOut",
         "type": "object"
       },
+      "BalanceCallOut": {
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "line"
+        ],
+        "title": "BalanceCallOut",
+        "type": "object"
+      },
       "BalanceCheckOut": {
         "description": "BalanceCheck(account_id: 'str', on: 'date', stated: 'int', books: 'int', difference: 'int', task_id: 'str | None')",
         "properties": {
@@ -6831,6 +6848,68 @@
           "fine"
         ],
         "title": "MemberSummary",
+        "type": "object"
+      },
+      "MessageOut": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "member_id": {
+            "title": "Member Id",
+            "type": "string"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "member_id",
+          "kind",
+          "channel",
+          "status",
+          "attempts",
+          "error",
+          "created_at",
+          "sent_at"
+        ],
+        "title": "MessageOut",
         "type": "object"
       },
       "MoneyStatusOut": {
@@ -17875,6 +17954,46 @@
         "summary": "Balance"
       }
     },
+    "/api/v1/members/{member_id}/balance-call": {
+      "post": {
+        "description": "Her phone rings and a Hindi voice reads out her savings and loan: spoken only to her.",
+        "operationId": "notify_balance_call",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceCallOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Balance Call"
+      }
+    },
     "/api/v1/members/{member_id}/consents": {
       "get": {
         "operationId": "identity_member_consents",
@@ -18637,6 +18756,51 @@
           }
         },
         "summary": "Post Voice Check"
+      }
+    },
+    "/api/v1/messages": {
+      "get": {
+        "description": "The group's latest messages: what was sent, failed or waits. Never their words.",
+        "operationId": "notify_messages",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MessageOut"
+                  },
+                  "title": "Response Notify Messages",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Messages"
       }
     },
     "/api/v1/money": {

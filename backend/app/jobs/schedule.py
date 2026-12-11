@@ -6,8 +6,9 @@ worker that was down runs the latest slot when it comes back, not every one it m
 that need to catch up (the fingerprint) look back themselves.
 
 The spec's list, and what is not here yet:
-- every few minutes: expire stale proposals. Sending due messages waits for `notify`; retrying
-  LokOS pushes waits for LokOS access.
+- every few minutes: expire stale proposals; every minute, send queued messages (`notify`).
+  Retrying LokOS pushes waits for LokOS access.
+- daily, in the morning: WhatsApp reminders for tomorrow's meetings (queued, then sent).
 - hourly: the anomaly scan and the sync health check.
 - nightly: verify every chain, publish the daily fingerprint. LokOS exports and the comparison
   wait for LokOS access; encrypted backups are the hosting's (managed PostgreSQL in India).
@@ -29,6 +30,7 @@ from ..core.time import zone
 JobFn = Callable[[Engine, Settings, datetime], dict]
 EPOCH = datetime(2026, 1, 1, tzinfo=timezone.utc)
 NIGHTLY = time(1, 30)       # India time: after midnight, so "yesterday" is over everywhere
+MORNING = time(9, 0)        # India time: reminders for tomorrow's meetings
 
 
 @dataclass(frozen=True)
@@ -59,7 +61,9 @@ def schedule(settings: Settings) -> list[Job]:
     jobs = [Job("anomaly_scan", tasks.anomaly_scan, every=timedelta(hours=1)),
             Job("sync_health", tasks.sync_health, every=timedelta(hours=1)),
             Job("verify_chains", tasks.verify_chains, daily_at=NIGHTLY),
-            Job("publish_fingerprint", tasks.publish_fingerprint, daily_at=NIGHTLY)]
+            Job("publish_fingerprint", tasks.publish_fingerprint, daily_at=NIGHTLY),
+            Job("meeting_reminders", tasks.meeting_reminders, daily_at=MORNING),
+            Job("send_messages", tasks.send_messages, every=timedelta(minutes=1))]
     if settings.proposal_expiry_seconds:
         jobs.insert(0, Job("expire_proposals", tasks.expire_proposals,
                            every=timedelta(seconds=settings.proposal_expiry_seconds)))

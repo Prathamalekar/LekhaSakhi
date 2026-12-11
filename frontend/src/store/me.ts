@@ -1,8 +1,8 @@
 // Section 8.4: her own space, on her own phone. Her balance is spoken only to her (rule 6).
-// Goals, schemes, income and messages wait for the planner, livelihoods and notify modules.
+// Goals, schemes and income wait for the planner and livelihoods modules.
 import { call } from '../api/client'
 import { ApiError } from '../api/errors'
-import type { Balance, Consents, Id, LoanDetail, LoanRow, Overdue, Position, UpiLink } from '../api/types'
+import type { Balance, BalanceCall, Consents, Id, LoanDetail, LoanRow, Overdue, Position, UpiLink } from '../api/types'
 
 /** An answer, or with no network the last one this phone had ("as of last sync"). */
 export interface Kept<T> {
@@ -38,6 +38,11 @@ export function khata(memberId: Id): Promise<Kept<Position>> {
 /** The line to speak for one number she taps. */
 export function sayBalance(memberId: Id, kind: 'savings' | 'loan'): Promise<Balance> {
   return call('get', '/members/{member_id}/balance', { path: { member_id: memberId }, query: { kind } })
+}
+
+/** Her phone rings and a Hindi voice reads out her savings and loan (notify, through Twilio). */
+export function callMe(memberId: Id): Promise<BalanceCall> {
+  return call('post', '/members/{member_id}/balance-call', { path: { member_id: memberId } })
 }
 
 export interface MyLoan {

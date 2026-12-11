@@ -95,6 +95,8 @@ export type LoanDetail = S['LoanDetailOut']
 export type Overdue = S['OverdueOut']
 export type UpiLink = S['UpiLinkOut']
 export type Consents = S['ConsentsOut']
+export type MessageRow = S['MessageOut']
+export type BalanceCall = S['BalanceCallOut']
 
 // ---- Loans asked for in a meeting
 export type LoanRequestIn = S['RequestIn']

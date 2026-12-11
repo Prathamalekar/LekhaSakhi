@@ -2368,6 +2368,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/members/{member_id}/balance-call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Balance Call
+         * @description Her phone rings and a Hindi voice reads out her savings and loan: spoken only to her.
+         */
+        post: operations["notify_balance_call"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/members/{member_id}/consents": {
         parameters: {
             query?: never;
@@ -2595,6 +2615,26 @@ export interface paths {
         put?: never;
         /** Post Voice Check */
         post: operations["identity_post_voice_check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Messages
+         * @description The group's latest messages: what was sent, failed or waits. Never their words.
+         */
+        get: operations["notify_messages"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3838,6 +3878,12 @@ export interface components {
             ok: boolean;
             /** Present Member Ids */
             present_member_ids: string[];
+        };
+        /** BalanceCallOut */
+        BalanceCallOut: {
+            line: components["schemas"]["PhraseOut"];
+            /** Status */
+            status: string;
         };
         /**
          * BalanceCheckOut
@@ -6169,6 +6215,30 @@ export interface components {
             repayment: number;
             /** Savings */
             savings: number;
+            /** Status */
+            status: string;
+        };
+        /** MessageOut */
+        MessageOut: {
+            /** Attempts */
+            attempts: number;
+            /** Channel */
+            channel: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Member Id */
+            member_id: string;
+            /** Sent At */
+            sent_at: string | null;
             /** Status */
             status: string;
         };
@@ -12388,6 +12458,37 @@ export interface operations {
             };
         };
     };
+    notify_balance_call: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BalanceCallOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     identity_member_consents: {
         parameters: {
             query?: never;
@@ -12924,6 +13025,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VoiceCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notify_messages: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"][];
                 };
             };
             /** @description Validation Error */

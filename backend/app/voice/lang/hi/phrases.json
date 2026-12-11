@@ -2406,5 +2406,54 @@
   "me_add_passkey": {
     "speak": "मंज़ूरी देने के लिए पहले इस फ़ोन पर अपना अंगूठा जोड़िए।",
     "show": "Manzoori dene ke liye pehle is phone par apna angootha jodiye."
+  },
+  "_notify_about": "notify: WhatsApp receipts and reminders (amounts as digits: a message is read, not heard) and the balance phone call (words, for the voice).",
+  "notify_receipt": {
+    "speak": "लेखा सखी: आज की बैठक में आपका {amounts} जमा हुआ।",
+    "show": "Lekha Sakhi: aaj ki baithak mein aapka {amounts} jama hua."
+  },
+  "notify_part_savings": {
+    "speak": "बचत {amount}",
+    "show": "bachat {amount}"
+  },
+  "notify_part_repayment": {
+    "speak": "किस्त {amount}",
+    "show": "kisht {amount}"
+  },
+  "notify_part_fine": {
+    "speak": "जुर्माना {amount}",
+    "show": "jurmana {amount}"
+  },
+  "notify_receipt_total": {
+    "speak": "कुल {amount}।",
+    "show": "Kul {amount}."
+  },
+  "notify_reminder": {
+    "speak": "लेखा सखी: कल {date} को {group} की बैठक है। समय पर आइए।",
+    "show": "Lekha Sakhi: kal {date} ko {group} ki baithak hai. Samay par aaiye."
+  },
+  "notify_call": {
+    "speak": "नमस्ते, मैं लेखा सखी बोल रही हूँ। आपकी कुल बचत {savings} रुपये है। आपका बाकी लोन {loan} रुपये है।",
+    "show": "Namaste, main Lekha Sakhi bol rahi hoon. Aapki kul bachat {savings} hai. Aapka baaki loan {loan} hai."
+  },
+  "notify_call_no_loan": {
+    "speak": "नमस्ते, मैं लेखा सखी बोल रही हूँ। आपकी कुल बचत {savings} रुपये है।",
+    "show": "Namaste, main Lekha Sakhi bol rahi hoon. Aapki kul bachat {savings} hai."
+  },
+  "notify_calls_not_set": {
+    "speak": "फ़ोन कॉल की सेवा अभी चालू नहीं है।",
+    "show": "Phone call ki seva abhi chalu nahin hai."
+  },
+  "notify_no_phone": {
+    "speak": "आपका फ़ोन नंबर दर्ज नहीं है। पहले नंबर जुड़वाइए।",
+    "show": "Aapka phone number darj nahin hai. Pehle number judwaiye."
+  },
+  "notify_call_failed": {
+    "speak": "कॉल नहीं लग पाई। थोड़ी देर बाद फिर कोशिश कीजिए।",
+    "show": "Call nahin lag paayi. Thodi der baad phir koshish kijiye."
+  },
+  "notify_call_placed": {
+    "speak": "आपके फ़ोन पर कॉल आ रही है।",
+    "show": "Aapke phone par call aa rahi hai."
   }
 }

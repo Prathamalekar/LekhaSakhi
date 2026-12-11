@@ -1,6 +1,6 @@
 // Her khata (section 11.2): savings by type, her loan, and what she owes, each number spoken when
 // she taps it and only to her. With no network, the last answer this phone had, marked so.
-import { CircleCheck, HandCoins, QrCode, ShieldCheck, UsersRound } from 'lucide-react'
+import { CircleCheck, HandCoins, PhoneCall, QrCode, ShieldCheck, UsersRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { PhoneFrame } from '../../components/PhoneFrame'
 import { ErrorNote, rupees } from '../../components/ui'
@@ -46,6 +46,22 @@ export function Khata({ me, speaker, onGo, onManage }: {
     }
   }
 
+  const [calling, setCalling] = useState(false)
+
+  /** Her phone rings with her balance: for when reading the screen is hard. */
+  async function callMe() {
+    if (!me.member_id) return
+    setCalling(true)
+    setError(null)
+    try {
+      void speaker.speak((await mine.callMe(me.member_id)).line)
+    } catch (err) {
+      setError(shown(err))
+    } finally {
+      setCalling(false)
+    }
+  }
+
   const toSign = asked.filter((a) => a.as === 'signer' || (a.as === 'member' && a.proposal.needs_consent && !a.proposal.consented))
   const action = toSign.length
     ? { label: `Manzoori dijiye (${toSign.length})`, icon: CircleCheck, onClick: () => onGo('approvals') }
@@ -87,6 +103,11 @@ export function Khata({ me, speaker, onGo, onManage }: {
         <button type="button" onClick={() => onGo('approvals')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
           <CircleCheck className="size-7 text-emerald-700" aria-hidden /> Manzoori
         </button>
+        {me.member_id && (
+          <button type="button" disabled={calling} onClick={() => void callMe()} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200 disabled:opacity-60">
+            <PhoneCall className="size-7 text-emerald-700" aria-hidden /> {calling ? 'Call lag rahi hai…' : 'Call karke bataiye'}
+          </button>
+        )}
         <button type="button" onClick={() => onGo('privacy')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
           <ShieldCheck className="size-7 text-emerald-700" aria-hidden /> Meri jaankaari
         </button>

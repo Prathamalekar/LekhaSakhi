@@ -148,6 +148,8 @@ RULES: dict[str, Rule] = {
 
     # Members
     "GET /members/{member_id}/balance": _r(BOOKS, "member", own="member"),
+    "POST /members/{member_id}/balance-call": _r(BOOKS, "member", own="member"),   # rings her own phone only
+    "GET /messages": _r(READ),                          # ids and statuses, never the words
     "POST /members": _r(PEOPLE),
     "DELETE /members/{member_id}": _r(PEOPLE, "member"),
 

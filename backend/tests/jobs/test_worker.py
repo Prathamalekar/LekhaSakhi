@@ -81,14 +81,16 @@ def test_the_real_jobs_run_against_a_group(c):
     engine, settings = c.app.state.engine, c.app.state.settings
     assert database_ready(engine, settings)
     assert [j.name for j in schedule(settings)] == ["expire_proposals", "anomaly_scan", "sync_health",
-                                                    "verify_chains", "publish_fingerprint"]
+                                                    "verify_chains", "publish_fingerprint", "meeting_reminders",
+                                                    "send_messages"]
     assert "expire_proposals" not in [j.name for j in schedule(Settings(proposal_expiry_seconds=0))]
     done = {r.job: r for r in run_due(engine, settings)}
-    assert {name: r.status for name, r in done.items()} == dict.fromkeys(done, "ok") and len(done) == 5
+    assert {name: r.status for name, r in done.items()} == dict.fromkeys(done, "ok") and len(done) == 7
     assert done["verify_chains"].detail == {"groups": 1, "broken": 0, "failed": 0}
     assert done["anomaly_scan"].detail["groups"] == 1
     assert done["publish_fingerprint"].detail == {"days": 1, "sent": 0, "not_set": 1, "failed": 0}
     assert c.get("/api/trust/fingerprints").json()[0]["published"] is False
+    assert done["send_messages"].detail == {}                     # nothing queued in the demo group
 
 
 def test_the_nightly_check_turns_changed_books_into_a_flag(c):

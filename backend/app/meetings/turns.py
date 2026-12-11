@@ -249,6 +249,9 @@ def confirm_turn(session: Session, turn: Turn, *, said: str | None, confirmed_by
     turn.status, turn.ended_at = DONE, now()
     session.add(turn)
     session.flush()
+    from ..notify.service import queue_receipt            # her WhatsApp receipt, if she wants one
+
+    queue_receipt(session, member, entry.id, by=confirmed_by)
     return entry
 
 

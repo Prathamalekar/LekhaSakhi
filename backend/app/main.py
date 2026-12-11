@@ -14,8 +14,8 @@ from .core.errors import install_error_handlers
 from .core.idempotency import IdempotencyMiddleware
 from .core.settings import APP_VERSION, Settings, get_settings
 from .routes import (assistant, bank, books, config, demo, group, health, identity, ledger, loans, lokos, meetings,
-                     members, notes, people, proposals, registry, sign_in, speech, sync, transactions, trust, understand,
-                     utterances)
+                     members, notes, notify, people, proposals, registry, sign_in, speech, sync, transactions, trust,
+                     understand, utterances)
 from .routes.access import check_access
 from .seed import seed_if_empty
 
@@ -27,7 +27,7 @@ log = logging.getLogger("lekhasakhi")
 LOCAL_SITES = ("localhost", "127.0.0.1")
 # Every routes module behind sign-in and routes.access (health and sign_in are not).
 API_MODULES = (config, group, meetings, understand, transactions, members, speech, demo, utterances, notes,
-               assistant, people, proposals, books, ledger, loans, bank, identity, registry, lokos, sync, trust)
+               assistant, people, proposals, books, ledger, loans, bank, identity, registry, lokos, sync, trust, notify)
 
 
 def operation_id(module_name: str):
@@ -66,6 +66,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.integrity_checker = None     # Play Integrity (identity.devices.IntegrityChecker)
     app.state.voice_model = None           # speaker model with anti-spoofing (identity.voice.VoiceModel)
     app.state.aadhaar_partner = None       # licensed Aadhaar partner (identity.aadhaar.AadhaarPartner)
+    app.state.notify_transport = None      # tests swap Twilio for a fake (httpx transport)
     install_error_handlers(app)
     install_audit(app)
     app.add_middleware(IdempotencyMiddleware)   # outside the audit: a replay writes nothing

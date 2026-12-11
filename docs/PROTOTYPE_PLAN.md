@@ -92,6 +92,18 @@ key that is already set. Set a usage alert there if it offers one.
    - `TWILIO_AUTH_TOKEN` (same page, "Auth Token")
    - `TWILIO_WHATSAPP_FROM`: `whatsapp:` followed by the sandbox number, for example `whatsapp:+14155238886`
    - `TWILIO_CALL_FROM`: your Twilio number, for example `+1...`
+5. **Try it**: in Sadasya, tap a member's WhatsApp button, type her mobile (the phone that
+   joined the sandbox) and tick her "haan". Her next confirmed turn sends a receipt within a
+   minute (the worker's `send_messages` job); "Call karke bataiye" on her own phone rings her
+   with her balance. `GET /api/v1/messages` lists each message's status (`sent`, `failed` with
+   its reason, `not_set` when a key is missing), never its words.
+
+How it works (`backend/app/notify/`): a receipt is queued in the same transaction as her
+"haan" (so a synced turn queues it too, once), reminders are queued at 09:00 India time for
+tomorrow's planned meeting, and the worker sends them. The words are built from the books
+when sent; the queue holds only ids. The sandbox sends free text only to numbers that joined
+it; a real pilot needs an approved WhatsApp sender and message templates, and an Indian
+telephony provider for calls (rule 6).
 
 ### 2.4 Razorpay (UPI, test mode)
 
@@ -200,7 +212,7 @@ Recordings (3.1) and photos (3.2) need a person, not an agent.
    money, Attention.
 4. **Listening with no internet** through Android's own speech recognition, measured with your
    recordings; Sarvam when online, the keypad always.
-5. **Twilio**: WhatsApp receipts after each turn (with her consent), reminders before a
+5. **Twilio** (built): WhatsApp receipts after each turn (with her consent), reminders before a
    meeting, and her balance by phone call.
 6. **Reports** as PDFs: her passbook, meeting minutes, year-end accounts, the audit pack.
 7. **Planner** (goals, bank-loan readiness, schemes from your files) and **livelihoods** (her

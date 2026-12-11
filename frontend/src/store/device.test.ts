@@ -72,10 +72,10 @@ describe('the Android app starting', () => {
     expect(await session.me()).toEqual(ME)
   })
 
-  it('a group phone opens its log in the database and syncs; a personal phone does not', async () => {
+  it('a meeting phone opens its log in the database and syncs; a phone with no device does not', async () => {
     device.useThisPhone(await webDeviceKey(), memorySecureStore())
     const sent = serve({})                                        // no network: syncing waits quietly
-    expect(await device.startGroupPhone({ ...ME, device: { id: 'D1', kind: 'personal' } }, nodeDb())).toBeNull()
+    expect(await device.startGroupPhone({ ...ME, device: null } as never, nodeDb())).toBeNull()
     expect(groupPhone()).toBeNull()
     const phone = await device.startGroupPhone(ME, nodeDb())
     expect(phone).toMatchObject({ deviceId: 'D1', groupId: 'G1' })

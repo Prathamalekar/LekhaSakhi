@@ -40,12 +40,17 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** Signed in on a phone of this kind, as Rekha. */
+async function signedIn(kind: 'personal' | 'group_phone'): Promise<void> {
+  const keep = session.memoryKeep()
+  await keep.save({ device_id: 'D-REKHA', tokens: null, me: { ...ME, device: { id: 'D-REKHA', kind } } as never })
+  session.useDevice(null, keep)
+}
+
 /** Her own phone: signed in as Rekha, not the group phone. */
 async function onHerPhone<T>(run: () => Promise<T>): Promise<T> {
   setGroupPhone(null)
-  const keep = session.memoryKeep()
-  await keep.save({ device_id: 'D-REKHA', tokens: null, me: ME as never })
-  session.useDevice(null, keep)
+  await signedIn('personal')
   try {
     return await run()
   } finally {
@@ -88,6 +93,7 @@ describe('an approval by QR, with no network', () => {
     setGroupPhone(groupPhone)
     const open = await approvalByQr.askOffline(MEETING, 'meeting.started', { number: 1 })
     const ask = await approvalByQr.readAskFrames(open.frames)
+    await signedIn('group_phone')
     await expect(approvalByQr.answerAsk(ask, 'approve')).rejects.toMatchObject({ code: 'group_phone_signs' })
     await onHerPhone(async () => {
       await expect(approvalByQr.answerAsk(ask, 'reject', ' ')).rejects.toMatchObject({ code: 'reason_needed' })
@@ -100,5 +106,13 @@ describe('an approval by QR, with no network', () => {
 
   it('the passkeys\' site is the server\'s host', () => {
     expect(approvalByQr.rpId()).toBe('localhost')
+  })
+
+  it('her own phone signs even while it keeps the meeting\'s log (she runs the meeting on it)', async () => {
+    setGroupPhone(groupPhone)
+    const open = await approvalByQr.askOffline(MEETING, 'meeting.started', { number: 1 })
+    await signedIn('personal')
+    const answer = await approvalByQr.answerAsk(await approvalByQr.readAskFrames(open.frames), 'approve')
+    expect(await approvalByQr.takeAnswer(open, answer)).toEqual({ personId: 'P-REKHA', decision: 'approve' })
   })
 })

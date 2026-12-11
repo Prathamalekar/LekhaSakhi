@@ -26,6 +26,22 @@ export function modeFor({ native, bound, me }: Known): Mode {
   return native ? 'sign_in' : 'console'
 }
 
+/** The roles that may run a meeting (the server's run_meeting rule). */
+const RUNNERS = new Set(['crp', 'bookkeeper', 'president', 'secretary', 'treasurer'])
+
+export function runsMeetings(me: Me | null): boolean {
+  return Boolean(me?.roles.some((r) => RUNNERS.has(r)))
+}
+
+/**
+ * Whether this phone keeps the meeting's signed event log, so a meeting runs with no internet and
+ * syncs later: the shared group phone, and her own phone when she may run meetings.
+ */
+export function keepsMeetingLog(native: boolean, me: Me | null): boolean {
+  if (!native || !me?.device) return false
+  return me.device.kind === 'group_phone' || runsMeetings(me)
+}
+
 /** The roles that may manage the group's people (the server's manage_people rule). */
 const MANAGERS = new Set(['crp', 'bookkeeper', 'president', 'secretary', 'treasurer'])
 

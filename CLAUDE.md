@@ -93,7 +93,8 @@ same rules. planner, livelihoods, federation and help do not exist yet; see the 
 Frontend code lives in `frontend/src`: `app/` (start and mode), `api/` (the one `fetch`, typed from the
 contract), `store/` (the only door to the server: screens import data and types from here), `flow/`
 (pure machines; hooks get store functions passed in), `voice/`, `screens/{meeting,console,me,shared}/`,
-`components/`, `offline/` (the group phone's signed event log, outbox and change feed; its canonical JSON
+`components/`, `offline/` (the meeting phone's signed event log, outbox and change feed: the shared group phone, or her own
+phone when her role runs meetings (`app/mode.keepsMeetingLog`; the CRP may run them too); its canonical JSON
 is checked against the server's by `offline/canonical.fixtures.json`; on the phone it lives in SQLCipher through
 `offline/sqlStorage.ts`), `native/` (the device key, which signs only `lekhasakhi:device:` and
 `lekhasakhi:event:`, the secure store, the database, the QR scanner and passkeys, over our own Java plugins;

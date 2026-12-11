@@ -57,7 +57,7 @@ export async function syncNow(phone: Phone): Promise<void> {
 
 /** A bound group phone: its log in the encrypted database, and syncing while the app is open. */
 export async function startGroupPhone(me: Me, db: Db = phoneDatabase()): Promise<Phone | null> {
-  if (!key || !me.device || me.device.kind !== 'group_phone' || !me.group_id) return null
+  if (!key || !me.device || !me.group_id) return null
   const phone: Phone = { storage: await sqlStorage(db), signer: key, deviceId: me.device.id, groupId: me.group_id }
   setGroupPhone(phone)
   const tick = () => { void syncNow(phone).catch(() => undefined) }   // a refusal is kept in the log's attention list

@@ -166,9 +166,9 @@ export async function readAskFrames(frames: string[]): Promise<AskQr> {
 
 /** Her fingerprint over the ask (after she heard it and said yes or no), and her answer's frames. */
 export async function answerAsk(ask: AskQr, decision: 'approve' | 'reject', reason = ''): Promise<string[]> {
-  if (groupPhone()) throw refused('group_phone_signs', 'Samooh ke phone se hastakshar nahi hote. Apne phone se kijiye.')
   const me = await session.keptMe()
   if (!me) throw refused('not_signed_in', 'Pehle apna phone jodiye.')
+  if (me.device?.kind === 'group_phone') throw refused('group_phone_signs', 'Samooh ke phone se hastakshar nahi hote. Apne phone se kijiye.')
   if (decision === 'reject' && !reason.trim()) throw refused('reason_needed', 'Nahi ke saath kaaran chahiye.')
   const credential = await signerNow()(await askRequestOptions(ask, rpId()))
   return toFrames(answerQr(ask, { person_id: me.person_id, decision, reason: reason.trim(), credential: credential as Json }) as unknown as Json)

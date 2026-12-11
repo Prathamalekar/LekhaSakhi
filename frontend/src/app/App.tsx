@@ -1,7 +1,8 @@
 // The app's start: learn who this phone is, pick the mode (app/mode.ts), and show its screens.
 // In a browser there is no device key; on localhost the server's DEV_SIGN_IN answers for the
 // development user, and the console runs, meeting included. Inside the Android app the phone's
-// own key signs in, and a group phone opens its encrypted event log (store/device).
+// own key signs in, and a phone that runs meetings (the group phone, or her own when she may run
+// them) opens its encrypted event log (store/device), so a meeting runs offline and syncs later.
 import { ArrowLeft, LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavTargets } from '../components/navTargets'
@@ -12,7 +13,7 @@ import * as device from '../store/device'
 import * as session from '../store/session'
 import { ApiError, shown, type Me, type Phrases } from '../store/types'
 import { GroupApp } from './GroupApp'
-import { isNative, managesGroup, modeFor, navFor, type Mode } from './mode'
+import { isNative, keepsMeetingLog, managesGroup, modeFor, navFor, type Mode } from './mode'
 
 interface Started {
   mode: Mode
@@ -50,7 +51,7 @@ async function start(): Promise<Started> {
       }
     }
   }
-  if (native && me?.device?.kind === 'group_phone') await device.startGroupPhone(me)
+  if (keepsMeetingLog(native, me) && me) await device.startGroupPhone(me)
   const phrases = (native ? await device.keptPhrases() : null)
     ?? await session.loadConfig().then((c) => c.phrases, () => ({}))
   return { mode: modeFor({ native, bound, me }), me, phrases, problem }
@@ -88,11 +89,12 @@ export default function App() {
     )
   }
   if (mode === 'me' && me && managing) {
-    // Her own phone, showing the group's screens: online, signed in as her; the server checks each call.
+    // Her own phone, showing the group's screens, signed in as her; the server checks each call. When
+    // she may run meetings, the meeting goes through this phone's own event log, offline too.
     return (
       <NavTargets.Provider value={navFor('console')}>
         <button type="button" onClick={() => setManaging(false)}
-          className="fixed bottom-4 left-4 z-50 flex min-h-12 items-center gap-2 rounded-full bg-emerald-800 px-4 text-white shadow-lg">
+          className="fixed bottom-24 left-4 z-50 flex min-h-12 items-center gap-2 rounded-full bg-emerald-800 px-4 text-white shadow-lg">
           <ArrowLeft className="size-5" aria-hidden /> Mera khata
         </button>
         <GroupApp mode="console" phrases={phrases} />

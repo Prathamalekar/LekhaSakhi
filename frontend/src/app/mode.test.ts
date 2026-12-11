@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Me } from '../store/types'
-import { managesGroup, modeFor, navFor } from './mode'
+import { keepsMeetingLog, managesGroup, modeFor, navFor, runsMeetings } from './mode'
 
 const person = (device: Me['device']): Me =>
   ({ person_id: 'P1', name: 'Sunita', group_id: 'G1', member_id: 'S1', roles: [], admin: false, device })
@@ -41,3 +41,19 @@ describe('her own phone and the group screens', () => {
   })
 })
 
+describe('which phones keep a meeting offline', () => {
+  const on = (kind: 'personal' | 'group_phone', roles: string[]): Me =>
+    ({ ...person({ id: 'D1', kind } as Me['device']), roles })
+  it('the group phone, and her own phone when she may run meetings (the CRP too)', () => {
+    expect(keepsMeetingLog(true, on('group_phone', []))).toBe(true)
+    for (const r of ['crp', 'bookkeeper', 'president', 'secretary', 'treasurer']) {
+      expect(runsMeetings(on('personal', [r]))).toBe(true)
+      expect(keepsMeetingLog(true, on('personal', [r]))).toBe(true)
+    }
+  })
+  it("not a member's own phone, not a browser, not before sign-in", () => {
+    expect(keepsMeetingLog(true, on('personal', ['member']))).toBe(false)
+    expect(keepsMeetingLog(false, on('personal', ['crp']))).toBe(false)
+    expect(keepsMeetingLog(true, null)).toBe(false)
+  })
+})

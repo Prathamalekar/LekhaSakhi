@@ -24,7 +24,7 @@ ROLES = (*OFFICE_BEARER_ROLES, "bookkeeper", "crp", "member")
 # development user, can sign money or a meeting. Everything else the development user may do.
 PERMISSIONS: dict[str, frozenset[str]] = {
     "sign": frozenset(OFFICE_BEARER_ROLES),
-    "run_meeting": frozenset({*OFFICE_BEARER_ROLES, "bookkeeper"}),
+    "run_meeting": frozenset({*OFFICE_BEARER_ROLES, "bookkeeper", "crp"}),   # money still needs the office bearers
     "manage_people": frozenset({"bookkeeper", "crp", *OFFICE_BEARER_ROLES}),
     # Everyone's money: the books, each member's balance and loans, bank rows. Never a member's,
     # except her own (routes.access).

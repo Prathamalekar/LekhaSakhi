@@ -23,7 +23,7 @@ export function Setup({ busy, error, onCreate, onDemo }: {
       <section className="grid items-center gap-8 py-4 lg:grid-cols-2">
         <div className="animate-fade-up space-y-5">
           <span className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800">
-            <Sparkles className="size-4" aria-hidden /> Bolti Bahi · बोलती बही
+            <Sparkles className="size-4" aria-hidden /> Lekha Sakhi · लेखा सखी
           </span>
           <h1 className="text-4xl font-black leading-tight tracking-tight text-stone-900 sm:text-5xl">
             Samooh ka hisaab, <span className="bg-gradient-to-r from-emerald-600 to-amber-500 bg-clip-text text-transparent">awaaz se.</span>

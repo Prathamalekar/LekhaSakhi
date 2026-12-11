@@ -1,13 +1,34 @@
-import { Trash2, UserCog, UserPlus, Users } from 'lucide-react'
+import { Smartphone, Trash2, UserCog, UserPlus, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import * as phones from '../../store/console/phones'
 import * as session from '../../store/session'
 import { ApiError } from '../../store/types'
-import type { ConsentNotice, Group, Id, MemberIn } from '../../store/types'
+import type { ConsentNotice, Enrolment, Group, Id, MemberIn } from '../../store/types'
 import { AppShell, PageTitle, type NavTarget } from '../../components/AppShell'
 import { Avatar } from '../../components/Avatar'
 import { Button, Card, ErrorNote, Field, inputClass, rupees } from '../../components/ui'
 
 const EMPTY = { name_roman: '', name_devanagari: '', savings_total: '', loan_principal: '' }
+
+/** "12345678" as "1234 5678", easier to read aloud. */
+export function spaced(code: string): string {
+  return code.length === 8 ? `${code.slice(0, 4)} ${code.slice(4)}` : code
+}
+
+/** A code just made: shown once, big, with whom it is for and until when. */
+function CodeCard({ made, onClose }: { made: { code: Enrolment; forWhom: string }; onClose: () => void }) {
+  const until = new Date(made.code.expires_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+  return (
+    <Card className="space-y-2 bg-emerald-50 ring-emerald-300">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-lg font-semibold">{made.forWhom}: phone jodne ka code</p>
+        <Button kind="ghost" icon={X} className="px-2" onClick={onClose}><span className="sr-only">Band</span></Button>
+      </div>
+      <p className="text-5xl font-bold tracking-widest tabular-nums text-emerald-900">{spaced(made.code.code)}</p>
+      <p className="text-stone-600">Naye phone mein "Phone jodiye" par yeh daaliye. Ek hi baar, {until} tak.</p>
+    </Card>
+  )
+}
 
 /** Add the group's members with their opening savings and loan; remove one added by mistake. */
 export function Members({ group, onAdd, onRemove, onNav, onOfficeBearers }: {
@@ -22,6 +43,25 @@ export function Members({ group, onAdd, onRemove, onNav, onOfficeBearers }: {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<ConsentNotice | null>(null)
   const [saidYes, setSaidYes] = useState(false)
+  const [made, setMade] = useState<{ code: Enrolment; forWhom: string } | null>(null)
+  const [making, setMaking] = useState<Id | null>(null)
+
+  async function code(forWhom: string, make: () => Promise<Enrolment>, key: Id) {
+    setMaking(key)
+    setError(null)
+    try {
+      setMade({ code: await make(), forWhom })
+    } catch (err) {
+      setError(err instanceof ApiError ? err.show : 'Code nahi ban paaya.')
+    } finally {
+      setMaking(null)
+    }
+  }
+
+  const groupPhoneCode = () => code('Samooh ka phone', async () => {
+    const me = await session.me()
+    return phones.makeCode(me.person_id, 'group_phone')
+  }, 'group_phone')
   useEffect(() => {
     let alive = true
     session.consentNotice().then((n) => { if (alive) setNotice(n) }, () => { if (alive) setNotice(null) })
@@ -62,7 +102,11 @@ export function Members({ group, onAdd, onRemove, onNav, onOfficeBearers }: {
   return (
     <AppShell groupName={group.name} active="members" onNav={onNav}>
       <PageTitle title="Sadasya" subtitle={`${group.members.length} didi is samooh mein`}
-        actions={group.members.length >= 3 && <Button kind="secondary" icon={UserCog} onClick={onOfficeBearers}>Padadhikari aur angootha</Button>} />
+        actions={<div className="flex flex-wrap gap-2">
+          {group.members.length >= 3 && <Button kind="secondary" icon={UserCog} onClick={onOfficeBearers}>Padadhikari aur angootha</Button>}
+          <Button kind="secondary" icon={Smartphone} disabled={making !== null} onClick={() => void groupPhoneCode()}>Samooh ka phone jodiye</Button>
+        </div>} />
+      {made && <div className="mb-5"><CodeCard made={made} onClose={() => setMade(null)} /></div>}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card className="h-fit space-y-4 animate-pop lg:sticky lg:top-24">
           <h2 className="flex items-center gap-2 text-xl font-bold"><UserPlus className="size-5 text-emerald-700" aria-hidden /> Naya sadasya jodiye</h2>
@@ -121,6 +165,10 @@ export function Members({ group, onAdd, onRemove, onNav, onOfficeBearers }: {
                   {m.interest_due > 0 && <> · agla byaaj {rupees(m.interest_due)}</>}
                 </p>
               </div>
+              <Button kind="ghost" icon={Smartphone} className="px-3" disabled={making !== null}
+                onClick={() => void code(m.name_roman, () => phones.codeForMember(m.id, m.name_roman), m.id)}>
+                <span className="sr-only">Iske phone ka code</span>
+              </Button>
               <Button kind="ghost" icon={Trash2} className="px-3 text-rose-600" onClick={() => void remove(m.id, m.name_roman)}>
                 <span className="sr-only">Hataiye</span>
               </Button>

@@ -1,6 +1,6 @@
 // Her khata (section 11.2): savings by type, her loan, and what she owes, each number spoken when
 // she taps it and only to her. With no network, the last answer this phone had, marked so.
-import { CircleCheck, HandCoins, QrCode, ShieldCheck } from 'lucide-react'
+import { CircleCheck, HandCoins, QrCode, ShieldCheck, UsersRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { PhoneFrame } from '../../components/PhoneFrame'
 import { ErrorNote, rupees } from '../../components/ui'
@@ -15,7 +15,12 @@ import type { Speaker } from '../../voice/types'
 
 export type MeScreen = 'khata' | 'loan' | 'approvals' | 'scan' | 'privacy'
 
-export function Khata({ me, speaker, onGo }: { me: Me; speaker: Speaker; onGo: (to: MeScreen) => void }) {
+export function Khata({ me, speaker, onGo, onManage }: {
+  me: Me
+  speaker: Speaker
+  onGo: (to: MeScreen) => void
+  onManage?: () => void      // the CRP, bookkeeper and office bearers: the group's screens
+}) {
   const [position, setPosition] = useState<Position | null>(null)
   const [stale, setStale] = useState(false)
   const [asked, setAsked] = useState<Involved[]>([])
@@ -85,6 +90,11 @@ export function Khata({ me, speaker, onGo }: { me: Me; speaker: Speaker; onGo: (
         <button type="button" onClick={() => onGo('privacy')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
           <ShieldCheck className="size-7 text-emerald-700" aria-hidden /> Meri jaankaari
         </button>
+        {onManage && (
+          <button type="button" onClick={onManage} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
+            <UsersRound className="size-7 text-emerald-700" aria-hidden /> Samooh sambhaliye
+          </button>
+        )}
         {canScanQr() && (
           <button type="button" onClick={() => onGo('scan')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
             <QrCode className="size-7 text-emerald-700" aria-hidden /> QR se manzoori

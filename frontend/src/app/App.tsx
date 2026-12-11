@@ -2,7 +2,7 @@
 // In a browser there is no device key; on localhost the server's DEV_SIGN_IN answers for the
 // development user, and the console runs, meeting included. Inside the Android app the phone's
 // own key signs in, and a group phone opens its encrypted event log (store/device).
-import { LoaderCircle } from 'lucide-react'
+import { ArrowLeft, LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavTargets } from '../components/navTargets'
 import { MeApp } from './MeApp'
@@ -12,7 +12,7 @@ import * as device from '../store/device'
 import * as session from '../store/session'
 import { ApiError, shown, type Me, type Phrases } from '../store/types'
 import { GroupApp } from './GroupApp'
-import { isNative, modeFor, navFor, type Mode } from './mode'
+import { isNative, managesGroup, modeFor, navFor, type Mode } from './mode'
 
 interface Started {
   mode: Mode
@@ -59,6 +59,7 @@ async function start(): Promise<Started> {
 export default function App() {
   const [started, setStarted] = useState<Started | null>(null)
   const [round, setRound] = useState(0)
+  const [managing, setManaging] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -86,7 +87,19 @@ export default function App() {
       </NavTargets.Provider>
     )
   }
-  if (mode === 'me' && me) return <MeApp me={me} />
+  if (mode === 'me' && me && managing) {
+    // Her own phone, showing the group's screens: online, signed in as her; the server checks each call.
+    return (
+      <NavTargets.Provider value={navFor('console')}>
+        <button type="button" onClick={() => setManaging(false)}
+          className="fixed bottom-4 left-4 z-50 flex min-h-12 items-center gap-2 rounded-full bg-emerald-800 px-4 text-white shadow-lg">
+          <ArrowLeft className="size-5" aria-hidden /> Mera khata
+        </button>
+        <GroupApp mode="console" phrases={phrases} />
+      </NavTargets.Provider>
+    )
+  }
+  if (mode === 'me' && me) return <MeApp me={me} onManage={managesGroup(me) ? () => setManaging(true) : undefined} />
   if (mode === 'enrol') return <Enrol onDone={again} />
   return <SignIn reason={problem} onRetry={again} />
 }

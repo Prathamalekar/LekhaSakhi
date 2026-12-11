@@ -11,7 +11,7 @@ import type { Me } from '../store/types'
 
 const speaker = createSpeaker()
 
-export function MeApp({ me }: { me: Me }) {
+export function MeApp({ me, onManage }: { me: Me; onManage?: () => void }) {
   const [screen, setScreen] = useState<MeScreen>('khata')
   const home = () => setScreen('khata')
   switch (screen) {
@@ -19,6 +19,6 @@ export function MeApp({ me }: { me: Me }) {
     case 'approvals': return <Approvals me={me} speaker={speaker} onBack={home} />
     case 'scan': return <ScanToApprove me={me} speaker={speaker} onBack={home} />
     case 'privacy': return <Privacy me={me} speaker={speaker} onBack={home} />
-    default: return <Khata me={me} speaker={speaker} onGo={setScreen} />
+    default: return <Khata me={me} speaker={speaker} onGo={setScreen} onManage={onManage} />
   }
 }

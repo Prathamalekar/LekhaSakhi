@@ -28,7 +28,7 @@ export function AppShell({ groupName, active, onNav, children, wide = false }: {
           </span>
           <div className="min-w-0 flex-1 leading-tight">
             <p className="font-bold text-stone-900">LekhaSakhi</p>
-            <p className="truncate text-sm text-stone-500">{groupName ?? 'Bolti Bahi'}</p>
+            <p className="truncate text-sm text-stone-500">{groupName ?? 'Samooh ka hisaab'}</p>
           </div>
           {onNav && (
             <nav className="hidden gap-1 sm:flex">

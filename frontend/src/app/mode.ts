@@ -26,6 +26,17 @@ export function modeFor({ native, bound, me }: Known): Mode {
   return native ? 'sign_in' : 'console'
 }
 
+/** The roles that may manage the group's people (the server's manage_people rule). */
+const MANAGERS = new Set(['crp', 'bookkeeper', 'president', 'secretary', 'treasurer'])
+
+/**
+ * Whether her own phone also offers the group's screens ("Samooh sambhaliye"): members, office
+ * bearers, phone codes and the meeting, online. The server still checks every call.
+ */
+export function managesGroup(me: Me | null): boolean {
+  return Boolean(me?.roles.some((r) => MANAGERS.has(r)))
+}
+
 /** The places each mode may go. The group phone has no console screens. */
 export function navFor(mode: 'meeting' | 'console'): NavTarget[] {
   return mode === 'console' ? ['home', 'members', 'ledger', 'settings'] : ['home', 'settings']

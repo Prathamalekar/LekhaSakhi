@@ -27,3 +27,21 @@ def test_app_origins_come_from_the_environment(monkeypatch):
     assert Settings.from_env().app_origins == ("https://localhost", "http://localhost")
     monkeypatch.delenv("APP_ORIGINS")
     assert Settings.from_env().app_origins == ("https://localhost",)
+
+
+def test_a_crash_answers_in_the_one_shape_with_cors_headers(fresh_db):
+    """Without CORS headers the phone reads a 500 as no network and says the wrong thing."""
+    app = create_app(Settings(database_url=fresh_db))
+
+    def boom():
+        raise RuntimeError("a bug")
+
+    app.add_api_route("/api/v1/boom", boom)
+    app.router.routes.insert(0, app.router.routes.pop())   # ahead of the web app's catch-all
+    with TestClient(app) as c:
+        r = c.get("/api/v1/boom", headers={"Origin": "https://localhost"})
+    assert r.status_code == 500
+    assert r.headers["access-control-allow-origin"] == "https://localhost"
+    error = r.json()["error"]
+    assert error["code"] == "server_error"
+    assert error["speak"] and "a bug" not in r.text

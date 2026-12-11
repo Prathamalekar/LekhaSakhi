@@ -26,6 +26,8 @@ Before a real pilot with real groups, each hosted service is replaced by one in 
 | Listening (speech to text) | Sarvam | Our speech server | `SARVAM_API_KEY`, `STT_PROVIDER=sarvam` (set) |
 | Speaking (the Sakhi voice) | Sarvam | Same, or the phone's own voice | `TTS_PROVIDER=sarvam` (set) |
 | Notes, Ask Sakhi, messy sentences | Gemini | Same, or an India-hosted model | `GEMINI_API_KEY`, `LLM_PROVIDER=gemini` (set) |
+| Her voice home: which screen her sentence asks for | **Gemini** (the sentence only; a place comes back, never an amount) | Same, or an India-hosted model | `GEMINI_API_KEY` (no `LLM_PROVIDER` needed) |
+| The same with no internet | **Multilingual MiniLM on the phone** (ONNX Runtime; 135 MB from Hugging Face at a pinned revision, each file's SHA-256 checked, downloaded once when she taps it), after keyword rules | The files from our own server in India | none |
 | Passbook photo to text (OCR) | **Google Cloud Vision** | Our OCR server | `GOOGLE_VISION_API_KEY` |
 | Listening with no internet | **Android's own speech recognition** (Hindi pack on the phone) | Sherpa with our Hindi model | none |
 | WhatsApp receipts and reminders | **Twilio WhatsApp sandbox** | An approved WhatsApp provider | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` |
@@ -217,6 +219,9 @@ Recordings (3.1) and photos (3.2) need a person, not an agent.
 6. **Reports** as PDFs (built: her passbook with a spoken summary, meeting minutes, year-end
    accounts; the audit pack later). WeasyPrint on our own server, no outside service; on the
    phone the PDF opens in the phone's own viewer (the `Files` plugin).
+6a. **Her voice home** (built): "Sakhi se boliye" on her khata; online Gemini picks the screen,
+   offline keyword rules and then the phone's own small model (multilingual MiniLM, measured at
+   12 ms a sentence on a laptop); "Loan maangiye" on her own phone, read back, then her "haan".
 7. **Planner** (goals, bank-loan readiness, schemes from your files) and **livelihoods** (her
    income diary), with her phone's screens for them; **Ask Sakhi** and voice settings.
 8. **Razorpay** UPI with automatic match.

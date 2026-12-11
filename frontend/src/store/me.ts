@@ -2,7 +2,7 @@
 // Goals, schemes and income wait for the planner and livelihoods modules.
 import { call } from '../api/client'
 import { ApiError } from '../api/errors'
-import type { Balance, BalanceCall, Consents, Id, LoanDetail, LoanRow, Overdue, Position, UpiLink } from '../api/types'
+import type { Balance, BalanceCall, Consents, Id, LoanDetail, LoanRequest, LoanRequestLine, LoanRow, Overdue, Position, UpiLink } from '../api/types'
 
 /** An answer, or with no network the last one this phone had ("as of last sync"). */
 export interface Kept<T> {
@@ -79,4 +79,14 @@ export function myConsents(memberId: Id): Promise<Consents> {
 /** She takes back one purpose; `said` is her spoken words. */
 export function withdrawConsent(memberId: Id, purpose: string, said = ''): Promise<Consents> {
   return call('post', '/members/{member_id}/consents/{purpose}/withdraw', { path: { member_id: memberId, purpose }, body: { said } })
+}
+
+/** Her own loan request from her phone: saved as a draft, with the line to read back to her. */
+export function askForLoan(memberId: Id, body: { amount: number; period_months: number; purpose: string; utterance?: string }): Promise<LoanRequestLine> {
+  return call('post', '/members/{member_id}/loan-requests', { path: { member_id: memberId }, body })
+}
+
+/** Her answer to the read-back: "haan" sends it to the group for its meeting, "nahi" drops it. */
+export function answerLoan(requestId: Id, said: string): Promise<LoanRequest> {
+  return call('post', '/loans/requests/{request_id}/answer', { path: { request_id: requestId }, body: { said } })
 }

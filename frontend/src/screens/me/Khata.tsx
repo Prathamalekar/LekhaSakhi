@@ -1,7 +1,7 @@
 // Her khata (section 11.2): savings by type, her loan, and what she owes, each number spoken when
 // she taps it and only to her. With no network, the last answer this phone had, marked so.
 import { BookOpen, CircleCheck, HandCoins, PhoneCall, QrCode, ShieldCheck, UsersRound } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { PhoneFrame } from '../../components/PhoneFrame'
 import { ErrorNote, rupees } from '../../components/ui'
 import { khataFigures } from '../../flow/myBooks'
@@ -11,15 +11,20 @@ import * as reports from '../../store/reports'
 import { canScanQr } from '../../store/offlineApproval'
 import type { Involved, Me, Position } from '../../store/types'
 import { shown } from '../../store/types'
+import type { Place } from '../../flow/route'
+import type { Decision } from '../../store/route'
 import { say } from '../../voice/readback'
-import type { Speaker } from '../../voice/types'
+import type { Listener, Speaker } from '../../voice/types'
+import { SpeakToGo } from './SpeakToGo'
 
 export type MeScreen = 'khata' | 'loan' | 'approvals' | 'scan' | 'privacy'
 
-export function Khata({ me, speaker, onGo, onManage }: {
+export function Khata({ me, speaker, listener, onGo, onAsk, onManage }: {
   me: Me
   speaker: Speaker
+  listener: Listener | null
   onGo: (to: MeScreen) => void
+  onAsk: (amount: number | null) => void   // her voice home asked for a loan: the request, amount filled
   onManage?: () => void      // the CRP, bookkeeper and office bearers: the group's screens
 }) {
   const [position, setPosition] = useState<Position | null>(null)
@@ -81,6 +86,25 @@ export function Khata({ me, speaker, onGo, onManage }: {
     }
   }
 
+  const mic = useRef<HTMLButtonElement>(null)
+
+  // The places her voice home may open: what this phone and her role allow.
+  const places: Place[] = ['khata', 'loan', 'approvals', 'privacy', 'help',
+    ...(me.member_id ? ['loan_request', 'call', 'passbook'] as const : []),
+    ...(canScanQr() ? ['scan'] as const : []), ...(onManage ? ['group'] as const : [])]
+
+  function open(decision: Decision) {
+    switch (decision.place) {
+      case 'khata': void sayTotal('savings'); break
+      case 'loan_request': onAsk(decision.amount); break
+      case 'call': void callMe(); break
+      case 'passbook': void openPassbook(); break
+      case 'group': onManage?.(); break
+      case 'loan': case 'approvals': case 'scan': case 'privacy': onGo(decision.place); break
+      default: break        // help: the line was said
+    }
+  }
+
   const toSign = asked.filter((a) => a.as === 'signer' || (a.as === 'member' && a.proposal.needs_consent && !a.proposal.consented))
   const action = toSign.length
     ? { label: `Manzoori dijiye (${toSign.length})`, icon: CircleCheck, onClick: () => onGo('approvals') }
@@ -88,7 +112,8 @@ export function Khata({ me, speaker, onGo, onManage }: {
 
   return (
     <PhoneFrame title="Mera khata" who={me.name} online={position ? !stale : null} speaker={speaker}
-      help={say('me_help_khata')} action={action}>
+      help={say('me_help_khata')} action={action} onMic={listener ? () => mic.current?.click() : undefined}>
+      <SpeakToGo speaker={speaker} listener={listener} places={places} onPlace={open} micRef={mic} />
       {stale && position && <p className="rounded-2xl bg-amber-50 p-3 text-amber-900">{say('me_offline').show}</p>}
       {position && (
         <div className="grid grid-cols-2 gap-3">

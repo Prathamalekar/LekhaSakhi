@@ -1,16 +1,25 @@
 // Her loans (section 11.2): what is left, the next instalment, and how late if late; the whole
-// card is spoken when she taps it, only to her.
+// card is spoken when she taps it, only to her. "Loan maangiye" asks the group for a new one.
+import { HandCoins } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { PhoneFrame } from '../../components/PhoneFrame'
-import { Badge, ErrorNote, rupees } from '../../components/ui'
+import { Badge, Button, ErrorNote, rupees } from '../../components/ui'
 import { joined, loanLines, nextInstalment, openingLoan } from '../../flow/myBooks'
 import * as mine from '../../store/me'
 import type { Me } from '../../store/types'
 import { shown } from '../../store/types'
 import { dateLine, say } from '../../voice/readback'
-import type { Speaker } from '../../voice/types'
+import type { Listener, Speaker } from '../../voice/types'
+import { LoanAsk } from './LoanAsk'
 
-export function Loan({ me, speaker, onBack }: { me: Me; speaker: Speaker; onBack: () => void }) {
+export function Loan({ me, speaker, listener, ask, onBack }: {
+  me: Me
+  speaker: Speaker
+  listener: Listener | null
+  ask: { amount: number | null } | null     // from her voice home: open the request, amount filled
+  onBack: () => void
+}) {
+  const [asking, setAsking] = useState(ask !== null)
   const [loans, setLoans] = useState<mine.MyLoan[] | null>(null)
   const [stale, setStale] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -33,6 +42,9 @@ export function Loan({ me, speaker, onBack }: { me: Me; speaker: Speaker; onBack
   return (
     <PhoneFrame title="Mera loan" who={me.name} online={loans ? !stale : null} speaker={speaker} help={say('me_help_loan')} onBack={onBack}>
       {stale && <p className="rounded-2xl bg-amber-50 p-3 text-amber-900">{say('me_offline').show}</p>}
+      {asking
+        ? <LoanAsk me={me} speaker={speaker} listener={listener} amount={ask?.amount ?? null} onClose={() => setAsking(false)} />
+        : <Button icon={HandCoins} onClick={() => setAsking(true)}>Loan maangiye</Button>}
       {opening && (
         <button type="button" onClick={() => { speaker.cancel(); void speaker.speak(opening.line) }}
           className="space-y-1 rounded-2xl bg-white p-4 text-left shadow-sm ring-1 ring-stone-200">

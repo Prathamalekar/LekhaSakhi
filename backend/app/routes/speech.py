@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile
+from pydantic import BaseModel, Field
 from sqlmodel import Session
 
 from ..core.errors import fail
@@ -20,12 +21,27 @@ from ..voice import services
 from ..voice.dictate import MAX_DICTATION_BYTES, dictate
 from ..voice.language_pack import available_languages, language_pack
 from ..voice.listen import MAX_AUDIO_BYTES, listen
+from ..voice.route import MAX_TEXT, route_intent
 from ..voice.providers.base import Audio
 from ..voice.speak import speak
 from .common import get_session, get_settings, require_open, the_meeting, the_member
 from .utterances import add_utterance, utterance_out
 
 router = APIRouter()
+
+
+class RouteIn(BaseModel):
+    text: str = Field(max_length=MAX_TEXT)
+    places: list[str] = Field(max_length=20)
+
+
+class RouteOut(BaseModel):
+    place: str | None          # None: the server could not tell; the phone decides by itself
+    source: str                # gemini | not_set
+
+
+def get_router(settings: Settings = Depends(get_settings)):
+    return services.router_for(settings)
 
 
 def get_listeners(settings: Settings = Depends(get_settings)) -> list:
@@ -45,6 +61,14 @@ async def _read(audio: UploadFile | None, limit: int) -> Audio:
         return Audio(b"")                     # listen/dictate refuse it after checking the service is set up
     data = await audio.read(limit + 1)        # never more than the limit in memory
     return Audio(data, audio.filename or "audio", audio.content_type or "application/octet-stream")
+
+
+@router.post("/voice/route", response_model=RouteOut)
+def route(body: RouteIn, model=Depends(get_router)) -> RouteOut:
+    """`route_intent`: the screen her sentence asks for. Never an amount; the screen asks again."""
+    if model is None:
+        return RouteOut(place=None, source="not_set")
+    return RouteOut(place=route_intent(body.text, body.places, extractor=model), source=model.name)
 
 
 @router.get("/voice/languages", response_model=list[LanguageOut])

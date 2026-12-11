@@ -2481,6 +2481,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/members/{member_id}/loan-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * My Request
+         * @description `request_loan` from her own phone: the same draft and read-back; the group decides in its meeting.
+         */
+        post: operations["loans_my_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/members/{member_id}/lokos-code": {
         parameters: {
             query?: never;
@@ -3733,6 +3753,26 @@ export interface paths {
         get: operations["speech_languages"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/voice/route": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Route
+         * @description `route_intent`: the screen her sentence asks for. Never an amount; the screen asks again.
+         */
+        post: operations["speech_route"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6331,6 +6371,23 @@ export interface components {
             /** Out */
             out: number;
         };
+        /**
+         * MyRequestIn
+         * @description Her own request from her own phone: the member is the path's.
+         */
+        MyRequestIn: {
+            /** Amount */
+            amount: number;
+            /** Period Months */
+            period_months: number;
+            /** Purpose */
+            purpose: string;
+            /**
+             * Utterance
+             * @default
+             */
+            utterance?: string;
+        };
         /** NoteCorrectIn */
         NoteCorrectIn: {
             /**
@@ -7229,6 +7286,20 @@ export interface components {
              * Format: date-time
              */
             started_at: string;
+        };
+        /** RouteIn */
+        RouteIn: {
+            /** Places */
+            places: string[];
+            /** Text */
+            text: string;
+        };
+        /** RouteOut */
+        RouteOut: {
+            /** Place */
+            place: string | null;
+            /** Source */
+            source: string;
         };
         /** RowAnswerIn */
         RowAnswerIn: {
@@ -12821,6 +12892,41 @@ export interface operations {
             };
         };
     };
+    loans_my_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyRequestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoanRequestLineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     registry_post_member_code: {
         parameters: {
             query?: never;
@@ -14971,6 +15077,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LanguageOut"][];
+                };
+            };
+        };
+    };
+    speech_route: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

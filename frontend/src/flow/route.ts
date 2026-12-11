@@ -1,0 +1,106 @@
+// Her sentence -> the screen it asks for (pure: no I/O). Three deciders, best first:
+// online, the server's Gemini (store/route); offline, the phone's own small model, which compares
+// her sentence with the examples below (nearest); and always, the keyword rules (byKeywords).
+// Only a place is chosen. An amount she said is heard by our own parser (voice/parse), shown on the
+// screen it opens, read back by the server, and counts only after her "haan" (rule 2).
+
+export const PLACES = ['khata', 'loan', 'loan_request', 'approvals', 'scan', 'privacy', 'call', 'passbook', 'group', 'help'] as const
+export type Place = typeof PLACES[number]
+
+/** What she might say for each place, in the words the phone's recognizer writes (Devanagari) and
+ *  as typed (Hinglish). The offline model is compared against these. */
+export const EXAMPLES: Record<Place, string[]> = {
+  khata: ['मेरी बचत कितनी है', 'मेरा खाता दिखाओ', 'मेरे कितने पैसे जमा हैं', 'मेरा हिसाब बताओ', 'मेरी जमा राशि', 'बचत सुनाओ',
+    'मेरे खाते में क्या है',
+    'meri bachat kitni hai', 'mera khata dikhao', 'mera hisaab batao'],
+  loan: ['मेरा लोन कितना बाकी है', 'अगली किस्त कब है', 'मेरा कर्ज़ कितना बचा है', 'किस्त कितनी देनी है', 'मेरे लोन का हिसाब',
+    'कितना लोन चुकाना बाकी है', 'मेरा लोन दिखाओ',
+    'mera loan kitna baaki hai', 'agli kisht kab hai', 'kitni kisht bachi hai'],
+  loan_request: ['मुझे लोन चाहिए', 'मुझे पाँच हज़ार का लोन चाहिए', 'कर्ज़ लेना है', 'मुझे पैसे उधार चाहिए', 'लोन की अर्ज़ी देनी है',
+    'नया लोन लेना है', 'काम के लिए पैसे चाहिए', 'इलाज के लिए पैसा चाहिए', 'mujhe loan chahiye', 'naya loan lena hai',
+    'loan ke liye arzi deni hai'],
+  approvals: ['मुझे क्या मंज़ूर करना है', 'साइन करना है', 'कौन सा प्रस्ताव बाकी है', 'मंज़ूरी देनी है', 'हाँ या ना देना है',
+    'मुझसे किस बात पर पूछा गया है', 'अंगूठा लगाना है',
+    'manzoori deni hai', 'sign karna hai'],
+  scan: ['क्यूआर कोड स्कैन करना है', 'बिना इंटरनेट के मंज़ूरी देनी है', 'समूह के फ़ोन का कोड पढ़ो', 'qr scan karo', 'code scan karna hai'],
+  privacy: ['मेरी सहमति', 'मेरी जानकारी कौन देखता है', 'सहमति वापस लेनी है', 'मेरा डेटा', 'मेरी जानकारी मिटा दो', 'मेरी सहमति दिखाओ',
+    'मेरी निजी बातें कौन देखता है', 'meri jaankari', 'sahmati wapas leni hai'],
+  call: ['मुझे फ़ोन करके बताओ', 'कॉल करो', 'फ़ोन पर मेरा हिसाब सुनाओ', 'मुझे कॉल करके बचत बताओ', 'call karke batao', 'phone par sunao'],
+  passbook: ['मेरी पासबुक दिखाओ', 'पासबुक चाहिए', 'पासबुक की पर्ची निकालो', 'passbook nikalo', 'passbook dikhao'],
+  group: ['मीटिंग शुरू करो', 'बैठक शुरू करनी है', 'समूह के सदस्य दिखाओ', 'आज की मीटिंग', 'समूह का हिसाब देखना है',
+    'meeting shuru karo', 'samooh ka hisaab', 'baithak shuru karo'],
+  help: ['मदद चाहिए', 'यह कैसे चलाते हैं', 'समझ नहीं आया', 'मुझे नहीं पता क्या करूँ', 'madad karo', 'samajh nahi aaya'],
+}
+
+/** Lower case, no nukta (ज़ = ज), chandrabindu as anusvara (हाँ = हां), no punctuation: the
+ *  recognizer is not consistent about these. */
+export function plain(text: string): string {
+  return text.normalize('NFD').replace(/़/g, '').replace(/ँ/g, 'ं').normalize('NFC').toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim()
+}
+
+// Word stems per place, most specific first: "loan chahiye" asks for one, "loan" alone looks at hers.
+const WORDS: [Place, RegExp][] = [
+  ['loan_request', /(लोन|कर्ज|उधार|loan|karz|udhaar|udhar).*(चाहिए|लेना|लेनी|अर्जी|मांग|मिल सकता|दिला|दे दो|chahiye|chaahiye|lena|leni|arzi|maang|dila|de do)|(चाहिए|लेना|chahiye|lena).*(लोन|कर्ज|उधार|loan|karz|udhaar)|(\d|सौ|हजार|लाख|पैसा|पैसे|sau|hazaar|hazar|lakh|paisa|paise).*(चाहिए|chahiye)/],
+  ['passbook', /पासबुक|पर्ची|passbook|parchi/],
+  ['call', /कॉल|काल|फोन कर|फोन पर|call|phone kar|phone par/],
+  ['scan', /क्यूआर|स्कैन|\bqr\b|scan|कोड पढ/],
+  ['approvals', /मंजूर|मंजूरी|साइन|प्रस्ताव|अंगूठा|हां बोल|हां या|manzoor|manjoor|sign|prastav|angootha/],
+  ['privacy', /सहमति|जानकारी|डेटा|प्राइवेसी|निजी|sahmati|jaankari|privacy|data/],
+  ['loan', /लोन|कर्ज|किस्त|किश्त|loan|karz|kisht|kist/],
+  ['group', /मीटिंग|बैठक|समूह|सदस्य|सबका|सबकी|meeting|baithak|samooh|sadasya|sabka|sabki/],
+  ['khata', /बचत|खात|जमा|हिसाब|पैसे|पैसा|रुपए|रुपये|bachat|khata|khate|jama|hisaab|hisab|paise|paisa/],
+  ['help', /मदद|समझ|कैसे|पता नहीं|madad|samajh|kaise|help/],
+]
+
+/** The keyword rules: the first place whose words appear, if she may use it (a sentence asking for a
+ *  screen she cannot open is not understood, rather than sent somewhere else). Offline they
+ *  go first (on held-out sentences they were right more often than the model); the model decides
+ *  only the sentences with none of these words. */
+export function byKeywords(text: string, allowed: readonly Place[] = PLACES): Place | null {
+  const t = plain(text)
+  if (!t) return null
+  const found = WORDS.find(([, words]) => words.test(t))?.[0] ?? null
+  return found && allowed.includes(found) ? found : null
+}
+
+/** Cosine of two unit vectors (the model's embeddings are normalised). */
+export function cosine(a: ArrayLike<number>, b: ArrayLike<number>): number {
+  let s = 0
+  for (let i = 0; i < a.length; i++) s += a[i] * b[i]
+  return s
+}
+
+export interface Example { place: Place; vector: ArrayLike<number> }
+
+/** Below this the model's nearest example is too far to trust. */
+export const SURE = 0.55
+/** With no keyword to go on, the model's answer is taken from here (held-out sentences scored 0.4 to 0.6). */
+export const MODEL_ALONE = 0.4
+
+/** The model's choice: the place whose best example is closest, if close enough and she may use it. */
+export function nearest(vector: ArrayLike<number>, examples: Example[], allowed: readonly Place[] = PLACES,
+  sure = SURE): { place: Place; score: number } | null {
+  const best = new Map<Place, number>()
+  for (const e of examples) {
+    const s = cosine(vector, e.vector)
+    if (s > (best.get(e.place) ?? -1)) best.set(e.place, s)
+  }
+  let top: { place: Place; score: number } | null = null
+  for (const [place, score] of best) if (!top || score > top.score) top = { place, score }
+  return top && top.score >= sure && allowed.includes(top.place) ? top : null
+}
+
+/** Every example with its place, in a fixed order (the model embeds them once). */
+export function allExamples(): { place: Place; text: string }[] {
+  return PLACES.flatMap((place) => EXAMPLES[place].map((text) => ({ place, text })))
+}
+
+/** Offline: the keyword rules, then the model's nearest example if it is sure enough. */
+export function chooseOffline(text: string, vector: ArrayLike<number> | null, examples: Example[],
+  allowed: readonly Place[] = PLACES): { place: Place; by: 'rules' | 'model' } | null {
+  const ruled = byKeywords(text, allowed)
+  if (ruled) return { place: ruled, by: 'rules' }
+  const near = vector ? nearest(vector, examples, allowed, MODEL_ALONE) : null
+  return near ? { place: near.place, by: 'model' } : null
+}

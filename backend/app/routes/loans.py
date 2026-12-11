@@ -48,6 +48,14 @@ class RequestIn(BaseModel):
     utterance: str = ""
 
 
+class MyRequestIn(BaseModel):
+    """Her own request from her own phone: the member is the path's."""
+    amount: int = Field(strict=True, gt=0)
+    purpose: str
+    period_months: int = Field(strict=True, gt=0)
+    utterance: str = ""
+
+
 class AnswerIn(BaseModel):
     said: str
 
@@ -180,8 +188,9 @@ def preview(body: PreviewIn) -> dict:
 def list_requests(status: str | None = None, session: Session = Depends(get_session),
                   settings: Settings = Depends(get_settings)) -> list[dict]:
     rows = requests_of(session, the_group(session).id, today=today(settings), status=status)
+    out = [_request_out(r) for r in rows]   # before the commit, which expires the rows
     session.commit()
-    return [_request_out(r) for r in rows]
+    return out
 
 
 @router.post("/loans/requests", response_model=LoanRequestLineOut)
@@ -191,6 +200,18 @@ def new_request(body: RequestIn, session: Session = Depends(get_session), settin
     row = request_loan(session, the_group(session).id, body.member_id, amount=body.amount, purpose=body.purpose,
                        period_months=body.period_months, category=body.category, valid_until=body.valid_until,
                        utterance=body.utterance, requested_by=person.id, today=today(settings))
+    out = {"request": _request_out(row), "line": phrase(read_back(session, row))}
+    session.commit()
+    return out
+
+
+@router.post("/members/{member_id}/loan-requests", response_model=LoanRequestLineOut)
+def my_request(member_id: str, body: MyRequestIn, session: Session = Depends(get_session),
+               settings: Settings = Depends(get_settings), person: Person = Depends(current_person)) -> dict:
+    """`request_loan` from her own phone: the same draft and read-back; the group decides in its meeting."""
+    row = request_loan(session, the_group(session).id, member_id, amount=body.amount, purpose=body.purpose,
+                       period_months=body.period_months, utterance=body.utterance, requested_by=person.id,
+                       today=today(settings))
     out = {"request": _request_out(row), "line": phrase(read_back(session, row))}
     session.commit()
     return out

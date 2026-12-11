@@ -6,6 +6,7 @@ New code should raise with `fail`, which takes a phrase key so the reason can be
 
 from __future__ import annotations
 
+import logging
 from typing import NoReturn
 
 from fastapi import FastAPI, Request
@@ -15,6 +16,8 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .phrases import DEFAULT_LANGUAGE, Line, say
+
+log = logging.getLogger("lekhasakhi.errors")
 
 
 class ApiError(Exception):
@@ -62,3 +65,37 @@ def install_error_handlers(app: FastAPI) -> None:
     async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:
         return error_response(exc.status_code, "not_found" if exc.status_code == 404 else "http_error",
                               str(exc.detail))
+
+
+class CrashMiddleware:
+    """An unexpected exception becomes a 500 in the one error shape, answered inside CORS.
+
+    Starlette's own handler for a crash sits outside every middleware, so its bare 500 has no
+    CORS headers and the phone's page reads it as no network ("Server tak nahi pahunch paaye").
+    The traceback is logged with the method and path only, never the request's body.
+    """
+
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        started = False
+
+        async def watch(message) -> None:
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+            await send(message)
+
+        try:
+            await self.app(scope, receive, watch)
+        except Exception:
+            log.exception("crash on %s %s", scope.get("method"), scope.get("path"))
+            if started:
+                raise
+            line = say("server_error")
+            response = error_response(500, "server_error", line.show, line.speak, line.show)
+            await response(scope, receive, send)

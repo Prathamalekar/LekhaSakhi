@@ -6944,6 +6944,37 @@
         "title": "MovementOut",
         "type": "object"
       },
+      "MyRequestIn": {
+        "description": "Her own request from her own phone: the member is the path's.",
+        "properties": {
+          "amount": {
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "period_months": {
+            "exclusiveMinimum": 0.0,
+            "title": "Period Months",
+            "type": "integer"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "utterance": {
+            "default": "",
+            "title": "Utterance",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "purpose",
+          "period_months"
+        ],
+        "title": "MyRequestIn",
+        "type": "object"
+      },
       "NoteCorrectIn": {
         "properties": {
           "action": {
@@ -9240,6 +9271,54 @@
           "ended_at"
         ],
         "title": "RoleOut",
+        "type": "object"
+      },
+      "RouteIn": {
+        "properties": {
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Places",
+            "type": "array"
+          },
+          "text": {
+            "maxLength": 300,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "places"
+        ],
+        "title": "RouteIn",
+        "type": "object"
+      },
+      "RouteOut": {
+        "properties": {
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place",
+          "source"
+        ],
+        "title": "RouteOut",
         "type": "object"
       },
       "RowAnswerIn": {
@@ -18363,6 +18442,56 @@
         "summary": "Open Her Dispute"
       }
     },
+    "/api/v1/members/{member_id}/loan-requests": {
+      "post": {
+        "description": "`request_loan` from her own phone: the same draft and read-back; the group decides in its meeting.",
+        "operationId": "loans_my_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MyRequestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoanRequestLineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Request"
+      }
+    },
     "/api/v1/members/{member_id}/lokos-code": {
       "post": {
         "operationId": "registry_post_member_code",
@@ -21225,6 +21354,45 @@
           }
         },
         "summary": "Languages"
+      }
+    },
+    "/api/v1/voice/route": {
+      "post": {
+        "description": "`route_intent`: the screen her sentence asks for. Never an amount; the screen asks again.",
+        "operationId": "speech_route",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Route"
       }
     }
   }

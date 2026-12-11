@@ -492,8 +492,20 @@
   "show": "Yeh aapka khata hai. Kisi bhi rakam ko chhuiye, woh sirf aapko sunaayi jaayegi."
  },
  "me_help_loan": {
-  "speak": "यह आपके लोन हैं: कितना बाकी है, और अगली किस्त कब है।",
-  "show": "Yeh aapke loan hain: kitna baaki hai, aur agli kisht kab hai."
+  "speak": "यह आपके लोन हैं: कितना बाकी है, और अगली किस्त कब है। नया लोन चाहिए तो लोन माँगिए दबाइए।",
+  "show": "Yeh aapke loan hain: kitna baaki hai, aur agli kisht kab hai. Naya loan chahiye to Loan maangiye dabaiye."
+ },
+ "me_loan_ask_haan": {
+  "speak": "अगर यह सही है तो हाँ बोलिए, नहीं तो ना बोलिए।",
+  "show": "Agar yeh sahi hai to haan boliye, nahin to na boliye."
+ },
+ "me_loan_ask_sent": {
+  "speak": "आपकी अर्ज़ी समूह को भेज दी। अगली बैठक में समूह फ़ैसला करेगा।",
+  "show": "Aapki arzi samooh ko bhej di. Agli baithak mein samooh faisla karega."
+ },
+ "me_loan_ask_dropped": {
+  "speak": "ठीक है, अर्ज़ी नहीं भेजी।",
+  "show": "Theek hai, arzi nahin bheji."
  },
  "me_help_approvals": {
   "speak": "ये प्रस्ताव आपकी मंज़ूरी के लिए हैं। पहले सुनिए, फिर हाँ या नहीं कहिए और अंगूठा लगाइए।",
@@ -518,5 +530,53 @@
  "me_add_passkey": {
   "speak": "मंज़ूरी देने के लिए पहले इस फ़ोन पर अपना अंगूठा जोड़िए।",
   "show": "Manzoori dene ke liye pehle is phone par apna angootha jodiye."
+ },
+ "route_ask": {
+  "speak": "बोलिए, आपको क्या करना है? जैसे: मेरी बचत बताओ, या मुझे लोन चाहिए।",
+  "show": "Boliye, aapko kya karna hai? Jaise: meri bachat batao, ya mujhe loan chahiye."
+ },
+ "route_not_understood": {
+  "speak": "माफ़ कीजिए, समझ नहीं आया। फिर से बोलिए, या नीचे का बटन दबाइए।",
+  "show": "Maaf kijiye, samajh nahin aaya. Phir se boliye, ya neeche ka button dabaiye."
+ },
+ "route_to_khata": {
+  "speak": "आपका खाता खोल रही हूँ।",
+  "show": "Aapka khata khol rahi hoon."
+ },
+ "route_to_loan": {
+  "speak": "आपका लोन खोल रही हूँ।",
+  "show": "Aapka loan khol rahi hoon."
+ },
+ "route_to_loan_request": {
+  "speak": "लोन की अर्ज़ी खोल रही हूँ। रकम देखकर पढ़वाइए, फिर हाँ बोलिए।",
+  "show": "Loan ki arzi khol rahi hoon. Rakam dekhkar padhwaiye, phir haan boliye."
+ },
+ "route_to_approvals": {
+  "speak": "आपकी मंज़ूरियाँ खोल रही हूँ।",
+  "show": "Aapki manzooriyan khol rahi hoon."
+ },
+ "route_to_scan": {
+  "speak": "क्यूआर स्कैन खोल रही हूँ।",
+  "show": "QR scan khol rahi hoon."
+ },
+ "route_to_privacy": {
+  "speak": "आपकी सहमति और जानकारी खोल रही हूँ।",
+  "show": "Aapki sahmati aur jaankari khol rahi hoon."
+ },
+ "route_to_call": {
+  "speak": "आपको फ़ोन करके हिसाब बताती हूँ।",
+  "show": "Aapko phone karke hisaab batati hoon."
+ },
+ "route_to_passbook": {
+  "speak": "आपकी पासबुक बना रही हूँ।",
+  "show": "Aapki passbook bana rahi hoon."
+ },
+ "route_to_group": {
+  "speak": "समूह के पन्ने खोल रही हूँ।",
+  "show": "Samooh ke panne khol rahi hoon."
+ },
+ "route_to_help": {
+  "speak": "खाता, लोन, मंज़ूरी, पासबुक या फ़ोन पर हिसाब: इनमें से कोई भी बोलिए।",
+  "show": "Khata, loan, manzoori, passbook ya phone par hisaab: inmein se koi bhi boliye."
  }
 }

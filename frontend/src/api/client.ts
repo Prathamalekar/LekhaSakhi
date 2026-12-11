@@ -180,3 +180,26 @@ export async function download<R extends RoutesFor<'get'>>(route: R, opts: Pick<
   const res = await send('get', urlOf(route, opts.path, opts.query), undefined, undefined)
   return res.blob()
 }
+
+/** A public file from another site (the phone's own offline model), read in parts so the screen
+ *  can say how far it got. No token is sent; the caller checks the file's hash. */
+export async function fetchPublic(url: string, onBytes?: (received: number) => void): Promise<Blob> {
+  let res: Response
+  try {
+    res = await fetch(url)
+  } catch {
+    throw offlineError()
+  }
+  if (!res.ok || !res.body) throw errorFrom(res.status, null, res.statusText)
+  const reader = res.body.getReader()
+  const parts: Uint8Array<ArrayBuffer>[] = []
+  let received = 0
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    parts.push(value)
+    received += value.length
+    onBytes?.(received)
+  }
+  return new Blob(parts)
+}

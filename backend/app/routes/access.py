@@ -83,6 +83,7 @@ RULES: dict[str, Rule] = {
     "GET /config": _r(SIGNED_IN),
     "GET /phrases": _r(SIGNED_IN),
     "GET /voice/languages": _r(SIGNED_IN),
+    "POST /voice/route": _r(SIGNED_IN),           # her sentence only; no group's data
     "GET /consent-notice": _r(SIGNED_IN),
     "GET /locations": _r(SIGNED_IN),
     "GET /me": _r(SIGNED_IN),
@@ -227,6 +228,7 @@ RULES: dict[str, Rule] = {
     "POST /loans/schedule-preview": _r(READ),
     "GET /loans/requests": _r(BOOKS),
     "POST /loans/requests": _r(RUN),
+    "POST /members/{member_id}/loan-requests": _r(RUN, "member", own="member"),   # she asks for her own
     "POST /loans/requests/{request_id}/answer": _r(RUN, "loan_request", own="loan_request"),
     "POST /loans/requests/{request_id}/appraise": _r(RUN, "loan_request"),
     "POST /loans/requests/{request_id}/decision": _r(RUN, "loan_request"),

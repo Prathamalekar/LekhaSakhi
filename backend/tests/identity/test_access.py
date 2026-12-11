@@ -150,6 +150,22 @@ def test_she_answers_her_own_loan_request_and_not_another_members(client, people
         "member_id": people["her"], "amount": 2000, "period_months": 4, "purpose": "bakri"}).status_code == 403
 
 
+def test_she_asks_for_her_own_loan_from_her_phone_and_not_for_another(client, people):
+    """Mera loan, Loan maangiye: the draft is read back to her, her "haan" makes it a request, and
+    the group decides in its meeting."""
+    h = people["headers"]["member"]
+    body = {"amount": 3000, "period_months": 6, "purpose": "silai machine"}
+    asked = client.post(f"/api/members/{people['her']}/loan-requests", headers=h, json=body)
+    assert asked.status_code == 200, asked.text
+    assert asked.json()["line"]["speak"] and asked.json()["request"]["status"] == "draft"
+    said = client.post(f"/api/loans/requests/{asked.json()['request']['id']}/answer", headers=h, json={"said": "haan"})
+    assert said.json()["status"] == "requested"
+    listed = client.get("/api/loans/requests", headers=people["headers"]["bookkeeper"]).json()
+    assert asked.json()["request"]["id"] in [r["id"] for r in listed]
+    other = client.post(f"/api/members/{people['other']}/loan-requests", headers=h, json=body)
+    assert (other.status_code, other.json()["error"]["code"]) == (403, "not_allowed")
+
+
 def test_only_a_crp_or_bookkeeper_creates_a_group_profile(client, people):
     for role, refused in (("member", True), ("president", True), ("crp", False), ("bookkeeper", False)):
         r = client.post("/api/groups", headers=people["headers"][role], json={"kind": "vo", "name": f"VO {role}"})

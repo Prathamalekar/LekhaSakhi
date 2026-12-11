@@ -40,3 +40,12 @@ def extractor_for(settings: Settings):
     from .providers.gemini import GeminiExtractor
     return GeminiExtractor(settings.gemini_api_key, settings.gemini_model, settings.voice_timeout_seconds,
                            settings.gemini_fallback_model)
+
+
+def router_for(settings: Settings):
+    """Gemini picks the screen her sentence asks for, whenever its key is set: it never sees money."""
+    if settings.status("gemini") != READY:
+        return None
+    from .providers.gemini import GeminiExtractor
+    return GeminiExtractor(settings.gemini_api_key, settings.gemini_model, settings.voice_timeout_seconds,
+                           settings.gemini_fallback_model)

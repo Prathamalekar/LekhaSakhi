@@ -2,17 +2,37 @@
 // backend/app/voice/parse/intents.py. Each runs only when the app waits for that kind of answer,
 // so "haan" is never read as an amount and "पाँच सौ" never as a yes.
 import { fieldOf, MAX_AMOUNT, type Field } from './amounts'
-import { lexiconWords, tokenize } from './normalize'
+import { language } from '../preferences'
+import { lexiconWords, tokenize, wordSet } from './normalize'
 import { findNumbers } from './numbers'
 
 export const MAX_CASH = 10_00_000     // the cash count is a whole meeting's money
 
-/** 'haan', 'हाँ जी', 'theek hai' -> yes; 'nahi', 'जी नहीं', 'सही नहीं है' -> no; both or neither -> null. */
-export function yesNo(text: string): 'yes' | 'no' | null {
+type AnswerKey = 'yes' | 'no' | 'negatable' | 'unsure'
+const PACKS = import.meta.glob<Partial<Record<AnswerKey, string>>>('../lang/*/lexicon.json', { eager: true, import: 'default' })
+const answerSets = new Map<string, Set<string>>()
+
+/** Hindi's words, and her language's too when she speaks another ("हो", "नाही"): she may answer in either. */
+function answerWords(key: AnswerKey, lang: string): Set<string> {
+  const id = `${lang}:${key}`
+  let set = answerSets.get(id)
+  if (!set) {
+    const hindi = key === 'unsure' ? wordSet('पता|pata') : lexiconWords(key)   // "पता नहीं": "I don't know"
+    const extra = lang === 'hi' ? undefined : PACKS[`../lang/${lang}/lexicon.json`]?.[key]
+    set = extra ? new Set([...hindi, ...wordSet(extra)]) : hindi
+    answerSets.set(id, set)
+  }
+  return set
+}
+
+/** 'haan', 'हाँ जी', 'theek hai' -> yes; 'nahi', 'जी नहीं', 'सही नहीं है' -> no; both or neither -> null.
+ *  In Marathi (her language unless `lang` says) also 'हो', 'होय' -> yes; 'नाही', 'नको', 'बरोबर नाही' -> no. */
+export function yesNo(text: string, lang: string = language()): 'yes' | 'no' | null {
   let tokens = tokenize(text)
-  const yesWords = lexiconWords('yes'), noWords = lexiconWords('no')
-  // "पता नहीं" means "I don't know", not "no": ask again.
-  if (tokens.some((t, i) => (t === 'पता' || t === 'pata') && i + 1 < tokens.length && noWords.has(tokens[i + 1]))) return null
+  const yesWords = answerWords('yes', lang), noWords = answerWords('no', lang)
+  // "पता नहीं" / "माहीत नाही" means "I don't know", not "no": ask again.
+  const unsure = answerWords('unsure', lang)
+  if (tokens.some((t, i) => unsure.has(t) && i + 1 < tokens.length && noWords.has(tokens[i + 1]))) return null
   const honorific = lexiconWords('honorific')
   if (tokens.length > 1) {
     const kept = tokens.filter((t) => !honorific.has(t))
@@ -21,8 +41,8 @@ export function yesNo(text: string): 'yes' | 'no' | null {
   const yes = tokens.flatMap((t, i) => (yesWords.has(t) ? [i] : []))
   const no = tokens.flatMap((t, i) => (noWords.has(t) ? [i] : []))
   if (yes.length && no.length) {
-    // "सही नहीं" / "ठीक नहीं" = "not right"; "हाँ नहीं" stays unclear.
-    const negatable = lexiconWords('negatable')
+    // "सही नहीं" / "ठीक नहीं" / "बरोबर नाही" = "not right"; "हाँ नहीं" stays unclear.
+    const negatable = answerWords('negatable', lang)
     return yes.some((y) => no.some((n) => n === y + 1 && negatable.has(tokens[y]))) ? 'no' : null
   }
   if (yes.length) return 'yes'

@@ -10,32 +10,46 @@ from __future__ import annotations
 from functools import lru_cache
 
 from .amounts import MAX_AMOUNT, field_of
-from .normalize import lexicon, tokenize, word_set
+from .normalize import DEFAULT_LANGUAGE, lexicon, tokenize, word_set
 from .numbers import find_numbers
 
 YES, NO = "yes", "no"
 MAX_CASH = 10_00_000  # the cash count is a whole meeting's money, so allow more than one payment
 
 
-@lru_cache(maxsize=1)
-def _words(key: str) -> frozenset[str]:
-    return word_set(lexicon()[key])
+UNSURE = "पता|pata"   # "पता नहीं": "I don't know", not "no"
 
 
-def yes_no(text: str) -> str | None:
-    """'haan', 'हाँ जी', 'theek hai' -> yes. 'nahi', 'जी नहीं', 'सही नहीं है' -> no. Both or neither -> None."""
+@lru_cache(maxsize=32)
+def _words(key: str, lang: str = DEFAULT_LANGUAGE) -> frozenset[str]:
+    """Hindi's words, and her language's too when she speaks another ("हो", "नाही"): she may answer in either."""
+    words = word_set(lexicon().get(key, UNSURE if key == "unsure" else ""))
+    if lang != DEFAULT_LANGUAGE:
+        words |= word_set(lexicon(lang).get(key, ""))
+    return words
+
+
+def yes_no(text: str, lang: str | None = None) -> str | None:
+    """'haan', 'हाँ जी', 'theek hai' -> yes. 'nahi', 'जी नहीं', 'सही नहीं है' -> no. Both or neither -> None.
+    In Marathi (her language, core.language, unless `lang` says) also 'हो', 'होय' -> yes; 'नाही', 'नको',
+    'बरोबर नाही' -> no."""
+    from ...core.language import current
+
+    lang = lang or current()
     tokens = tokenize(text)
-    # "पता नहीं" / "pata nahi" means "I don't know", not "no": ask again.
-    if any(t in ("पता", "pata") and i + 1 < len(tokens) and tokens[i + 1] in _words("no") for i, t in enumerate(tokens)):
+    yes_words, no_words = _words("yes", lang), _words("no", lang)
+    # "पता नहीं" / "माहीत नाही" means "I don't know", not "no": ask again.
+    unsure = _words("unsure", lang)
+    if any(t in unsure and i + 1 < len(tokens) and tokens[i + 1] in no_words for i, t in enumerate(tokens)):
         return None
     honorific = _words("honorific")
     if len(tokens) > 1:
         tokens = [t for t in tokens if t not in honorific] or tokens[:1]  # जी counts only on its own
-    yes = [i for i, t in enumerate(tokens) if t in _words("yes")]
-    no = [i for i, t in enumerate(tokens) if t in _words("no")]
+    yes = [i for i, t in enumerate(tokens) if t in yes_words]
+    no = [i for i, t in enumerate(tokens) if t in no_words]
     if yes and no:
-        # "सही नहीं" / "ठीक नहीं" = "not right". "हाँ नहीं" stays ambiguous: ask again.
-        negatable = _words("negatable")
+        # "सही नहीं" / "ठीक नहीं" / "बरोबर नाही" = "not right". "हाँ नहीं" stays ambiguous: ask again.
+        negatable = _words("negatable", lang)
         if any(n == y + 1 and tokens[y] in negatable for y in yes for n in no):
             return NO
         return None

@@ -208,6 +208,11 @@ def render(lang: str) -> dict[Path, str]:
     }
 
 
+# Short answers in any language, Hindi among them: she may answer in either.
+ANSWERS = ("हो", "होय ताई", "हो बरोबर आहे", "बरोबर आहे", "चालेल", "नाही", "नको", "बरोबर नाही", "चूक आहे", "माहीत नाही",
+           "हाँ", "हाँ जी", "nahi", "ho", "nako", "पाचशे", "हो नाही", "पता नहीं", "नहीं हो पाया", "ठीक है", "सही नहीं")
+
+
 def render_spoken(lang: str) -> dict[Path, str]:
     """A language the phone speaks but does not parse yet: its number words and months (lexicon),
     its phone phrases once they exist, and the server's number words to check the phone's against."""
@@ -223,6 +228,7 @@ def render_spoken(lang: str) -> dict[Path, str]:
         with speaking(lang):
             days = ("2026-01-01", "2026-02-28", "2026-12-08", "2027-07-31")
             fixture["dates"] = [[d, asdict(date_line(d))] for d in days]
+            fixture["yes_no"] = [[text, yes_no(text, lang)] for text in ANSWERS]
         all_phrases = json.loads(phrases_file(lang).read_text(encoding="utf-8"))
         files[FRONTEND_LANG / lang / "phrases.json"] = dump(
             {k: v for k, v in all_phrases.items() if k.startswith(PHONE_PHRASE_PREFIXES) or k in PHONE_PHRASES})

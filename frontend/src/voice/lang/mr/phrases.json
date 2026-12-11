@@ -1,0 +1,662 @@
+{
+ "agenda_group_due": {
+  "speak": "Group-ला {amount}-ला {institution} rupees loan म्हणून pay करायचे आहेत.",
+  "show": "Group-la {amount}-la {institution} rupees loan mhanun pay karayache ahet."
+ },
+ "agenda_loan_request": {
+  "speak": "{name} G's-चा {amount} rupees-चा loan-साठी, {purpose}-साठी, decision-साठी application.",
+  "show": "{name} G's-cha {amount} rupees-cha loan-sathi, {purpose}-sathi, decision-sathi application."
+ },
+ "agenda_next_meeting": {
+  "speak": "पुढची meeting {date} वर असेल.",
+  "show": "Pudhchi meeting {date} var asel."
+ },
+ "agenda_notes_pending": {
+  "speak": "{date}-चे meeting notes अजून final नाहीत.",
+  "show": "{date}-che meeting notes ajun final nahit."
+ },
+ "agenda_settlement": {
+  "speak": "{name} चा account अजून settle झालेला नाही.",
+  "show": "{name} cha account ajun settle zhalela nahi."
+ },
+ "agenda_unsealed": {
+  "speak": "{date}-ची meeting अजून confirm झालेली नाही.",
+  "show": "{date}-chi meeting ajun confirm zaleli nahi."
+ },
+ "cash_count_mismatch": {
+  "speak": "Notes-ची sum stated amount-शी match होत नाही.",
+  "show": "Notes-chi sum stated amount-shi match hot nahi."
+ },
+ "cash_count_needed": {
+  "speak": "तुम्हाला मिळालेला amount सांगा.",
+  "show": "Tumhala milalele amount sanga."
+ },
+ "cash_differs": {
+  "speak": "तुम्ही {counted} म्हणाला होता, ते {expected} असायला हवे. फरक {difference} rupees आहे.",
+  "show": "Tumhi {counted} mhanala hota, te {expected} asayla have. Pharak {difference} Rs. chhe."
+ },
+ "cash_matches": {
+  "speak": "Account settle झाले आहे.",
+  "show": "Account settle zale ahe."
+ },
+ "cash_reason_noted": {
+  "speak": "{difference} rupees-च्या difference-चे कारण नोंदवले आहे.",
+  "show": "{difference} Rs.-chya difference-che karan nodavle ahe."
+ },
+ "cash_unknown_note": {
+  "speak": "मला note ओळखला नाही.",
+  "show": "Mulatah note olkhala nahi."
+ },
+ "close_meeting": {
+  "speak": "आज एकूण {total} amount collect झाला आहे. Khajanchi जी, cash count केल्यानंतर please बोला.",
+  "show": "Aaj mothe {total} amount collect zala ahe. Khajanchi ji, cash count kelaynantar please bola."
+ },
+ "consent_language": {
+  "speak": "ही अजून एक language नाहीये.",
+  "show": "Hee ajun ek language nahiye."
+ },
+ "consent_missing": {
+  "speak": "ते अजून या work-साठी consent घेण्याच्या position-मध्ये नाहीत.",
+  "show": "Te ajun ya work-sathi consent ghenyachya position-madhye nahit."
+ },
+ "consent_not_given": {
+  "speak": "यासाठी काहीही prior agreement नाही.",
+  "show": "Yasathi kahihi prior agreement nahi."
+ },
+ "consent_not_yes": {
+  "speak": "Clear, नाही, मी ऐकलं नाही, म्हणून मी तुमचा agreement घेतला नाही.",
+  "show": "Clear, nahi, mi aikla nahi, mhanun mi tumacha agreement ghetla nahi."
+ },
+ "consent_notice": {
+  "speak": "तुमची information group-च्या records-साठी store केली जाईल आणि ती फक्त India-मध्येच राहील. तुमचा deposit फक्त तुम्हाला credit होईल. तुम्ही consent केव्हाही withdraw करू शकता. तुम्हाला खाली काम करायला comfortable आहे का? हो की नाही?",
+  "show": "Tumachi information group-chya records-sathi store keli jail ani ti fakt India-madhye-ch rahil. Tumacha deposit fakt tumhala credit hoil. Tumhi consent kevhahi withdraw karu shakta. Tumhala khali kaam karayla comfortable ahe ka? Ho key nahi?"
+ },
+ "consent_notice_old": {
+  "speak": "Ground change झाला आहे. कृपया new statement repeat करा.",
+  "show": "Ground change zala ahe. Kripya new statement repeat kara."
+ },
+ "consent_purpose_aadhaar_check": {
+  "speak": "Aadhaar-ने face किंवा thumb check करणे. Aadhaar number store केला जाणार नाही.",
+  "show": "Aadhaar-ne face athva thumb check karne. Aadhaar number store kela jaanar nahi."
+ },
+ "consent_purpose_income_for_loans": {
+  "speak": "Loan-साठी तुमचे income track करा.",
+  "show": "Loan-sathi tumache income track kara."
+ },
+ "consent_purpose_keep_records": {
+  "speak": "Group Accounts: तुमचे नाव, जन्मतारीख आणि तुमच्याकडे असलेल्या loan-चा type.",
+  "show": "Group Accounts: Tumache naav, janmatarikh ani tumachyakade aslelya loan-cha type."
+ },
+ "consent_purpose_share_with_federation": {
+  "speak": "Village Organization आणि Union-ला accounts दाखवत आहे.",
+  "show": "Village organization ani union-la accounts dakhavat ahe."
+ },
+ "consent_purpose_share_with_lokos": {
+  "speak": "Government-च्या LOCS-मध्ये accounts submit करण्यासाठी.",
+  "show": "Government-chya LOCs-madhye accounts submit karnyasathi."
+ },
+ "consent_purpose_unknown": {
+  "speak": "हे consent-चे काम नाही.",
+  "show": "He consent-che kaam nahi."
+ },
+ "consent_purpose_voice_match": {
+  "speak": "तुमचा voice recognize करण्यासाठी आहे. हे help आहे, payoff नाही.",
+  "show": "Tumacha voice recognize karnyasathi ahe. He help hai, payoff nahi."
+ },
+ "consent_purpose_voice_transcripts": {
+  "speak": "Meeting-मध्ये notes घ्या.",
+  "show": "Meeting-madhye notes ghya."
+ },
+ "consent_purpose_whatsapp_receipts": {
+  "speak": "आम्ही तुम्हाला WhatsApp वर receipt पाठवू.",
+  "show": "Amhi tumhala WhatsApp var receipt pathavu."
+ },
+ "dues_instalment": {
+  "speak": "Installment {amount} rupees",
+  "show": "Installment {amount} Rs."
+ },
+ "dues_name": {
+  "speak": "{name} G",
+  "show": "{name} G"
+ },
+ "dues_nothing": {
+  "speak": "आज काही देण्यासारखे नाही",
+  "show": "Aaj kahi denyasarkhe nahi"
+ },
+ "dues_total": {
+  "speak": "Total {amount}-Rupees",
+  "show": "Total {amount}-Rupees"
+ },
+ "explain_extra_kisht_to_bachat": {
+  "speak": "EMI loan-पेक्षा जास्त असल्यामुळे, extra amount savings-मध्ये set aside केला जाईल.",
+  "show": "EMI loan-peksha jast aslyamule, extra amount savings-madhye set aside kela jail."
+ },
+ "explain_no_loan_kisht_to_bachat": {
+  "speak": "{name}-कडे loan नाहीये, त्यामुळे entire amount save होईल.",
+  "show": "{name}-kade loan nahiye, tyamule entire amount save hoil."
+ },
+ "group_tx_amount": {
+  "speak": "तुम्ही मला amount सांगाल का?",
+  "show": "Tumhi mala amount sangal ka?"
+ },
+ "group_tx_bank_deposit": {
+  "speak": "Bank-मध्ये Rs.{amount} deposit केले आहे.",
+  "show": "Bank-madhye Rs.{amount} deposit kele ahe."
+ },
+ "group_tx_bank_withdrawal": {
+  "speak": "Bank-मधून {amount} withdraw केले.",
+  "show": "Bank-madhun {amount} withdraw kel."
+ },
+ "group_tx_expense": {
+  "speak": "Group-चा cost {amount} rupees: {purpose} rupees आहे.",
+  "show": "Group-cha cost {amount} rupees: {purpose} rupees ahe."
+ },
+ "group_tx_institution": {
+  "speak": "कोणाला दिले होते: Village Organization की Community Union?",
+  "show": "Konala dile hote: Village Organization ki Community Union?"
+ },
+ "group_tx_interest": {
+  "speak": "Interest principal amount-पेक्षा जास्त असू शकत नाही.",
+  "show": "Interest principal amount-peksha jast ho shakat nahi."
+ },
+ "group_tx_kind": {
+  "speak": "मला हे transaction नीट समजले नाही.",
+  "show": "Mala he transaction neet samajhle nahi."
+ },
+ "group_tx_mode": {
+  "speak": "Cash, bank, किंवा online, please go ahead.",
+  "show": "Cash, bank, athva online, please go ahead."
+ },
+ "group_tx_no_loan": {
+  "speak": "त्या group name-वर जास्त debt नाहीये.",
+  "show": "Tya group name-var jast debt nahiye."
+ },
+ "group_tx_not_enough": {
+  "speak": "माझ्या account-मध्ये exact amount नाहीये.",
+  "show": "Majhya account-madhye exact amount nahiye."
+ },
+ "group_tx_not_pending": {
+  "speak": "ही transaction आधीच decided झाली आहे.",
+  "show": "Hee transaction aadhich decided zali ahe."
+ },
+ "group_tx_other_receipt": {
+  "speak": "Group-चे earnings {amount} rupees आणि {purpose} rupees आहेत.",
+  "show": "Group-che earnings {amount} rupees ani {purpose} rupees ahet."
+ },
+ "group_tx_purpose": {
+  "speak": "या पैशाचा purpose काय आहे ते सांगा.",
+  "show": "Ya paishacha purpose kay ahe te sanga."
+ },
+ "group_tx_unknown": {
+  "speak": "ही transaction सापडली नाही.",
+  "show": "Hee transaction sapadli nahi."
+ },
+ "group_tx_vo_repayment": {
+  "speak": "{institution} ते {amount} rupees, {interest} rupees interest सह.",
+  "show": "{institution} te {amount} rupees, {interest} rupees interest sah."
+ },
+ "maybe_heard": {
+  "speak": "मला वाटतं मी {heard} ऐकलं असेल. हे बरोबर आहे का?",
+  "show": "Mala vatata mi {heard} aikla asel. He sathi ha khara ahe ka?"
+ },
+ "me_add_passkey": {
+  "speak": "Permissions देण्यासाठी phone-वर तुमचा thumb swipe करा.",
+  "show": "Permissions deny karnyasathi phone-var tumacha thumb swipe kara."
+ },
+ "me_dividend": {
+  "speak": "तुमचा dividend payout {amount} rupees आहे.",
+  "show": "Tumacha dividend payout {amount} Rs. chhe."
+ },
+ "me_fines_due": {
+  "speak": "Due penalty amount {amount} आहे.",
+  "show": "Due penalty amount {amount} chhe."
+ },
+ "me_help_approvals": {
+  "speak": "हे proposals तुमच्या approval-साठी आहेत. पहिले ऐका, मग yes किंवा no decide करा आणि तुमचा thumb इथे ठेवा.",
+  "show": "He proposals aaplya approval-sathi ahet. Pahile aika, mag yes athva no decide kara ani tumacha thumb ithe theva."
+ },
+ "me_help_federation": {
+  "speak": "तुमच्या Gram Sangathan-च्या groups-चा status हा आहे: Savings, Credit, Warnings आणि CIF Demands. कोणत्याही line-ला touch करणाऱ्या line ऐका.",
+  "show": "Tumachya Gram Sangathan-chya groups-cha status ha ahe: Savings, Credit, Warnings ani CIF Demands. Konatyahi line-la touch karnaaraya line aika."
+ },
+ "me_help_goals": {
+  "speak": "तुमचे savings goals हे आहेत. नवीन goal सांगा: तुमच्या daughter-च्या education-साठी five years-मध्ये fifty thousand.",
+  "show": "Tumache savings goals he ahet. Naya goal sanga: Tumachya daughter-chya education-sathi five years-madhye fifty thousand."
+ },
+ "me_help_income": {
+  "speak": "हे basically एक spending आणि income journal आहे. हे एकमेव तुम्हाला दिसेल.",
+  "show": "He basically ek spending ane income journal chhe. He ekmev tumhala disel."
+ },
+ "me_help_khata": {
+  "speak": "हे तुमचे account आहे. कोणताही amount touch करा, तुम्हाला फक्त ऐकू येईल.",
+  "show": "He aapke account chhe. Konatahhi amount touch kara, tumhala fakt aiku yeil."
+ },
+ "me_help_loan": {
+  "speak": "तुमचे outstanding loans हे आहेत:. - Amount Due:. - Due Date:. तुम्हाला new loan हवा असल्यास, loan-साठी request करा आणि press करा.",
+  "show": "Tumache outstanding loans he ahet:. - Amount Due:. - Due Date:. Tumhala new loan hava aslyas, loan-sathi request kara ani press kara."
+ },
+ "me_help_privacy": {
+  "speak": "इथे, बघा कोणत्या purpose-साठी information घेतली जाते. तुम्ही कोणतेही permissions withdraw करू शकता.",
+  "show": "Ethe, bagha konatya purpose-sathi information ghetli jate. Tumhi kontehi permissions withdraw karu shakta."
+ },
+ "me_help_schemes": {
+  "speak": "हे government schemes आहेत जे तुम्हाला मदत करू शकतात. Bank किंवा office-कडून decision घेतला जाईल.",
+  "show": "He government schemes ahet je tumhala madat karu shaktat. Bank athava office-kadun decision ghetla jail."
+ },
+ "me_help_settings": {
+  "speak": "इथे language, voice speed आणि text size change करा.",
+  "show": "Ethe language, voice speed ani text size change kara."
+ },
+ "me_interest_due": {
+  "speak": "Interest remaining {amount} आहे.",
+  "show": "Interest remaining {amount} hai."
+ },
+ "me_late": {
+  "speak": "{days} days, {amount} rupees due आहेत.",
+  "show": "{days} days, {amount} rupees due ahet."
+ },
+ "me_loan_ask_dropped": {
+  "speak": "ठीक आहे, मी application पाठवलेली नाही.",
+  "show": "Theek ahe, mi application pathawali nahi."
+ },
+ "me_loan_ask_haan": {
+  "speak": "हे बरोबर असेल तर yes म्हणा; नाहीतर no म्हणा.",
+  "show": "He samat hoil tar yes mhana; nahitar no mhana."
+ },
+ "me_loan_ask_sent": {
+  "speak": "तुमचा application group-मध्ये submit झाला आहे. Group पुढच्या meeting-मध्ये decide करेल.",
+  "show": "Tumacha application group-madhye submit zala ahe. Group pudhchya meeting-madhye decide karel."
+ },
+ "me_loan_left": {
+  "speak": "या loan-चा cash balance {amount} आहे.",
+  "show": "Ya loan-cha cash balance {amount} chhe."
+ },
+ "me_loan_opening": {
+  "speak": "Loan Restatulation: {amount} rupees outstanding आहेत. त्याचे installments सध्या app-मध्ये नाहीत.",
+  "show": "Loan Restatulation: {amount} rupees outstanding ahet. Tyache installments sadhya app-madhye nahit."
+ },
+ "me_next_instalment": {
+  "speak": "पुढचा installment {date} rupees, {amount} आहे.",
+  "show": "Pudhcha installment {date} rupees, {amount} hahe."
+ },
+ "me_no_instalment": {
+  "speak": "या loan-साठी कोणतेही outstanding loans नाहीत.",
+  "show": "Ya loan-sathi kontehi outstanding loans nahit."
+ },
+ "me_nothing_to_approve": {
+  "speak": "तुमच्या approval-साठी आमच्याकडे अजून कोणतेही proposals नाहीत.",
+  "show": "Tumachya approval-sathi amachyakade ajun kontehi proposals nahit."
+ },
+ "me_offline": {
+  "speak": "Internet नाहीये. काल रात्री dinner-मध्ये काय होते ते दाखवत आहे.",
+  "show": "Internet nahiye. Kal ratri dinner-madhye kay hote te dakhavat ahe."
+ },
+ "me_savings_voluntary": {
+  "speak": "Saving: तुमच्या preference-नुसार rupees-मध्ये {amount}.",
+  "show": "Saving: Aapkya preference-nusar rupees-madhye {amount}."
+ },
+ "me_voice_sample": {
+  "speak": "मी या speed-ने बोलेन.",
+  "show": "Mi ya speed-ne bollen."
+ },
+ "meeting_proposals_waiting": {
+  "speak": "मी cash मोजले. Approval-ची वाट पाहत असलेल्या खालील proposals review करा.",
+  "show": "Mi cash mojle. Approval-chi vat pahat aslelya niche proposals review kara."
+ },
+ "notes_remove_or_correct": {
+  "speak": "मी ते remove करू की correct करू?",
+  "show": "Mi te remove karu ki correct karu?"
+ },
+ "one_at_a_time": {
+  "speak": "तुम्ही त्या एक एक करून पहा.",
+  "show": "Tumhi tya ek ek karun paha."
+ },
+ "proposal_already_decided": {
+  "speak": "हा proposal आधीच decide झाला आहे.",
+  "show": "Ha proposal aadhich decide zala ahe."
+ },
+ "proposal_changed": {
+  "speak": "हा proposal change झाला आहे, तो approve होऊ शकत नाही.",
+  "show": "Ha proposal change zala ahe, to approve hou shakat nahi."
+ },
+ "proposal_correction": {
+  "speak": "{name} G चा entry cancel करा, जो Rs. {amount} चा आहे. कारण: {reason}.",
+  "show": "{name} G cha entry cancel kara, jo Rs. {amount} cha ahe. Kaaran: {reason}."
+ },
+ "proposal_correction_to": {
+  "speak": "{name} G ची entry {amount} rupees पर्यंत {new} rupees पर्यंत change करायची आहे का? कारण: {reason}",
+  "show": "{name} G chi entry {amount} Rs. paryant {new} Rs. paryant change karaychi ahe ka? Kaaran: {reason}"
+ },
+ "proposal_cutoff": {
+  "speak": "{date} cut-off साठी: {members} members, total savings {savings}, loans {loan}, previous income {earnings}. CRP आणि two officers investigate करतील.",
+  "show": "{date} cut-off sathi: {members} members, total savings {savings}, loans {loan}, previous income {earnings}. CRP ani two officers investigate karenga."
+ },
+ "proposal_data_erasure": {
+  "speak": "{name} G's personal information कायमचे erase केली जाईल: Name, Phone, Identity, Nominee आणि त्यांचे spoken words. पैसे account केले जातील.",
+  "show": "{name} G's personal information kayamche erase keli jail: Name, Phone, Identity, Nominee ani tyanche spoken words. Paise account kelale jatil."
+ },
+ "proposal_deposit": {
+  "speak": "माझ्या {name} savings account-मध्ये {amount} deposit करा.",
+  "show": "Majhya {name} savings account-madhye {amount} deposit kara."
+ },
+ "proposal_loan": {
+  "speak": "{amount} ने denote केलेला {name} G-साठी Loan.",
+  "show": "{amount} ne denote kelela {name} G-sathi Loan."
+ },
+ "proposal_loan_reschedule": {
+  "speak": "{name} G चा बाकीचे {amount} रुपये चा कर्ज की नवी किश्त्या, {months} महिन्यात.",
+  "show": "{name} G cha bakiche {amount} rupaye cha karj ki navi kishtya, {months} mahinyat."
+ },
+ "proposal_loan_write_off": {
+  "speak": "{name} G चे remaining dues, जे {amount} rupees आहेत, ते waive off करा.",
+  "show": "{name} G che remaining dues, je {amount} rupees ahet, te waive off kara."
+ },
+ "proposal_meeting_open": {
+  "speak": "{number} सह meeting number {date} start करा.",
+  "show": "{number} sah meeting number {date} start kara."
+ },
+ "proposal_meeting_seal": {
+  "speak": "Close meeting number {number}. आजचा total amount {total} rupees आहे आणि calculated cash {counted} rupees आहे.",
+  "show": "Close meeting number {number}. Aajcha total amount {total} rupees ahe ani calculated cash {counted} rupees ahe."
+ },
+ "proposal_not_approved": {
+  "speak": "हा proposal अजून approved झालेला नाही.",
+  "show": "Ha proposal ajun approved hoilela nahi."
+ },
+ "proposal_office_bearers": {
+  "speak": "New office bearers: President {president}, Secretary {secretary}, Treasurer {treasurer}.",
+  "show": "New office bearers: President {president}, Secretary {secretary}, Treasurer {treasurer}."
+ },
+ "proposal_pause_money": {
+  "speak": "4. Group-चे funding आत्ता stop करा.",
+  "show": "4. Group-che funding atta stop kara."
+ },
+ "proposal_recovery": {
+  "speak": "माझा {name}-चा lost phone replace करायचा आहे. त्यांची सगळी old keys cancel होतील. Reason: {reason}.",
+  "show": "Mazha {name}-cha lost phone replace karaycha ahe. Tyanchi sagli old keys cancel hotil. Reason: {reason}."
+ },
+ "proposal_resume_money": {
+  "speak": "Group-चे पैसे restart करा.",
+  "show": "Group-che paise restart kara."
+ },
+ "proposal_revoke_device": {
+  "speak": "{name} G मधून phone काढत आहे. Reason: {reason}.",
+  "show": "{name} G-madhun phone kadhat ahe. Reason: {reason}."
+ },
+ "proposal_settlement": {
+  "speak": "{name} G's final calculation: Savings आणि profit {savings} rupees, balance {owed} rupees, त्याला {net} rupees मिळतील.",
+  "show": "{name} G's final calculation: Savings ani profit {savings} rupees, balance {owed} rupees, tyala {net} rupees miltil."
+ },
+ "proposal_status_approved": {
+  "speak": "ते approved झाले आहे.",
+  "show": "Te approved zhale ahe."
+ },
+ "proposal_status_cancelled": {
+  "speak": "Motion dismiss झाला आहे.",
+  "show": "Motion dismiss zala ahe."
+ },
+ "proposal_status_draft": {
+  "speak": "Member-चा yes wait करत आहे.",
+  "show": "Member-cha yes wait karat ahe."
+ },
+ "proposal_status_executed": {
+  "speak": "ते approved झाले आणि record झाले.",
+  "show": "Te approved zhale ani record zhale."
+ },
+ "proposal_status_expired": {
+  "speak": "Time's up, proposal cancelled आहे.",
+  "show": "Time's up, proposal cancelled ahe."
+ },
+ "proposal_status_failed": {
+  "speak": "ते होऊ शकले नाही.",
+  "show": "Te ho sakle nahi."
+ },
+ "proposal_status_failed_because": {
+  "speak": "{reason} मिळू शकत नाही:",
+  "show": "{reason} milu shakat nahi:"
+ },
+ "proposal_status_rejected": {
+  "speak": "ते approved झाले नाही.",
+  "show": "Te approved zhale nahi."
+ },
+ "proposal_status_rejected_because": {
+  "speak": "ते approved झाले नाही. कारण: {reason}",
+  "show": "Te approved zhale nahi. Kaaran: {reason}"
+ },
+ "proposal_unknown": {
+  "speak": "हा proposal accept झाला नाही.",
+  "show": "Ha proposal accept zala nahi."
+ },
+ "proposal_withdrawal": {
+  "speak": "{name} G's savings-मधून परतलेले Rupees {amount}.",
+  "show": "{name} G's savings-madhun paratlela Rs. {amount}."
+ },
+ "proposal_withdrawal_typed": {
+  "speak": "{savings} ते {amount} पर्यंतचे Rupees {name} return.",
+  "show": "{savings} te {amount} paryantche Rupees {name} return."
+ },
+ "rb_draft_request": {
+  "speak": "{name} G, {what} {amount} Rupees. ते बरोबर आहे का?",
+  "show": "{name} G, {what} {amount} Rupees. Te thik chhe ka?"
+ },
+ "rb_fine": {
+  "speak": "Fine {amount} rupees",
+  "show": "Fine {amount} Rs."
+ },
+ "rb_name": {
+  "speak": "{name} G",
+  "show": "{name} G"
+ },
+ "rb_only_total": {
+  "speak": "{amount} Rupees",
+  "show": "{amount} Rupees"
+ },
+ "rb_other_separately": {
+  "speak": "Group-च्या income-मध्ये Rs. {amount} चा second amount separately लिहा.",
+  "show": "Group-chya income-madhye Rs. {amount} cha second amount separately likh."
+ },
+ "rb_question": {
+  "speak": "ते बरोबर आहे का?",
+  "show": "Te thik chhe ka?"
+ },
+ "rb_repayment": {
+  "speak": "Installment {amount} rupees",
+  "show": "Installment {amount} Rs."
+ },
+ "rb_total": {
+  "speak": "Total {amount}-Rupees",
+  "show": "Total {amount}-Rupees"
+ },
+ "rb_voluntary_note": {
+  "speak": "त्यात {amount} rupees ची voluntary savings आहे.",
+  "show": "Tyat {amount} rupees chi voluntary savings ahe."
+ },
+ "rb_what_loan": {
+  "speak": "Lon",
+  "show": "Lon"
+ },
+ "rb_what_withdrawal": {
+  "speak": "Savings withdrawal",
+  "show": "Savings withdrawal"
+ },
+ "route_ask": {
+  "speak": "तुम्ही पुढे जाऊन मला सांगा की तुम्हाला काय करायचे आहे. Example: तुमच्या savings-बद्दल सांगा, नाहीतर मला loan हवा आहे.",
+  "show": "Tumhi pudhe jaun mala sanga ki tumhala kay karayache ahe. Example: Tumachya savings-baddal sanga, nahitar mala loan hava ahe."
+ },
+ "route_not_understood": {
+  "speak": "Sorry, मला ते नीट समजलं नाही. पुन्हा सांगा, किंवा खाली bell icon-वर tap करा.",
+  "show": "Sorry, mala te neet samajla nahi. Punha sanga, athava khali bell icon-var tap kara."
+ },
+ "route_offline_note": {
+  "speak": "माझ्याकडे internet नाहीये, त्यामुळे माझा phone स्वतःहून काही करतोय: मी screen-पर्यंतच जाऊ शकते.",
+  "show": "Majhyakade internet nahiye, tyamule majha phone swatah hun kahi kartoy: mi screen-paryantch jau shakte."
+ },
+ "route_to_approvals": {
+  "speak": "Voting: तुमच्या Passions-ना Open Doors.",
+  "show": "Voting: Aapkya Passions-na Open Doors."
+ },
+ "route_to_call": {
+  "speak": "मी तुम्हाला call करून details देईन.",
+  "show": "Mi aaplyala call karun details dein."
+ },
+ "route_to_federation": {
+  "speak": "मी village-ची situation सांगत आहे.",
+  "show": "Mi village-chi situation sangat ahe."
+ },
+ "route_to_goals": {
+  "speak": "मी तुमचे goals open करते आहे.",
+  "show": "Mi aapache goals open karte ahe."
+ },
+ "route_to_group": {
+  "speak": "Group pages open करत आहे.",
+  "show": "Group pages open karat ahe."
+ },
+ "route_to_help": {
+  "speak": "Account, loan, approval, passbook, किंवा phone, तुम्हाला कोणता हवा आहे ते सांगा.",
+  "show": "Account, loan, approval, passbook, kiva phone, tumhala konta hawa ahe te sanga."
+ },
+ "route_to_income": {
+  "speak": "मी तुमचे earnings journal open करते आहे.",
+  "show": "Mi aapache earnings journal open karte ahe."
+ },
+ "route_to_khata": {
+  "speak": "तुमचे account open करणे.",
+  "show": "Tumache account open karne."
+ },
+ "route_to_ledger": {
+  "speak": "Group-चे books उघडणे.",
+  "show": "Group-che books ughdne."
+ },
+ "route_to_loan": {
+  "speak": "मी तुमचा loan open करते आहे.",
+  "show": "Mi tumacha loan open karte ahe."
+ },
+ "route_to_loan_request": {
+  "speak": "मी loan application open करते आहे. Amount check करा आणि मग yes म्हणा.",
+  "show": "Mi loan application open karte ahe. Amount check kara ani mag yes mhanto."
+ },
+ "route_to_meeting": {
+  "speak": "मी meeting open करते आहे. Start करण्यासाठी button press करा.",
+  "show": "Mi meeting open karte ahe. Start karnyasathi button press kara."
+ },
+ "route_to_members": {
+  "speak": "Member groups open करणे.",
+  "show": "Member groups open karne."
+ },
+ "route_to_passbook": {
+  "speak": "मी तुमचा book बनवत आहे.",
+  "show": "Mi tumacha book banwat ahe."
+ },
+ "route_to_privacy": {
+  "speak": "मी तुमची consent आणि information उघडते आहे.",
+  "show": "Mi tumachi consent ani information ughadte ahe."
+ },
+ "route_to_scan": {
+  "speak": "मी QR code scanner open करते आहे.",
+  "show": "Mi QR code scanner open karte ahe."
+ },
+ "route_to_schemes": {
+  "speak": "मी तुमच्यासाठी plans open करते आहे.",
+  "show": "Mi aaplyasathi plans open karte ahe."
+ },
+ "route_to_settings": {
+  "speak": "मी language आणि voice open करते आहे.",
+  "show": "Mi language ani voice open karte ahe."
+ },
+ "sakhi_bank_loan": {
+  "speak": "Bank-कडून approximately {amount} चा loan मिळू शकेल असा estimate आहे. Bank decision घेईल.",
+  "show": "Bank-kadun approximately {amount} cha loan milu shakel asa estimate ahe. Bank decision gheil."
+ },
+ "sakhi_busy": {
+  "speak": "Sakhi आत्ता busy आहे. Please call back करा.",
+  "show": "Sakhi atta busy chhe. Please call back kara."
+ },
+ "sakhi_cannot": {
+  "speak": "माफ करा, मला ते माहित नाही. Bookkeeper-ला विचारा sister.",
+  "show": "Maaf kara, mala te mahit nahi. Bookkeeper-la vichaar sister."
+ },
+ "sakhi_group": {
+  "speak": "Group-चे total savings {savings} आणि hand-मध्ये {cash} आहेत.",
+  "show": "Group-che total savings {savings} ani hand-madhye {cash} ahet."
+ },
+ "sakhi_income": {
+  "speak": "तुमच्या diary-मध्ये {income} earnings आणि {costs} expenses दिसत आहेत.",
+  "show": "Tumachya diary-madhye {income} earnings ani {costs} expenses disat ahet."
+ },
+ "sakhi_loans": {
+  "speak": "तुमचा due loan amount {amount} आहे.",
+  "show": "Tumacha due loan amount {amount} chhe."
+ },
+ "sakhi_no_goals": {
+  "speak": "तुमचे आत्ता कोणतेही goals नाहीत. सांगा ना, तुम्ही कशासाठी saving करत आहात?",
+  "show": "Tumache aata konte goals nahit. Sanga na, tumhi kashasathi saving karat ahat?"
+ },
+ "sakhi_no_loan": {
+  "speak": "तुमचे कोणतेही outstanding loans नाहीत.",
+  "show": "Tumache kontehi outstanding loans nahit."
+ },
+ "sakhi_not_set": {
+  "speak": "Sakhi आत्ता online नाहीये. Phone स्वतःहून ते figure out करण्याचा प्रयत्न करेल.",
+  "show": "Sakhi atta online nahiye. Phone swatah hunar te figure out karnyacha prayatna karel."
+ },
+ "sakhi_opening": {
+  "speak": "ते open करतेय.",
+  "show": "Te open karte."
+ },
+ "sakhi_position": {
+  "speak": "तुमचे savings {savings} आणि loan {loan} आहे.",
+  "show": "Tumache savings {savings} ani loan {loan} ahe."
+ },
+ "sakhi_schemes": {
+  "speak": "तुम्ही {count} schemes-साठी eligible असू शकता. Bank किंवा office-कडून decision घेतला जाईल.",
+  "show": "Tumhi {count} schemes-sathi eligible asu shakta. Bank athava office-kadun decision ghetla jail."
+ },
+ "sakhi_sip": {
+  "speak": "{monthly} per month, {years} per year: market-wise, ते {low} ते {high} पर्यंत काहीही असू शकते. हे sure नाहीये, market खूप volatile असू शकते.",
+  "show": "{monthly} per month, {years} per year: market-wise, te {low} te {high} paryant kahihi asu shakte. He sure nahiye, market khub volatile ho shakte."
+ },
+ "saved": {
+  "speak": "ते registered आहे.",
+  "show": "Te registered chhe."
+ },
+ "say_correct_amount": {
+  "speak": "तुम्ही मला correct amount सांगाल का?",
+  "show": "Tumhi mala correct amount sangal ka?"
+ },
+ "too_noisy": {
+  "speak": "आवाज clear नव्हता, phone जवळ आणा आणि पुन्हा बोला.",
+  "show": "Aavaaj clear nahi hota, phone javal aana ani punha bola."
+ },
+ "turn_paid_by": {
+  "speak": "{name} G.-च्या हातात.",
+  "show": "{name} G.-chya hathat."
+ },
+ "turn_said_no": {
+  "speak": "Okay, कोणता amount चुकीचा आहे? Savings, installment किंवा penalty?",
+  "show": "Okay, konata amount gadhi chhe? Savings, installment ki penalty?"
+ },
+ "turn_say_again": {
+  "speak": "मला नीट समजले नाही. हो की नाही?",
+  "show": "Mala neet samajhle nahi. Ho key nahi?"
+ },
+ "unusual": {
+  "speak": "ही amount normal amount-पेक्षा वेगळी आहे, बरोबर ना?",
+  "show": "Hei amount normal amount-kharabe alag hai, thik hai?"
+ },
+ "voice_member_heard": {
+  "speak": "{name} G. ते बरोबर आहे का?",
+  "show": "{name} G. Te thik chhe ka?"
+ },
+ "voice_which_member": {
+  "speak": "{first} किंवा {second}? तुम्ही full name सांगाल का?",
+  "show": "{first} kimba {second}? Tumhi full name sangal ka?"
+ },
+ "voice_who_again": {
+  "speak": "तुम्ही कोणाचे नाव घेतले? तुमचे नाव पुन्हा सांगा.",
+  "show": "Tumhi konache naav ghetale? Tumache naav punha sanga."
+ },
+ "which_wrong": {
+  "speak": "कोणते amount चुकीचे आहे, savings की installment?",
+  "show": "Konte amount gairhazi chee, savings ki installment?"
+ }
+}

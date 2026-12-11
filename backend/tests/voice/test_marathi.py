@@ -16,6 +16,7 @@ from app.core.settings import Settings
 from app.main import create_app
 from app.voice import language_pack as pack_mod
 from app.voice.readback import _to_words, date_line, to_words
+from app.voice.providers.base import ProviderError
 from app.voice.translate import shield, translate_all, unshield
 
 
@@ -26,20 +27,29 @@ def _clear() -> None:
 
 
 @pytest.fixture
-def marathi(tmp_path, monkeypatch):
-    """The real packs, plus a Marathi phrase file with two lines."""
+def packs(tmp_path, monkeypatch):
+    """The real packs, with no Marathi phrases (whatever the translation has written so far)."""
     real = phrase_mod.LANG_DIR
     shutil.copytree(real / "hi", tmp_path / "hi")
     shutil.copytree(real / "mr", tmp_path / "mr")
+    (tmp_path / "mr" / "phrases.json").unlink(missing_ok=True)
+    monkeypatch.setattr(phrase_mod, "LANG_DIR", tmp_path)
+    _clear()
+    yield tmp_path
+    _clear()
+
+
+@pytest.fixture
+def marathi(packs):
+    """The real packs, plus a Marathi phrase file with two lines."""
+    tmp_path = packs
     (tmp_path / "mr" / "phrases.json").write_text(json.dumps({
         "_machine": {"checked_by": ""},
         "rb_question": {"speak": "बरोबर आहे का?", "show": "Barobar aahe ka?"},
         "rb_savings": {"speak": "बचत {amount} रुपये", "show": "Bachat {amount}"},
     }, ensure_ascii=False), encoding="utf-8")
-    monkeypatch.setattr(phrase_mod, "LANG_DIR", tmp_path)
     _clear()
-    yield tmp_path
-    _clear()
+    return tmp_path
 
 
 def test_marathi_numbers_join_the_hundreds_and_say_a_plain_hundred_as_shambhar():
@@ -50,8 +60,7 @@ def test_marathi_numbers_join_the_hundreds_and_say_a_plain_hundred_as_shambhar()
     assert to_words(4550) == "चार हज़ार पाँच सौ पचास"            # Hindi stays as it was
 
 
-def test_without_its_phrases_marathi_is_not_offered_and_a_request_for_it_gets_hindi():
-    _clear()
+def test_without_its_phrases_marathi_is_not_offered_and_a_request_for_it_gets_hindi(packs):
     assert language.spoken_languages() == ("hi",)
     assert language.chosen("mr") == "hi"
 
@@ -110,3 +119,23 @@ def test_placeholders_are_shielded_and_a_line_that_loses_one_stays_in_hindi(monk
     assert lines["rb_question"]["speak"] == "kept"                          # already there: not sent again
     assert lines["rb_name"] == {"speak": "{name} ताई", "show": "{name} tai"}
     assert skipped == ["rb_savings"]
+
+
+class RefusingSarvam(FakeSarvam):
+    """Refuses one line (400), as Sarvam does with text it cannot take."""
+
+    def translate(self, text, source, target):
+        if "मना" in text:
+            raise ProviderError("sarvam", "invalid", "sarvam: refused the request (400)")
+        assert text.strip(), "an empty line must never be sent"
+        return super().translate(text, source, target)
+
+
+def test_an_empty_line_is_copied_and_a_refused_line_stays_in_hindi_without_stopping_the_run(monkeypatch):
+    table = {"empty": {"speak": "", "show": ""}, "slot": {"speak": "{amount}", "show": "{amount}"},
+             "refused": {"speak": "मना", "show": "mana"}, "rb_name": {"speak": "{name} जी", "show": "{name} ji"}}
+    monkeypatch.setattr("app.voice.translate.phrases", lambda lang="hi": table)
+    lines, skipped = translate_all(RefusingSarvam(), "mr", {})
+    assert lines["empty"] == {"speak": "", "show": ""} and lines["slot"] == table["slot"]
+    assert lines["rb_name"] == {"speak": "{name} ताई", "show": "{name} tai"}
+    assert skipped == ["refused"] and "refused" not in lines

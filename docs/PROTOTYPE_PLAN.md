@@ -248,6 +248,9 @@ Recordings (3.1) and photos (3.2) need a person, not an agent.
     - 10b, the phone (built for speaking): read-back and phrases in her language with the same
       Hindi fallback, the phone's Marathi number words checked against the server's, `X-Language` on
       every request, and Marathi in Bhasha aur awaaz once its phrases are on the phone.
+      Marathi's 721 lines were translated on 2026-12-12 (697; the 24 Sarvam could not keep a slot in
+      stay in Hindi), waiting for a Marathi speaker's `checked_by`. In Marathi she may answer "हो",
+      "नाही", "बरोबर नाही" as well as "haan" (server and phone, the same fixtures).
     - 10c: hearing Marathi amounts (the parser, server and phone, with fixtures), then listening and
       the voice in `mr-IN` (the Android plugins are Hindi only today).
     - 10d: hardening.

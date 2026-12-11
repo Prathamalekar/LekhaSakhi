@@ -60,6 +60,8 @@ def unshield(text: str, names: list[str]) -> str | None:
 
 def translate_one(t: Translator, hindi: dict[str, str], source: str, target: str) -> dict[str, str] | None:
     shielded, names = shield(hindi["speak"])
+    if not re.sub(r"X\d+X", "", shielded).strip(" ,.।?!:-"):
+        return dict(hindi)          # nothing but slots (or empty, on purpose): the same in every language
     if len(shielded) > MAX_INPUT:
         return None
     native = t.translate(shielded, source, target)
@@ -85,6 +87,9 @@ def translate_all(t: Translator, target: str, done: dict[str, Any], *, save=None
                 line = translate_one(t, phrases(DEFAULT_LANGUAGE)[key], source, to)
                 break
             except ProviderError as exc:
+                if exc.kind == "invalid":   # Sarvam refused this one line: leave it in Hindi, go on
+                    line = None
+                    break
                 if exc.kind not in ("rate_limit", "server", "timeout") or attempt == 3:
                     raise
                 time.sleep(2 ** attempt * 5)

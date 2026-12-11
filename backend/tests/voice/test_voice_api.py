@@ -33,9 +33,12 @@ def _understand(client, meeting_id, expect, text, member_id=None, **extra):
 
 
 def test_languages_are_listed(client):
+    from app.core.language import spoken_languages
+
     langs = client.get("/api/voice/languages").json()
-    assert langs == [{"code": "hi", "name": "हिन्दी", "name_roman": "Hindi", "script": "Devanagari",
-                      "speech_code": "hi-IN", "voices": ["sakhi"], "default_voice": "sakhi"}]
+    assert langs[0] == {"code": "hi", "name": "हिन्दी", "name_roman": "Hindi", "script": "Devanagari",
+                        "speech_code": "hi-IN", "voices": ["sakhi"], "default_voice": "sakhi"}
+    assert [lang["code"] for lang in langs] == sorted(spoken_languages())     # each pack with its phrases
 
 
 def test_listen_then_understand(app, client):

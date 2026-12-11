@@ -5767,6 +5767,52 @@
         "title": "HeardOut",
         "type": "object"
       },
+      "HelpIndexOut": {
+        "properties": {
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/LessonCardOut"
+            },
+            "title": "Lessons",
+            "type": "array"
+          },
+          "screens": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Screens",
+            "type": "array"
+          },
+          "whats_new_version": {
+            "title": "Whats New Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "screens",
+          "lessons",
+          "whats_new_version"
+        ],
+        "title": "HelpIndexOut",
+        "type": "object"
+      },
+      "HelpOut": {
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "screen": {
+            "title": "Screen",
+            "type": "string"
+          }
+        },
+        "required": [
+          "screen",
+          "line"
+        ],
+        "title": "HelpOut",
+        "type": "object"
+      },
       "IncomeAndExpenditureOut": {
         "description": "IncomeAndExpenditure(start: 'date', end: 'date', income: 'list[StatementLine]', expenditure: 'list[StatementLine]')",
         "properties": {
@@ -6195,6 +6241,58 @@
           "balance"
         ],
         "title": "LedgerRow",
+        "type": "object"
+      },
+      "LessonCardOut": {
+        "properties": {
+          "picture": {
+            "title": "Picture",
+            "type": "string"
+          },
+          "title": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic",
+          "picture",
+          "title"
+        ],
+        "title": "LessonCardOut",
+        "type": "object"
+      },
+      "LessonOut": {
+        "properties": {
+          "picture": {
+            "title": "Picture",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PhraseOut"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "title": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic",
+          "picture",
+          "title",
+          "steps"
+        ],
+        "title": "LessonOut",
         "type": "object"
       },
       "LoanAccount": {
@@ -8397,6 +8495,23 @@
           "notes"
         ],
         "title": "NoteCorrectedOut",
+        "type": "object"
+      },
+      "NoteOut": {
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "line"
+        ],
+        "title": "NoteOut",
         "type": "object"
       },
       "NotesOut": {
@@ -13670,6 +13785,27 @@
         "title": "VoiceprintOut",
         "type": "object"
       },
+      "WhatsNewOut": {
+        "properties": {
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/NoteOut"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "notes"
+        ],
+        "title": "WhatsNewOut",
+        "type": "object"
+      },
       "WithdrawIn": {
         "properties": {
           "said": {
@@ -17083,6 +17219,151 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/api/v1/help": {
+      "get": {
+        "operationId": "help_index",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpIndexOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Index"
+      }
+    },
+    "/api/v1/help/lessons/{topic}": {
+      "get": {
+        "description": "`lesson`: a short spoken lesson, step by step, with its picture.",
+        "operationId": "help_one_lesson",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "topic",
+            "required": true,
+            "schema": {
+              "title": "Topic",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LessonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One Lesson"
+      }
+    },
+    "/api/v1/help/screens/{screen}": {
+      "get": {
+        "description": "`help_here`: what \"madad\" says on this screen.",
+        "operationId": "help_screen",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "screen",
+            "required": true,
+            "schema": {
+              "title": "Screen",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Screen"
+      }
+    },
+    "/api/v1/help/whats-new": {
+      "get": {
+        "description": "The notes after `since` (the version her phone last played), to play once.",
+        "operationId": "help_whats_new_since",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsNewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Whats New Since"
       }
     },
     "/api/v1/ledger/accounts": {

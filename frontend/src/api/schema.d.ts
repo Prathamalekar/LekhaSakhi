@@ -1263,6 +1263,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/help": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Index */
+        get: operations["help_index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/help/lessons/{topic}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One Lesson
+         * @description `lesson`: a short spoken lesson, step by step, with its picture.
+         */
+        get: operations["help_one_lesson"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/help/screens/{screen}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Screen
+         * @description `help_here`: what "madad" says on this screen.
+         */
+        get: operations["help_screen"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/help/whats-new": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whats New Since
+         * @description The notes after `since` (the version her phone last played), to play once.
+         */
+        get: operations["help_whats_new_since"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ledger/accounts": {
         parameters: {
             query?: never;
@@ -6444,6 +6521,21 @@ export interface components {
             /** Provider */
             provider: string;
         };
+        /** HelpIndexOut */
+        HelpIndexOut: {
+            /** Lessons */
+            lessons: components["schemas"]["LessonCardOut"][];
+            /** Screens */
+            screens: string[];
+            /** Whats New Version */
+            whats_new_version: string;
+        };
+        /** HelpOut */
+        HelpOut: {
+            line: components["schemas"]["PhraseOut"];
+            /** Screen */
+            screen: string;
+        };
         /**
          * IncomeAndExpenditureOut
          * @description IncomeAndExpenditure(start: 'date', end: 'date', income: 'list[StatementLine]', expenditure: 'list[StatementLine]')
@@ -6627,6 +6719,24 @@ export interface components {
             narration: string;
             /** Seq */
             seq: number;
+        };
+        /** LessonCardOut */
+        LessonCardOut: {
+            /** Picture */
+            picture: string;
+            title: components["schemas"]["PhraseOut"];
+            /** Topic */
+            topic: string;
+        };
+        /** LessonOut */
+        LessonOut: {
+            /** Picture */
+            picture: string;
+            /** Steps */
+            steps: components["schemas"]["PhraseOut"][];
+            title: components["schemas"]["PhraseOut"];
+            /** Topic */
+            topic: string;
         };
         /** LoanAccount */
         LoanAccount: {
@@ -7386,6 +7496,12 @@ export interface components {
             section: components["schemas"]["ReadbackSectionOut"] | null;
             /** Section Key */
             section_key: string;
+        };
+        /** NoteOut */
+        NoteOut: {
+            line: components["schemas"]["PhraseOut"];
+            /** Version */
+            version: string;
         };
         /** NotesOut */
         NotesOut: {
@@ -9368,6 +9484,13 @@ export interface components {
             model: string;
             /** Samples */
             samples: number;
+        };
+        /** WhatsNewOut */
+        WhatsNewOut: {
+            /** Notes */
+            notes: components["schemas"]["NoteOut"][];
+            /** Version */
+            version: string;
         };
         /** WithdrawIn */
         WithdrawIn: {
@@ -11800,6 +11923,119 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    help_index: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpIndexOut"];
+                };
+            };
+        };
+    };
+    help_one_lesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topic: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    help_screen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                screen: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    help_whats_new_since: {
+        parameters: {
+            query?: {
+                since?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsNewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

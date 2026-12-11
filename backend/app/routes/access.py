@@ -91,6 +91,10 @@ RULES: dict[str, Rule] = {
     "GET /config": _r(SIGNED_IN),
     "GET /phrases": _r(SIGNED_IN),
     "GET /voice/languages": _r(SIGNED_IN),
+    "GET /help": _r(SIGNED_IN),
+    "GET /help/screens/{screen}": _r(SIGNED_IN),
+    "GET /help/lessons/{topic}": _r(SIGNED_IN),
+    "GET /help/whats-new": _r(SIGNED_IN),
     "POST /voice/route": _r(SIGNED_IN),           # her sentence only; no group's data
     "GET /consent-notice": _r(SIGNED_IN),
     "GET /locations": _r(SIGNED_IN),

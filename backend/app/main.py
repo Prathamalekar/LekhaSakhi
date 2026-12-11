@@ -17,6 +17,7 @@ from .core.settings import APP_VERSION, Settings, get_settings
 from .routes import (assistant, bank, books, config, demo, federation, group, health, identity, ledger, livelihoods,
                      loans, lokos, meetings, members, notes, notify, people, planner, proposals, registry, reports,
                      sakhi, sign_in, speech, sync, transactions, trust, understand, utterances)
+from .routes import help as help_routes
 from .routes.access import check_access
 from .seed import seed_if_empty
 
@@ -29,7 +30,7 @@ LOCAL_SITES = ("localhost", "127.0.0.1")
 # Every routes module behind sign-in and routes.access (health and sign_in are not).
 API_MODULES = (config, group, meetings, understand, transactions, members, speech, demo, utterances, notes,
                assistant, people, proposals, books, ledger, loans, bank, identity, registry, lokos, sync, trust, notify,
-               reports, planner, livelihoods, sakhi, federation)
+               reports, planner, livelihoods, sakhi, federation, help_routes)
 
 
 def operation_id(module_name: str):

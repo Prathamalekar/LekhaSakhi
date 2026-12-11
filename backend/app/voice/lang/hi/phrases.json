@@ -2943,5 +2943,153 @@
   "report_bad_amount": {
     "speak": "लोन की रकम पूरे रुपयों में, शून्य से ज़्यादा बताइए।",
     "show": "Loan ki rakam poore rupaye mein, shunya se zyada bataaiye."
+  },
+  "help_meeting_home": {
+    "speak": "यहाँ से बैठक शुरू होती है। बड़ा बटन दबाइए, फिर तीनों पदाधिकारी अपने फ़ोन से हाँ करेंगी।",
+    "show": "Yahan se baithak shuru hoti hai. Bada button dabaaiye, phir teenon padadhikari apne phone se haan karengi."
+  },
+  "help_quorum": {
+    "speak": "बैठक खोलने के लिए अध्यक्ष, सचिव और कोषाध्यक्ष अपने फ़ोन पर उँगली लगाकर हाँ करें। इंटरनेट न हो तो QR दिखाइए।",
+    "show": "Baithak kholne ke liye adhyaksh, sachiv aur koshadhyaksh apne phone par ungli lagaakar haan karein. Internet na ho to QR dikhaaiye."
+  },
+  "help_attendance": {
+    "speak": "जो दीदी आई हैं, उनकी फ़ोटो पर टैप कीजिए, या उनका नाम बोलिए।",
+    "show": "Jo didi aayi hain, unki photo par tap kijiye, ya unka naam boliye."
+  },
+  "help_turn": {
+    "speak": "अपनी बारी पर बोलिए कितना जमा कर रही हैं, जैसे सौ बचत, पाँच सौ किस्त। फ़ोन पढ़कर सुनाएगा, सही हो तो हाँ बोलिए।",
+    "show": "Apni baari par boliye kitna jama kar rahi hain, jaise sau bachat, paanch sau kisht. Phone padh kar sunaayega, sahi ho to haan boliye."
+  },
+  "help_requests": {
+    "speak": "यहाँ लोन या पैसा निकालने की माँग पढ़कर सुनाई जाती है। सब मिलकर तय करें, फिर पदाधिकारी अपने फ़ोन से हाँ करें।",
+    "show": "Yahan loan ya paisa nikaalne ki maang padh kar sunaayi jaati hai. Sab milkar tay karein, phir padadhikari apne phone se haan karein."
+  },
+  "help_group_money": {
+    "speak": "समूह का पैसा, जैसे बैंक में जमा, ग्राम संगठन को किस्त या ख़र्च, यहाँ बोलकर लिखिए।",
+    "show": "Samooh ka paisa, jaise bank mein jama, gram sangathan ko kisht ya kharch, yahan bol kar likhiye."
+  },
+  "help_cash_count": {
+    "speak": "बक्से के नोट गिनकर हर नोट की गिनती डालिए। फ़ोन जोड़ देगा, और हिसाब से फ़र्क़ हो तो बताएगा।",
+    "show": "Bakse ke note gin kar har note ki ginti daaliye. Phone jod dega, aur hisaab se farak ho to bataayega."
+  },
+  "help_seal": {
+    "speak": "बैठक का हिसाब बंद करने के लिए तीनों पदाधिकारी अपने फ़ोन से हाँ करें। फिर हिसाब पर मुहर लग जाती है।",
+    "show": "Baithak ka hisaab band karne ke liye teenon padadhikari apne phone se haan karein. Phir hisaab par mohar lag jaati hai."
+  },
+  "help_notes": {
+    "speak": "बैठक में क्या तय हुआ, यह यहाँ लिखा जाता है। हर हिस्सा पढ़कर सुनाया जाएगा, सही हो तो हाँ कहिए।",
+    "show": "Baithak mein kya tay hua, yeh yahan likha jaata hai. Har hissa padh kar sunaaya jaayega, sahi ho to haan kahiye."
+  },
+  "help_ledger": {
+    "speak": "यहाँ समूह की पूरी बही है: हर लेन-देन, उसकी तारीख़ और बाकी रकम।",
+    "show": "Yahan samooh ki poori bahi hai: har len-den, uski tareekh aur baaki rakam."
+  },
+  "help_members": {
+    "speak": "यहाँ सदस्य जोड़िए, उनका मोबाइल डालिए, और नए फ़ोन के लिए कोड बनाइए।",
+    "show": "Yahan sadasya jodiye, unka mobile daaliye, aur naye phone ke liye code banaaiye."
+  },
+  "help_unknown": {
+    "speak": "इसकी मदद अभी नहीं है।",
+    "show": "Iski madad abhi nahi hai."
+  },
+  "lesson_haan_title": {
+    "speak": "हाँ क्यों बोलें",
+    "show": "Haan kyon bolein"
+  },
+  "lesson_haan_1": {
+    "speak": "लेखा सखी हर रकम पढ़कर सुनाती है।",
+    "show": "Lekha Sakhi har rakam padh kar sunaati hai."
+  },
+  "lesson_haan_2": {
+    "speak": "ध्यान से सुनिए। सही हो तो हाँ बोलिए, गलत हो तो नहीं।",
+    "show": "Dhyaan se suniye. Sahi ho to haan boliye, galat ho to nahi."
+  },
+  "lesson_haan_3": {
+    "speak": "आपकी हाँ के बिना कुछ भी नहीं लिखा जाता।",
+    "show": "Aapki haan ke bina kuch bhi nahi likha jaata."
+  },
+  "lesson_interest_title": {
+    "speak": "ब्याज कैसे लगता है",
+    "show": "Byaaj kaise lagta hai"
+  },
+  "lesson_interest_1": {
+    "speak": "{loan} रुपये के लोन पर महीने का एक प्रतिशत ब्याज हो, तो हर महीने {interest} रुपये ब्याज लगता है।",
+    "show": "{loan} ke loan par mahine ka 1% byaaj ho, to har mahine {interest} byaaj lagta hai."
+  },
+  "lesson_interest_2": {
+    "speak": "किस्त में पहले बकाया कटता है, फिर ब्याज, फिर मूल रकम।",
+    "show": "Kisht mein pehle bakaaya katta hai, phir byaaj, phir mool rakam."
+  },
+  "lesson_interest_3": {
+    "speak": "घटते हिसाब वाले लोन में जितना मूल जल्दी लौटाएँगी, उतना ब्याज कम लगेगा।",
+    "show": "Ghatte hisaab waale loan mein jitna mool jaldi lautaayengi, utna byaaj kam lagega."
+  },
+  "lesson_approval_title": {
+    "speak": "उँगली से मंज़ूरी",
+    "show": "Ungli se manzoori"
+  },
+  "lesson_approval_1": {
+    "speak": "लोन या पैसा निकालने जैसी बड़ी बात कोई अकेला तय नहीं कर सकता।",
+    "show": "Loan ya paisa nikaalne jaisi badi baat koi akela tay nahi kar sakta."
+  },
+  "lesson_approval_2": {
+    "speak": "पदाधिकारी अपने-अपने फ़ोन पर बात सुनकर उँगली लगाती हैं।",
+    "show": "Padadhikari apne-apne phone par baat sun kar ungli lagaati hain."
+  },
+  "lesson_approval_3": {
+    "speak": "जितनी हाँ ज़रूरी हैं, उतनी होने पर ही पैसा चलता है।",
+    "show": "Jitni haan zaroori hain, utni hone par hi paisa chalta hai."
+  },
+  "lesson_qr_title": {
+    "speak": "इंटरनेट के बिना मंज़ूरी",
+    "show": "Internet ke bina manzoori"
+  },
+  "lesson_qr_1": {
+    "speak": "इंटरनेट न हो तो समूह का फ़ोन एक QR दिखाता है।",
+    "show": "Internet na ho to samooh ka phone ek QR dikhaata hai."
+  },
+  "lesson_qr_2": {
+    "speak": "पदाधिकारी अपने फ़ोन से QR स्कैन करती हैं, बात सुनती हैं और उँगली लगाती हैं।",
+    "show": "Padadhikari apne phone se QR scan karti hain, baat sunti hain aur ungli lagaati hain."
+  },
+  "lesson_qr_3": {
+    "speak": "उनका फ़ोन जवाब का QR दिखाता है, जिसे समूह का फ़ोन स्कैन करता है। इंटरनेट आने पर हर हाँ जाँची जाती है।",
+    "show": "Unka phone jawaab ka QR dikhaata hai, jise samooh ka phone scan karta hai. Internet aane par har haan jaanchi jaati hai."
+  },
+  "lesson_seal_title": {
+    "speak": "हिसाब की मुहर",
+    "show": "Hisaab ki mohar"
+  },
+  "lesson_seal_1": {
+    "speak": "बैठक के आख़िर में नकद गिना जाता है और हिसाब बंद होता है।",
+    "show": "Baithak ke aakhir mein nakad gina jaata hai aur hisaab band hota hai."
+  },
+  "lesson_seal_2": {
+    "speak": "तीनों पदाधिकारी हाँ करती हैं, तो हिसाब पर मुहर लग जाती है।",
+    "show": "Teenon padadhikari haan karti hain, to hisaab par mohar lag jaati hai."
+  },
+  "lesson_seal_3": {
+    "speak": "मुहर के बाद कोई चुपचाप हिसाब नहीं बदल सकता। सुधार भी सबकी मंज़ूरी से होता है।",
+    "show": "Mohar ke baad koi chupchaap hisaab nahi badal sakta. Sudhaar bhi sabki manzoori se hota hai."
+  },
+  "lesson_books_check_title": {
+    "speak": "हिसाब जाँचिए",
+    "show": "Hisaab jaanchiye"
+  },
+  "lesson_books_check_1": {
+    "speak": "हर लेन-देन पिछले लेन-देन से एक कड़ी की तरह जुड़ा है।",
+    "show": "Har len-den pichhle len-den se ek kadi ki tarah juda hai."
+  },
+  "lesson_books_check_2": {
+    "speak": "हिसाब जाँचिए दबाने पर फ़ोन पूरी कड़ी और हर मुहर जाँचता है।",
+    "show": "Hisaab jaanchiye dabaane par phone poori kadi aur har mohar jaanchta hai."
+  },
+  "lesson_books_check_3": {
+    "speak": "कहीं कुछ बदला हो, तो वह साफ़ बता देता है कि कहाँ।",
+    "show": "Kahin kuch badla ho, to woh saaf bata deta hai ki kahan."
+  },
+  "whats_new_2026_12_12": {
+    "speak": "नया क्या है: सखी अब हर स्क्रीन पर है, बोलिए और स्क्रीन खुल जाएगी। अब मराठी भी चुन सकती हैं, और बैंक लोन के कागज़ एक साथ बन जाते हैं।",
+    "show": "Naya kya hai: Sakhi ab har screen par hai, boliye aur screen khul jaayegi. Ab Marathi bhi chun sakti hain, aur bank loan ke kaagaz ek saath ban jaate hain."
   }
 }

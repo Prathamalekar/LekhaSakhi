@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { PhoneFrame } from '../../components/PhoneFrame'
 import { Badge, ErrorNote, rupees } from '../../components/ui'
-import { joined, loanLines, nextInstalment } from '../../flow/myBooks'
+import { joined, loanLines, nextInstalment, openingLoan } from '../../flow/myBooks'
 import * as mine from '../../store/me'
 import type { Me } from '../../store/types'
 import { shown } from '../../store/types'
@@ -15,22 +15,33 @@ export function Loan({ me, speaker, onBack }: { me: Me; speaker: Speaker; onBack
   const [stale, setStale] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
+  const [khataLoan, setKhataLoan] = useState<number | null>(null)
 
   useEffect(() => {
     let alive = true
     if (me.member_id) {
       mine.loans(me.member_id).then((k) => { if (alive) { setLoans(k.value); setStale(k.stale) } },
         (err) => { if (alive) setError(shown(err)) })
+      mine.khata(me.member_id).then((k) => { if (alive) setKhataLoan(k.value.loan) }, () => null)
     }
     return () => { alive = false }
   }, [me.member_id])
 
   const active = (loans ?? []).filter((l) => l.loan.status === 'active')
+  const opening = loans && khataLoan !== null ? openingLoan(khataLoan, loans.map((l) => l.loan)) : null
 
   return (
     <PhoneFrame title="Mera loan" who={me.name} online={loans ? !stale : null} speaker={speaker} help={say('me_help_loan')} onBack={onBack}>
       {stale && <p className="rounded-2xl bg-amber-50 p-3 text-amber-900">{say('me_offline').show}</p>}
-      {loans && active.length === 0 && <p className="rounded-2xl bg-white p-4 ring-1 ring-stone-200">Abhi koi loan nahi chal raha.</p>}
+      {opening && (
+        <button type="button" onClick={() => { speaker.cancel(); void speaker.speak(opening.line) }}
+          className="space-y-1 rounded-2xl bg-white p-4 text-left shadow-sm ring-1 ring-stone-200">
+          <p className="text-stone-500">Purane hisaab ka loan</p>
+          <p className="text-4xl font-bold tabular-nums text-stone-900">{rupees(opening.amount)} <span className="text-lg font-normal text-stone-500">baaki</span></p>
+          <p className="text-base text-stone-600">Iski kishtein abhi app mein nahi hain.</p>
+        </button>
+      )}
+      {loans && active.length === 0 && !opening && <p className="rounded-2xl bg-white p-4 ring-1 ring-stone-200">Abhi koi loan nahi chal raha.</p>}
       {active.map(({ loan }) => {
         const next = nextInstalment(loan)
         return (

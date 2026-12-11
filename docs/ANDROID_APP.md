@@ -1059,8 +1059,13 @@ action; a fixed row of mic, help and back; the help line is spoken when the scre
 each number says is `flow/myBooks.ts` (tested), from new `me_` phrases in the server's phrase file.
 Approvals use `SignPanel` with `only` set to her, so she signs only as herself. With no network
 Khata and Loan show the last answer this phone had, kept in memory only (never written to the
-phone), marked "as of last sync". Not yet: `FLAG_SECURE` (A8), the mic (on-device listening, A6),
-Pay by UPI, Ask Sakhi, and Language and voice (part 2), and a look at the screens on the phone.
+phone), marked "as of last sync". A loan carried over from the paper books (an opening balance) has
+no schedule in the app, so Loan shows it as "purane hisaab ka loan" (`openingLoan`). An office bearer
+without a passkey on this phone is offered "Apna angootha jodiye" on Approvals. Looked at on the
+vivo phone against a local server: Khata, Loan, Approvals, Privacy, and the passkey prompt (Android's
+own sheet opened; not completed, since it would save a passkey to the phone owner's Google account
+for a `localhost` site). Not yet: `FLAG_SECURE` (A8), the mic (on-device listening, A6),
+Pay by UPI, Ask Sakhi, and Language and voice (part 2).
 
 | Screen | What she hears and sees | Calls (section 8.4, 8.3) | Notes |
 | --- | --- | --- | --- |

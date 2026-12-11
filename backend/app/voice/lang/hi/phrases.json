@@ -2398,5 +2398,13 @@
   "me_offline": {
     "speak": "इंटरनेट नहीं है। जो आख़िरी बार मिला था वही दिखा रहे हैं।",
     "show": "Internet nahi hai. Jo aakhri baar mila tha wahi dikha rahe hain."
+  },
+  "me_loan_opening": {
+    "speak": "पुराने हिसाब का लोन: {amount} रुपये बाकी। इसकी किस्तें अभी ऐप में नहीं हैं।",
+    "show": "Purane hisaab ka loan: {amount} baaki. Iski kishtein abhi app mein nahi hain."
+  },
+  "me_add_passkey": {
+    "speak": "मंज़ूरी देने के लिए पहले इस फ़ोन पर अपना अंगूठा जोड़िए।",
+    "show": "Manzoori dene ke liye pehle is phone par apna angootha jodiye."
   }
 }

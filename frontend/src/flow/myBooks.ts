@@ -49,5 +49,15 @@ export function loanLines(loan: LoanDetail): Line[] {
   return lines
 }
 
+/**
+ * A loan carried over from the paper books (an opening balance) has no loan record or schedule in
+ * the app: what her khata says is left beyond the loans the app knows.
+ */
+export function openingLoan(khataLoan: number, loans: LoanDetail[]): Figure | null {
+  const known = loans.filter((l) => l.status === 'active').reduce((n, l) => n + l.outstanding, 0)
+  const amount = khataLoan - known
+  return amount > 0 ? { key: 'opening_loan', amount, line: say('me_loan_opening', { amount }) } : null
+}
+
 /** Several lines as one, spoken one after the other. */
 export const joined = (lines: Line[]): Line => ({ speak: lines.map((l) => l.speak).join(' '), show: lines.map((l) => l.show).join(' ') })

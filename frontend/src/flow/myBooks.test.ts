@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LoanDetail, Position } from '../store/types'
-import { joined, khataFigures, loanLines, nextInstalment } from './myBooks'
+import { joined, khataFigures, loanLines, nextInstalment, openingLoan } from './myBooks'
 
 const position = (over: Partial<Position> = {}): Position =>
   ({ savings: { voluntary: 300, compulsory: 1200 }, savings_total: 1500, loan: 5000, interest_due: 50, fines_due: 0, dividend: 0, ...over }) as Position
@@ -38,5 +38,14 @@ describe('her loan', () => {
     expect(joined(late).show).toBe('Is loan mein ₹5,000 baaki hai. Agli kisht 11 Dec ko, ₹600. 12 din der, ₹1,060 bakaaya.')
     const paid = loan({ current: [{ number: 1, due_on: '2026-11-11', principal: 1000, interest: 60, paid_principal: 1000, paid_interest: 60 }] })
     expect(loanLines(paid).map((l) => l.show)).toContain('Is loan ki koi kisht baaki nahi.')
+  })
+})
+
+describe('a loan from the paper books', () => {
+  it('is what her khata says is left beyond the loans the app knows', () => {
+    expect(openingLoan(5000, [])).toMatchObject({ amount: 5000 })
+    expect(openingLoan(5000, [])?.line.show).toBe('Purane hisaab ka loan: ₹5,000 baaki. Iski kishtein abhi app mein nahi hain.')
+    expect(openingLoan(5000, [loan()])).toBeNull()
+    expect(openingLoan(7000, [loan(), loan({ status: 'closed' })])).toMatchObject({ amount: 2000 })
   })
 })

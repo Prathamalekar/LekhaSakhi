@@ -275,6 +275,70 @@
   "speak": "{name} जी की {amount} रुपये की एंट्री बदलकर {new} रुपये करें? कारण: {reason}",
   "show": "{name} ji ki {amount} ki entry badal kar {new} karen? Kaaran: {reason}"
  },
+ "group_tx_kind": {
+  "speak": "यह लेन-देन समझ नहीं आया।",
+  "show": "Yeh len-den samajh nahi aaya."
+ },
+ "group_tx_amount": {
+  "speak": "रकम बोलिए।",
+  "show": "Rakam boliye."
+ },
+ "group_tx_mode": {
+  "speak": "नकद, बैंक या ऑनलाइन बोलिए।",
+  "show": "Nakad, bank ya online boliye."
+ },
+ "group_tx_institution": {
+  "speak": "किसे दिया: ग्राम संगठन या संकुल संघ?",
+  "show": "Kise diya: gram sangathan ya sankul sangh?"
+ },
+ "group_tx_interest": {
+  "speak": "ब्याज कुल रकम से ज़्यादा नहीं हो सकता।",
+  "show": "Byaaj kul rakam se zyaada nahi ho sakta."
+ },
+ "group_tx_purpose": {
+  "speak": "यह पैसा किस लिए है, बोलिए।",
+  "show": "Yeh paisa kis liye hai, boliye."
+ },
+ "group_tx_unknown": {
+  "speak": "यह लेन-देन नहीं मिला।",
+  "show": "Yeh len-den nahi mila."
+ },
+ "group_tx_not_pending": {
+  "speak": "इस लेन-देन पर फ़ैसला हो चुका है।",
+  "show": "Is len-den par faisla ho chuka hai."
+ },
+ "group_tx_no_loan": {
+  "speak": "समूह के नाम इतना कर्ज़ दर्ज नहीं है।",
+  "show": "Samooh ke naam itna karz darj nahi hai."
+ },
+ "group_tx_not_enough": {
+  "speak": "हिसाब में इतना पैसा नहीं है।",
+  "show": "Hisaab mein itna paisa nahi hai."
+ },
+ "group_tx_grant": {
+  "speak": "समूह को {amount} रुपये मिले: {purpose}।",
+  "show": "Samooh ko {amount} mile: {purpose}."
+ },
+ "group_tx_other_receipt": {
+  "speak": "समूह को {amount} रुपये की और आमदनी: {purpose}।",
+  "show": "Samooh ko {amount} ki aur aamdani: {purpose}."
+ },
+ "group_tx_bank_deposit": {
+  "speak": "{amount} रुपये नकद बैंक में जमा।",
+  "show": "{amount} nakad bank mein jama."
+ },
+ "group_tx_bank_withdrawal": {
+  "speak": "बैंक से {amount} रुपये निकाले।",
+  "show": "Bank se {amount} nikaale."
+ },
+ "group_tx_expense": {
+  "speak": "समूह का खर्च {amount} रुपये: {purpose}।",
+  "show": "Samooh ka kharch {amount}: {purpose}."
+ },
+ "group_tx_vo_repayment": {
+  "speak": "{institution} को {amount} रुपये की किस्त, जिसमें ब्याज {interest} रुपये।",
+  "show": "{institution} ko {amount} ki kisht, jismein byaaj {interest}."
+ },
  "dues_name": {
   "speak": "{name} जी",
   "show": "{name} ji"
@@ -302,6 +366,26 @@
  "dues_nothing": {
   "speak": "आज कुछ देना नहीं",
   "show": "aaj kuch dena nahi"
+ },
+ "agenda_group_due": {
+  "speak": "समूह को {institution} का {amount} रुपये कर्ज़ चुकाना है।",
+  "show": "Samooh ko {institution} ka {amount} karz chukaana hai."
+ },
+ "agenda_unsealed": {
+  "speak": "{date} की बैठक पर अभी मुहर नहीं लगी।",
+  "show": "{date} ki baithak par abhi muhar nahi lagi."
+ },
+ "agenda_notes_pending": {
+  "speak": "{date} की बैठक के नोट्स अभी पक्के नहीं हुए।",
+  "show": "{date} ki baithak ke notes abhi pakke nahi hue."
+ },
+ "agenda_settlement": {
+  "speak": "{name} जी का हिसाब चुकता करना बाकी है।",
+  "show": "{name} ji ka hisaab chukta karna baaki hai."
+ },
+ "agenda_next_meeting": {
+  "speak": "अगली बैठक {date} को।",
+  "show": "Agli baithak {date} ko."
  },
  "voice_who_again": {
   "speak": "किसका नाम लिया? नाम दोबारा बोलिए।",
@@ -354,6 +438,10 @@
  "proposal_group_loan_repayment": {
   "speak": "{institution} को {amount} रुपये लौटाना, जिसमें ब्याज {interest} रुपये।",
   "show": "{institution} ko {amount} lautana, jismein byaaj {interest}."
+ },
+ "agenda_loan_request": {
+  "speak": "{name} जी का {amount} रुपये के कर्ज़ का आवेदन, {purpose} के लिए, फ़ैसले के लिए।",
+  "show": "{name} ji ka {amount} ke karz ka aavedan, {purpose} ke liye, faisle ke liye."
  },
  "proposal_withdrawal_typed": {
   "speak": "{name} जी की {savings} से {amount} रुपये वापस।",

@@ -2071,6 +2071,83 @@
    }
   ]
  ],
+ "group_money": [
+  [
+   "grant",
+   5000,
+   {
+    "purpose": "SRLM revolving fund"
+   },
+   {
+    "speak": "समूह को पाँच हज़ार रुपये मिले: SRLM revolving fund। सही है?",
+    "show": "Samooh ko ₹5,000 mile: SRLM revolving fund. Sahi hai?"
+   }
+  ],
+  [
+   "other_receipt",
+   150,
+   {
+    "purpose": "naya sadasya shulk"
+   },
+   {
+    "speak": "समूह को एक सौ पचास रुपये की और आमदनी: naya sadasya shulk। सही है?",
+    "show": "Samooh ko ₹150 ki aur aamdani: naya sadasya shulk. Sahi hai?"
+   }
+  ],
+  [
+   "expense",
+   120,
+   {
+    "purpose": "register aur pen"
+   },
+   {
+    "speak": "समूह का खर्च एक सौ बीस रुपये: register aur pen। सही है?",
+    "show": "Samooh ka kharch ₹120: register aur pen. Sahi hai?"
+   }
+  ],
+  [
+   "bank_deposit",
+   12000,
+   {},
+   {
+    "speak": "बारह हज़ार रुपये नकद बैंक में जमा। सही है?",
+    "show": "₹12,000 nakad bank mein jama. Sahi hai?"
+   }
+  ],
+  [
+   "bank_withdrawal",
+   2500,
+   {},
+   {
+    "speak": "बैंक से दो हज़ार पाँच सौ रुपये निकाले। सही है?",
+    "show": "Bank se ₹2,500 nikaale. Sahi hai?"
+   }
+  ],
+  [
+   "vo_repayment",
+   3000,
+   {
+    "institution": "VO",
+    "interest": 250
+   },
+   {
+    "speak": "VO को तीन हज़ार रुपये की किस्त, जिसमें ब्याज दो सौ पचास रुपये। सही है?",
+    "show": "VO ko ₹3,000 ki kisht, jismein byaaj ₹250. Sahi hai?"
+   }
+  ],
+  [
+   "vo_repayment",
+   1000,
+   {
+    "institution": "Bank",
+    "interest": 0
+   },
+   {
+    "speak": "Bank को एक हज़ार रुपये की किस्त, जिसमें ब्याज शून्य रुपये। सही है?",
+    "show": "Bank ko ₹1,000 ki kisht, jismein byaaj ₹0. Sahi hai?"
+   }
+  ]
+ ],
  "roman_to_devanagari": [
   [
    "Sunita",

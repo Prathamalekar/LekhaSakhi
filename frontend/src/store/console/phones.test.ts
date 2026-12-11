@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RoleRow } from '../types'
 import { personOf } from './phones'
-import { spaced } from '../../screens/console/Members'
+import { spaced } from '../../flow/meetingExtras'
 
 const row = (person_id: string, member_id: string | null, ended_at: string | null = null): RoleRow =>
   ({ id: `R-${person_id}`, person_id, name: 'x', role: 'member', member_id, started_at: '2026-12-11T00:00:00Z', ended_at })

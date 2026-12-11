@@ -132,6 +132,21 @@ export function readBackRequest(name: Name, kind: 'loan' | 'withdrawal', amount:
   return say('rb_draft_request', { name, what: say(`rb_what_${kind}`), amount })
 }
 
+/** The group's money in or out (meetings.group_transactions). */
+export type GroupMoneyKind = 'grant' | 'other_receipt' | 'expense' | 'bank_deposit' | 'bank_withdrawal' | 'vo_repayment'
+const NEEDS_PURPOSE: readonly GroupMoneyKind[] = ['grant', 'other_receipt', 'expense']
+
+/** 'समूह का खर्च एक सौ बीस रुपये: register aur pen। सही है?' Word for word the server's read_back_line. */
+export function groupMoneyLine(kind: GroupMoneyKind, amount: number,
+  { purpose = '', institution = '', interest = 0 }: { purpose?: string; institution?: string; interest?: number } = {}): Line {
+  let what: Line
+  if (kind === 'vo_repayment') what = say('group_tx_vo_repayment', { amount, interest, institution: { speak: institution, show: institution } })
+  else if (NEEDS_PURPOSE.includes(kind)) what = say(`group_tx_${kind}`, { amount, purpose: { speak: purpose, show: purpose } })
+  else what = say(`group_tx_${kind}`, { amount })
+  const question = say('rb_question')
+  return { speak: `${what.speak} ${question.speak}`, show: `${what.show} ${question.show}` }
+}
+
 /** What she owes at this meeting (meetings.agenda.Dues). */
 export interface DuesAmounts { savings: number; instalment: number; fines: number; arrears: number }
 

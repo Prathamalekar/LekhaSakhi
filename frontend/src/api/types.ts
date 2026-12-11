@@ -101,6 +101,8 @@ export type LoanRequestIn = S['RequestIn']
 export type LoanRequest = S['LoanRequestOut']
 export type Appraisal = S['AppraisalOut']
 export type DecisionIn = S['DecisionIn']
+export type LoanRequestLine = S['LoanRequestLineOut']
+export type DisbursementIn = S['DisbursementIn']
 
 // ---- The books
 export type BooksCheck = S['BooksCheckOut']

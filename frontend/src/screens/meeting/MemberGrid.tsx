@@ -1,4 +1,4 @@
-import { Calculator, FileText, Mic, Sparkles, UserCheck } from 'lucide-react'
+import { Calculator, FileText, HandCoins, ListChecks, Mic, Sparkles, TriangleAlert, UserCheck, Wallet } from 'lucide-react'
 import { RecordingBanner } from '../../components/RecordingBanner'
 import type { ReactNode } from 'react'
 import type { Group, Id, MemberStatus, Summary } from '../../store/types'
@@ -9,7 +9,7 @@ import { Button, Card, rupees } from '../../components/ui'
 
 /** Tap a member to start her turn. Green = saved, yellow = needs a recheck. */
 export function MemberGrid({ group, summary, recheck, problems, demoHelper, onToggleDemoHelper, onPick, onAttendance, onClose, onNav,
-  recording, canRecord, onToggleRecording, onTagSpeaker, onNotes, proposals }: {
+  recording, canRecord, onToggleRecording, onTagSpeaker, onNotes, proposals, onMore, attention = 0 }: {
   group: Group
   summary: Summary | null
   recheck: Set<Id>
@@ -26,6 +26,8 @@ export function MemberGrid({ group, summary, recheck, problems, demoHelper, onTo
   onTagSpeaker: (memberId: Id) => void
   onNotes: () => void
   proposals?: ReactNode   // requests waiting for the office bearers' fingerprints
+  onMore?: (to: 'agenda' | 'requests' | 'money' | 'attention') => void
+  attention?: number      // refused events on this group phone
 }) {
   const isRecording = recording.state !== 'off'
   const statusOf = (id: Id): MemberStatus => {
@@ -41,6 +43,14 @@ export function MemberGrid({ group, summary, recheck, problems, demoHelper, onTo
     <AppShell groupName={group.name} active="home" onNav={onNav}>
       <PageTitle title="Kiski baari hai?" subtitle={summary ? `Baithak ${summary.meeting.number} · ${summary.meeting.date}${summary.meeting.verified ? '' : ' · do se khuli'}` : undefined}
         actions={<Button kind="secondary" icon={UserCheck} onClick={onAttendance}>Haazri</Button>} />
+      {onMore && (
+        <div className="mb-4 flex flex-wrap gap-2">
+          <Button kind="secondary" icon={ListChecks} onClick={() => onMore('agenda')}>Agenda</Button>
+          <Button kind="secondary" icon={HandCoins} onClick={() => onMore('requests')}>Loan / nikaasi</Button>
+          <Button kind="secondary" icon={Wallet} onClick={() => onMore('money')}>Samooh ka paisa</Button>
+          {attention > 0 && <Button kind="danger" icon={TriangleAlert} onClick={() => onMore('attention')}>Dhyaan dijiye ({attention})</Button>}
+        </div>
+      )}
 
       <Card className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
         <div>

@@ -11,7 +11,7 @@ import { balanceQuestion, cashCount, notesAction, oneAmount, whichField, yesNo }
 import { devanagariToRoman, matchMember, NameIndex, nameKey, romanToDevanagari, type Person } from './parse/names'
 import { tokenize } from './parse/normalize'
 import { findNumbers, parseNumber } from './parse/numbers'
-import { dateLine, duesLine, formatRupees, heardAmounts, readBack, readBackRequest, toWords } from './readback'
+import { dateLine, duesLine, formatRupees, groupMoneyLine, heardAmounts, readBack, readBackRequest, toWords, type GroupMoneyKind } from './readback'
 import { amountsAnswer } from './understand'
 
 const FIXTURES = resolve(__dirname, '../../../backend/tests/fixtures/voice/hi')
@@ -106,6 +106,8 @@ describe('the phone reads back as the server does', () => {
       [readBack(name, s, r, f, v), line])).toEqual([])
     expect(differences(readback.request as Array<[[string, string], 'loan' | 'withdrawal', number, unknown]>, ([name, kind, amount, line]) =>
       [readBackRequest(name, kind, amount), line])).toEqual([])
+    expect(differences(readback.group_money as Array<[GroupMoneyKind, number, { purpose?: string; institution?: string; interest?: number }, unknown]>,
+      ([kind, amount, extra, line]) => [groupMoneyLine(kind, amount, extra), line])).toEqual([])
   })
 
   it('what she owes, as the turn opens', () => {

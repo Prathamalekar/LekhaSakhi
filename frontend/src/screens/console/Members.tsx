@@ -1,5 +1,6 @@
 import { Smartphone, Trash2, UserCog, UserPlus, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { spaced } from '../../flow/meetingExtras'
 import * as phones from '../../store/console/phones'
 import * as session from '../../store/session'
 import { ApiError } from '../../store/types'
@@ -9,11 +10,6 @@ import { Avatar } from '../../components/Avatar'
 import { Button, Card, ErrorNote, Field, inputClass, rupees } from '../../components/ui'
 
 const EMPTY = { name_roman: '', name_devanagari: '', savings_total: '', loan_principal: '' }
-
-/** "12345678" as "1234 5678", easier to read aloud. */
-export function spaced(code: string): string {
-  return code.length === 8 ? `${code.slice(0, 4)} ${code.slice(4)}` : code
-}
 
 /** A code just made: shown once, big, with whom it is for and until when. */
 function CodeCard({ made, onClose }: { made: { code: Enrolment; forWhom: string }; onClose: () => void }) {

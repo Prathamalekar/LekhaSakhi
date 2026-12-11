@@ -69,6 +69,13 @@ export function markPresent(meetingId: Id, memberIds: Id[], presentIds: Id[]): P
   return markAttendance(meetingId, memberIds.map((id) => ({ member_id: id, present: present.has(id) })))
 }
 
+/** What the server refused from this phone's log, each with its spoken reason (group phone only). */
+export type { Attention } from '../offline/types'
+export async function needsAttention(): Promise<import('../offline/types').Attention[]> {
+  const p = local.groupPhone()
+  return p ? p.storage.attention() : []
+}
+
 export function agenda(meetingId: Id): Promise<Agenda> {
   return call('get', '/meetings/{meeting_id}/agenda', { path: { meeting_id: meetingId } })
 }

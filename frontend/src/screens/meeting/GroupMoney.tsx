@@ -1,0 +1,137 @@
+// Group money (docs/ANDROID_APP.md section 11.1): a grant, a receipt, an expense, a VO repayment,
+// or cash to or from the bank. The amount is read back and counts only after "haan". Money in
+// posts at once; money out becomes a proposal that two office bearers sign.
+import { ArrowLeft, Check, Landmark, PiggyBank, Receipt, Undo2, Volume2, Wallet, X } from 'lucide-react'
+import { useState } from 'react'
+import type { LucideIcon } from 'lucide-react'
+import { AppShell, PageTitle } from '../../components/AppShell'
+import { groupMoneyBody, INSTITUTIONS, isWhole as whole, NEEDS_PURPOSE } from '../../flow/meetingExtras'
+import { Badge, Button, Card, ErrorNote, Field, inputClass, rupees } from '../../components/ui'
+import * as meetingStore from '../../store/meeting'
+import type { GroupTransaction, Id } from '../../store/types'
+import { shown } from '../../store/types'
+import { groupMoneyLine, type GroupMoneyKind, type Line } from '../../voice/readback'
+import type { Speaker } from '../../voice/types'
+
+const KINDS: Array<[GroupMoneyKind, string, LucideIcon, 'in' | 'out']> = [
+  ['grant', 'Anudaan mila (grant)', PiggyBank, 'in'],
+  ['other_receipt', 'Aur aamdani', Receipt, 'in'],
+  ['expense', 'Samooh ka kharch', Wallet, 'out'],
+  ['vo_repayment', 'VO / bank ki kisht', Undo2, 'out'],
+  ['bank_deposit', 'Nakad bank mein jama', Landmark, 'out'],
+  ['bank_withdrawal', 'Bank se nikaala', Landmark, 'in'],
+]
+export function GroupMoney({ groupName, meetingId, speaker, onBack, onDone }: {
+  groupName: string
+  meetingId: Id
+  speaker: Speaker
+  onBack: () => void
+  onDone: () => void            // reload the meeting's totals and waiting proposals
+}) {
+  const [kind, setKind] = useState<GroupMoneyKind | null>(null)
+  const [amount, setAmount] = useState('')
+  const [purpose, setPurpose] = useState('')
+  const [institution, setInstitution] = useState('VO')
+  const [interest, setInterest] = useState('')
+  const [line, setLine] = useState<Line | null>(null)
+  const [saved, setSaved] = useState<GroupTransaction | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const body = kind ? groupMoneyBody(kind, amount, purpose, institution, interest) : null
+
+  function reset() {
+    setKind(null); setAmount(''); setPurpose(''); setInterest(''); setLine(null); setError(null)
+  }
+
+  function readBack() {
+    if (!body || !kind) return
+    const l = groupMoneyLine(kind, body.amount, { purpose: body.purpose, institution: body.institution, interest: body.interest })
+    setLine(l)
+    speaker.cancel()
+    void speaker.speak(l)
+  }
+
+  async function yes() {
+    if (!body) return
+    setBusy(true)
+    setError(null)
+    try {
+      setSaved(await meetingStore.addGroupMoney(meetingId, body, 'haan'))
+      reset()
+      onDone()
+    } catch (err) {
+      setError(shown(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <AppShell groupName={groupName}>
+      <PageTitle title="Samooh ka paisa" subtitle="Paisa aaya ya gaya: padh kar sunaya jaayega, phir 'haan'"
+        actions={<Button kind="ghost" icon={ArrowLeft} onClick={() => { speaker.cancel(); onBack() }}>Wapas</Button>} />
+      {saved && (
+        <Card className="mb-4 flex items-center gap-3 bg-emerald-50 ring-emerald-300">
+          <Check className="size-6 text-emerald-700" aria-hidden />
+          <p className="text-lg">{saved.status === 'posted'
+            ? `${rupees(saved.amount)} khaate mein darj.`
+            : `${rupees(saved.amount)}: padadhikariyon ki manzoori ka intezaar.`}</p>
+        </Card>
+      )}
+      {!kind ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {KINDS.map(([k, label, Icon, way]) => (
+            <button key={k} type="button" onClick={() => { setSaved(null); setKind(k) }}
+              className="flex min-h-20 items-center gap-4 rounded-2xl bg-white px-4 text-left text-lg shadow-sm ring-1 ring-stone-200">
+              <Icon className="size-8 text-emerald-700" aria-hidden />
+              <span className="flex-1">{label}</span>
+              <Badge tone={way === 'in' ? 'green' : 'amber'}>{way === 'in' ? 'aaya' : 'gaya'}</Badge>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <Card className="space-y-4">
+          <p className="text-xl font-semibold">{KINDS.find(([k]) => k === kind)?.[1]}</p>
+          <Field label="Kitne rupaye">
+            <input inputMode="numeric" value={amount} onChange={(e) => { setAmount(e.target.value); setLine(null) }}
+              className={`${inputClass} text-2xl tabular-nums`} placeholder="0" />
+          </Field>
+          {NEEDS_PURPOSE.includes(kind) && (
+            <Field label="Kis liye">
+              <input value={purpose} onChange={(e) => { setPurpose(e.target.value); setLine(null) }} className={inputClass}
+                placeholder={kind === 'expense' ? 'Jaise: register aur pen' : 'Jaise: SRLM revolving fund'} />
+            </Field>
+          )}
+          {kind === 'vo_repayment' && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Kisko">
+                <select value={institution} onChange={(e) => { setInstitution(e.target.value); setLine(null) }} className={inputClass}>
+                  {INSTITUTIONS.map((i) => <option key={i} value={i}>{i}</option>)}
+                </select>
+              </Field>
+              <Field label="Ismein byaaj (₹)">
+                <input inputMode="numeric" value={interest} onChange={(e) => { setInterest(e.target.value); setLine(null) }}
+                  className={`${inputClass} tabular-nums`} placeholder="0" />
+              </Field>
+            </div>
+          )}
+          {amount && !whole(amount) && <p className="text-rose-700">Sirf poore rupaye likhiye.</p>}
+          {line && <p lang="hi" className="rounded-2xl bg-amber-50 p-4 text-xl">{line.speak}</p>}
+          <ErrorNote>{error}</ErrorNote>
+          <div className="flex flex-wrap gap-3">
+            {!line ? (
+              <Button icon={Volume2} disabled={!body} onClick={readBack}>Padh kar sunaiye</Button>
+            ) : (
+              <>
+                <Button icon={Check} disabled={busy} onClick={() => void yes()}>Haan, sahi hai</Button>
+                <Button kind="secondary" icon={X} disabled={busy} onClick={() => setLine(null)}>Nahi, badlein</Button>
+              </>
+            )}
+            <Button kind="ghost" onClick={reset}>Doosra chuniye</Button>
+          </div>
+        </Card>
+      )}
+    </AppShell>
+  )
+}

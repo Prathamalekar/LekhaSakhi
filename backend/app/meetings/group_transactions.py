@@ -136,7 +136,12 @@ def describe(kind: str, amount: int, *, purpose: str = "", institution: str = ""
 
 
 def read_back(row: GroupTransaction) -> Line:
-    what = describe(row.kind, row.amount, purpose=row.purpose, institution=row.institution, interest=row.interest)
+    return read_back_line(row.kind, row.amount, purpose=row.purpose, institution=row.institution, interest=row.interest)
+
+
+def read_back_line(kind: str, amount: int, *, purpose: str = "", institution: str = "", interest: int = 0) -> Line:
+    """The sentence, then "sahi hai?". The phone says the same words offline (voice/readback.ts)."""
+    what = describe(kind, amount, purpose=purpose, institution=institution, interest=interest)
     question = say("rb_question")
     return Line(f"{what.speak} {question.speak}", f"{what.show} {question.show}")
 

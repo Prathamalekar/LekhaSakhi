@@ -23,6 +23,7 @@ from pathlib import Path
 from ..core.phrases import phrases_file
 from ..ledger.engine import Balance, GroupRules
 from ..meetings.agenda import Dues, dues_line
+from ..meetings.group_transactions import read_back_line as group_money_line
 from .parse.amounts import Alternative, parse_amounts, parse_best
 from .parse.classify import CONFIRM, TURN, IntentContext, classify_intent
 from .parse.intents import balance_question, cash_count, notes_action, one_amount, which_field, yes_no
@@ -37,7 +38,8 @@ FIXTURES = BACKEND / "tests" / "fixtures"
 SEED = BACKEND / "seed" / "jai_maa_durga_shg.json"
 
 # The phrases the phone's parser, read-back and offline turn speak; the rest come with the phrases cache (A2).
-PHONE_PHRASE_PREFIXES = ("rb_", "explain_", "dues_", "cash_", "proposal_", "me_", "consent_")   # proposal_: the offline QR asks; me_, consent_: her own screens
+PHONE_PHRASE_PREFIXES = ("rb_", "explain_", "dues_", "cash_", "proposal_", "me_", "consent_",   # proposal_: the offline QR asks; me_, consent_: her own screens
+                         "group_tx_", "agenda_")                                              # group money and the agenda, read offline
 PHONE_PHRASES = ("too_noisy", "one_at_a_time", "unusual", "maybe_heard", "voice_member_heard", "voice_which_member",
                  "voice_who_again", "say_correct_amount", "which_wrong", "notes_remove_or_correct", "saved",
                  "turn_paid_by", "turn_said_no", "turn_say_again", "meeting_proposals_waiting", "close_meeting")
@@ -179,6 +181,10 @@ def _readback_cases(lang: str) -> dict:
                      {"savings": 50, "voluntary": 0, "interest": 13, "instalment": 13, "fines": 0, "arrears": 0})],
         "request": [[list(name), kind, amount, asdict(read_back_request(name, kind, amount))]
                     for name in names for kind in ("loan", "withdrawal") for amount in (500, 10000, 125000)],
+        "group_money": [[kind, amount, extra, asdict(group_money_line(kind, amount, **extra))] for kind, amount, extra in (
+            ("grant", 5000, {"purpose": "SRLM revolving fund"}), ("other_receipt", 150, {"purpose": "naya sadasya shulk"}),
+            ("expense", 120, {"purpose": "register aur pen"}), ("bank_deposit", 12000, {}), ("bank_withdrawal", 2500, {}),
+            ("vo_repayment", 3000, {"institution": "VO", "interest": 250}), ("vo_repayment", 1000, {"institution": "Bank", "interest": 0}))],
         "roman_to_devanagari": [[w, roman_to_devanagari(w)] for w in (
             "Sunita", "Rekha", "Meena", "Kiran", "Pushpa", "Anita", "Savitri", "Gita", "Lalita", "Kamla", "sangeeta",
             "lakshmi", "chhaya", "priya", "jyoti", "x", "qasim", "Rose Mary", "Aarti", "Bhanu", "Zeenat", "Ankita", "")],

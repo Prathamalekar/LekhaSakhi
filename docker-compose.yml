@@ -51,6 +51,7 @@ services:
       WEBAUTHN_ORIGINS: ${WEBAUTHN_ORIGINS:-}
       ANDROID_PACKAGE: ${ANDROID_PACKAGE:-}
       ANDROID_CERT_FINGERPRINTS: ${ANDROID_CERT_FINGERPRINTS:-}
+      APP_ORIGINS: ${APP_ORIGINS:-}
       DEV_SIGN_IN: ${DEV_SIGN_IN:-true}      # local run only: the browser screens have no sign-in yet
       FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:-}
     depends_on:

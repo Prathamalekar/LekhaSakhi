@@ -957,8 +957,10 @@ Android library (`com.k2fsa.sherpa.onnx:sherpa-onnx-android` on Maven Central) a
 voice-activity model (Silero), but no official Hindi recogniser. The community models differ in
 size, quality and licence (a 358 MB Whisper-small for Hindi; a 26M-parameter streaming Zipformer
 for Hindi and three other languages; others), so one has to be measured on our Hindi recordings
-before it is chosen (decision D8). Each language's model is downloaded once from our own server,
-so that also waits for hosting.
+before it is relied on (decision D8). For now indic-lekhan is chosen and downloaded:
+`models/fetch.sh` fetches it at one revision and checks `models/SHA256SUMS`; the files are not
+in git. Still to build: the `Sherpa` plugin over it, and the phone fetching each language's model
+once from our own server (which waits for hosting).
 
 **The shared corpus is the acceptance test.** Two parts must pass:
 
@@ -1323,7 +1325,7 @@ Each needs a person's answer before its part starts. The recommended choice is f
 | D5 | What happens to unsent events on a lost phone? | (a) They are lost; the meeting is re-entered from paper. (b) An encrypted backup to her own Google account (adds risk) | A2, recovery |
 | D6 | What may a member see of the group? | (a) Group totals and meeting list, never another member's balance. (b) Also the member list with no amounts | S1, me/ |
 | D7 | Minimum Android version | 9 (spec). Check passkeys through Play services on the test phone; if they fail, raise the minimum to 10. | A4 |
-| D8 | Which Hindi model listens on the phone? | Open. Measure each candidate (sherpa-onnx's Whisper-small Hindi, a streaming Zipformer, others) on our recorded turns for amount accuracy, speed on the test phone and size, and check its licence | A6 |
+| D8 | Which Hindi model listens on the phone? | **Taken for now:** indic-lekhan, the streaming Zipformer, 320 ms, int8 (about 28 MB, CC BY 4.0; `models/README.md`). Chosen on 11 December 2026 without our own measurement; still to do: measure it on recorded turns for amount accuracy and speed on the test phone, against Shruti-ONNX (Apache-2.0) and Whisper-small Hindi (358 MB) | A6 |
 
 ---
 

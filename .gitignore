@@ -9,3 +9,6 @@ data/
 *.db
 *.sqlite3
 .DS_Store
+# On-device speech models: downloaded by models/fetch.sh, never committed
+/models/asr/
+/models/vad/

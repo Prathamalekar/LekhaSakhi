@@ -25,8 +25,9 @@ import java.util.ArrayList;
 /**
  * Listening on the phone (the prototype's A6, docs/PROTOTYPE_PLAN.md): Android's own speech
  * recognizer in Hindi, asked to prefer the on-device model, so a turn is heard with no internet
- * once the phone's offline Hindi pack is installed. With internet and no pack, the phone's
- * recognizer may use its online service. What it hears is never final: the app reads it back
+ * once the phone's offline Hindi pack is installed. With no pack the on-device recognizer refuses
+ * (error 12 or 13), so it is asked once more without preferring it, and the phone's online
+ * service listens when there is internet. What it hears is never final: the app reads it back
  * and it counts only after her "haan".
  *
  * One utterance at a time. listen() resolves once, with up to five alternatives, or with an
@@ -59,12 +60,12 @@ public class ListenPlugin extends Plugin {
             requestPermissionForAlias("microphone", call, "afterMicrophone");
             return;
         }
-        main.post(() -> start(call));
+        main.post(() -> start(call, call.getBoolean("preferOffline", true)));
     }
 
     @PermissionCallback
     private void afterMicrophone(PluginCall call) {
-        if (getPermissionState("microphone") == PermissionState.GRANTED) main.post(() -> start(call));
+        if (getPermissionState("microphone") == PermissionState.GRANTED) main.post(() -> start(call, call.getBoolean("preferOffline", true)));
         else answer(call, new ArrayList<>(), null, "not-allowed");
     }
 
@@ -88,23 +89,23 @@ public class ListenPlugin extends Plugin {
         });
     }
 
-    private void start(PluginCall call) {
+    private void start(PluginCall call, boolean preferOffline) {
         PluginCall before = current;
         release();
-        if (before != null) answer(before, new ArrayList<>(), null, "aborted");
+        if (before != null && before != call) answer(before, new ArrayList<>(), null, "aborted");
         if (!SpeechRecognizer.isRecognitionAvailable(getContext())) {
             answer(call, new ArrayList<>(), null, "not-supported");
             return;
         }
         current = call;
         recognizer = SpeechRecognizer.createSpeechRecognizer(getContext());
-        recognizer.setRecognitionListener(new Heard(call));
+        recognizer.setRecognitionListener(new Heard(call, preferOffline));
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, LANGUAGE);
         intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
         intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-        intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, call.getBoolean("preferOffline", true));
+        intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, preferOffline);
         intent.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getContext().getPackageName());
         recognizer.startListening(intent);
     }
@@ -156,10 +157,19 @@ public class ListenPlugin extends Plugin {
         }
     }
 
+    /** The on-device recognizer has no Hindi pack (or no Hindi): worth asking the online one. */
+    public static boolean noOfflinePack(int code) {
+        return code == 12 || code == 13;
+    }
+
     private final class Heard implements RecognitionListener {
         private final PluginCall call;
+        private final boolean preferOffline;
 
-        Heard(PluginCall call) { this.call = call; }
+        Heard(PluginCall call, boolean preferOffline) {
+            this.call = call;
+            this.preferOffline = preferOffline;
+        }
 
         private boolean mine() { return current == call; }
 
@@ -193,6 +203,10 @@ public class ListenPlugin extends Plugin {
         @Override
         public void onError(int error) {
             if (!mine()) return;
+            if (preferOffline && noOfflinePack(error)) {
+                start(call, false);       // no offline Hindi pack: once more, online
+                return;
+            }
             release();
             answer(call, new ArrayList<>(), null, errorName(error));
         }

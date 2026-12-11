@@ -24,6 +24,15 @@ type ModelState =
 
 const megabytes = (bytes: number) => Math.round(bytes / 1_000_000)
 
+// Why the phone could not listen, in words she (or the tester) can act on.
+const MIC_PROBLEM: Record<string, string> = {
+  'language-unavailable': 'Phone mein Hindi sunne ka offline pack nahi hai, aur internet bhi nahi. Internet chalu kijiye, ya neeche likhiye.',
+  network: 'Internet nahi hai, aur phone mein Hindi ka offline pack nahi hai. Neeche likh kar bataiye.',
+  'not-allowed': 'Mic ki anumati nahi hai: phone ki Settings mein Lekha Sakhi ko mic dijiye.',
+  'not-supported': 'Is phone mein sunne ki seva nahi hai. Neeche likh kar bataiye.',
+  busy: 'Mic abhi kisi aur kaam mein hai. Thodi der baad dabaiye.',
+}
+
 export function SpeakToGo({ speaker, listener, places, onPlace, micRef }: {
   speaker: Speaker
   listener: Listener | null
@@ -35,6 +44,7 @@ export function SpeakToGo({ speaker, listener, places, onPlace, micRef }: {
   const [heard, setHeard] = useState('')
   const [typed, setTyped] = useState('')
   const [result, setResult] = useState<string | null>(null)
+  const [micProblem, setMicProblem] = useState<string | null>(null)
   const [state, setState] = useState<ModelState>({ kind: 'checking' })
 
   async function load() {
@@ -88,10 +98,12 @@ export function SpeakToGo({ speaker, listener, places, onPlace, micRef }: {
     if (!listener) return
     speaker.cancel()
     setResult(null)
+    setMicProblem(null)
     setBusy('listening')
     const got = await listener.listen({ timeoutMs: 8000, onInterim: setHeard })
     setBusy(null)
     if (got.kind === 'heard' && got.alternatives[0]?.text) await go(got.alternatives[0].text)
+    else if (got.kind === 'error') setMicProblem(MIC_PROBLEM[got.error] ?? `Mic nahi chala (${got.error}). Neeche likh kar bataiye.`)
     else void speaker.speak(say('route_not_understood'))
   }
 
@@ -109,6 +121,7 @@ export function SpeakToGo({ speaker, listener, places, onPlace, micRef }: {
       </div>
       {heard && <p lang="hi" className="rounded-xl bg-emerald-800 px-3 py-2 text-lg">"{heard}"</p>}
       {result && <p className="text-sm text-emerald-200">{result}</p>}
+      {micProblem && <p className="rounded-xl bg-amber-100 px-3 py-2 text-base text-amber-950">{micProblem}</p>}
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) void go(typed) }}>
         <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Ya yahan likhiye"
           className="min-h-12 min-w-0 flex-1 rounded-xl bg-white px-3 text-lg text-stone-900 placeholder:text-stone-400" />

@@ -36,13 +36,19 @@ def phrases(lang: str = DEFAULT_LANGUAGE) -> dict[str, dict[str, str]]:
     return {k: v for k, v in data.items() if not k.startswith("_")}
 
 
-def say(key: str, *, lang: str = DEFAULT_LANGUAGE, name: Name | None = None, **values: int | Line) -> Line:
-    """Fill a phrase. Ints become words (speak) and ₹ digits (show)."""
-    if lang != DEFAULT_LANGUAGE:
-        raise ValueError(f"only {DEFAULT_LANGUAGE!r} number words exist so far, not {lang!r}")
-    from ..voice.readback import format_rupees, to_hindi_words
+def say(key: str, *, lang: str | None = None, name: Name | None = None, **values: int | Line) -> Line:
+    """Fill a phrase in her language (core.language: this request's, or `lang`). Ints become words
+    in that language (speak) and ₹ digits (show). A phrase her language does not have yet is said
+    whole in Hindi, its numbers too."""
+    from ..voice.readback import format_rupees, to_words
+    from .language import current, spoken_languages
 
-    template = phrases(lang)[key]
+    lang = lang or current()
+    if lang not in spoken_languages():
+        raise ValueError(f"no language pack with phrases for {lang!r}")
+    template = phrases(lang).get(key) if lang != DEFAULT_LANGUAGE else None
+    if template is None:
+        lang, template = DEFAULT_LANGUAGE, phrases(DEFAULT_LANGUAGE)[key]
     speak_values: dict[str, str] = {}
     show_values: dict[str, str] = {}
     if name is not None:
@@ -51,12 +57,12 @@ def say(key: str, *, lang: str = DEFAULT_LANGUAGE, name: Name | None = None, **v
         if isinstance(v, Line):
             speak_values[k], show_values[k] = v.speak, v.show
         else:
-            speak_values[k], show_values[k] = to_hindi_words(v), format_rupees(v)
+            speak_values[k], show_values[k] = to_words(v, lang), format_rupees(v)
     return Line(template["speak"].format(**speak_values), template["show"].format(**show_values))
 
 
 def count_line(n: int) -> Line:
     """A plain count (not rupees) to drop into a phrase: words to speak, digits to show."""
-    from ..voice.readback import to_hindi_words
+    from ..voice.readback import to_words
 
-    return Line(to_hindi_words(n), str(n))
+    return Line(to_words(n), str(n))

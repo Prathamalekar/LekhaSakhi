@@ -8,7 +8,7 @@ from __future__ import annotations
 
 
 from ..core.phrases import Line, say
-from ..voice.readback import date_line, to_hindi_words
+from ..voice.readback import date_line, to_words
 from .schema import MeetingNotes
 
 ORDER = ("decisions", "loan_requests", "issues", "action_items", "next_meeting", "discussion")
@@ -21,7 +21,7 @@ def _date_line(iso: str | None) -> Line | None:
 
 
 def _numbered(heading: Line, items: list[Line], question: bool = True) -> Line:
-    speak = [f"{heading.speak}:"] + [f"{to_hindi_words(i + 1)}, {it.speak}।" for i, it in enumerate(items)]
+    speak = [f"{heading.speak}:"] + [f"{to_words(i + 1)}, {it.speak}।" for i, it in enumerate(items)]
     show = [f"{heading.show}:"] + [f"{i + 1}. {it.show}" for i, it in enumerate(items)]
     if question:
         q = say("notes_section_question")
@@ -94,7 +94,7 @@ def script(notes: MeetingNotes, names: dict[str, tuple[str, str]]) -> dict:
                          "items": [{"id": i, "number": n + 1, "speak": it.speak, "show": it.show}
                                    for n, (i, it) in enumerate(items)]})
     if notes.uncertain:
-        listed = " ".join(f"{to_hindi_words(n + 1)}, {u.text_hi}।" for n, u in enumerate(notes.uncertain))
+        listed = " ".join(f"{to_words(n + 1)}, {u.text_hi}।" for n, u in enumerate(notes.uncertain))
         shown = " ".join(f"{n + 1}. {u.text_hi}" for n, u in enumerate(notes.uncertain))
         line = say("notes_uncertain", items=Line(listed, shown))
         sections.append({"key": "uncertain", "kind": "uncertain", "status": notes.section_status.get("uncertain", "pending"),

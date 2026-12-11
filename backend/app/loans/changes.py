@@ -130,11 +130,11 @@ def _write_off(session: Session, p: Proposal) -> dict[str, Any]:
 
 
 def describe_change(session: Session, p: Proposal, name: tuple[str, str]) -> Line:
-    from ..voice.readback import to_hindi_words
+    from ..voice.readback import to_words
 
     data = payload_of(p)
     if p.kind == RESCHEDULE:
         months = data["months"]
         return say("proposal_loan_reschedule", name=name, amount=data["outstanding"],
-                   months=Line(to_hindi_words(months), str(months)))
+                   months=Line(to_words(months), str(months)))
     return say("proposal_loan_write_off", name=name, amount=data["amount"])

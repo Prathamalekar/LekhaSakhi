@@ -103,11 +103,11 @@ def _percent(bp: int) -> Line:
 
 
 def read_back(row: GroupLoan) -> Line:
-    from ..voice.readback import to_hindi_words
+    from ..voice.readback import to_words
 
     what = say("group_loan_readback", institution=Line(row.institution, row.institution), amount=row.amount,
                rate=_percent(row.rate_bp_per_year),
-               months=Line(to_hindi_words(row.period_months), str(row.period_months)))
+               months=Line(to_words(row.period_months), str(row.period_months)))
     question = say("rb_question")
     return Line(f"{what.speak} {question.speak}", f"{what.show} {question.show}")
 

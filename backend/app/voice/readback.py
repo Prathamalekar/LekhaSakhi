@@ -9,9 +9,19 @@ from __future__ import annotations
 
 from datetime import date
 from functools import lru_cache
+from typing import Any
 
 from ..core.phrases import Line, Name, say
 from .parse.normalize import DEFAULT_LANGUAGE, check_language, lexicon
+
+
+def check_spoken(lang: str) -> None:
+    """Refuse a language the app cannot speak (no pack or no phrases)."""
+    from ..core.language import spoken_languages
+
+    if lang not in spoken_languages():
+        from ..core.errors import fail
+        fail("language_unknown", "voice_language_unknown", 422)
 
 MAX_SPEAKABLE = 99_99_999  # 99 lakh: far above any SHG amount
 
@@ -20,29 +30,34 @@ def _canonical(entry: str) -> str:
     return entry.split("|")[0]
 
 
-@lru_cache(maxsize=1)
-def _words() -> dict[str, list[str] | dict[str, str]]:
-    lex = lexicon()
+@lru_cache(maxsize=8)
+def _words(lang: str = DEFAULT_LANGUAGE) -> dict[str, Any]:
+    lex = lexicon(lang)
+    alone = lex.get("hundred_alone")     # Marathi says 100 as "शंभर" and 200 as "दोनशे" (joined)
     return {
         "dev": [_canonical(e) for e in lex["units_devanagari"]],
         "roman": [_canonical(e) for e in lex["units_roman"]],
         "dev_mult": {k: _canonical(v) for k, v in lex["multipliers"].items()},
         "roman_mult": {k: v.split("|")[1] for k, v in lex["multipliers"].items()},
+        "dev_alone": _canonical(alone) if alone else None,
+        "roman_alone": alone.split("|")[1] if alone else None,
+        "joined": bool(lex.get("hundreds_joined")),
+        "dev_months": [_canonical(m) for m in lex.get("months_devanagari", MONTHS_HI)],
     }
 
 
-def _to_words(n: int, script: str) -> str:
+def _to_words(n: int, script: str, lang: str = DEFAULT_LANGUAGE) -> str:
     if isinstance(n, bool) or not isinstance(n, int):
         raise TypeError(f"amounts must be whole rupees as int, got {n!r}")
     if not 0 <= n <= MAX_SPEAKABLE:
         raise ValueError(f"amount out of range: {n}")
-    w = _words()
-    units: list[str] = w[script]  # type: ignore[assignment]
-    mult: dict[str, str] = w[f"{script}_mult"]  # type: ignore[assignment]
+    w = _words(lang)
+    units: list[str] = w[script]
+    mult: dict[str, str] = w[f"{script}_mult"]
     if n == 0:
         return units[0]
     if n == 100:
-        return mult["100"]  # "सौ", as people say it: "बचत सौ रुपये"
+        return w[f"{script}_alone"] or mult["100"]  # "सौ", as people say it: "बचत सौ रुपये"
     parts: list[str] = []
     lakh, rest = divmod(n, 1_00_000)
     thousand, rest = divmod(rest, 1000)
@@ -51,22 +66,27 @@ def _to_words(n: int, script: str) -> str:
         parts += [units[lakh], mult["100000"]]
     if thousand:
         parts += [units[thousand], mult["1000"]]
-    if hundred:
+    if hundred and w["joined"]:
+        parts.append(units[hundred] + mult["100"])     # "दोनशे", "पाचशे"
+    elif hundred:
         parts += [units[hundred], mult["100"]]
     if rest:
         parts.append(units[rest])
     return " ".join(parts)
 
 
-def to_words(n: int, lang: str = DEFAULT_LANGUAGE, *, roman: bool = False) -> str:
-    """`to_words`: a whole number in the language's words (4550 -> 'चार हज़ार पाँच सौ पचास'),
-    or in Roman letters with roman=True. One set of number words per language pack."""
-    check_language(lang)
-    return _to_words(n, "roman" if roman else "dev")
+def to_words(n: int, lang: str | None = None, *, roman: bool = False) -> str:
+    """`to_words`: a whole number in her language's words (4550 -> 'चार हज़ार पाँच सौ पचास'), or in
+    Roman letters with roman=True. `lang`: this request's language (core.language) unless given."""
+    from ..core.language import current
+
+    lang = lang or current()
+    check_spoken(lang)
+    return _to_words(n, "roman" if roman else "dev", lang)
 
 
 def to_hindi_words(n: int) -> str:
-    """4550 -> 'चार हज़ार पाँच सौ पचास'."""
+    """4550 -> 'चार हज़ार पाँच सौ पचास', always in Hindi (the parser's fixtures)."""
     return _to_words(n, "dev")
 
 
@@ -81,8 +101,12 @@ MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct
 
 def date_line(day: date | str) -> Line:
     """A date as she hears it ("आठ दिसंबर") and sees it ("8 Dec")."""
+    from ..core.language import current
+
     d = date.fromisoformat(day) if isinstance(day, str) else day
-    return Line(f"{to_hindi_words(d.day)} {MONTHS_HI[d.month - 1]}", f"{d.day} {MONTHS_EN[d.month - 1]}")
+    lang = current()
+    return Line(f"{to_words(d.day, lang)} {_words(lang)['dev_months'][d.month - 1]}",
+                f"{d.day} {MONTHS_EN[d.month - 1]}")
 
 
 def format_rupees(n: int) -> str:

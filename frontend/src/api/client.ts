@@ -107,8 +107,17 @@ export function urlOf(route: string, path?: object, query?: object): string {
   return `${SERVER}${BASE}${filled}${q ? `?${q}` : ''}`
 }
 
+let languageOf: (() => string) | null = null
+
+/** Where the server learns her language (sent as X-Language, so its spoken lines are in it). */
+export function languageFrom(source: (() => string) | null): void {
+  languageOf = source
+}
+
 function headers(hasBody: boolean, key: string | undefined, anonymous = false): Headers {
   const h = new Headers()
+  const lang = languageOf?.()
+  if (lang) h.set('X-Language', lang)
   if (hasBody) h.set('Content-Type', 'application/json')
   if (key) h.set('Idempotency-Key', key)
   const token = anonymous ? null : auth?.token()

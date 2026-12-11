@@ -47,7 +47,10 @@ class LanguagePack:
 
 
 def available_languages() -> list[str]:
-    return sorted(p.name for p in LANG_DIR.iterdir() if (p / "pack.json").is_file())
+    """The languages the app speaks: a pack with its phrases (core.language)."""
+    from ..core.language import spoken_languages
+
+    return sorted(spoken_languages())
 
 
 @lru_cache(maxsize=8)

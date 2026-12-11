@@ -1,0 +1,18 @@
+{
+  "_about": "Marathi. Phrases are machine-translated by Sarvam (python -m app.voice.translate --to mr) and need a Marathi speaker's check before a pilot.",
+  "code": "mr",
+  "name": "मराठी",
+  "name_roman": "Marathi",
+  "script": "Devanagari",
+  "speech_code": "mr-IN",
+  "voices": {
+    "sakhi": {
+      "_about": "Sarvam's bulbul voices speak every Indian language they list; check that ishita sounds right in Marathi.",
+      "sarvam": {
+        "model": "bulbul:v3",
+        "speaker": "ishita"
+      }
+    }
+  },
+  "default_voice": "sakhi"
+}

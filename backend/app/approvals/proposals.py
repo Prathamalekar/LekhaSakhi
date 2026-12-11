@@ -449,8 +449,8 @@ def open_proposals(session: Session, group_id: str, meeting_id: str | None = Non
 # ---- What she hears --------------------------------------------------------------------------
 
 def _count(n: int) -> Line:
-    from ..voice.readback import to_hindi_words
-    return Line(to_hindi_words(n), str(n))
+    from ..voice.readback import to_words
+    return Line(to_words(n), str(n))
 
 
 def _member_name(session: Session, member_id: str | None) -> tuple[str, str]:

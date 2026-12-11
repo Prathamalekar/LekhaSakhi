@@ -164,9 +164,9 @@ def _percent(bp: int) -> Line:
 
 
 def _months(n: int) -> Line:
-    from ..voice.readback import to_hindi_words
+    from ..voice.readback import to_words
 
-    return Line(to_hindi_words(n), str(n))
+    return Line(to_words(n), str(n))
 
 
 def outstanding(session: Session, vo_id: str, shg_id: str) -> int:

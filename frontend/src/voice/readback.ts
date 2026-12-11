@@ -4,8 +4,7 @@
 // exactly the server's line: src/voice/parity.test.ts checks it against the server's readback.json.
 //
 //   4550 -> "चार हज़ार पाँच सौ पचास" (spoken) and "₹4,550" (shown)
-import phrasesHi from './lang/hi/phrases.json'
-import { lexicon } from './parse/normalize'
+import { language } from './preferences'
 
 /** A line to say (Devanagari) and to show (Roman). The same shape as the server's Line. */
 export interface Line { speak: string; show: string }
@@ -16,24 +15,56 @@ export const MAX_SPEAKABLE = 99_99_999      // 99 lakh: far above any SHG amount
 
 const canonical = (entry: string) => entry.split('|')[0]
 
-function words(script: 'dev' | 'roman') {
-  const lex = lexicon()
-  return script === 'dev'
-    ? { units: lex.units_devanagari.map(canonical), mult: Object.fromEntries(Object.entries(lex.multipliers).map(([k, v]) => [k, canonical(v)])) }
-    : { units: lex.units_roman.map(canonical), mult: Object.fromEntries(Object.entries(lex.multipliers).map(([k, v]) => [k, v.split('|')[1]])) }
+/** What a language needs to say numbers and dates (its pack's lexicon.json). */
+interface SpeechLexicon {
+  units_devanagari: string[]
+  units_roman: string[]
+  multipliers: Record<string, string>
+  hundred_alone?: string          // Marathi: 100 is "शंभर"
+  hundreds_joined?: boolean       // Marathi: 200 is "दोनशे"
+  months_devanagari?: string[]
+}
+type Phrases = Record<string, { speak: string; show: string }>
+
+const LEXICONS = import.meta.glob<SpeechLexicon>('./lang/*/lexicon.json', { eager: true, import: 'default' })
+const PHRASE_FILES = import.meta.glob<Phrases>('./lang/*/phrases.json', { eager: true, import: 'default' })
+const lexiconOf = (lang: string) => LEXICONS[`./lang/${lang}/lexicon.json`] ?? LEXICONS['./lang/hi/lexicon.json']
+const phrasesOf = (lang: string): Phrases | undefined => PHRASE_FILES[`./lang/${lang}/phrases.json`]
+
+/** The languages whose phrases are on the phone. */
+export function phoneLanguages(): string[] {
+  return Object.keys(PHRASE_FILES).map((path) => path.split('/')[2])
+}
+
+/** The language the phone speaks: hers, once the phone has its phrases; else Hindi. */
+export function speakingLanguage(): string {
+  const chosen = language()
+  return phrasesOf(chosen) ? chosen : 'hi'
+}
+
+function words(script: 'dev' | 'roman', lang: string) {
+  const lex = lexiconOf(lang)
+  const pick = script === 'dev' ? canonical : (v: string) => v.split('|')[1]
+  return {
+    units: (script === 'dev' ? lex.units_devanagari : lex.units_roman).map(canonical),
+    mult: Object.fromEntries(Object.entries(lex.multipliers).map(([k, v]) => [k, pick(v)])),
+    alone: lex.hundred_alone ? pick(lex.hundred_alone) : null,
+    joined: Boolean(lex.hundreds_joined),
+  }
 }
 
 function checkRupees(n: number): void {
   if (typeof n !== 'number' || !Number.isSafeInteger(n)) throw new TypeError(`amounts must be whole rupees, got ${n}`)
 }
 
-/** 4550 -> 'चार हज़ार पाँच सौ पचास'; with roman, 'chaar hazaar paanch sau pachaas'. */
-export function toWords(n: number, { roman = false } = {}): string {
+/** 4550 -> 'चार हज़ार पाँच सौ पचास'; with roman, 'chaar hazaar paanch sau pachaas'. In the language
+ *  the phone speaks unless `lang` says another. */
+export function toWords(n: number, { roman = false, lang = speakingLanguage() } = {}): string {
   checkRupees(n)
   if (n < 0 || n > MAX_SPEAKABLE) throw new RangeError(`amount out of range: ${n}`)
-  const { units, mult } = words(roman ? 'roman' : 'dev')
+  const { units, mult, alone, joined } = words(roman ? 'roman' : 'dev', lang)
   if (n === 0) return units[0]
-  if (n === 100) return mult['100']                    // "सौ", as people say it: "बचत सौ रुपये"
+  if (n === 100) return alone ?? mult['100']            // "सौ", as people say it: "बचत सौ रुपये"
   const parts: string[] = []
   const lakh = Math.floor(n / 1_00_000)
   let rest = n % 1_00_000
@@ -41,7 +72,8 @@ export function toWords(n: number, { roman = false } = {}): string {
   const hundred = Math.floor(rest / 100); rest %= 100
   if (lakh) parts.push(units[lakh], mult['100000'])
   if (thousand) parts.push(units[thousand], mult['1000'])
-  if (hundred) parts.push(units[hundred], mult['100'])
+  if (hundred && joined) parts.push(units[hundred] + mult['100'])   // "दोनशे", "पाचशे"
+  else if (hundred) parts.push(units[hundred], mult['100'])
   if (rest) parts.push(units[rest])
   return parts.join(' ')
 }
@@ -71,21 +103,23 @@ const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
 /** '2026-12-08' -> she hears 'आठ दिसंबर', sees '8 Dec'. */
 export function dateLine(day: string): Line {
   const [, month, date] = day.split('-').map(Number)
-  return { speak: `${toWords(date)} ${MONTHS_HI[month - 1]}`, show: `${date} ${MONTHS_EN[month - 1]}` }
+  const lang = speakingLanguage()
+  const months = (lexiconOf(lang).months_devanagari ?? MONTHS_HI).map(canonical)
+  return { speak: `${toWords(date, { lang })} ${months[month - 1]}`, show: `${date} ${MONTHS_EN[month - 1]}` }
 }
 
-type Phrases = Record<string, { speak: string; show: string }>
-const PHRASES = phrasesHi as Phrases
-
-/** Fill a phrase: numbers become words to speak and ₹ digits to show; a Line fills both. */
+/** Fill a phrase in the language the phone speaks: numbers become words to speak and ₹ digits to
+ *  show; a Line fills both. A phrase her language does not have yet is said whole in Hindi. */
 export function say(key: string, values: { name?: Name } & Record<string, number | Line | Name | undefined> = {}): Line {
-  const template = PHRASES[key]
+  let lang = speakingLanguage()
+  let template = phrasesOf(lang)?.[key]
+  if (!template) { lang = 'hi'; template = phrasesOf('hi')?.[key] }
   if (!template) throw new Error(`no phrase ${key} on the phone`)
   const speak: Record<string, string> = {}, show: Record<string, string> = {}
   for (const [k, v] of Object.entries(values)) {
     if (v === undefined) continue
     if (k === 'name') { [speak[k], show[k]] = v as Name; continue }
-    if (typeof v === 'number') { speak[k] = toWords(v); show[k] = formatRupees(v) }
+    if (typeof v === 'number') { speak[k] = toWords(v, { lang }); show[k] = formatRupees(v) }
     else { const line = v as Line; speak[k] = line.speak; show[k] = line.show }
   }
   const fill = (text: string, from: Record<string, string>) => text.replace(/\{(\w+)\}/g, (_, k: string) => {

@@ -30,7 +30,7 @@ from .parse.intents import balance_question, cash_count, notes_action, one_amoun
 from .parse.names import NameIndex, Person, devanagari_to_roman, match_member, name_key, roman_to_devanagari
 from .parse.normalize import LANG_DIR, PARSER_LANGUAGES, tokenize
 from .parse.numbers import find_numbers, parse_number
-from .readback import date_line, format_rupees, heard_amounts, read_back, read_back_request, to_words
+from .readback import _to_words, date_line, format_rupees, heard_amounts, read_back, read_back_request, to_words
 
 BACKEND = Path(__file__).resolve().parents[2]
 FRONTEND_LANG = BACKEND.parent / "frontend" / "src" / "voice" / "lang"
@@ -208,12 +208,37 @@ def render(lang: str) -> dict[Path, str]:
     }
 
 
+def render_spoken(lang: str) -> dict[Path, str]:
+    """A language the phone speaks but does not parse yet: its number words and months (lexicon),
+    its phone phrases once they exist, and the server's number words to check the phone's against."""
+    from ..core.language import speaking, spoken_languages
+
+    dump = lambda data: json.dumps(data, ensure_ascii=False, indent=1) + "\n"   # noqa: E731
+    numbers = sorted({*range(0, 131), 150, 199, 200, 250, 999, 1000, 1001, 1100, 1500, 4550, 9999, 10000, 12345,
+                      99999, 100000, 100001, 125000, 150000, 999999, 1000000, 1234567, 9999999})
+    files = {FRONTEND_LANG / lang / "lexicon.json": (LANG_DIR / lang / "lexicon.json").read_text(encoding="utf-8")}
+    fixture = {"_note": f"Written by python -m app.voice.phone_fixtures from the server's read-back ({lang}).",
+               "words": [[n, _to_words(n, "dev", lang), _to_words(n, "roman", lang)] for n in numbers]}
+    if lang in spoken_languages():
+        with speaking(lang):
+            days = ("2026-01-01", "2026-02-28", "2026-12-08", "2027-07-31")
+            fixture["dates"] = [[d, asdict(date_line(d))] for d in days]
+        all_phrases = json.loads(phrases_file(lang).read_text(encoding="utf-8"))
+        files[FRONTEND_LANG / lang / "phrases.json"] = dump(
+            {k: v for k, v in all_phrases.items() if k.startswith(PHONE_PHRASE_PREFIXES) or k in PHONE_PHRASES})
+    files[FIXTURES / "voice" / lang / "readback.json"] = dump(fixture)
+    return files
+
+
 def main() -> None:
-    for lang in PARSER_LANGUAGES:
-        for path, text in render(lang).items():
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text, encoding="utf-8")
-            print(f"wrote {path.relative_to(BACKEND.parent)}", file=sys.stderr)
+    others = sorted(p.name for p in LANG_DIR.iterdir() if p.name not in PARSER_LANGUAGES
+                    and (p / "pack.json").is_file() and (p / "lexicon.json").is_file())
+    files = [item for lang in PARSER_LANGUAGES for item in render(lang).items()]
+    files += [item for lang in others for item in render_spoken(lang).items()]
+    for path, text in files:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        print(f"wrote {path.relative_to(BACKEND.parent)}", file=sys.stderr)
 
 
 if __name__ == "__main__":

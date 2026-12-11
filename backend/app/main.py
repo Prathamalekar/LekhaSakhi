@@ -12,6 +12,7 @@ from .core.audit import install_audit
 from .core.database import make_engine, migrate
 from .core.errors import CrashMiddleware, install_error_handlers
 from .core.idempotency import IdempotencyMiddleware
+from .core.language import LanguageMiddleware
 from .core.settings import APP_VERSION, Settings, get_settings
 from .routes import (assistant, bank, books, config, demo, federation, group, health, identity, ledger, livelihoods,
                      loans, lokos, meetings, members, notes, notify, people, planner, proposals, registry, reports,
@@ -71,12 +72,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_error_handlers(app)
     install_audit(app)
     app.add_middleware(IdempotencyMiddleware)   # outside the audit: a replay writes nothing
+    app.add_middleware(LanguageMiddleware)      # her language for every line said (X-Language)
     app.add_middleware(CrashMiddleware)         # a crash answers in the one shape, inside CORS
     # The Android app's page (https://localhost) calls this server from another origin. Added
     # last, so it is outermost and answers a preflight before anything else runs.
     app.add_middleware(CORSMiddleware, allow_origins=list(settings.app_origins), allow_credentials=False,
                        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-                       allow_headers=["Authorization", "Content-Type", "Idempotency-Key"], max_age=600)
+                       allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Language"], max_age=600)
 
     # Health stays open (Docker and CI call it); every other route needs the current person, and
     # her role allows it (routes.access: one rule per route, and none means no). Sign-in makes the

@@ -35,8 +35,8 @@ class BooksCheck:
 
 
 def _count(n: int) -> Line:
-    from ..voice.readback import to_hindi_words
-    return Line(to_hindi_words(n), str(n))
+    from ..voice.readback import to_words
+    return Line(to_words(n), str(n))
 
 
 def approvals_hold(session: Session, proposal: Proposal | None, rp_id: str) -> bool:

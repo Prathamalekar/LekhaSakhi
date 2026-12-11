@@ -6,10 +6,11 @@ import { useEffect, useState } from 'react'
 import { PhoneFrame } from '../../components/PhoneFrame'
 import { Button } from '../../components/ui'
 import * as model from '../../store/intentModel'
+import { chooseLanguage, languages } from '../../store/language'
 import { downloadListeningPack, listeningPack, type ListeningPack } from '../../store/speech'
 import type { Me } from '../../store/types'
 import {
-  RATES, language, setLanguage, setSpeechRate, setTextSize, speechRate, textSize, type Language, type TextSize,
+  RATES, language, setSpeechRate, setTextSize, speechRate, textSize, type Language, type TextSize,
 } from '../../voice/preferences'
 import { say } from '../../voice/readback'
 import type { Speaker, VoiceInfo } from '../../voice/types'
@@ -22,7 +23,9 @@ type ModelState =
 
 const RATE_LABEL = ['Dheere', 'Theek', 'Tez']
 const SIZE_LABEL: Record<TextSize, string> = { normal: 'Aam', large: 'Bada', larger: 'Aur bada' }
-const LANGUAGES: [Language, string, boolean][] = [['hi', 'हिन्दी', true], ['mr', 'मराठी (jald)', false]]
+const LANGUAGE_NAME: Record<Language, string> = { hi: 'हिन्दी', mr: 'मराठी' }
+const LANGUAGES: [Language, string, boolean][] = languages().map(({ code, ready }) =>
+  [code, ready ? LANGUAGE_NAME[code] : `${LANGUAGE_NAME[code]} (jald)`, ready])
 const megabytes = (bytes: number) => Math.round(bytes / 1_000_000)
 
 function Choice<T extends string | number>({ options, value, onPick }: { options: [T, string, boolean?][]; value: T; onPick: (v: T) => void }) {
@@ -89,7 +92,7 @@ export function Settings({ me, speaker, onBack }: { me: Me; speaker: Speaker; on
     <PhoneFrame title="Bhasha aur awaaz" who={me.name} online={null} speaker={speaker} help={say('me_help_settings')} onBack={onBack}>
       <section className="space-y-2">
         <h2 className="font-bold">Bhasha</h2>
-        <Choice options={LANGUAGES} value={lang} onPick={(l) => { setLanguage(l); setLang(l) }} />
+        <Choice options={LANGUAGES} value={lang} onPick={(l) => { chooseLanguage(l); setLang(l); speaker.cancel(); void speaker.speak(say('me_voice_sample')) }} />
       </section>
       <section className="space-y-2">
         <h2 className="font-bold">Awaaz ki raftaar</h2>

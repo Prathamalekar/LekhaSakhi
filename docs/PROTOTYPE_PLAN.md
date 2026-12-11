@@ -238,6 +238,19 @@ Recordings (3.1) and photos (3.2) need a person, not an agent.
    --vo-name … --role president --link-shg <SHG id>`. The bookkeeper's and CRP's console screens in a
    browser wait for passkey sign-in there; today they use their own phones ("Samooh sambhaliye").
 10. **More languages** with Sarvam translation; **hardening** (docs/ANDROID_APP.md section 14).
+    - 10a, the server (built): each request says her language (`X-Language`, `app.core.language`);
+      `say` speaks it and says a phrase it does not have yet whole in Hindi; number words and months
+      come from the pack's lexicon (Marathi: "शंभर", "दोनशे"). A pack is spoken once it has
+      `phrases.json`: `python -m app.voice.translate --to mr` writes it with Sarvam's `mayura:v1`
+      (needs `SARVAM_API_KEY`; `{name}` and the numbers' slots are kept; resumes where it stopped;
+      marked machine-made until a person who speaks it fills `checked_by`). Then
+      `python -m app.voice.phone_fixtures` copies the phone's share.
+    - 10b, the phone (built for speaking): read-back and phrases in her language with the same
+      Hindi fallback, the phone's Marathi number words checked against the server's, `X-Language` on
+      every request, and Marathi in Bhasha aur awaaz once its phrases are on the phone.
+    - 10c: hearing Marathi amounts (the parser, server and phone, with fixtures), then listening and
+      the voice in `mr-IN` (the Android plugins are Hindi only today).
+    - 10d: hardening.
 
 Each part is committed on its own, with both test suites passing, and checked on the phone.
 

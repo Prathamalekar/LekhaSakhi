@@ -17,7 +17,7 @@ from sqlmodel import Session, select
 from ..voice.parse.names import NameIndex, person_from_row
 from ..registry.members import variants_by_member
 from ..core.phrases import Line, say
-from ..voice.readback import to_hindi_words
+from ..voice.readback import to_words
 from ..ledger.engine import CONFIRMED, DEPOSIT, LOAN, WITHDRAWAL, Balance, field_totals, plan_fund_action
 from ..ledger.positions import group_totals, position_of
 from ..models import Attendance, Group, Meeting, Member, Transaction
@@ -87,7 +87,7 @@ def build_ctx(session: Session, meeting_id: str | None, context_member_id: str |
 
 def _count(n: int) -> Line:
     """Counts are not money: Hindi words to speak, plain digits to show."""
-    return Line(to_hindi_words(n), str(n))
+    return Line(to_words(n), str(n))
 
 
 def _confirmed(ctx: Ctx) -> list[Transaction]:

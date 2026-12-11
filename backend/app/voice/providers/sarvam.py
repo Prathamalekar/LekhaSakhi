@@ -18,6 +18,7 @@ from .base import Audio, ProviderError, call, client, json_of
 
 BASE_URL = "https://api.sarvam.ai"
 STT_MODEL = "saaras:v4"
+TRANSLATE_MODEL = "mayura:v1"     # Marathi and ten more; modes and speaker gender (docs.sarvam.ai, translate)
 NAME = "sarvam"
 
 
@@ -53,3 +54,25 @@ class Sarvam:
             return b"".join(base64.b64decode(a, validate=True) for a in audios)
         except (binascii.Error, ValueError) as exc:
             raise ProviderError(NAME, "invalid", "sarvam: audio was not base64") from exc
+
+    def translate(self, text: str, source: str, target: str) -> str:
+        """POST /translate with mayura:v1, everyday speech, a woman speaking (Sakhi): her verbs agree."""
+        body = {"input": text, "source_language_code": source, "target_language_code": target, "model": TRANSLATE_MODEL,
+                "mode": "modern-colloquial", "speaker_gender": "Female", "numerals_format": "international"}
+        with client(self._timeout, self._transport) as http:
+            response = call(NAME, lambda: http.post(f"{BASE_URL}/translate", headers=self._headers, json=body))
+        out = json_of(NAME, response).get("translated_text")
+        if not isinstance(out, str) or not out.strip():
+            raise ProviderError(NAME, "invalid", "sarvam: no translation in the answer")
+        return out.strip()
+
+    def transliterate(self, text: str, source: str, target: str = "en-IN") -> str:
+        """POST /transliterate: the same words in another script (Marathi in Roman letters for the screen)."""
+        body = {"input": text, "source_language_code": source, "target_language_code": target,
+                "numerals_format": "international"}
+        with client(self._timeout, self._transport) as http:
+            response = call(NAME, lambda: http.post(f"{BASE_URL}/transliterate", headers=self._headers, json=body))
+        out = json_of(NAME, response).get("transliterated_text")
+        if not isinstance(out, str) or not out.strip():
+            raise ProviderError(NAME, "invalid", "sarvam: no transliteration in the answer")
+        return out.strip()

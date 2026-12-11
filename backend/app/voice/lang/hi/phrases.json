@@ -2891,5 +2891,57 @@
   "me_help_federation": {
     "speak": "यह आपके ग्राम संगठन के समूहों का हाल है: बचत, कर्ज़, चेतावनियाँ और सीआईएफ की माँगें। किसी भी पंक्ति को छूकर सुनिए।",
     "show": "Yeh aapke gram sangathan ke samoohon ka haal hai: bachat, karz, chetaavniyaan aur CIF ki maangein. Kisi bhi pankti ko chhookar suniye."
+  },
+  "scorecard_summary": {
+    "speak": "बैंक की ग्रेडिंग का अंदाज़: {grade} ग्रेड, सौ में से {points} अंक। बैंक जाने से पहले यह ठीक कीजिए: {fix}।",
+    "show": "Bank grading ka andaaz: {grade} grade, 100 mein se {points} ank. Pehle yeh theek kijiye: {fix}."
+  },
+  "scorecard_all_good": {
+    "speak": "बैंक की ग्रेडिंग का अंदाज़: {grade} ग्रेड, सौ में से {points} अंक। सब ठीक है, बैंक जा सकते हैं।",
+    "show": "Bank grading ka andaaz: {grade} grade, 100 mein se {points} ank. Sab theek hai."
+  },
+  "scorecard_fix_size": {
+    "speak": "समूह में दस से बीस सदस्य हों",
+    "show": "samooh mein 10 se 20 sadasya hon"
+  },
+  "scorecard_fix_meetings": {
+    "speak": "हर तय बैठक समय पर हो",
+    "show": "har tay baithak samay par ho"
+  },
+  "scorecard_fix_attendance": {
+    "speak": "हर बैठक में ज़्यादा सदस्य आएँ",
+    "show": "har baithak mein zyada sadasya aayein"
+  },
+  "scorecard_fix_savings": {
+    "speak": "हर बैठक में बचत जमा हो",
+    "show": "har baithak mein bachat jama ho"
+  },
+  "scorecard_fix_lending": {
+    "speak": "बचत का पैसा सदस्यों को लोन में दिया जाए",
+    "show": "bachat ka paisa sadasyon ko loan mein diya jaaye"
+  },
+  "scorecard_fix_repayment": {
+    "speak": "लोन की किस्तें समय पर लौटें",
+    "show": "loan ki kishtein samay par lautein"
+  },
+  "scorecard_fix_books": {
+    "speak": "हर बैठक का हिसाब सील हो",
+    "show": "har baithak ka hisaab seal ho"
+  },
+  "scorecard_fix_age": {
+    "speak": "समूह को छह महीने पूरे होने दीजिए",
+    "show": "samooh ko 6 mahine poore hone dijiye"
+  },
+  "scorecard_fix_bank_account": {
+    "speak": "समूह का बैंक खाता जोड़िए",
+    "show": "samooh ka bank khaata jodiye"
+  },
+  "monthly_summary": {
+    "speak": "{month} का हिसाब: {meetings} बैठकें हुईं। {received} रुपये आए, {paid} रुपये गए, और महीने के आख़िर में नकद और बैंक में {closing} रुपये थे। {late} सदस्यों की किस्त देर से है।",
+    "show": "{month} ka hisaab: {meetings} baithak, aaye {received}, gaye {paid}, aakhir mein nakad aur bank {closing}. {late} sadasyon ki kisht der se."
+  },
+  "report_bad_amount": {
+    "speak": "लोन की रकम पूरे रुपयों में, शून्य से ज़्यादा बताइए।",
+    "show": "Loan ki rakam poore rupaye mein, shunya se zyada bataaiye."
   }
 }

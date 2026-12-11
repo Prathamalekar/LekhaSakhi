@@ -33,3 +33,20 @@ lakhpati:
   source: "Ministry of Rural Development, Lakhpati Didi: household income of Rs 1 lakh a year or more, over at least four seasons or business cycles"
   yearly_income: 100000
   seasons: 4
+
+bank_grading:
+  source: "NABARD's critical rating index for SHGs, as banks commonly use it before a loan; check against the bank's own form"
+  # Each item is scored from the group's own books over the last `months` months: full points at or
+  # beyond `full`, half at or beyond `half`, else none. Grade A from `grades.A` of all points, B from `grades.B`.
+  months: 6
+  grades: {A: 0.8, B: 0.6}
+  items:
+    size:         {out_of: 10, members_min: 10, members_max: 20, half_min: 5}
+    meetings:     {out_of: 15, full: 0.9, half: 0.75}    # share of the planned meetings held
+    attendance:   {out_of: 10, full: 0.9, half: 0.75}    # members present, on average, in the meetings held
+    savings:      {out_of: 15, full: 0.9, half: 0.75}    # share of the meetings held that took in savings
+    lending:      {out_of: 10, full: 0.6, half: 0.3}     # loans with members as a share of their savings
+    repayment:    {out_of: 20, full: 0.95, half: 0.85}   # share of the members with a loan who are not late
+    books:        {out_of: 10, full: 31, half: 45}        # days since the last seal (fewer is better)
+    age:          {out_of: 5, full: 6, half: 3}           # months since the group was formed
+    bank_account: {out_of: 5}                            # the group has a bank account on record

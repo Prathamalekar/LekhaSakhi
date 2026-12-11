@@ -109,6 +109,15 @@ def date_line(day: date | str) -> Line:
                 f"{d.day} {MONTHS_EN[d.month - 1]}")
 
 
+def month_line(day: date) -> Line:
+    """A month as she hears it ("नवंबर दो हज़ार छब्बीस") and sees it ("Nov 2026")."""
+    from ..core.language import current
+
+    lang = current()
+    return Line(f"{_words(lang)['dev_months'][day.month - 1]} {to_words(day.year, lang)}",
+                f"{MONTHS_EN[day.month - 1]} {day.year}")
+
+
 def format_rupees(n: int) -> str:
     """150000 -> '₹1,50,000' (Indian digit grouping)."""
     if isinstance(n, bool) or not isinstance(n, int):

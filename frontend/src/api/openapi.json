@@ -4174,6 +4174,25 @@
         "title": "EventsOut",
         "type": "object"
       },
+      "FactsOut": {
+        "description": "A report's figures (estimates where `estimate` is true), and the line that says them.",
+        "properties": {
+          "facts": {
+            "additionalProperties": true,
+            "title": "Facts",
+            "type": "object"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          }
+        },
+        "required": [
+          "facts",
+          "line"
+        ],
+        "title": "FactsOut",
+        "type": "object"
+      },
       "FingerprintOut": {
         "description": "Fingerprint(day: 'date', root: 'str', seal_count: 'int', matches: 'bool')",
         "properties": {
@@ -23202,6 +23221,218 @@
           }
         },
         "summary": "Annual Accounts Pdf"
+      }
+    },
+    "/api/v1/reports/audit-pack.pdf": {
+      "get": {
+        "description": "`audit_pack`: the financial year so far unless a period is given.",
+        "operationId": "reports_audit_pack_pdf",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "The report as a PDF"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Audit Pack Pdf"
+      }
+    },
+    "/api/v1/reports/linkage-pack.pdf": {
+      "get": {
+        "description": "`linkage_pack`: for the loan she names (whole rupees), or the likely one from the corpus.",
+        "operationId": "reports_linkage_pack_pdf",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "amount",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Amount"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "The report as a PDF"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Linkage Pack Pdf"
+      }
+    },
+    "/api/v1/reports/monthly": {
+      "get": {
+        "description": "`monthly_report`: one month (YYYY-MM; last month unless given) in the books' own totals.",
+        "operationId": "reports_monthly",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Monthly"
+      }
+    },
+    "/api/v1/reports/monthly.pdf": {
+      "get": {
+        "operationId": "reports_monthly_pdf",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "The report as a PDF"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Monthly Pdf"
+      }
+    },
+    "/api/v1/reports/scorecard": {
+      "get": {
+        "description": "`grading_scorecard`: how a bank would likely grade the group, item by item, and what to fix first.",
+        "operationId": "reports_scorecard",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Scorecard"
       }
     },
     "/api/v1/roles": {

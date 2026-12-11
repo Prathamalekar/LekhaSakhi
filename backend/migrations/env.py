@@ -18,8 +18,9 @@ def _url() -> str:
     url = config.get_main_option("sqlalchemy.url")
     if url:
         return url
+    from app.core.database import database_or_fail
     from app.core.settings import get_settings
-    return get_settings().database_url
+    return database_or_fail(get_settings().database_url)
 
 
 def run_migrations_offline() -> None:

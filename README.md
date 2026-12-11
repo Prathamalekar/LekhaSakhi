@@ -197,8 +197,9 @@ cd backend && pip install -r requirements.txt -r requirements-dev.txt && python 
 cd frontend && npm ci && npm test                                                              # turn, approvals, cash count, passkeys
 ```
 
-To run the server outside Docker, start the same `dev-db`, then `cd backend && uvicorn app.main:app
---reload`. It migrates the database on start (Alembic, `backend/migrations/`) and reads
+To run the server outside Docker, start the same `dev-db`, then
+`cd backend && DATABASE_URL=postgresql+psycopg://lekhasakhi@localhost:5433/lekhasakhi uvicorn app.main:app --reload`
+(the server has no default database). It migrates the database on start (Alembic, `backend/migrations/`) and reads
 `DATABASE_URL` and the keys from the environment, or from OpenBao when `OPENBAO_ADDR` is set.
 
 CI runs both on every push, then builds the image, starts it with no keys and checks the health

@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from app.core import settings as settings_module
-from app.core.settings import DEFAULT_DATABASE_URL, KEY_NOT_SET, READY, Settings, read_vault
+from app.core.settings import KEY_NOT_SET, READY, Settings, read_vault
 
 SECRETS = ("DATABASE_URL", "SARVAM_API_KEY", "WISPR_API_KEY", "GEMINI_API_KEY")
 
@@ -29,7 +29,7 @@ class FakeVault:
 
 def test_no_keys_and_no_vault_means_key_not_set(clean_env):
     s = Settings.from_env()
-    assert s.database_url == DEFAULT_DATABASE_URL
+    assert s.database_url == ""   # no fallback database: make_engine says DATABASE_URL is not set
     assert (s.status("gemini"), s.status("sarvam")) == (KEY_NOT_SET, KEY_NOT_SET)
 
 
@@ -52,7 +52,7 @@ def test_an_unreachable_vault_is_key_not_set_never_a_crash(clean_env):
     clean_env.setenv("OPENBAO_ADDR", "http://bao:8200")
     clean_env.setenv("OPENBAO_TOKEN", "t0ken")
     s = Settings.from_env()
-    assert s.status("gemini") == KEY_NOT_SET and s.database_url == DEFAULT_DATABASE_URL
+    assert s.status("gemini") == KEY_NOT_SET and s.database_url == ""
 
 
 def test_no_vault_call_without_an_address_and_token(clean_env):
@@ -75,3 +75,12 @@ def test_the_password_goes_beside_the_url():
     own = make_url("postgresql+psycopg://lekhasakhi@db/x").set(password=word).render_as_string(hide_password=False)
     assert with_password(own, secrets.token_hex(8)) == own          # a URL's own password wins
     assert with_password("postgresql+psycopg://lekhasakhi@db/x", "") == "postgresql+psycopg://lekhasakhi@db/x"
+    assert with_password("", word) == ""                            # no URL stays no URL
+
+
+def test_no_database_url_is_a_clear_refusal_not_a_passwordless_fallback():
+    from app.core.database import make_engine, migrate
+
+    for start in (make_engine, migrate):
+        with pytest.raises(RuntimeError, match="DATABASE_URL is not set"):
+            start("")

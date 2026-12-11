@@ -31,17 +31,22 @@ MAX_PURPOSE = 200
 MAX_MONTHS = 60
 log = logging.getLogger("lekhasakhi.voice")
 
-_INT_OR_NULL = {"type": ["integer", "null"]}
+
+def _int_or_null() -> dict[str, Any]:
+    """A fresh schema each time, so no two fields share (and could change) one dict."""
+    return {"type": ["integer", "null"]}
+
+
 SCHEMAS: dict[str, dict[str, Any]] = {
     PAYMENT: {
         "type": "object",
-        "properties": {"member_name": {"type": ["string", "null"]}, **dict.fromkeys(FIELDS, _INT_OR_NULL)},
+        "properties": {"member_name": {"type": ["string", "null"]}, **{name: _int_or_null() for name in FIELDS}},
         "required": ["member_name", *FIELDS],
     },
     REQUEST: {
         "type": "object",
         "properties": {"member_name": {"type": ["string", "null"]}, "kind": {"type": "string", "enum": list(REQUEST_KINDS)},
-                       "amount": _INT_OR_NULL, "months": _INT_OR_NULL, "purpose": {"type": ["string", "null"]}},
+                       "amount": _int_or_null(), "months": _int_or_null(), "purpose": {"type": ["string", "null"]}},
         "required": ["member_name", "kind", "amount", "months", "purpose"],
     },
 }

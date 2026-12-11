@@ -34,8 +34,18 @@ ALEMBIC_INI = BACKEND_DIR / "alembic.ini"
 MIGRATIONS_DIR = BACKEND_DIR / "migrations"
 
 
+NO_DATABASE = ("DATABASE_URL is not set. Docker Compose sets it; outside Docker, start the dev database "
+               "and set DATABASE_URL=postgresql+psycopg://lekhasakhi@localhost:5433/lekhasakhi")
+
+
+def database_or_fail(url: str) -> str:
+    if not url:
+        raise RuntimeError(NO_DATABASE)
+    return url
+
+
 def make_engine(url: str) -> Engine:
-    return create_engine(url, pool_pre_ping=True)
+    return create_engine(database_or_fail(url), pool_pre_ping=True)
 
 
 def alembic_config(url: str) -> Config:
@@ -47,7 +57,7 @@ def alembic_config(url: str) -> Config:
 
 def migrate(url: str, revision: str = "head") -> None:
     """Bring the database up to `revision` (the newest by default). Safe to run on every start."""
-    command.upgrade(alembic_config(url), revision)
+    command.upgrade(alembic_config(database_or_fail(url)), revision)
 
 
 @dataclass(frozen=True)

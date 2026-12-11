@@ -17,7 +17,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.hashing import canonical_json
 from ..core.time import today
 from .locations import check_place
@@ -64,7 +64,7 @@ def versions(session: Session, group_id: str) -> list[GroupVersion]:
 def get_group(session: Session, group_id: str) -> Group:
     group = session.get(Group, group_id)
     if group is None:
-        fail("unknown_group", "group_unknown", 404)
+        raise api_error("unknown_group", "group_unknown", 404)
     return group
 
 

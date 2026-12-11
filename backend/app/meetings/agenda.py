@@ -20,7 +20,7 @@ from sqlalchemy import func
 from sqlmodel import Session, select
 
 from ..approvals.models import WAITING, Proposal
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.phrases import Line, say
 from ..voice.readback import date_line
 from ..ledger.accounts import BORROWING, accounts_by_code
@@ -170,7 +170,7 @@ def dues_of(session: Session, meeting: Meeting, member_id: str) -> Dues:
     """What she owes today: savings, instalment with interest, fines and arrears."""
     member = session.get(Member, member_id)
     if member is None or member.group_id != meeting.group_id:
-        fail("unknown_member", "attendance_unknown_member", 422)
+        raise api_error("unknown_member", "attendance_unknown_member", 422)
     if member.status != ACTIVE:
         fail("member_not_active", "attendance_member_inactive", 409)
     return _dues(session, meeting, [member])[member.id]

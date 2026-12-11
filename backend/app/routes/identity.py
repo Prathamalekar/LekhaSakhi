@@ -9,7 +9,7 @@ from sqlmodel import Session, select
 
 from ..approvals.schemas import ProposalOut
 from ..core.audit import audit
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.phrases import count_line, say
 from ..core.settings import Settings
 from ..identity import Person, current_person
@@ -103,7 +103,7 @@ def finish_role(role_id: str, session: Session = Depends(get_session),
     require(session, person, "manage_people", group.id)
     role = session.get(Role, role_id)
     if role is None or role.group_id != group.id or role.ended_at is not None:
-        fail("unknown_role", "role_unknown", 404)
+        raise api_error("unknown_role", "role_unknown", 404)
     if role.role in OFFICE_BEARER_ROLES:
         fail("use_office_bearers", "role_use_office_bearers", 409)
     end_role(session, role, ended_by=person.id)

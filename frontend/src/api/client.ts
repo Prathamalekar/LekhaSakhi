@@ -15,7 +15,13 @@ import type { paths } from './schema'
 export const BASE = '/api/v1'
 /** The server, for the Android app (built in from VITE_SERVER_URL); empty in the browser, which is
  *  served by the server itself. */
-export const SERVER = String(import.meta.env.VITE_SERVER_URL ?? '').replace(/\/+$/, '')
+export const SERVER = withoutTrailingSlashes(String(import.meta.env.VITE_SERVER_URL ?? ''))
+
+function withoutTrailingSlashes(text: string): string {
+  let end = text.length
+  while (end > 0 && text[end - 1] === '/') end--
+  return text.slice(0, end)
+}
 
 export type Method = 'get' | 'post' | 'put' | 'patch' | 'delete'
 type Strip<K> = K extends `${typeof BASE}${infer R}` ? R : never

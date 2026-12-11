@@ -15,7 +15,7 @@ from sqlmodel import Session, select
 
 from ..approvals.models import OPEN_STATUSES, Proposal
 from ..approvals.proposals import cancel, create_proposal, executor, payload_of, signatures_of
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.time import now
 from ..ledger.models import JournalEntry
 from ..ledger.seals import seal_payload, store_seal
@@ -108,7 +108,7 @@ propose_seal = seal_meeting       # the name the registry's cut-off import uses
 def _seal(session: Session, p: Proposal) -> dict[str, Any]:
     meeting = session.get(Meeting, p.meeting_id)
     if meeting is None or meeting.status != CLOSED:
-        fail("not_closed", "meeting_not_closed", 409)
+        raise api_error("not_closed", "meeting_not_closed", 409)
     seal = store_seal(session, meeting.group_id, meeting.id, payload_of(p), p.id)
     meeting.status, meeting.sealed_at = SEALED, now()
     session.add(meeting)

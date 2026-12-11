@@ -8,11 +8,6 @@
 
 x-postgres: &postgres
   image: postgres:18.4-alpine
-  environment:
-    POSTGRES_USER: lekhasakhi
-    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lekhasakhi}
-    POSTGRES_DB: lekhasakhi
-    TZ: ${TZ:-Asia/Kolkata}
   healthcheck:
     test: ["CMD-SHELL", "pg_isready -U lekhasakhi -d lekhasakhi"]
     interval: 5s
@@ -25,7 +20,8 @@ services:
     ports:
       - "${APP_PORT:-8080}:8080"
     environment: &app-environment
-      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://lekhasakhi:${POSTGRES_PASSWORD:-lekhasakhi}@db:5432/lekhasakhi}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://lekhasakhi@db:5432/lekhasakhi}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lekhasakhi}    # the app adds it to DATABASE_URL
       OPENBAO_ADDR: ${OPENBAO_ADDR:-}
       OPENBAO_TOKEN: ${OPENBAO_TOKEN:-}
       OPENBAO_SECRET_PATH: ${OPENBAO_SECRET_PATH:-}
@@ -78,6 +74,11 @@ services:
 
   db:
     <<: *postgres
+    environment:
+      POSTGRES_USER: lekhasakhi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lekhasakhi}
+      POSTGRES_DB: lekhasakhi
+      TZ: ${TZ:-Asia/Kolkata}
     volumes:
       - lekhasakhi-db:/var/lib/postgresql
     restart: unless-stopped
@@ -86,6 +87,11 @@ services:
   dev-db:
     <<: *postgres
     profiles: [dev]
+    environment:
+      POSTGRES_USER: lekhasakhi
+      POSTGRES_DB: lekhasakhi
+      POSTGRES_HOST_AUTH_METHOD: trust    # bound to 127.0.0.1 and holds nothing: no password to leak
+      TZ: ${TZ:-Asia/Kolkata}
     ports:
       - "127.0.0.1:${DEV_DB_PORT:-5433}:5432"
     volumes:

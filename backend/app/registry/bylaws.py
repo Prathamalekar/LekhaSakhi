@@ -14,7 +14,7 @@ from datetime import date
 
 from sqlmodel import Session, select
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.money import rupees
 from ..core.hashing import canonical_json
 from .models import Bylaws
@@ -147,7 +147,7 @@ def bylaws_on(session: Session, group_id: str, day: date) -> BylawsVersion:
     if row is None:
         row = session.exec(select(Bylaws).where(Bylaws.group_id == group_id, Bylaws.version == 1)).first()
     if row is None:
-        fail("no_bylaws", "bylaws_none", 409)
+        raise api_error("no_bylaws", "bylaws_none", 409)
     return _as_version(row)
 
 

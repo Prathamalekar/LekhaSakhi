@@ -8,8 +8,16 @@ const MONEY_IN = new Set(['grant', 'other_receipt'])
 
 /** A spoken or tapped yes. The local parser (voice/parse, A3) replaces this list. */
 const YES = new Set(['haan', 'han', 'ha', 'ji', 'ji haan', 'yes', 'sahi', 'हाँ', 'हां', 'हा', 'जी', 'जी हाँ', 'सही'])
+const END_MARKS = '।.!,'
+
+function withoutEndMarks(text: string): string {
+  let end = text.length
+  while (end > 0 && END_MARKS.includes(text[end - 1])) end--
+  return text.slice(0, end)
+}
+
 export function isYes(said: unknown): boolean {
-  return typeof said === 'string' && YES.has(said.trim().toLowerCase().replace(/[।.!,]+$/, ''))
+  return typeof said === 'string' && YES.has(withoutEndMarks(said.trim().toLowerCase()))
 }
 
 const num = (v: unknown) => (typeof v === 'number' ? v : 0)

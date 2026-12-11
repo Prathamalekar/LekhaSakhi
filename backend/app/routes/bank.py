@@ -23,7 +23,7 @@ from ..bank.schemas import (BalanceCheckOut, BankAccountBalanceOut, BankAccountV
                             StatementImportOut, StatementRowOut, UpiLinkOut, UpiMatchOut, UpiRequestOut)
 from ..bank.transactions import (book_balance, confirm_bank_transaction, get_bank_transaction, group_account,
                                  read_back, record_bank_transaction, status_of, transactions_of)
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.phrases import count_line, say
 from ..core.settings import Settings
 from ..identity import Person, current_person
@@ -142,7 +142,7 @@ def put_upi(account_id: str, body: UpiAddressIn, session: Session = Depends(get_
     """The UPI address the bank gave the account (only where it gave one)."""
     row = session.get(BankAccount, account_id)
     if row is None or row.group_id != the_group(session).id:
-        fail("unknown_account", "bank_account_unknown", 404)
+        raise api_error("unknown_account", "bank_account_unknown", 404)
     require(session, person, "manage_people", row.group_id)
     banks.set_upi_address(session, row, body.address)
     out = asdict(banks.view(row))

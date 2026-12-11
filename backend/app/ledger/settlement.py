@@ -18,7 +18,7 @@ from sqlmodel import Session, select
 
 from ..approvals.models import APPROVED, DRAFT, WAITING, Proposal
 from ..approvals.proposals import _member_name, create_proposal, executor, payload_of
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.phrases import Line, say
 from .accounts import CASH, FINE, INTEREST, accounts_by_code, dividend_code, loan_code, savings_code
 from .dates import entry_day
@@ -42,7 +42,7 @@ def settle_member(session: Session, group_id: str, member_id: str, *, requested_
 
     member = session.get(Member, member_id)
     if member is None or member.group_id != group_id:
-        fail("unknown_member", "ledger_unknown_member", 404)
+        raise api_error("unknown_member", "ledger_unknown_member", 404)
     if not member.settlement_pending:
         fail("not_leaving", "ledger_settlement_not_due", 409)
     if session.exec(select(Proposal).where(Proposal.group_id == group_id, Proposal.kind == "settlement",

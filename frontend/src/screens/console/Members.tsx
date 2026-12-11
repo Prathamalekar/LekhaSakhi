@@ -94,7 +94,7 @@ export function Members({ group, onAdd, onRemove, onNav, onOfficeBearers }: {
               </> : <p className="text-stone-500">Sahmati ki baat load ho rahi hai…</p>}
               <label className="flex items-center gap-3 text-lg">
                 <input type="checkbox" className="size-6" checked={saidYes} onChange={(e) => setSaidYes(e.target.checked)} />
-                Didi ne sunkar "haan" kaha
+                <span>Didi ne sunkar "haan" kaha</span>
               </label>
             </div>
             <ErrorNote>{error}</ErrorNote>

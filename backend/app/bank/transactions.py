@@ -26,7 +26,7 @@ from sqlmodel import Session, select
 
 from ..approvals.models import Proposal
 from ..approvals.proposals import create_proposal, executor, payload_of
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.ids import new_id
 from ..core.phrases import Line, say
 from ..core.time import now
@@ -53,7 +53,7 @@ def group_account(session: Session, group_id: str, account_id: str) -> BankAccou
     """One of the group's own open bank accounts (a member's own account is not in the group's books)."""
     account = session.get(BankAccount, account_id)
     if account is None or account.group_id != group_id or account.member_id is not None:
-        fail("unknown_account", "bank_account_unknown", 404)
+        raise api_error("unknown_account", "bank_account_unknown", 404)
     if account.closed_at is not None:
         fail("account_closed", "bank_account_closed", 409)
     return account
@@ -165,7 +165,7 @@ def read_back(session: Session, row: BankTransaction) -> Line:
 def get_bank_transaction(session: Session, row_id: str) -> BankTransaction:
     row = session.get(BankTransaction, row_id)
     if row is None:
-        fail("unknown_bank_transaction", "bank_tx_unknown", 404)
+        raise api_error("unknown_bank_transaction", "bank_tx_unknown", 404)
     return row
 
 
@@ -214,7 +214,7 @@ def _execute(session: Session, p: Proposal) -> dict[str, Any]:
     data = payload_of(p)
     row = session.get(BankTransaction, data["bank_transaction_id"])
     if row is None or row.status != PROPOSED or row.proposal_id != p.id:
-        fail("not_proposed", "group_tx_not_pending", 409)
+        raise api_error("not_proposed", "group_tx_not_pending", 409)
     entry = _post(session, row, key=f"proposal:{p.id}", created_by=p.requested_by, proposal_id=p.id)
     row.status, row.entry_id, row.decided_at = POSTED, entry.id, now()
     session.add(row)

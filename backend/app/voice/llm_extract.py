@@ -35,7 +35,7 @@ _INT_OR_NULL = {"type": ["integer", "null"]}
 SCHEMAS: dict[str, dict[str, Any]] = {
     PAYMENT: {
         "type": "object",
-        "properties": {"member_name": {"type": ["string", "null"]}, **{f: _INT_OR_NULL for f in FIELDS}},
+        "properties": {"member_name": {"type": ["string", "null"]}, **dict.fromkeys(FIELDS, _INT_OR_NULL)},
         "required": ["member_name", *FIELDS],
     },
     REQUEST: {
@@ -139,7 +139,7 @@ def llm_extract(text: str, schema: str = PAYMENT, context: IntentContext | None 
         raw = extractor.extract(SYSTEM, sentence, SCHEMAS[schema])
         return _validate(schema, json.loads(raw), heard, list(directory))
     except ProviderError as exc:
-        log.warning("llm_extract: %s failed (%s)", extractor.name, exc.kind)
+        log.warning("llm_extract: the model failed (%s)", exc.kind)
     except (ValueError, TypeError) as exc:    # json.JSONDecodeError is a ValueError
         log.warning("llm_extract: draft refused (%s)", type(exc).__name__)
     return None

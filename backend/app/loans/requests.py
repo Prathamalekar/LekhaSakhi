@@ -17,7 +17,7 @@ from typing import Any
 
 from sqlmodel import Session, func, select
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.hashing import canonical_json
 from ..core.ids import new_id
 from ..core.phrases import Line, say
@@ -56,7 +56,7 @@ def _longest(session: Session, group_id: str, day: date) -> int:
 def get_request(session: Session, request_id: str) -> LoanRequest:
     row = session.get(LoanRequest, request_id)
     if row is None:
-        fail("unknown_loan_request", "loan_request_unknown", 404)
+        raise api_error("unknown_loan_request", "loan_request_unknown", 404)
     return row
 
 
@@ -86,7 +86,7 @@ def request_loan(session: Session, group_id: str, member_id: str, *, amount: int
     """`request_loan`: LokOS's request fields, saved as a draft to be read back. "haan" makes it a request."""
     member = session.get(Member, member_id)
     if member is None or member.group_id != group_id:
-        fail("unknown_member", "attendance_unknown_member", 422)
+        raise api_error("unknown_member", "attendance_unknown_member", 422)
     if member.status != "active":
         fail("member_not_active", "attendance_member_inactive", 409)
     if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:

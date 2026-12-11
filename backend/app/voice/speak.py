@@ -12,7 +12,7 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from threading import Lock
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from .language_pack import language_pack
 from .providers.base import ProviderError
 
@@ -61,11 +61,11 @@ def speak(text: str, language: str = "hi", voice: str | None = None, *, speaker,
                 _cache.move_to_end(key)
                 return Spoken(_cache[key], "audio/wav", "cache", name, True)
     if speaker is None:
-        fail("key_not_set", "voice_speak_not_set", 503)
+        raise api_error("key_not_set", "voice_speak_not_set", 503)
     try:
         audio = speaker.synthesize(text, pack.speech_code, settings["model"], settings["speaker"], pace)
     except ProviderError as exc:
-        log.warning("speak: %s failed (%s)", speaker.name, exc.kind)
+        log.warning("speak: the voice provider failed (%s)", exc.kind)
         fail("speak_failed", "voice_speak_failed", 502)
     if fixed:
         with _lock:

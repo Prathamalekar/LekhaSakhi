@@ -30,7 +30,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
-from ..core.errors import ApiError, fail
+from ..core.errors import ApiError, api_error, fail
 from ..core.hashing import canonical_json, sha256_hex
 from ..core.ids import new_id
 from ..core.phrases import Line, say
@@ -161,7 +161,7 @@ def create_proposal(session: Session, group_id: str, kind: str, payload: dict[st
 def get_proposal(session: Session, proposal_id: str) -> Proposal:
     p = session.get(Proposal, proposal_id)
     if p is None:
-        fail("unknown_proposal", "proposal_unknown", 404)
+        raise api_error("unknown_proposal", "proposal_unknown", 404)
     return refresh(session, p)
 
 

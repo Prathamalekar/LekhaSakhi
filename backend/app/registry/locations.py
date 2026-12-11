@@ -10,6 +10,7 @@ The phone caches the list for offline search and refreshes it monthly (the `upda
 from __future__ import annotations
 
 import csv
+import io
 import sys
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -17,7 +18,7 @@ from dataclasses import dataclass
 from sqlalchemy import func, or_
 from sqlmodel import Session, select
 
-from ..core.errors import fail
+from ..core.errors import api_error
 from ..core.time import now
 from .models import Location
 
@@ -86,7 +87,7 @@ def check_place(session: Session, lgd_code: str | None, kind: str) -> Place:
     """The organisation's place, which must be a known LGD code at the right level."""
     found = place(session, lgd_code)
     if found is None or found.level not in PLACE_OF[kind]:
-        fail("place_unknown", "place_unknown", 422)
+        raise api_error("place_unknown", "place_unknown", 422)
     return found
 
 
@@ -109,16 +110,20 @@ def find_location(session: Session, text: str = "", *, codes: list[str] | None =
 
 
 def main(argv: list[str]) -> int:
-    """Load an LGD CSV into the database named by DATABASE_URL (or OpenBao)."""
+    """Load an LGD CSV, read from standard input, into the database named by DATABASE_URL (or OpenBao):
+
+        python -m app.registry.locations < places.csv
+    """
     from ..core.database import SYSTEM, make_engine, scoped_session
     from ..core.settings import get_settings
 
-    if len(argv) != 1:
-        print("usage: python -m app.registry.locations <places.csv>", file=sys.stderr)
+    if argv or sys.stdin.isatty():
+        print("usage: python -m app.registry.locations < places.csv", file=sys.stderr)
         return 2
+    rows = csv.DictReader(io.TextIOWrapper(sys.stdin.buffer, encoding="utf-8", newline=""))
     engine = make_engine(get_settings().database_url)
-    with open(argv[0], encoding="utf-8", newline="") as f, scoped_session(engine, SYSTEM) as session:
-        count = import_locations(session, csv.DictReader(f))
+    with scoped_session(engine, SYSTEM) as session:
+        count = import_locations(session, rows)
         session.commit()
     print(f"{count} places loaded")
     return 0

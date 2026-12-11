@@ -19,7 +19,7 @@ from datetime import date
 
 from sqlmodel import Session, select
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.time import INDIA_TZ, today as today_in
 from .chain import GENESIS
 from .dates import after, day_start, entry_day
@@ -106,7 +106,7 @@ def fingerprint_proof(session: Session, seal: Seal, tz: str = INDIA_TZ) -> Proof
     day = entry_day(seal.created_at, tz)
     stored = session.exec(select(DailyFingerprint).where(DailyFingerprint.day == day)).first()
     if stored is None:
-        fail("no_fingerprint", "ledger_no_fingerprint", 404)
+        raise api_error("no_fingerprint", "ledger_no_fingerprint", 404)
     leaves = json.loads(stored.leaves)
     if seal.payload_hash not in leaves:
         fail("not_in_fingerprint", "ledger_not_in_fingerprint", 409)

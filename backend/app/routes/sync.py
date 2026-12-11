@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlmodel import Session
 
 from ..core.audit import audit
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.settings import Settings
 from ..identity import Person, current_person
 from ..identity.models import Device
@@ -21,7 +21,7 @@ def _signed_in_phone(session: Session, person: Person, device_id: str | None = N
     """The phone this request came from: sync is only for a bound phone, signed in with its key."""
     device = session.get(Device, person.device_id) if person.device_id else None
     if device is None or (device_id is not None and device_id != device.id):
-        fail("sync_wrong_device", "sync_wrong_device", 403)
+        raise api_error("sync_wrong_device", "sync_wrong_device", 403)
     if device.revoked_at is not None:
         fail("device_revoked", "device_revoked", 401)
     return device

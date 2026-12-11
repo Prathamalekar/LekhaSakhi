@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One command on the server (Ubuntu or Debian on Lightsail), run again to update:
 #
-#   curl -fsSL https://raw.githubusercontent.com/Prathamalekar/LekhaSakhi/books-and-approvals/deploy/setup.sh | bash
+#   curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/Prathamalekar/LekhaSakhi/books-and-approvals/deploy/setup.sh | bash
 #
 # It installs Docker if missing, adds 2 GB of swap once, gets or updates the code in ~/LekhaSakhi,
 # makes ~/LekhaSakhi/.env once with a random database password and encryption key (fill in your
@@ -17,7 +17,7 @@ say() { printf '\n== %s\n' "$*"; }
 
 if ! command -v docker >/dev/null 2>&1; then
   say "Installing Docker"
-  curl -fsSL https://get.docker.com | sudo sh
+  curl --proto '=https' --tlsv1.2 -fsSL https://get.docker.com | sudo sh
   sudo usermod -aG docker "$USER"
 fi
 DOCKER="docker"; docker info >/dev/null 2>&1 || DOCKER="sudo docker"
@@ -29,7 +29,7 @@ if ! swapon --show | grep -q /swapfile; then
 fi
 
 command -v git >/dev/null 2>&1 || { sudo apt-get update -qq && sudo apt-get install -y -qq git; }
-if [ -d "$DIR/.git" ]; then
+if [[ -d "$DIR/.git" ]]; then
   say "Updating the code"
   git -C "$DIR" fetch -q origin "$BRANCH" && git -C "$DIR" checkout -q "$BRANCH" && git -C "$DIR" reset -q --hard "origin/$BRANCH"
 else
@@ -38,7 +38,7 @@ else
 fi
 cd "$DIR"
 
-if [ ! -f .env ]; then
+if [[ ! -f .env ]]; then
   say "Making .env (once): a random database password and encryption key"
   rand() { python3 -c "import secrets,base64;print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode().rstrip('='))"; }
   umask 077
@@ -68,7 +68,7 @@ $DOCKER image prune -f >/dev/null
 say "Status"
 $DOCKER compose -f docker-compose.yml -f deploy/docker-compose.prod.yml ps --format 'table {{.Service}}\t{{.Status}}'
 for i in $(seq 1 30); do
-  if curl -fsS -m 5 "https://$SITE/api/health" >/dev/null 2>&1; then echo "https://$SITE is up."; exit 0; fi
+  if curl --proto '=https' --tlsv1.2 -fsS -m 5 "https://$SITE/api/health" >/dev/null 2>&1; then echo "https://$SITE is up."; exit 0; fi
   sleep 5
 done
 echo "The app runs, but https://$SITE does not answer yet: check that the Lightsail firewall allows"

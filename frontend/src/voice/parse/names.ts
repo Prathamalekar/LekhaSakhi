@@ -187,6 +187,7 @@ export interface MemberMatch {
 interface Mention { member: Person; heard: string; exact: boolean }
 
 const FUZZY = 0.8
+const EXACT = 1          // the confidence of an exact name or alias (a confidence is never above it)
 const HONORIFICS = new Set(['जी', 'ji', 'didi', 'दीदी'])
 
 export class NameIndex {
@@ -213,7 +214,7 @@ export class NameIndex {
   resolve(text: string | null): [Person | null, boolean] {
     if (!text || !text.trim()) return [null, true]
     const scored = this.score(text)
-    return [scored.member, scored.member !== null && scored.confidence === 1]
+    return [scored.member, scored.member !== null && scored.confidence >= EXACT]
   }
 
   /** The best member for a name: 1.0 for an exact name or alias, else the fuzzy similarity. */

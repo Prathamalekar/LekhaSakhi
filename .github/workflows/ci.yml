@@ -9,22 +9,23 @@ jobs:
         image: postgres:18.4-alpine
         env:
           POSTGRES_USER: lekhasakhi
-          POSTGRES_PASSWORD: lekhasakhi
           POSTGRES_DB: lekhasakhi
+          POSTGRES_HOST_AUTH_METHOD: trust    # a throwaway database: no password to leak
         ports:
           - 5433:5432
         options: >-
           --health-cmd "pg_isready -U lekhasakhi -d lekhasakhi"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      TEST_DATABASE_URL: postgresql+psycopg://lekhasakhi:lekhasakhi@localhost:5433/lekhasakhi_test
+      TEST_DATABASE_URL: postgresql+psycopg://lekhasakhi@localhost:5433/lekhasakhi_test
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install
-        run: pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+        run: |
+          pip install --require-hashes --only-binary :all: -r backend/requirements.txt -r backend/requirements-dev.txt
       - name: Backend tests (PostgreSQL)
         working-directory: backend
         run: python -m pytest -q
@@ -37,22 +38,23 @@ jobs:
         image: postgres:18.4-alpine
         env:
           POSTGRES_USER: lekhasakhi
-          POSTGRES_PASSWORD: lekhasakhi
           POSTGRES_DB: lekhasakhi
+          POSTGRES_HOST_AUTH_METHOD: trust    # a throwaway database: no password to leak
         ports:
           - 5433:5432
         options: >-
           --health-cmd "pg_isready -U lekhasakhi -d lekhasakhi"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      DATABASE_URL: postgresql+psycopg://lekhasakhi:lekhasakhi@localhost:5433/lekhasakhi
+      DATABASE_URL: postgresql+psycopg://lekhasakhi@localhost:5433/lekhasakhi
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install
-        run: pip install -r backend/requirements.txt
+        run: |
+          pip install --require-hashes --only-binary :all: -r backend/requirements.txt
       - name: Up, down to nothing, up again, then compare with the models
         working-directory: backend
         run: |
@@ -75,7 +77,8 @@ jobs:
         with:
           node-version: "24"
       - name: Install scan tools
-        run: pip install -r backend/requirements-scan.txt
+        run: |
+          pip install --require-hashes --only-binary :all: -r backend/requirements-scan.txt
       - name: Secrets in any commit (gitleaks)
         run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo --redact --no-banner
       - name: Code patterns (Semgrep CE)
@@ -90,7 +93,7 @@ jobs:
       - name: Known vulnerabilities in npm packages (npm audit)
         working-directory: frontend
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm audit --audit-level=low
       - name: Software bill of materials (CycloneDX)
         run: |
@@ -111,7 +114,7 @@ jobs:
           node-version: "24"
       - name: Install
         working-directory: frontend
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: API types match the server's contract (src/api/openapi.json)
         working-directory: frontend
         run: |
@@ -133,8 +136,8 @@ jobs:
         image: postgres:18.4-alpine
         env:
           POSTGRES_USER: lekhasakhi
-          POSTGRES_PASSWORD: lekhasakhi
           POSTGRES_DB: lekhasakhi
+          POSTGRES_HOST_AUTH_METHOD: trust    # a throwaway database: no password to leak
         ports:
           - 5433:5432
         options: >-
@@ -150,8 +153,8 @@ jobs:
           node-version: "24"
       - name: Install
         run: |
-          pip install -r backend/requirements.txt
-          (cd frontend && npm ci)
+          pip install --require-hashes --only-binary :all: -r backend/requirements.txt
+          (cd frontend && npm ci --ignore-scripts)
       - name: Offline meeting against a live server
         working-directory: frontend
         env:

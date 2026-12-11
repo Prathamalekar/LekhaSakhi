@@ -10,6 +10,7 @@
 
     <application
         android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:networkSecurityConfig="${networkSecurityConfig}"
         android:icon="@mipmap/ic_launcher"

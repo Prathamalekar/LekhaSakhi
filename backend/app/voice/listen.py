@@ -12,7 +12,7 @@ import time
 from dataclasses import dataclass
 from typing import Protocol, Sequence
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from .language_pack import language_pack
 from .parse.amounts import Alternative
 from .providers.base import Audio, ProviderError
@@ -57,17 +57,17 @@ def listen(audio: Audio, language: str = "hi", expect: str = "amounts", *,
         fail("key_not_set", "voice_listen_not_set", 503)
     check_audio(audio)
     answered: Heard | None = None
-    for listener in listeners:
+    for position, listener in enumerate(listeners, start=1):
         started = time.monotonic()
         try:
             alternatives = _transcribe(listener, audio, pack.code, pack.speech_code, expect)
         except ProviderError as exc:
-            log.warning("listen: %s failed (%s)", listener.name, exc.kind)
+            log.warning("listen: provider %d of %d failed (%s)", position, len(listeners), exc.kind)
             continue
-        log.info("listen: %s answered in %d ms", listener.name, (time.monotonic() - started) * 1000)
+        log.info("listen: provider %d answered in %d ms", position, (time.monotonic() - started) * 1000)
         answered = Heard(alternatives, listener.name, pack.code)
         if alternatives:
             return answered
     if answered is None:
-        fail("listen_failed", "voice_listen_failed", 502)
+        raise api_error("listen_failed", "voice_listen_failed", 502)
     return answered                         # heard, but nothing in it: "आवाज़ साफ़ नहीं आई"

@@ -2,25 +2,15 @@
 // become WebAuthn calls, and the credential goes back as the JSON the server reads. The fingerprint
 // itself never leaves the phone: the phone only signs the challenge, which carries the proposal's hash.
 
+import { b64url, fromB64url } from '../offline/canonical'
+
 export type Json = Record<string, unknown>
+export { fromB64url }
 
 interface Descriptor { id: string; type: string; transports?: string[] }
 
-/** Bytes to base64url without padding, as WebAuthn JSON uses. */
-export function toB64url(data: ArrayBuffer | Uint8Array): string {
-  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data)
-  let text = ''
-  for (const b of bytes) text += String.fromCharCode(b)
-  return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-}
-
-export function fromB64url(text: string): Uint8Array<ArrayBuffer> {
-  const plain = text.replace(/-/g, '+').replace(/_/g, '/')
-  const raw = atob(plain + '='.repeat((4 - (plain.length % 4)) % 4))
-  const out = new Uint8Array(raw.length)
-  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i)
-  return out
-}
+/** Bytes to base64url without padding, as WebAuthn JSON uses (one copy, in offline/canonical.ts). */
+export const toB64url = b64url
 
 function descriptors(list: unknown): PublicKeyCredentialDescriptor[] {
   return ((list as Descriptor[] | undefined) ?? []).map((c) => ({

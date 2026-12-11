@@ -26,11 +26,18 @@ class ApiError(Exception):
         self.status, self.code, self.message, self.speak, self.show = status, code, message, speak, show
 
 
+def api_error(code: str, phrase_key: str, status: int = 400, *, lang: str = DEFAULT_LANGUAGE,
+              **values: int | Line) -> ApiError:
+    """The spoken error `fail` raises, built but not raised. Write `raise api_error(...)` in a guard
+    that rules out None, so every reader, static analysis included, sees the branch end."""
+    line = say(phrase_key, lang=lang, **values)
+    return ApiError(status, code, line.show, speak=line.speak, show=line.show)
+
+
 def fail(code: str, phrase_key: str, status: int = 400, *, lang: str = DEFAULT_LANGUAGE,
          **values: int | Line) -> NoReturn:
     """Raise a spoken error: the phrase is said aloud (speak) and shown (show, also the message)."""
-    line = say(phrase_key, lang=lang, **values)
-    raise ApiError(status, code, line.show, speak=line.speak, show=line.show)
+    raise api_error(code, phrase_key, status, lang=lang, **values)
 
 
 def error_response(status: int, code: str, message: str, speak: str | None = None,

@@ -20,7 +20,7 @@ from sqlmodel import Session, select
 
 from ..approvals.models import APPROVED, DRAFT, EXECUTED, WAITING, Proposal
 from ..approvals.proposals import create_proposal, executor, payload_of
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.phrases import Line, count_line, say
 from .accounts import CASH, SURPLUS, VOLUNTARY, accounts_by_code, dividend_code, savings_code
 from .models import Period
@@ -59,7 +59,7 @@ def propose_share_out(session: Session, group_id: str, year_start: date, *, requ
     year = session.exec(select(Period).where(Period.group_id == group_id, Period.kind == "year",
                                              Period.start == year_start)).first()
     if year is None:
-        fail("year_not_closed", "ledger_year_not_closed", 409)
+        raise api_error("year_not_closed", "ledger_year_not_closed", 409)
     for p in session.exec(select(Proposal).where(Proposal.group_id == group_id, Proposal.kind == "share_out",
                                                  Proposal.status.in_(LIVE))).all():  # type: ignore[attr-defined]
         if payload_of(p)["year_start"] == year_start.isoformat():
@@ -71,7 +71,7 @@ def propose_share_out(session: Session, group_id: str, year_start: date, *, requ
     savings = {m: p.savings_total for m, p in positions(session, group_id, year.end).items() if p.savings_total > 0}
     if not savings:
         fail("no_surplus", "ledger_no_surplus", 409)
-    basis = savings if rule == "proportional" else {m: 1 for m in savings}
+    basis = savings if rule == "proportional" else dict.fromkeys(savings, 1)
     shares = split(total, basis)
     payload = {"year_start": year.start.isoformat(), "year_end": year.end.isoformat(), "total": total,
                "rule": rule, "paid_in": paid_in,

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from sqlmodel import Session, select
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.ids import new_id
 from ..core.time import now
 from .devices import IntegrityChecker, bind_device, live_devices, revoke_device
@@ -23,7 +23,7 @@ from .sessions import revoke_sessions
 def get_recovery(session: Session, recovery_id: str) -> Recovery:
     case = session.get(Recovery, recovery_id)
     if case is None:
-        fail("unknown_recovery", "recovery_unknown", 404)
+        raise api_error("unknown_recovery", "recovery_unknown", 404)
     return case
 
 

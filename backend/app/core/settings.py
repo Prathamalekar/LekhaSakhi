@@ -22,19 +22,22 @@ import base64
 import re
 
 import httpx
+from sqlalchemy import make_url
 
 APP_VERSION = "0.1.0"
 READY, KEY_NOT_SET, NOT_RUNNING = "ready", "key not set", "not running"
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 DEFAULT_GEMINI_FALLBACK = "gemini-3.5-flash-lite"
-# The local database from `docker compose --profile dev up -d dev-db`; Docker Compose sets its own.
-DEFAULT_DATABASE_URL = "postgresql+psycopg://lekhasakhi:lekhasakhi@localhost:5433/lekhasakhi"
+# The local database from `docker compose --profile dev up -d dev-db` (no password); Docker Compose
+# sets its own URL and passes POSTGRES_PASSWORD beside it.
+DEFAULT_DATABASE_URL = "postgresql+psycopg://lekhasakhi@localhost:5433/lekhasakhi"
 DEFAULT_VAULT_PATH = "secret/data/lekhasakhi"
 DEFAULT_WEBAUTHN_ORIGINS = ("http://localhost:8080", "http://localhost:5173")   # KV v2: <mount>/data/<name>
 DEFAULT_APP_ORIGINS = ("https://localhost",)   # the Android app (Capacitor's androidScheme https)
 DEFAULT_ANDROID_PACKAGE = "in.onera.lekhasakhi"
 ANDROID_ORIGIN = "android:apk-key-hash:"
-SECRET_NAMES = ("DATABASE_URL", "SARVAM_API_KEY", "WISPR_API_KEY", "GEMINI_API_KEY", "FIELD_ENCRYPTION_KEY")
+SECRET_NAMES = ("DATABASE_URL", "POSTGRES_PASSWORD", "SARVAM_API_KEY", "WISPR_API_KEY", "GEMINI_API_KEY",
+                "FIELD_ENCRYPTION_KEY")
 log = logging.getLogger("lekhasakhi.settings")
 
 
@@ -102,6 +105,17 @@ def _secrets_from_env_or_vault() -> dict[str, str]:
     return {name: from_env[name] or vault.get(name, "") for name in SECRET_NAMES}
 
 
+
+def with_password(url: str, password: str) -> str:
+    """DATABASE_URL with POSTGRES_PASSWORD added when the URL has none. No URL in the repo carries
+    a password: Compose passes it beside the URL, and the dev and CI databases need none."""
+    if not password:
+        return url
+    parsed = make_url(url)
+    if parsed.password is not None:
+        return url
+    return parsed.set(password=password).render_as_string(hide_password=False)
+
 @dataclass(frozen=True)
 class Settings:
     database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)   # holds a password
@@ -156,7 +170,7 @@ class Settings:
     def from_env(cls) -> "Settings":
         secrets = _secrets_from_env_or_vault()
         return cls(
-            database_url=secrets["DATABASE_URL"] or DEFAULT_DATABASE_URL,
+            database_url=with_password(secrets["DATABASE_URL"] or DEFAULT_DATABASE_URL, secrets["POSTGRES_PASSWORD"]),
             tz=_env("TZ", "Asia/Kolkata"),
             seed_on_start=_flag(os.getenv("SEED_ON_START"), False),
             stt_provider=_env("STT_PROVIDER", "browser").lower(),

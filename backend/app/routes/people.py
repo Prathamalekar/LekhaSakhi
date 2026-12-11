@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 from sqlmodel import Session
 
 from ..core.audit import audit
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.phrases import say
 from ..core.settings import Settings
 from ..identity import Person, current_person
@@ -57,7 +57,7 @@ def _signer(session: Session, person: Person, person_id: str) -> PersonRecord:
         fail("passkey_not_on_shared_phone", "passkey_not_on_shared_phone", 403)
     record = session.get(PersonRecord, person_id)
     if record is None or signing_role(session, person_id, group.id, SIGNING_ORDER) is None:
-        fail("unknown_person", "person_unknown", 404)
+        raise api_error("unknown_person", "person_unknown", 404)
     return record
 
 

@@ -68,7 +68,7 @@ export function Khata({ me, speaker, onGo }: { me: Me; speaker: Speaker; onGo: (
             <li key={f.key}>
               <button type="button" onClick={() => { speaker.cancel(); void speaker.speak(f.line) }}
                 className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left">
-                <span>{f.line.show.replace(/\s*₹[\d,]+\.?$/, '')}</span>
+                <span>{f.label}</span>
                 <span className="text-2xl font-bold tabular-nums">{rupees(f.amount)}</span>
               </button>
             </li>

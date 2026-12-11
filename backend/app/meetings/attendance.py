@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from sqlmodel import Session, select
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.time import now
 from ..registry.models import Member
 from .models import Attendance, Meeting, Turn
@@ -65,7 +65,7 @@ def mark_attendance(session: Session, meeting: Meeting, marks: list[Mark], *, ma
     for mark in marks:
         member = members.get(mark.member_id)
         if member is None:
-            fail("unknown_member", "attendance_unknown_member", 422)
+            raise api_error("unknown_member", "attendance_unknown_member", 422)
         if member.status != ACTIVE:
             fail("member_not_active", "attendance_member_inactive", 409)
         if mark.late and not mark.present:

@@ -24,7 +24,7 @@ from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from cryptography.hazmat.primitives.serialization import load_der_public_key
 from sqlmodel import Session, select
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.hashing import sha256_hex
 from ..core.time import now
 from .models import Challenge, Device, PersonRecord
@@ -67,7 +67,7 @@ def load_device_key(public_key: str) -> ec.EllipticCurvePublicKey:
 def get_device(session: Session, device_id: str) -> Device:
     device = session.get(Device, device_id)
     if device is None:
-        fail("unknown_device", "device_unknown", 404)
+        raise api_error("unknown_device", "device_unknown", 404)
     return device
 
 
@@ -138,7 +138,7 @@ def device_proof(session: Session, device: Device, challenge: str, signature: st
     """Check that this phone signed this unused challenge. Refuses reuse, expiry and other phones."""
     row = session.exec(select(Challenge).where(Challenge.challenge == challenge)).first()
     if row is None or row.purpose != DEVICE_PURPOSE:
-        fail("device_proof_failed", "device_proof_failed", 401)
+        raise api_error("device_proof_failed", "device_proof_failed", 401)
     if row.used_at is not None:
         fail("device_proof_reused", "device_proof_failed", 401)
     row.used_at = now()          # single use, even when a check below fails

@@ -19,7 +19,7 @@ from sqlmodel import Session, select
 
 from ..approvals.models import APPROVE, EXECUTED, WAITING, Proposal
 from ..approvals.proposals import cancel, create_proposal, executor, open_proposals, signatures_of
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.ids import new_id
 from ..core.time import now
 from ..ledger.accounts import BANK, CASH, accounts_by_code
@@ -36,7 +36,7 @@ TWO_WITH_REASON = 2
 def get_meeting(session: Session, meeting_id: str) -> Meeting:
     meeting = session.get(Meeting, meeting_id)
     if meeting is None:
-        fail("unknown_meeting", "meeting_unknown", 404)
+        raise api_error("unknown_meeting", "meeting_unknown", 404)
     return meeting
 
 
@@ -87,7 +87,7 @@ def _opened_by_three(session: Session, p: Proposal) -> dict[str, Any]:
     """Three different office bearers who are present have signed: the meeting is open and verified."""
     meeting = session.get(Meeting, p.meeting_id)
     if meeting is None or meeting.status != OPENING:
-        fail("not_opening", "meeting_not_opening", 409)
+        raise api_error("not_opening", "meeting_not_opening", 409)
     meeting.status, meeting.verified, meeting.opened_at = OPEN, True, now()
     session.add(meeting)
     return {"meeting_id": meeting.id, "verified": True}
@@ -108,7 +108,7 @@ def confirm_opening(session: Session, meeting: Meeting, *, reason: str = "") -> 
         fail("reason_needed", "meeting_reason_needed", 422)
     approvals = sum(s.decision == APPROVE for s in signatures_of(session, p)) if p else 0
     if p is None or p.status != WAITING or approvals < TWO_WITH_REASON:
-        fail("too_few", "meeting_two_needed", 409)
+        raise api_error("too_few", "meeting_two_needed", 409)
     cancel(session, p, f"opened by two: {clean}")
     meeting.status, meeting.verified, meeting.opening_reason, meeting.opened_at = OPEN, False, clean, now()
     session.add(meeting)

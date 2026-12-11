@@ -22,11 +22,14 @@ function check(value: unknown, path: string): void {
   throw new TypeError(`cannot hash ${typeof value} at ${path}`)
 }
 
+/** Plain UTF-16 order, as JavaScript's default sort (never the locale's, which would change the hash). */
+const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : Number(a > b))
+
 function write(value: JsonValue): string {
   if (Array.isArray(value)) return `[${value.map(write).join(',')}]`
   if (value !== null && typeof value === 'object') {
-    // Python sorts keys by code point; for the keys we use (ASCII) that is JavaScript's default sort.
-    const keys = Object.keys(value).sort()
+    // Python sorts keys by code point; for the keys we use (ASCII) that is the UTF-16 order below.
+    const keys = Object.keys(value).sort(byCodeUnit)
     return `{${keys.map((k) => `${JSON.stringify(k)}:${write(value[k])}`).join(',')}}`
   }
   return JSON.stringify(value)
@@ -48,7 +51,7 @@ export function hex(bytes: Uint8Array): string {
 
 export function fromHex(text: string): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(text.length / 2)
-  for (let i = 0; i < out.length; i++) out[i] = parseInt(text.slice(i * 2, i * 2 + 2), 16)
+  for (let i = 0; i < out.length; i++) out[i] = Number.parseInt(text.slice(i * 2, i * 2 + 2), 16)
   return out
 }
 
@@ -69,17 +72,21 @@ export function concat(...parts: Uint8Array[]): Uint8Array<ArrayBuffer> {
   return out
 }
 
-export function b64url(bytes: Uint8Array): string {
+/** Bytes to base64url without padding, as WebAuthn JSON and the signed events use. */
+export function b64url(data: ArrayBuffer | Uint8Array): string {
+  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data)
   let text = ''
-  for (const b of bytes) text += String.fromCharCode(b)
-  return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  for (const b of bytes) text += String.fromCodePoint(b)
+  const padded = btoa(text)
+  const end = padded.indexOf('=')            // base64 pads only at the end
+  return (end === -1 ? padded : padded.slice(0, end)).replaceAll('+', '-').replaceAll('/', '_')
 }
 
 export function fromB64url(text: string): Uint8Array<ArrayBuffer> {
-  const plain = text.replace(/-/g, '+').replace(/_/g, '/')
+  const plain = text.replaceAll('-', '+').replaceAll('_', '/')
   const raw = atob(plain + '='.repeat((4 - (plain.length % 4)) % 4))
   const out = new Uint8Array(raw.length)
-  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i)
+  for (let i = 0; i < raw.length; i++) out[i] = raw.codePointAt(i) ?? 0
   return out
 }
 

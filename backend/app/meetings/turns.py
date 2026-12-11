@@ -22,7 +22,7 @@ from sqlmodel import Session, select
 
 from ..approvals.models import Proposal
 from ..approvals.proposals import create_proposal, executor, payload_of
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.ids import new_id
 from ..core.phrases import Line, say
 from ..core.time import now, today
@@ -85,7 +85,7 @@ def name_of(member: Member) -> tuple[str, str]:
 def _member(session: Session, meeting: Meeting, member_id: str) -> Member:
     member = session.get(Member, member_id)
     if member is None or member.group_id != meeting.group_id:
-        fail("unknown_member", "attendance_unknown_member", 422)
+        raise api_error("unknown_member", "attendance_unknown_member", 422)
     if member.status != MEMBER_ACTIVE:
         fail("member_not_active", "attendance_member_inactive", 409)
     return member
@@ -94,7 +94,7 @@ def _member(session: Session, meeting: Meeting, member_id: str) -> Member:
 def get_turn(session: Session, turn_id: str) -> Turn:
     turn = session.get(Turn, turn_id)
     if turn is None:
-        fail("unknown_turn", "turn_unknown", 404)
+        raise api_error("unknown_turn", "turn_unknown", 404)
     return turn
 
 
@@ -324,7 +324,7 @@ def propose_correction(session: Session, group_id: str, entry_id: str, reason: s
 
     entry = session.get(JournalEntry, entry_id)
     if entry is None or entry.group_id != group_id:
-        fail("unknown_entry", "ledger_unknown_entry", 404)
+        raise api_error("unknown_entry", "ledger_unknown_entry", 404)
     if entry.kind in ("reversal", "opening"):
         fail("cannot_reverse", "ledger_cannot_reverse", 409)
     clean = clean_text(reason)

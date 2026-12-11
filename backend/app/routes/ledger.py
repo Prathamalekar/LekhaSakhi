@@ -15,7 +15,7 @@ from sqlmodel import Session
 
 from ..approvals.schemas import ProposalOut
 from ..core.database import SYSTEM, scoped_session
-from ..core.errors import fail
+from ..core.errors import api_error
 from ..core.settings import Settings
 from ..identity import Person, current_person
 from ..ledger.accounts import open_accounts
@@ -176,7 +176,7 @@ def seal_proof(seal_id: str, session: Session = Depends(get_session), settings: 
     """The path from one of the group's seals to its day's published root."""
     seal = session.get(Seal, seal_id)
     if seal is None:
-        fail("unknown_seal", "ledger_no_fingerprint", 404)
+        raise api_error("unknown_seal", "ledger_no_fingerprint", 404)
     return asdict(fingerprint_proof(session, seal, settings.tz))
 
 

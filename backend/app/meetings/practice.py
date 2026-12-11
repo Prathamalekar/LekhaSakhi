@@ -13,7 +13,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.phrases import Line, say
 from ..core.time import now
 from ..voice.readback import read_back
@@ -67,7 +67,7 @@ def start_practice_meeting(session: Session, group_id: str, *, day, started_by: 
 def get_practice(session: Session, practice_id: str) -> PracticeMeeting:
     pm = session.get(PracticeMeeting, practice_id)
     if pm is None:
-        fail("unknown_practice", "practice_unknown", 404)
+        raise api_error("unknown_practice", "practice_unknown", 404)
     return pm
 
 
@@ -106,7 +106,7 @@ def practice_confirm(session: Session, pm: PracticeMeeting, said: str) -> Line:
     state = _open(pm)
     waiting = state.get("waiting")
     if waiting is None:
-        fail("nothing_pending", "turn_nothing_pending", 409)
+        raise api_error("nothing_pending", "turn_nothing_pending", 409)
     answer = yes_no(said)
     if answer == NO:
         state["waiting"] = None

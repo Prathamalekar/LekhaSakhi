@@ -10,7 +10,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 from sqlmodel import Session
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.time import now
 from .models import MemberPin
 
@@ -44,7 +44,7 @@ def check_pin(session: Session, member, pin: str) -> bool:
     """Is this her PIN? A wrong answer counts; the fifth locks it. The caller must commit either way."""
     row = session.get(MemberPin, member.id)
     if row is None:
-        fail("pin_not_set", "pin_not_set", 404)
+        raise api_error("pin_not_set", "pin_not_set", 404)
     if row.locked_at is not None:
         fail("pin_locked", "pin_locked", 423)
     try:

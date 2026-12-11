@@ -31,13 +31,18 @@ docs/NOTES_ARCHITECTURE.md: read it before touching `backend/app/notes` or the n
 - **Ids:** ULIDs from `app.core.ids.new_id`, stored as 26-character text.
 - **Time:** `app.core.time.now()` and `today()`; every stored time is timezone-aware.
 - **Errors:** raise `ApiError`, or `fail(code, phrase_key, status)` so the app can say the reason aloud.
+  In a guard that rules out None (`if x is None: ...` with `x` used after it), write
+  `raise api_error(...)`: static analysis can't see that `fail()` never returns.
 - **Speech:** every spoken line comes from a phrase file through `app.core.phrases.say`, in Devanagari.
 - **Data access:** every request runs as the current person (`app.identity.current_person`)
   with row-level security limited to their groups by `app.core.database.scope_for`.
 - **Writes:** each write request leaves an append-only audit row (`app.core.audit`). Never log
   amounts together with names.
 - **Schema changes:** only through a new Alembic migration in `backend/migrations/versions/`.
-- **Dependencies:** none new without a reason; pin every version in requirements.txt or package-lock.json.
+- **Dependencies:** none new without a reason; pin every version in package-lock.json, and in the
+  backend's `requirements*.in`. The `.txt` files are generated from them with hashes (each file's header
+  has the command; run it in `python:3.12-slim` with pip-tools 7.7.0), and every install uses
+  `pip install --require-hashes --only-binary :all:` and `npm ci --ignore-scripts`.
 - **Secrets:** from the environment or OpenBao, never from the repo. Only `.env.example` (empty
   values) goes in git. The app must start with no keys: a missing key shows "key not set".
 - **One command:** `docker compose up --build` from a fresh clone, with no `.env`, must serve the
@@ -112,7 +117,8 @@ cd frontend && npm test && npm run build
 ```
 
 The backend tests connect to `TEST_DATABASE_URL`
-(default `postgresql+psycopg://lekhasakhi:lekhasakhi@localhost:5433/lekhasakhi_test`).
+(default `postgresql+psycopg://lekhasakhi@localhost:5433/lekhasakhi_test`; the dev database needs no
+password. A dev volume made before that change still asks for one: set `PGPASSWORD=lekhasakhi` in the shell.)
 
 CI also runs a migration check (up, down, up, `alembic check`) and security scans: gitleaks,
 Semgrep CE, Bandit, pip-audit and npm audit, plus a CycloneDX software bill of materials. A false

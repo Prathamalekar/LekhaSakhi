@@ -17,7 +17,7 @@ from __future__ import annotations
 from sqlmodel import Session, select
 
 from ..approvals.models import CANCELLED, EXECUTED, EXPIRED, FAILED, REJECTED, Proposal
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.phrases import Line, say
 from ..core.time import now
 from ..ledger.models import JournalEntry
@@ -48,7 +48,7 @@ def open_dispute(session: Session, member: Member, said: str, *, opened_by: str,
     if entry_id is not None:
         entry = session.get(JournalEntry, entry_id)
         if entry is None or entry.group_id != member.group_id:
-            fail("unknown_entry", "ledger_unknown_entry", 404)
+            raise api_error("unknown_entry", "ledger_unknown_entry", 404)
         if entry.member_id != member.id:
             fail("not_her_entry", "dispute_not_hers", 409)
     dispute = Dispute(group_id=member.group_id, member_id=member.id, entry_id=entry_id, said=words,
@@ -83,7 +83,7 @@ def resolve_dispute(session: Session, dispute_id: str, decision: str, said: str,
 
     dispute = session.get(Dispute, dispute_id)
     if dispute is None:
-        fail("unknown_dispute", "dispute_unknown", 404)
+        raise api_error("unknown_dispute", "dispute_unknown", 404)
     refresh(session, dispute)
     if dispute.status != OPEN:
         fail("dispute_settled", "dispute_settled", 409)
@@ -94,7 +94,7 @@ def resolve_dispute(session: Session, dispute_id: str, decision: str, said: str,
         fail("words_needed", "dispute_reason_needed", 422)
     meeting = current_meeting(session, dispute.group_id)
     if meeting is None or meeting.status != "open":
-        fail("needs_meeting", "dispute_needs_meeting", 409)
+        raise api_error("needs_meeting", "dispute_needs_meeting", 409)
     member = session.get(Member, dispute.member_id)
     proposal = None
     if decision == "correct":

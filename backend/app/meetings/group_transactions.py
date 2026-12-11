@@ -20,7 +20,7 @@ from sqlmodel import Session, select
 
 from ..approvals.models import Proposal
 from ..approvals.proposals import create_proposal, executor, payload_of
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.ids import new_id
 from ..core.money import rupees
 from ..core.phrases import Line, say
@@ -144,7 +144,7 @@ def read_back(row: GroupTransaction) -> Line:
 def get_group_transaction(session: Session, row_id: str) -> GroupTransaction:
     row = session.get(GroupTransaction, row_id)
     if row is None:
-        fail("unknown_group_transaction", "group_tx_unknown", 404)
+        raise api_error("unknown_group_transaction", "group_tx_unknown", 404)
     return row
 
 
@@ -185,7 +185,7 @@ def _pay(session: Session, p: Proposal) -> dict[str, Any]:
     data = payload_of(p)
     row = session.get(GroupTransaction, data["group_transaction_id"])
     if row is None or row.status != PROPOSED or row.proposal_id != p.id:
-        fail("not_proposed", "group_tx_not_pending", 409)
+        raise api_error("not_proposed", "group_tx_not_pending", 409)
     _check_funds(session, row.group_id, row.kind, row.amount, row.mode, row.institution, row.interest)
     entry = post(session, row.group_id, lines_for(row.kind, row.amount, mode=row.mode, institution=row.institution,
                                                   interest=row.interest),

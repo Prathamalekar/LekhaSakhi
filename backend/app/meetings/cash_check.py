@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from sqlalchemy import func
 from sqlmodel import Session, select
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.money import rupees
 from ..ledger.accounts import BANK, CASH
 from ..ledger.models import Account, JournalEntry, Posting
@@ -86,7 +86,7 @@ def count_cash(session: Session, meeting: Meeting, *, counted: int | None, notes
             fail("count_mismatch", "cash_count_mismatch", 422)
         counted = from_notes
     if counted is None:
-        fail("count_needed", "cash_count_needed", 422)
+        raise api_error("count_needed", "cash_count_needed", 422)
     rupees(counted, "counted cash")
     expected = cash_to_count(session, meeting)
     difference = expected - counted

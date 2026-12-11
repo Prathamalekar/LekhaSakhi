@@ -22,7 +22,7 @@ from urllib.parse import quote
 
 from sqlmodel import Session, select
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.phrases import Line, say
 from ..core.time import now, today
 from ..ledger.accounts import INTEREST, VOLUNTARY, loan_code, savings_code
@@ -44,7 +44,7 @@ UPI_OPEN, HEARD, PAID = "open", "heard", "paid"
 def _member(session: Session, group_id: str, member_id: str) -> Member:
     member = session.get(Member, member_id)
     if member is None or member.group_id != group_id or member.status != "active":
-        fail("unknown_member", "attendance_unknown_member", 422)
+        raise api_error("unknown_member", "attendance_unknown_member", 422)
     return member
 
 
@@ -53,7 +53,7 @@ def _primary(session: Session, group_id: str) -> BankAccount:
 
     account = next((a for a in accounts_of(session, group_id) if a.is_primary), None)
     if account is None:
-        fail("unknown_account", "bank_account_unknown", 404)
+        raise api_error("unknown_account", "bank_account_unknown", 404)
     return account
 
 
@@ -128,7 +128,7 @@ def match_upi_credit(session: Session, group_id: str, reference: str) -> tuple[U
     line = next((l for l in lines if l.reference.upper() == ref), None) or \
         next((l for l in lines if ref in l.narration.upper().replace(" ", "")), None)
     if line is None:
-        fail("upi_credit_unknown", "bank_upi_credit_unknown", 404)
+        raise api_error("upi_credit_unknown", "bank_upi_credit_unknown", 404)
     waiting = list(session.exec(select(UpiRequest).where(
         UpiRequest.bank_account_id == line.bank_account_id, UpiRequest.status == UPI_OPEN,
         UpiRequest.amount == line.amount).order_by(UpiRequest.id)).all())

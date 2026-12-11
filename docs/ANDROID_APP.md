@@ -722,6 +722,17 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 The first person's code comes from `python -m app.identity.enrolment` (section 4, S4), and a
 group phone's from `POST /api/enrolments` with `kind: "group_phone"`.
 
+**Dependencies are locked and checked.** Every library resolves to the version in
+`app/gradle.lockfile` (and the build's plugins to `buildscript-gradle.lockfile`), and Gradle checks
+each file's SHA-256 against `gradle/verification-metadata.xml`. After adding or changing a library:
+
+```bash
+./gradlew dependencies app:dependencies buildEnvironment --write-locks
+./gradlew --write-verification-metadata sha256 assembleDebug assembleDebugAndroidTest assembleRelease
+```
+
+and commit the three files.
+
 If the Gradle wrapper cannot download Gradle (its Java timed out on this Mac while `curl`
 worked), download the zip named in `gradle/wrapper/gradle-wrapper.properties` with `curl` into
 `~/.gradle/wrapper/dists/gradle-<version>-all/<hash>/`; the wrapper checks the pinned SHA-256.

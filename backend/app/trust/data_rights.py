@@ -27,7 +27,7 @@ from sqlmodel import Session, select
 
 from ..approvals.models import OPEN_STATUSES, Proposal
 from ..approvals.proposals import create_proposal, executor, payload_of
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.phrases import Line, say
 from ..core.settings import Settings
 from ..core.time import now
@@ -183,7 +183,7 @@ def _erase(session: Session, p: Proposal) -> dict:
     data = payload_of(p)
     member = session.get(Member, data["member_id"])
     if member is None:
-        fail("unknown_member", "ledger_unknown_member", 404)
+        raise api_error("unknown_member", "ledger_unknown_member", 404)
     erasure_allowed(session, member)
     done = {"member": erase_member(session, member), "identity": erase_identity(session, member.id),
             "loan_requests": erase_words(session, member.id), "transcripts": _erase_transcripts(session, member.id)}

@@ -5,9 +5,18 @@ import { countLine, dateLine, say, type Line } from '../voice/readback'
 
 export interface Figure {
   key: string
+  /** What the row is called on screen (the line says it with the amount). */
+  label: string
   amount: number
   line: Line
 }
+
+const LABELS: Record<string, string> = {
+  savings_compulsory: 'Zaroori bachat', savings_voluntary: 'Marzi ki bachat', interest_due: 'Byaaj baaki',
+  fines_due: 'Jurmaana baaki', dividend: 'Laabhaansh', opening_loan: 'Purane hisaab ka loan',
+}
+
+const figure = (key: string, amount: number, line: Line): Figure => ({ key, label: LABELS[key] ?? key, amount, line })
 
 const SAVINGS_ORDER = ['compulsory', 'voluntary']
 
@@ -16,11 +25,11 @@ export function khataFigures(p: Position): Figure[] {
   const savings = Object.entries(p.savings as Record<string, number>)
     .sort(([a], [b]) => (SAVINGS_ORDER.indexOf(a) + 1 || 99) - (SAVINGS_ORDER.indexOf(b) + 1 || 99))
     .filter(([type]) => SAVINGS_ORDER.includes(type))
-    .map(([type, amount]) => ({ key: `savings_${type}`, amount, line: say(`me_savings_${type}`, { amount }) }))
+    .map(([type, amount]) => figure(`savings_${type}`, amount, say(`me_savings_${type}`, { amount })))
   const owed: Figure[] = []
-  if (p.interest_due) owed.push({ key: 'interest_due', amount: p.interest_due, line: say('me_interest_due', { amount: p.interest_due }) })
-  if (p.fines_due) owed.push({ key: 'fines_due', amount: p.fines_due, line: say('me_fines_due', { amount: p.fines_due }) })
-  if (p.dividend) owed.push({ key: 'dividend', amount: p.dividend, line: say('me_dividend', { amount: p.dividend }) })
+  if (p.interest_due) owed.push(figure('interest_due', p.interest_due, say('me_interest_due', { amount: p.interest_due })))
+  if (p.fines_due) owed.push(figure('fines_due', p.fines_due, say('me_fines_due', { amount: p.fines_due })))
+  if (p.dividend) owed.push(figure('dividend', p.dividend, say('me_dividend', { amount: p.dividend })))
   return [...savings, ...owed]
 }
 
@@ -56,7 +65,7 @@ export function loanLines(loan: LoanDetail): Line[] {
 export function openingLoan(khataLoan: number, loans: LoanDetail[]): Figure | null {
   const known = loans.filter((l) => l.status === 'active').reduce((n, l) => n + l.outstanding, 0)
   const amount = khataLoan - known
-  return amount > 0 ? { key: 'opening_loan', amount, line: say('me_loan_opening', { amount }) } : null
+  return amount > 0 ? figure('opening_loan', amount, say('me_loan_opening', { amount })) : null
 }
 
 /** Several lines as one, spoken one after the other. */

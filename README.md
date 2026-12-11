@@ -227,7 +227,8 @@ endpoint and main screen: the fresh-clone test, automated.
   app (an opening balance) still owes only its interest each meeting.
 - The registry has API endpoints (`/api/groups`, `/api/members/{id}/profile`, `/api/directory`,
   `/api/cutoff-sheets`, ...) but no screens yet beyond the consent step when adding a member.
-- No LGD place list ships: load one with `python -m app.registry.locations places.csv`.
+- No LGD place list ships: load one with `python -m app.registry.locations < places.csv` (in Docker:
+  `docker compose exec -T app python -m app.registry.locations < places.csv`).
 - A member who leaves with a balance is marked "settlement pending"; her settlement
   (`POST /api/members/{id}/settlement`) is a proposal of two office bearers. A member photo is
   only a stored reference (no file storage yet).

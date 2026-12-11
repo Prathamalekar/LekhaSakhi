@@ -12,7 +12,7 @@ from sqlmodel import Session
 
 from ..core.audit import ANONYMOUS, audit
 from ..core.database import SYSTEM, scoped_session
-from ..core.errors import ApiError, fail
+from ..core.errors import ApiError, api_error
 from ..identity.current import Person, bearer_token
 from ..identity.devices import CHALLENGE_SECONDS, begin_device_proof
 from ..identity.enrolment import count_wrong_try, redeem_enrolment
@@ -64,7 +64,7 @@ def refresh(body: RefreshIn, request: Request, session: Session = Depends(system
 def sign_out(request: Request, session: Session = Depends(system_session)) -> None:
     token = bearer_token(request)
     if token is None:
-        fail("sign_in_needed", "sign_in_needed", 401)
+        raise api_error("sign_in_needed", "sign_in_needed", 401)
     end_session(session, token)
     session.commit()
 

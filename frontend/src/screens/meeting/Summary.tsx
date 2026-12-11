@@ -197,7 +197,7 @@ export function Summary({ summary, group, listener, speaker, demoHelper, onCount
           ) : (
             <div className="animate-pop rounded-3xl bg-amber-50 p-6 text-amber-950 ring-2 ring-amber-400">
               <p className="flex items-center gap-2 text-2xl font-bold"><Scale className="size-7 text-amber-600" aria-hidden />
-                Antar {rupees(Math.abs(result.difference))} {result.difference > 0 ? 'kam' : 'zyada'}</p>
+                <span>Antar {rupees(Math.abs(result.difference))} {result.difference > 0 ? 'kam' : 'zyada'}</span></p>
               <p className="mt-1 text-lg">Hona chahiye {rupees(result.expected)}, gina {rupees(result.counted)}.
                 {result.explained ? ' Kaaran likh liya.' : ''}{result.closed ? ' Meeting band ho gayi.' : ''}</p>
               {result.recheck_member_ids.length > 0 && (

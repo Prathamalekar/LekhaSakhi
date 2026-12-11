@@ -22,7 +22,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import update
 from sqlmodel import Session, select
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.hashing import sha256_hex
 from ..core.time import now, zone
 from .devices import GROUP_PHONE, KINDS, IntegrityChecker, bind_device
@@ -78,7 +78,7 @@ def redeem_enrolment(session: Session, code: str, public_key: str, app_version: 
     row = session.exec(select(Enrolment).where(Enrolment.code_hash == code_hash(code))
                        .order_by(Enrolment.created_at.desc()).limit(1).with_for_update()).first()  # type: ignore[attr-defined]
     if row is None:
-        fail("enrolment_code_wrong", "enrolment_code_wrong", 401)
+        raise api_error("enrolment_code_wrong", "enrolment_code_wrong", 401)
     if row.used_at is not None:
         fail("enrolment_used", "enrolment_used", 409)
     if row.tries >= MAX_TRIES:

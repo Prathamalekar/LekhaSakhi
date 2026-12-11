@@ -22,7 +22,7 @@ from sqlmodel import Session
 
 from ..approvals.models import Proposal
 from ..bank.models import BankTransaction
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.ids import is_id
 from ..core.phrases import Line
 from ..core.settings import Settings
@@ -235,7 +235,7 @@ def _meeting(ctx: Context, meeting_id: str | None) -> Meeting | None:
         return None
     meeting = ctx.session.get(Meeting, meeting_id)
     if meeting is None or meeting.group_id != ctx.envelope.group_id:
-        fail("unknown_meeting", "sync_meeting_unknown", 404)
+        raise api_error("unknown_meeting", "sync_meeting_unknown", 404)
     return meeting
 
 
@@ -472,7 +472,7 @@ def _withdrawal_requested(ctx: Context, body: WithdrawalRequested) -> dict[str, 
 
     member = ctx.session.get(Member, body.member_id)
     if member is None or member.group_id != ctx.meeting.group_id:
-        fail("unknown_member", "ledger_unknown_member", 404)
+        raise api_error("unknown_member", "ledger_unknown_member", 404)
     p = propose_withdrawal(ctx.session, ctx.meeting.group_id, member.id, body.amount, body.savings_type,
                            meeting_id=ctx.meeting.id, requested_by=ctx.person.id, id=ctx.envelope.id)
     audit(ctx.session, "withdrawal_proposed", ctx.person.id, p.id, {"savings_type": body.savings_type})
@@ -563,7 +563,7 @@ def _subject(ctx: Context, body: OfflineSignature) -> tuple[str, str]:
     found = event_proposal(ctx.session, row.id) if row is not None and row.group_id == ctx.envelope.group_id \
         else None
     if found is None:
-        fail("subject_unknown", "offline_sign_subject_unknown", 409)
+        raise api_error("subject_unknown", "offline_sign_subject_unknown", 409)
     return found
 
 

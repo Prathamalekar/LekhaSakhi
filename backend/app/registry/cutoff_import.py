@@ -21,7 +21,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.hashing import canonical_json, sha256_hex
 from ..core.phrases import Line, count_line, say
 from ..core.time import now, today
@@ -64,7 +64,7 @@ def _member_for(raw: dict, members: dict[str, Member], names: dict[str, str], ro
     key = " ".join(str(raw.get("name") or "").split()).lower()
     member_id = names.get(key)
     if member_id is None:
-        fail("cutoff_member_unknown", "cutoff_member_unknown", 422, row=count_line(row))
+        raise api_error("cutoff_member_unknown", "cutoff_member_unknown", 422, row=count_line(row))
     return members[member_id]
 
 
@@ -142,7 +142,7 @@ def rows_of(sheet: CutoffSheet) -> list[dict[str, Any]]:
 def get_sheet(session: Session, sheet_id: str) -> CutoffSheet:
     sheet = session.get(CutoffSheet, sheet_id)
     if sheet is None:
-        fail("unknown_cutoff", "cutoff_unknown", 404)
+        raise api_error("unknown_cutoff", "cutoff_unknown", 404)
     return sheet
 
 

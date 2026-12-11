@@ -13,7 +13,7 @@ from typing import Protocol
 
 from sqlmodel import Session, select
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from .consent import require_consent
 from .models import IdentityCheck
 
@@ -36,7 +36,7 @@ def aadhaar_check(session: Session, member, token: str, method: str, partner: Aa
     """Ask the partner whether she is who her Aadhaar says. Keeps only the result and reference."""
     require_consent(session, member.id, "aadhaar_check")
     if partner is None:
-        fail("aadhaar_partner_not_set", "aadhaar_partner_not_set", 503)
+        raise api_error("aadhaar_partner_not_set", "aadhaar_partner_not_set", 503)
     if method not in METHODS:
         fail("aadhaar_method", "aadhaar_method", 422)
     token = token.strip()

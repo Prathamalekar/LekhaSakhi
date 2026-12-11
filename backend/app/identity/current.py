@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 from fastapi import Request
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 
 
 @dataclass(frozen=True)
@@ -51,7 +51,7 @@ def person_from_token(engine, token: str) -> Person:
         row, device = session_for_access(session, token)
         record = session.get(PersonRecord, row.person_id)
         if record is None:
-            fail("sign_in_needed", "sign_in_needed", 401)
+            raise api_error("sign_in_needed", "sign_in_needed", 401)
         groups = set(session.exec(select(Role.group_id).where(Role.person_id == record.id,
                                                               Role.ended_at.is_(None))).all())  # type: ignore[union-attr]
         if device.group_id:

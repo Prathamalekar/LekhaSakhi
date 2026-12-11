@@ -17,7 +17,7 @@ from typing import Any
 from sqlmodel import Session, select
 
 from ..core.crypto import seal_field
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.hashing import canonical_json, sha256_hex
 from ..core.settings import Settings
 from ..core.time import today
@@ -82,7 +82,7 @@ def _apply(member: Member, values: dict[str, Any], settings: Settings | None) ->
                     changed.append(name)
                 continue
             if settings is None:
-                fail("key_not_set", "field_key_not_set", 503)
+                raise api_error("key_not_set", "field_key_not_set", 503)
             member.kyc_id_sealed = seal_field(settings, clean.encode(), f"member_kyc:{member.id}")
             member.kyc_id_last4 = clean[-4:]
             changed.append(name)

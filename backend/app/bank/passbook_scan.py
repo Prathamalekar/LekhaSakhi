@@ -44,7 +44,7 @@ _MONTHS = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun",
 _DATE = re.compile(r"(?<!\d)(?:(\d{4})-(\d{1,2})-(\d{1,2})"
                    r"|(\d{1,2})[/.\-\s]([A-Za-z]{3}|\d{1,2})[/.\-\s](\d{4}|\d{2}))(?!\d)")
 _MONEY = re.compile(r"(?<![\d.,/:-])(\d{1,3}(?:,\d{2,3})+|\d+)(?:\.(\d{1,2}))?(?![\d/:-])")
-_CHEQUE = re.compile(r"\b(?:chq|cheque|चेक)\.?\s*(?:no\.?)?\s*:?\s*(\d{6})\b", re.IGNORECASE)
+_CHEQUE = re.compile(r"\b(?:chq|cheque|चेक)\.?\s*(?:no\.?\s*)?(?::\s*)?(\d{6})\b", re.IGNORECASE)
 _REFERENCE = re.compile(r"\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{10,22}\b|\b\d{12}\b")
 _IN_WORDS = re.compile(r"\b(?:by|cr|credit|dep|deposit|int|interest|neft cr|imps cr|upi cr)\b|जमा|ब्याज",
                        re.IGNORECASE)
@@ -90,7 +90,7 @@ def _date_of(match: re.Match) -> date | None:
 def parse_paise(text: str) -> int | None:
     """'1,23,456.50' -> 12345650 paise. A blank or a dash is None."""
     clean = text.translate(_DIGITS).strip().replace("₹", "").replace("Rs.", "").replace("Rs", "").strip()
-    clean = re.sub(r"\s*(?:cr|dr)\.?$", "", clean, flags=re.IGNORECASE)
+    clean = re.sub(r"(?:cr|dr)\.?$", "", clean, flags=re.IGNORECASE).rstrip()
     if clean in ("", "-", "--", "—"):
         return None
     match = re.fullmatch(r"(-)?(\d{1,3}(?:,\d{2,3})+|\d+)(?:\.(\d{1,2}))?", clean)

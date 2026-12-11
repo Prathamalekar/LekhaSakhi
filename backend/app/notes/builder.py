@@ -187,7 +187,7 @@ def draft_notes(session: Session, meeting: Meeting, settings: Settings, factory:
         decisions=result.decisions, loan_requests=result.loan_requests, issues=result.issues,
         action_items=result.action_items, next_meeting=result.next_meeting, discussion=discussion_lines,
         summary_en=result.summary_en, uncertain=result.uncertain,
-        section_status={k: "pending" for k in SECTION_KEYS},
+        section_status=dict.fromkeys(SECTION_KEYS, "pending"),
         meta=Meta(drafted_by=drafted_by, prompt_version=PROMPT_VERSION,
                   created_at=now().isoformat(), last_seq=last_seq, warnings=warnings))
 

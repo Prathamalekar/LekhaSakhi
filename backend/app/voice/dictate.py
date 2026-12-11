@@ -31,7 +31,7 @@ def dictate(audio: Audio, language: str = "hi", *, dictators: Sequence) -> Dicta
     if not dictators:
         fail("key_not_set", "voice_dictate_not_set", 503)
     check_audio(audio, MAX_DICTATION_BYTES)
-    for d in dictators:
+    for position, d in enumerate(dictators, start=1):
         try:
             if d.name == "wispr":
                 text = d.transcribe(audio, pack.code)
@@ -39,7 +39,7 @@ def dictate(audio: Audio, language: str = "hi", *, dictators: Sequence) -> Dicta
                 alternatives = d.transcribe(audio, pack.speech_code)
                 text = alternatives[0].text if alternatives else ""
         except ProviderError as exc:
-            log.warning("dictate: %s failed (%s)", d.name, exc.kind)
+            log.warning("dictate: provider %d of %d failed (%s)", position, len(dictators), exc.kind)
             continue
         return Dictated(" ".join(text.split()), d.name)
     fail("listen_failed", "voice_listen_failed", 502)

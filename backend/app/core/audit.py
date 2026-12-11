@@ -71,5 +71,5 @@ def install_audit(app: FastAPI) -> None:
                 await run_in_threadpool(_record_write, request.app.state.engine, actor,
                                         request.method, request.url.path, response.status_code)
             except Exception:  # the write itself already happened; never turn it into an error page
-                log.exception("Could not record the audit row for %s %s", request.method, request.url.path)
+                log.exception("Could not record an audit row.")
         return response

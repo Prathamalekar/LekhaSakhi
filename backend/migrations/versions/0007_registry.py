@@ -192,7 +192,7 @@ def _move_data_up() -> None:
                      {"id": new_id(), "g": g["id"], "day": g["first_day"] or date.today(),
                       "rules": canonical_json(rules).decode("utf-8"),
                       "res": "Brought from the group's settings", "at": _now()})
-        profile = {name: None for name in PROFILE_FIELDS}
+        profile = dict.fromkeys(PROFILE_FIELDS)
         profile.update(name=g["name"], kind="shg", special_tags=[], status="active", address="",
                        approval_state="draft", approval_note="")
         conn.execute(sa.text("INSERT INTO group_version (id, group_id, version, profile, reason, changed_by, "

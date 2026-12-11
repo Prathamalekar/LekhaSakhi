@@ -18,7 +18,7 @@ from sqlmodel import Session, select
 
 from ..approvals.models import Proposal
 from ..approvals.proposals import create_proposal, executor, payload_of
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.money import rupees
 from ..core.phrases import Line, say
 from ..core.time import now, today as today_
@@ -58,7 +58,7 @@ def _whole(value: Any, name: str) -> int:
 def get_group_loan(session: Session, group_loan_id: str) -> GroupLoan:
     row = session.get(GroupLoan, group_loan_id)
     if row is None:
-        fail("unknown_group_loan", "group_loan_unknown", 404)
+        raise api_error("unknown_group_loan", "group_loan_unknown", 404)
     return row
 
 

@@ -26,7 +26,7 @@ from typing import Iterable
 
 from sqlmodel import Session, select
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..ledger.accounts import INTEREST, loan_code
 from ..ledger.dates import entry_day
 from ..ledger.engine import RepaymentSplit, interest_due, split_owed
@@ -284,7 +284,7 @@ def member_overdue(session: Session, group_id: str, member_id: str, day: date) -
 def get_loan(session: Session, loan_id: str) -> Loan:
     loan = session.get(Loan, loan_id)
     if loan is None:
-        fail("unknown_loan", "loan_unknown", 404)
+        raise api_error("unknown_loan", "loan_unknown", 404)
     return loan
 
 

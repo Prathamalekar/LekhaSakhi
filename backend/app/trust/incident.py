@@ -29,7 +29,7 @@ from datetime import datetime, timedelta
 
 from sqlmodel import Session, select
 
-from ..core.errors import ApiError, fail
+from ..core.errors import ApiError, api_error, fail
 from ..core.phrases import Line, say
 from ..core.time import now
 from .models import OPEN, Incident
@@ -91,7 +91,7 @@ def open_incident(session: Session, *, kind: str, summary: str, personal_data: b
 def _get(session: Session, incident_id: str) -> Incident:
     row = session.get(Incident, incident_id)
     if row is None:
-        fail("incident_unknown", "incident_unknown", 404)
+        raise api_error("incident_unknown", "incident_unknown", 404)
     return row
 
 

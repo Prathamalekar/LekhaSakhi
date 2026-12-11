@@ -60,3 +60,18 @@ def test_no_vault_call_without_an_address_and_token(clean_env):
     clean_env.setattr(settings_module.httpx, "get", vault)
     assert read_vault("", "token") == {} and read_vault("http://bao:8200", "") == {}
     assert vault.calls == []
+
+
+def test_the_password_goes_beside_the_url():
+    import secrets
+
+    from sqlalchemy import make_url
+
+    from app.core.settings import with_password
+
+    word = secrets.token_hex(8)
+    added = make_url(with_password("postgresql+psycopg://lekhasakhi@db:5432/lekhasakhi", word))
+    assert added.password == word and added.host == "db" and added.database == "lekhasakhi"
+    own = make_url("postgresql+psycopg://lekhasakhi@db/x").set(password=word).render_as_string(hide_password=False)
+    assert with_password(own, secrets.token_hex(8)) == own          # a URL's own password wins
+    assert with_password("postgresql+psycopg://lekhasakhi@db/x", "") == "postgresql+psycopg://lekhasakhi@db/x"

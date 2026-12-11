@@ -38,7 +38,7 @@ from webauthn.helpers.structs import (AuthenticatorSelectionCriteria, Authentica
                                       UserVerificationRequirement)
 from webauthn.helpers.verify_signature import verify_signature as _verify_raw
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.settings import Settings
 from ..core.time import now
 from .models import Challenge, Passkey, PersonRecord
@@ -85,7 +85,7 @@ def _new_challenge(session: Session, person_id: str, purpose: str, payload_hash:
 def _person(session: Session, person_id: str) -> PersonRecord:
     person = session.get(PersonRecord, person_id)
     if person is None:
-        fail("unknown_person", "person_unknown", 404)
+        raise api_error("unknown_person", "person_unknown", 404)
     return person
 
 
@@ -113,7 +113,7 @@ def _take_challenge(session: Session, client_data_b64: str, purpose: str) -> Cha
         fail("passkey_failed", "passkey_failed", 400)
     row = session.exec(select(Challenge).where(Challenge.challenge == b64url(client_data.challenge))).first()
     if row is None or row.purpose != purpose:
-        fail("passkey_failed", "passkey_failed", 400)
+        raise api_error("passkey_failed", "passkey_failed", 400)
     if row.used_at is not None:
         fail("passkey_reused", "passkey_failed", 409)
     if row.expires_at < now():
@@ -208,7 +208,7 @@ def _her_key(session: Session, credential: dict[str, Any], challenge: bytes, per
     key = session.exec(select(Passkey).where(Passkey.credential_id == credential.get("rawId", credential.get("id")),
                                              Passkey.revoked_at.is_(None))).first()  # type: ignore[union-attr]
     if key is None or key.person_id != person_id:
-        fail("passkey_not_hers", "passkey_failed", 403)
+        raise api_error("passkey_not_hers", "passkey_failed", 403)
     try:
         verified = verify_authentication_response(
             credential=credential, expected_challenge=challenge,

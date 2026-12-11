@@ -10,7 +10,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 PYTHON="${PYTHON:-../backend/.venv/bin/python}"
-PG="${PGHOST_URL:-postgresql://lekhasakhi:lekhasakhi@127.0.0.1:5433}"
+PG="${PGHOST_URL:-postgresql://lekhasakhi@127.0.0.1:5433}"
 DB="lekhasakhi_live_$$"
 PORT="${PORT:-8019}"
 
@@ -39,4 +39,4 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 
-SYNC_SERVER_URL="http://127.0.0.1:$PORT" npx vitest run src/offline/live.test.ts --maxWorkers=1
+SYNC_SERVER_URL="http://127.0.0.1:$PORT" ./node_modules/.bin/vitest run src/offline/live.test.ts --maxWorkers=1

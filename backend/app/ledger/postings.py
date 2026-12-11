@@ -21,7 +21,7 @@ from typing import Iterable
 from sqlalchemy import text
 from sqlmodel import Session, select
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.money import rupees
 from ..core.time import now, today
 from .accounts import CASH, EARNINGS, FINE, INTEREST, ensure_accounts, loan_code, savings_code
@@ -140,7 +140,7 @@ def reverse(session: Session, entry_id: str, *, reason: str, created_by: str,
 
     original = session.get(JournalEntry, entry_id)
     if original is None:
-        fail("unknown_entry", "ledger_unknown_entry", 404)
+        raise api_error("unknown_entry", "ledger_unknown_entry", 404)
     if original.kind == REVERSAL:
         fail("cannot_reverse", "ledger_cannot_reverse", 409)
     seal = last_seal(session, original.group_id)

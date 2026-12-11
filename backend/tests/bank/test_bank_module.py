@@ -364,3 +364,25 @@ def test_a_upi_payment_counts_only_after_she_hears_it(engine, clock):
         assert _bal(s, group_id, INTEREST) == 200 and position_of(s, group_id, bina).loan == 9000
         assert trial_balance(s, group_id).balanced
         assert s.exec(select(BankStatementLine).where(BankStatementLine.status == "held")).all() == []
+
+
+def test_cheque_numbers_and_cr_dr_marks_read_as_before():
+    from app.bank.passbook_scan import _CHEQUE, parse_paise
+
+    for text in ("Chq No. : 123456", "cheque:123456", "चेक 123456", "CHQ.NO.123456", "chq no 123456"):
+        found = _CHEQUE.search(text)
+        assert found and found.group(1) == "123456", text
+    assert _CHEQUE.search("cheque 12345") is None
+    assert parse_paise("1,234.50 Cr") == 123450
+    assert parse_paise("1,234.50Dr.") == 123450
+    assert parse_paise("1,234.50") == 123450
+
+
+def test_a_long_run_of_spaces_does_not_hang_the_cheque_reader():
+    import time
+
+    from app.bank.passbook_scan import _CHEQUE
+
+    started = time.monotonic()
+    assert _CHEQUE.search("chq" + " " * 3000 + "x") is None
+    assert time.monotonic() - started < 1

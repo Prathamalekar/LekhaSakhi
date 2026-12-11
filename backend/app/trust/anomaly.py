@@ -30,7 +30,7 @@ from sqlalchemy import func
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import Session, select
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.ids import new_id
 from ..core.phrases import Line, count_line, say
 from ..core.time import now
@@ -229,7 +229,7 @@ def clear_flag(session: Session, flag_id: str, note: str, *, cleared_by: str) ->
     """A person looked and says what they found. The flag stays, marked cleared."""
     flag = session.get(TrustFlag, flag_id)
     if flag is None:
-        fail("unknown_flag", "trust_unknown_flag", 404)
+        raise api_error("unknown_flag", "trust_unknown_flag", 404)
     if flag.status != OPEN:
         fail("flag_cleared", "trust_flag_cleared", 409)
     clean = " ".join(note.split())[:300]

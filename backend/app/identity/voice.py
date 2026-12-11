@@ -17,7 +17,7 @@ from typing import Protocol
 from sqlmodel import Session
 
 from ..core.crypto import open_field, seal_field
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.phrases import count_line
 from ..core.settings import Settings
 from ..core.time import now
@@ -47,7 +47,7 @@ class VoiceCheck:
 
 def _model(model: VoiceModel | None) -> VoiceModel:
     if model is None:
-        fail("voice_match_not_set", "voice_match_not_set", 503)
+        raise api_error("voice_match_not_set", "voice_match_not_set", 503)
     return model
 
 
@@ -109,7 +109,7 @@ def check_voice(session: Session, member, clip: bytes, model: VoiceModel | None,
     model = _model(model)
     row = session.get(Voiceprint, member.id)
     if row is None:
-        fail("voice_not_enrolled", "voice_not_enrolled", 404)
+        raise api_error("voice_not_enrolled", "voice_not_enrolled", 404)
     if row.model != model.name:
         fail("voice_model_changed", "voice_model_changed", 409)
     stored = _unpack(open_field(settings, row.sealed_embedding, _context(member.id)))

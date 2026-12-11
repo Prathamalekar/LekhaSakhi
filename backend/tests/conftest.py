@@ -22,7 +22,7 @@ from app.core.database import migrate
 from app.seed import APP_TABLES
 
 TEST_DATABASE_URL = os.getenv(
-    "TEST_DATABASE_URL", "postgresql+psycopg://lekhasakhi:lekhasakhi@localhost:5433/lekhasakhi_test")
+    "TEST_DATABASE_URL", "postgresql+psycopg://lekhasakhi@localhost:5433/lekhasakhi_test")
 TABLES = ("audit_log", *APP_TABLES)        # every table, emptied before each test
 
 

@@ -12,7 +12,7 @@ from sqlmodel import Session, select
 from ..approvals.schemas import ProposalOut
 from ..core.audit import audit
 from ..core.database import SYSTEM, scoped_session
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.phrases import say
 from ..core.settings import Settings
 from ..identity import Person, current_person
@@ -216,7 +216,7 @@ def post_primary(account_id: str, session: Session = Depends(get_session),
                  person: Person = Depends(current_person)) -> BankAccountOut:
     row = session.get(BankAccount, account_id)
     if row is None:
-        fail("unknown_account", "bank_account_unknown", 404)
+        raise api_error("unknown_account", "bank_account_unknown", 404)
     require(session, person, "manage_people", row.group_id)
     banks.set_primary_account(session, row)
     audit(session, "bank_account_primary", person.id, row.id)

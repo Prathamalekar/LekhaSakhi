@@ -22,7 +22,7 @@ If the app was already started some other way, stop it first in that folder:
 Then, to install, and again any time to update:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Prathamalekar/LekhaSakhi/books-and-approvals/deploy/setup.sh | bash
+curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/Prathamalekar/LekhaSakhi/books-and-approvals/deploy/setup.sh | bash
 ```
 
 It installs Docker, adds 2 GB of swap, gets the code into `~/LekhaSakhi`, makes `~/LekhaSakhi/.env`

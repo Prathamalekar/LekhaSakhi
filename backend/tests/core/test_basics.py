@@ -102,3 +102,17 @@ def test_fail_raises_a_spoken_error():
     assert (err.status, err.code) == (422, "too_noisy")
     assert (err.speak, err.show) == (phrases()["too_noisy"]["speak"], phrases()["too_noisy"]["show"])
     assert err.message == err.show
+
+
+def test_api_error_is_the_error_fail_raises():
+    import pytest
+
+    from app.core.errors import ApiError, api_error, fail
+
+    built = api_error("unknown_member", "attendance_unknown_member", 422)
+    with pytest.raises(ApiError) as raised:
+        fail("unknown_member", "attendance_unknown_member", 422)
+    got = raised.value
+    assert (built.status, built.code, built.message, built.speak, built.show) == \
+        (got.status, got.code, got.message, got.speak, got.show)
+    assert built.speak and built.show

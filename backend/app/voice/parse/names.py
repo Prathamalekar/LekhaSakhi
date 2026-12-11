@@ -148,6 +148,9 @@ class Mention:
     exact: bool         # matched an exact name/alias (not fuzzy)
 
 
+EXACT = 1.0          # the confidence of an exact name or alias (a confidence is never above it)
+
+
 class NameIndex:
     FUZZY = 0.8
 
@@ -173,7 +176,7 @@ class NameIndex:
         if not text or not text.strip():
             return None, True
         scored = self.score(text)
-        return scored.member, scored.member is not None and scored.confidence == 1.0
+        return scored.member, scored.member is not None and scored.confidence >= EXACT
 
     def score(self, text: str | None) -> "MemberMatch":
         """The best member for a name, with a confidence: 1.0 for an exact name or alias, else the

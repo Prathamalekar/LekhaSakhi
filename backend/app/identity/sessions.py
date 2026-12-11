@@ -15,7 +15,7 @@ from datetime import datetime, timedelta
 
 from sqlmodel import Session, select
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.hashing import sha256_hex
 from ..core.ids import new_id
 from ..core.time import now
@@ -62,7 +62,7 @@ def refresh_session(session: Session, refresh_token: str, challenge: str, signat
     """New tokens for the same phone. A reused refresh token ends every session in its family."""
     row = session.exec(select(DeviceSession).where(DeviceSession.refresh_hash == _hash(refresh_token))).first()
     if row is None or row.revoked_at is not None:
-        fail("sign_in_expired", "sign_in_expired", 401)
+        raise api_error("sign_in_expired", "sign_in_expired", 401)
     if row.replaced_at is not None:
         revoke_sessions(session, family_id=row.family_id)
         fail("session_reused", "session_reused", 401)
@@ -80,7 +80,7 @@ def session_for_access(session: Session, access_token: str) -> tuple[DeviceSessi
     """The live session and phone behind an access token, or 401."""
     row = session.exec(select(DeviceSession).where(DeviceSession.access_hash == _hash(access_token))).first()
     if row is None or row.revoked_at is not None or row.replaced_at is not None:
-        fail("sign_in_needed", "sign_in_needed", 401)
+        raise api_error("sign_in_needed", "sign_in_needed", 401)
     if row.access_expires_at < now():
         fail("sign_in_expired", "sign_in_expired", 401)
     device = session.get(Device, row.device_id)

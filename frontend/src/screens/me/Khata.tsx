@@ -1,12 +1,13 @@
 // Her khata (section 11.2): savings by type, her loan, and what she owes, each number spoken when
 // she taps it and only to her. With no network, the last answer this phone had, marked so.
-import { CircleCheck, HandCoins, PhoneCall, QrCode, ShieldCheck, UsersRound } from 'lucide-react'
+import { BookOpen, CircleCheck, HandCoins, PhoneCall, QrCode, ShieldCheck, UsersRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { PhoneFrame } from '../../components/PhoneFrame'
 import { ErrorNote, rupees } from '../../components/ui'
 import { khataFigures } from '../../flow/myBooks'
 import * as approvals from '../../store/approvals'
 import * as mine from '../../store/me'
+import * as reports from '../../store/reports'
 import { canScanQr } from '../../store/offlineApproval'
 import type { Involved, Me, Position } from '../../store/types'
 import { shown } from '../../store/types'
@@ -62,6 +63,24 @@ export function Khata({ me, speaker, onGo, onManage }: {
     }
   }
 
+  const [reading, setReading] = useState(false)
+
+  /** Her passbook: the summary said aloud, then the PDF in the phone's viewer. */
+  async function openPassbook() {
+    if (!me.member_id) return
+    setReading(true)
+    setError(null)
+    speaker.cancel()
+    try {
+      void speaker.speak((await reports.passbook(me.member_id)).line)
+      await reports.keepFile(await reports.passbookPdf(me.member_id), 'passbook.pdf')
+    } catch (err) {
+      setError(shown(err))
+    } finally {
+      setReading(false)
+    }
+  }
+
   const toSign = asked.filter((a) => a.as === 'signer' || (a.as === 'member' && a.proposal.needs_consent && !a.proposal.consented))
   const action = toSign.length
     ? { label: `Manzoori dijiye (${toSign.length})`, icon: CircleCheck, onClick: () => onGo('approvals') }
@@ -106,6 +125,11 @@ export function Khata({ me, speaker, onGo, onManage }: {
         {me.member_id && (
           <button type="button" disabled={calling} onClick={() => void callMe()} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200 disabled:opacity-60">
             <PhoneCall className="size-7 text-emerald-700" aria-hidden /> {calling ? 'Call lag rahi hai…' : 'Call karke bataiye'}
+          </button>
+        )}
+        {me.member_id && (
+          <button type="button" disabled={reading} onClick={() => void openPassbook()} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200 disabled:opacity-60">
+            <BookOpen className="size-7 text-emerald-700" aria-hidden /> {reading ? 'Ban rahi hai…' : 'Paasbook'}
           </button>
         )}
         <button type="button" onClick={() => onGo('privacy')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">

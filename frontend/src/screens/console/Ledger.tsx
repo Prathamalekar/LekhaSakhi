@@ -1,6 +1,7 @@
-import { Download, Landmark, PiggyBank, Users, Vault } from 'lucide-react'
+import { Download, FileText, Landmark, PiggyBank, Users, Vault } from 'lucide-react'
 import { SaveFile } from '../../components/SaveFile'
 import * as meetingStore from '../../store/meeting'
+import * as reports from '../../store/reports'
 import type { Group, Summary } from '../../store/types'
 import { AppShell, PageTitle, type NavTarget } from '../../components/AppShell'
 import { Avatar } from '../../components/Avatar'
@@ -8,6 +9,8 @@ import { BooksCheckCard } from '../../components/BooksCheckCard'
 import { Journal } from '../../components/Journal'
 import type { Speaker } from '../../voice/types'
 import { Card, rupees, Stat } from '../../components/ui'
+
+const SECONDARY = 'inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-lg font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-50'
 
 /** Each member's balances, the latest meeting's confirmed amounts, and the LokOS-style CSV. */
 export function Ledger({ group, summary, onNav, speaker, meetingOpen }: {
@@ -23,12 +26,20 @@ export function Ledger({ group, summary, onNav, speaker, meetingOpen }: {
   return (
     <AppShell groupName={group.name} active="ledger" onNav={onNav} wide>
       <PageTitle title="Ledger" subtitle={summary ? `Meeting ${summary.meeting.date} ki entries aur sabka hisaab` : 'Sabka hisaab'}
-        actions={summary && (
-          <SaveFile load={() => meetingStore.exportCsv(summary.meeting.id)} name={`meeting-${summary.meeting.number}.csv`}
-            className="inline-flex items-center gap-2 rounded-2xl bg-emerald-700 px-5 py-3 text-lg font-semibold text-white shadow-lg shadow-emerald-900/20 hover:bg-emerald-800">
-            <Download className="size-5" aria-hidden /> CSV (LokOS-style)
+        actions={<div className="flex flex-wrap gap-2">
+          {summary && <>
+            <SaveFile load={() => meetingStore.exportCsv(summary.meeting.id)} name={`meeting-${summary.meeting.number}.csv`}
+              className="inline-flex items-center gap-2 rounded-2xl bg-emerald-700 px-5 py-3 text-lg font-semibold text-white shadow-lg shadow-emerald-900/20 hover:bg-emerald-800">
+              <Download className="size-5" aria-hidden /> CSV (LokOS-style)
+            </SaveFile>
+            <SaveFile load={() => reports.minutesPdf(summary.meeting.id)} name={`meeting-${summary.meeting.number}.pdf`} className={SECONDARY}>
+              <FileText className="size-5" aria-hidden /> Baithak ka vivaran (PDF)
+            </SaveFile>
+          </>}
+          <SaveFile load={() => reports.annualAccountsPdf()} name="saal-ka-hisaab.pdf" className={SECONDARY}>
+            <FileText className="size-5" aria-hidden /> Saal ka hisaab (PDF)
           </SaveFile>
-        )} />
+        </div>} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="Sadasya" value={group.members.length} icon={Users} />
         <Stat label="Kul bachat" value={rupees(savings)} icon={PiggyBank} tone="amber" />

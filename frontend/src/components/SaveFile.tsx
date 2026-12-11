@@ -1,17 +1,8 @@
-// A button that fetches a file through the store (so the token goes with it) and saves it.
+// A button that fetches a file through the store (so the token goes with it) and saves it, or on
+// the phone opens it in the phone's own viewer.
 // A plain link cannot carry the token a phone signs in with.
 import { useState, type ReactNode } from 'react'
-
-function saveBlob(blob: Blob, name: string): void {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
+import { keepFile } from '../store/files'
 
 export function SaveFile({ load, name, className, children }: {
   load: () => Promise<Blob>
@@ -26,7 +17,7 @@ export function SaveFile({ load, name, className, children }: {
     setBusy(true)
     setFailed(false)
     try {
-      saveBlob(await load(), name)
+      await keepFile(await load(), name)
     } catch {
       setFailed(true)
     } finally {

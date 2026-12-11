@@ -2455,5 +2455,17 @@
   "notify_call_placed": {
     "speak": "आपके फ़ोन पर कॉल आ रही है।",
     "show": "Aapke phone par call aa rahi hai."
+  },
+  "report_passbook": {
+    "speak": "{name} जी, {start} से {end} तक का हिसाब: आपकी कुल बचत {savings} रुपये है, बाकी लोन {loan} रुपये है। इस बीच आपने ब्याज {interest} रुपये और जुर्माना {fine} रुपये दिया।",
+    "show": "{name} ji, {start} se {end} tak ka hisaab: aapki kul bachat {savings} hai, baaki loan {loan} hai. Is beech aapne byaaj {interest} aur jurmana {fine} diya."
+  },
+  "report_pdf_not_running": {
+    "speak": "PDF बनाने की सेवा अभी चालू नहीं है।",
+    "show": "PDF banane ki seva abhi chalu nahin hai."
+  },
+  "report_bad_period": {
+    "speak": "शुरू की तारीख आखिर की तारीख से पहले होनी चाहिए।",
+    "show": "Shuru ki tareekh aakhir ki tareekh se pehle honi chahiye."
   }
 }

@@ -53,7 +53,13 @@ export interface ListenPlugin {
   addListener(event: 'partial', cb: (e: { text: string }) => void): Promise<{ remove: () => Promise<void> }>
 }
 
+export interface FilesPlugin {
+  /** A report as base64; Java keeps it in the app's cache and opens the phone's viewer or share sheet. */
+  open(opts: { name: string; mime: 'application/pdf' | 'text/csv'; data: string }): Promise<{ opened: boolean }>
+}
+
 export const DeviceKeyNative = registerPlugin<DeviceKeyPlugin>('DeviceKey')
+export const FilesNative = registerPlugin<FilesPlugin>('Files')
 export const ListenNative = registerPlugin<ListenPlugin>('Listen')
 export const QrScannerNative = registerPlugin<QrScannerPlugin>('QrScanner')
 export const PasskeysNative = registerPlugin<PasskeysPlugin>('Passkeys')

@@ -150,6 +150,10 @@ RULES: dict[str, Rule] = {
     "GET /members/{member_id}/balance": _r(BOOKS, "member", own="member"),
     "POST /members/{member_id}/balance-call": _r(BOOKS, "member", own="member"),   # rings her own phone only
     "GET /messages": _r(READ),                          # ids and statuses, never the words
+    "GET /members/{member_id}/passbook": _r(BOOKS, "member", own="member"),
+    "GET /members/{member_id}/passbook.pdf": _r(BOOKS, "member", own="member"),
+    "GET /meetings/{meeting_id}/minutes.pdf": _r(BOOKS, "meeting"),
+    "GET /reports/annual-accounts.pdf": _r(BOOKS),
     "POST /members": _r(PEOPLE),
     "DELETE /members/{member_id}": _r(PEOPLE, "member"),
 

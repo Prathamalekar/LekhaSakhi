@@ -7323,6 +7323,55 @@
         "title": "ParentIn",
         "type": "object"
       },
+      "PassbookOut": {
+        "properties": {
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "fines_paid": {
+            "title": "Fines Paid",
+            "type": "integer"
+          },
+          "interest_paid": {
+            "title": "Interest Paid",
+            "type": "integer"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "loan": {
+            "title": "Loan",
+            "type": "integer"
+          },
+          "member_id": {
+            "title": "Member Id",
+            "type": "string"
+          },
+          "savings": {
+            "title": "Savings",
+            "type": "integer"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "member_id",
+          "start",
+          "end",
+          "savings",
+          "loan",
+          "interest_paid",
+          "fines_paid",
+          "line"
+        ],
+        "title": "PassbookOut",
+        "type": "object"
+      },
       "PasskeyIn": {
         "properties": {
           "credential": {
@@ -17083,6 +17132,41 @@
         "summary": "Add Group Transaction"
       }
     },
+    "/api/v1/meetings/{meeting_id}/minutes.pdf": {
+      "get": {
+        "operationId": "reports_minutes_pdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meeting_id",
+            "required": true,
+            "schema": {
+              "title": "Meeting Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "The report as a PDF"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Minutes Pdf"
+      }
+    },
     "/api/v1/meetings/{meeting_id}/notes": {
       "get": {
         "operationId": "notes_get_notes",
@@ -18375,6 +18459,149 @@
           }
         },
         "summary": "Post Variant"
+      }
+    },
+    "/api/v1/members/{member_id}/passbook": {
+      "get": {
+        "description": "Her passbook's summary, to say aloud to her (the last year unless a period is given).",
+        "operationId": "reports_passbook",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassbookOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Passbook"
+      }
+    },
+    "/api/v1/members/{member_id}/passbook.pdf": {
+      "get": {
+        "operationId": "reports_passbook_pdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "The report as a PDF"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Passbook Pdf"
       }
     },
     "/api/v1/members/{member_id}/pin": {
@@ -19949,6 +20176,67 @@
           }
         },
         "summary": "Post Finish Recovery"
+      }
+    },
+    "/api/v1/reports/annual-accounts.pdf": {
+      "get": {
+        "description": "The financial year so far (1 April to today) unless a period is given.",
+        "operationId": "reports_annual_accounts_pdf",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "The report as a PDF"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Annual Accounts Pdf"
       }
     },
     "/api/v1/roles": {

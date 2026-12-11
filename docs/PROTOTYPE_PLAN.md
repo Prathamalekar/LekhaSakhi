@@ -214,7 +214,9 @@ Recordings (3.1) and photos (3.2) need a person, not an agent.
    recordings; Sarvam when online, the keypad always.
 5. **Twilio** (built): WhatsApp receipts after each turn (with her consent), reminders before a
    meeting, and her balance by phone call.
-6. **Reports** as PDFs: her passbook, meeting minutes, year-end accounts, the audit pack.
+6. **Reports** as PDFs (built: her passbook with a spoken summary, meeting minutes, year-end
+   accounts; the audit pack later). WeasyPrint on our own server, no outside service; on the
+   phone the PDF opens in the phone's own viewer (the `Files` plugin).
 7. **Planner** (goals, bank-loan readiness, schemes from your files) and **livelihoods** (her
    income diary), with her phone's screens for them; **Ask Sakhi** and voice settings.
 8. **Razorpay** UPI with automatic match.

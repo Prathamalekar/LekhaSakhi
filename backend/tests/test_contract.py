@@ -20,7 +20,8 @@ from tests.helpers import WITH_CONSENT
 # Responses that are not JSON objects of ours: WebAuthn's own options (passed to the platform as
 # they are), file downloads, and sign-out (204, no body).
 UNTYPED = {"people_passkey_options", "proposals_signature_options", "meetings_export_csv", "notes_export",
-           "lokos_cutoff", "lokos_meeting", "lokos_profiles", "sign_in_sign_out"}
+           "lokos_cutoff", "lokos_meeting", "lokos_profiles", "sign_in_sign_out",
+           "reports_passbook_pdf", "reports_minutes_pdf", "reports_annual_accounts_pdf"}        # files, not JSON
 
 
 @pytest.fixture(scope="module")

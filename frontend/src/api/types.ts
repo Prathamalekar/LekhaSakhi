@@ -97,6 +97,7 @@ export type UpiLink = S['UpiLinkOut']
 export type Consents = S['ConsentsOut']
 export type MessageRow = S['MessageOut']
 export type BalanceCall = S['BalanceCallOut']
+export type PassbookSummary = S['PassbookOut']
 
 // ---- Loans asked for in a meeting
 export type LoanRequestIn = S['RequestIn']

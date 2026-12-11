@@ -74,6 +74,7 @@ models, functions, tests and router, and other modules call its functions, never
 | `jobs/` | the worker, `python -m app.jobs` (`worker` in docker-compose): each job once per slot (`job_run`); expire proposals, the hourly anomaly scan and sync health check, the nightly chain check and fingerprint, meeting reminders at 09:00 and sending queued messages every minute | Built (LokOS jobs for LokOS access, reports for reports; backups and their restore test are the hosting's) |
 | `voice/` | listen, speak, dictate; language packs (`lang/<code>/` phrases, lexicon, voices); parsing numbers, amounts, names and intents (`parse/`); read-back and number words; `llm_extract` (Gemini drafts, read back); provider adapters (own speech server, Sarvam, Wispr Flow, Gemini) | Built (API only; Hindi only; no Bhashini or on-device listening yet) |
 | `notify/` | messages to her own phone (`notify_message`: ids and a status, never the words): a WhatsApp receipt queued by her turn's "haan" and reminders the day before a planned meeting (both with her `whatsapp_receipts` consent), sent by the worker's `send_messages`; her balance by phone call (`POST /members/{id}/balance-call`). Twilio in the prototype | Built |
+| `reports/` | PDFs made on request, never stored: her passbook (and its spoken summary), a meeting's minutes (attendance, amounts, decisions with signatures, cash, seal), the year-end accounts; each ends with the chain head. Data, then HTML (`layout`, every value escaped), then `render_pdf` (WeasyPrint; the image installs Pango and Noto fonts; without Pango the routes answer `pdf_not_running`) | Built for those three (scorecard, linkage pack, monthly report and audit pack not yet) |
 | `notes/`, `assistant/` | meeting notes and Ask Sakhi | Kept; the assistant only drafts proposals |
 | `routes/` | thin HTTP layer over the modules; `access.py` holds one role rule per route (a route with no rule is refused, and a test fails) | Served under `/api/v1` (the contract, each operation `<module>_<function>`; the web app calls only this) and, unlisted, `/api` (the server's tests) |
 | `models.py` | today's transaction, event, utterance and notes tables (group and member moved to `registry/`, meeting and attendance to `meetings/`) | Splits by module later |
@@ -88,7 +89,7 @@ closed period, and a sealed entry is reversed only with an approval. A member's 
 one `loan:<member>` account; `loans` says which loan each rupee belongs to. The primary bank
 account's money is the books' `bank`; every other bank account has its own `bank:<id>`. A phone's
 synced event moves money only by calling the same service function as its online route, with the
-same rules. planner, livelihoods, reports, federation and help do not exist yet; see the spec's function map.
+same rules. planner, livelihoods, federation and help do not exist yet; see the spec's function map.
 Frontend code lives in `frontend/src`: `app/` (start and mode), `api/` (the one `fetch`, typed from the
 contract), `store/` (the only door to the server: screens import data and types from here), `flow/`
 (pure machines; hooks get store functions passed in), `voice/`, `screens/{meeting,console,me,shared}/`,

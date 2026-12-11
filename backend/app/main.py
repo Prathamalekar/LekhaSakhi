@@ -14,8 +14,8 @@ from .core.errors import install_error_handlers
 from .core.idempotency import IdempotencyMiddleware
 from .core.settings import APP_VERSION, Settings, get_settings
 from .routes import (assistant, bank, books, config, demo, group, health, identity, ledger, loans, lokos, meetings,
-                     members, notes, notify, people, proposals, registry, sign_in, speech, sync, transactions, trust,
-                     understand, utterances)
+                     members, notes, notify, people, proposals, registry, reports, sign_in, speech, sync, transactions,
+                     trust, understand, utterances)
 from .routes.access import check_access
 from .seed import seed_if_empty
 
@@ -27,7 +27,8 @@ log = logging.getLogger("lekhasakhi")
 LOCAL_SITES = ("localhost", "127.0.0.1")
 # Every routes module behind sign-in and routes.access (health and sign_in are not).
 API_MODULES = (config, group, meetings, understand, transactions, members, speech, demo, utterances, notes,
-               assistant, people, proposals, books, ledger, loans, bank, identity, registry, lokos, sync, trust, notify)
+               assistant, people, proposals, books, ledger, loans, bank, identity, registry, lokos, sync, trust, notify,
+               reports)
 
 
 def operation_id(module_name: str):

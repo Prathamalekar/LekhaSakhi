@@ -3091,5 +3091,49 @@
   "whats_new_2026_12_12": {
     "speak": "नया क्या है: सखी अब हर स्क्रीन पर है, बोलिए और स्क्रीन खुल जाएगी। अब मराठी भी चुन सकती हैं, और बैंक लोन के कागज़ एक साथ बन जाते हैं।",
     "show": "Naya kya hai: Sakhi ab har screen par hai, boliye aur screen khul jaayegi. Ab Marathi bhi chun sakti hain, aur bank loan ke kaagaz ek saath ban jaate hain."
+  },
+  "dispute_escalated": {
+    "speak": "{name} जी, आपकी बात ग्राम संगठन को भेज दी गई है। उनकी सलाह के बाद समूह अपनी बैठक में फ़ैसला करेगा।",
+    "show": "{name} ji, aapki baat gram sangathan ko bhej di gayi hai. Unki salaah ke baad samooh apni baithak mein faisla karega."
+  },
+  "dispute_no_vo": {
+    "speak": "यह समूह अभी किसी ग्राम संगठन से नहीं जुड़ा है।",
+    "show": "Yeh samooh abhi kisi gram sangathan se nahi juda hai."
+  },
+  "dispute_not_escalatable": {
+    "speak": "यह बात पहले ही भेजी जा चुकी है या सुलझ चुकी है।",
+    "show": "Yeh baat pehle hi bheji ja chuki hai ya sulajh chuki hai."
+  },
+  "dispute_vo_advised": {
+    "speak": "{shg} को आपकी सलाह भेज दी गई है। समूह अपनी बैठक में इसे सुनकर फ़ैसला करेगा।",
+    "show": "{shg} ko aapki salaah bhej di gayi hai. Samooh apni baithak mein ise sun kar faisla karega."
+  },
+  "dispute_vo_advice": {
+    "speak": "ग्राम संगठन की सलाह: {advice}",
+    "show": "Gram sangathan ki salaah: {advice}"
+  },
+  "fed_alert_cif_overdue": {
+    "speak": "{shg} की सी.आई.एफ़. किस्त {value} दिन से बकाया है।",
+    "show": "{shg} ki CIF kisht {value} din se bakaaya hai."
+  },
+  "fed_step_cif": {
+    "speak": "समूह के पदाधिकारियों से मिलकर किस्त की तारीख़ तय कीजिए।",
+    "show": "Samooh ke padadhikariyon se milkar kisht ki tareekh tay kijiye."
+  },
+  "fed_alert_disputes": {
+    "speak": "{shg} से {value} शिकायतें आपकी सलाह का इंतज़ार कर रही हैं।",
+    "show": "{shg} se {value} shikaayatein aapki salaah ka intezaar kar rahi hain."
+  },
+  "fed_step_disputes": {
+    "speak": "शिकायत सुनिए और अपनी सलाह भेजिए।",
+    "show": "Shikaayat suniye aur apni salaah bhejiye."
+  },
+  "cif_next_due": {
+    "speak": "अगली किस्त {amount} रुपये, {date} को।",
+    "show": "Agli kisht {amount}, {date} ko."
+  },
+  "cif_late": {
+    "speak": "{amount} रुपये {days} दिन से बकाया हैं।",
+    "show": "{amount} {days} din se bakaaya."
   }
 }

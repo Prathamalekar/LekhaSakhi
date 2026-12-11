@@ -339,6 +339,35 @@
         "title": "ActivityOut",
         "type": "object"
       },
+      "AdviceIn": {
+        "properties": {
+          "said": {
+            "title": "Said",
+            "type": "string"
+          }
+        },
+        "required": [
+          "said"
+        ],
+        "title": "AdviceIn",
+        "type": "object"
+      },
+      "AdviceOut": {
+        "properties": {
+          "dispute": {
+            "$ref": "#/components/schemas/EscalatedOut"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          }
+        },
+        "required": [
+          "dispute",
+          "line"
+        ],
+        "title": "AdviceOut",
+        "type": "object"
+      },
       "AgendaItemOut": {
         "properties": {
           "dues": {
@@ -2101,6 +2130,11 @@
             "title": "Cif Id",
             "type": "string"
           },
+          "days_late": {
+            "default": 0,
+            "title": "Days Late",
+            "type": "integer"
+          },
           "disbursed_on": {
             "anyOf": [
               {
@@ -2113,8 +2147,30 @@
             ],
             "title": "Disbursed On"
           },
+          "late": {
+            "default": 0,
+            "title": "Late",
+            "type": "integer"
+          },
           "line": {
             "$ref": "#/components/schemas/PhraseOut"
+          },
+          "next_due": {
+            "default": 0,
+            "title": "Next Due",
+            "type": "integer"
+          },
+          "next_due_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Due On"
           },
           "outstanding": {
             "title": "Outstanding",
@@ -2288,6 +2344,53 @@
           "period_months"
         ],
         "title": "CifRequestIn",
+        "type": "object"
+      },
+      "CifScheduleOut": {
+        "properties": {
+          "cif_id": {
+            "title": "Cif Id",
+            "type": "string"
+          },
+          "days_late": {
+            "title": "Days Late",
+            "type": "integer"
+          },
+          "instalments": {
+            "items": {
+              "$ref": "#/components/schemas/app__routes__federation__InstalmentOut"
+            },
+            "title": "Instalments",
+            "type": "array"
+          },
+          "late": {
+            "title": "Late",
+            "type": "integer"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PhraseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "paid": {
+            "title": "Paid",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cif_id",
+          "paid",
+          "late",
+          "days_late",
+          "instalments",
+          "line"
+        ],
+        "title": "CifScheduleOut",
         "type": "object"
       },
       "CloseOut": {
@@ -3503,8 +3606,31 @@
         "type": "object"
       },
       "DisputeOut": {
-        "description": "open ──\"correct\"──▶ correcting ──proposal carried out──▶ corrected\n│                  └──proposal refused or expired──▶ open\n└──\"explain\"──▶ explained",
+        "description": "open ──\"correct\"──▶ correcting ──proposal carried out──▶ corrected\n│                  └──proposal refused or expired──▶ open\n└──\"explain\"──▶ explained ──she sends it to her VO──▶ open (with the VO's advice to come)",
         "properties": {
+          "advised_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advised At"
+          },
+          "advised_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advised By"
+          },
           "decision": {
             "title": "Decision",
             "type": "string"
@@ -3523,6 +3649,33 @@
               }
             ],
             "title": "Entry Id"
+          },
+          "escalated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalated At"
+          },
+          "escalated_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalated To"
+          },
+          "escalation_said": {
+            "title": "Escalation Said",
+            "type": "string"
           },
           "group_id": {
             "title": "Group Id",
@@ -3597,6 +3750,10 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "vo_advice": {
+            "title": "Vo Advice",
+            "type": "string"
           }
         },
         "required": [
@@ -3613,7 +3770,13 @@
           "decision_said",
           "proposal_id",
           "resolved_by",
-          "resolved_at"
+          "resolved_at",
+          "escalated_to",
+          "escalated_at",
+          "escalation_said",
+          "vo_advice",
+          "advised_by",
+          "advised_at"
         ],
         "title": "DisputeOut",
         "type": "object"
@@ -4058,6 +4221,93 @@
           "signature"
         ],
         "title": "Envelope",
+        "type": "object"
+      },
+      "EscalateIn": {
+        "properties": {
+          "said": {
+            "title": "Said",
+            "type": "string"
+          }
+        },
+        "required": [
+          "said"
+        ],
+        "title": "EscalateIn",
+        "type": "object"
+      },
+      "EscalatedOut": {
+        "properties": {
+          "advised_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advised At"
+          },
+          "days_waiting": {
+            "title": "Days Waiting",
+            "type": "integer"
+          },
+          "dispute_id": {
+            "title": "Dispute Id",
+            "type": "string"
+          },
+          "escalated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalated At"
+          },
+          "escalation_said": {
+            "title": "Escalation Said",
+            "type": "string"
+          },
+          "said": {
+            "title": "Said",
+            "type": "string"
+          },
+          "shg_id": {
+            "title": "Shg Id",
+            "type": "string"
+          },
+          "shg_name": {
+            "title": "Shg Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "vo_advice": {
+            "title": "Vo Advice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dispute_id",
+          "shg_id",
+          "shg_name",
+          "said",
+          "escalation_said",
+          "status",
+          "escalated_at",
+          "days_waiting",
+          "vo_advice",
+          "advised_at"
+        ],
+        "title": "EscalatedOut",
         "type": "object"
       },
       "EventAnswerOut": {
@@ -4799,6 +5049,14 @@
             ],
             "title": "Cash Gap"
           },
+          "cif_days_late": {
+            "title": "Cif Days Late",
+            "type": "integer"
+          },
+          "cif_late": {
+            "title": "Cif Late",
+            "type": "integer"
+          },
           "cif_outstanding": {
             "title": "Cif Outstanding",
             "type": "integer"
@@ -4813,6 +5071,32 @@
               }
             ],
             "title": "Days Since Meeting"
+          },
+          "disputes_waiting": {
+            "title": "Disputes Waiting",
+            "type": "integer"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "grade_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade Points"
           },
           "group_id": {
             "title": "Group Id",
@@ -4922,6 +5206,11 @@
           "panchasutra_ok",
           "panchasutra_known",
           "cif_outstanding",
+          "cif_late",
+          "cif_days_late",
+          "disputes_waiting",
+          "grade",
+          "grade_points",
           "alerts"
         ],
         "title": "GroupHealthOut",
@@ -5918,50 +6207,6 @@
           "line"
         ],
         "title": "IncomeOut",
-        "type": "object"
-      },
-      "InstalmentOut": {
-        "properties": {
-          "due_on": {
-            "format": "date",
-            "title": "Due On",
-            "type": "string"
-          },
-          "group_id": {
-            "title": "Group Id",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "interest": {
-            "title": "Interest",
-            "type": "integer"
-          },
-          "number": {
-            "title": "Number",
-            "type": "integer"
-          },
-          "principal": {
-            "title": "Principal",
-            "type": "integer"
-          },
-          "schedule_id": {
-            "title": "Schedule Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "schedule_id",
-          "group_id",
-          "number",
-          "due_on",
-          "principal",
-          "interest"
-        ],
-        "title": "InstalmentOut",
         "type": "object"
       },
       "InvolvedOut": {
@@ -11176,7 +11421,7 @@
           },
           "instalments": {
             "items": {
-              "$ref": "#/components/schemas/InstalmentOut"
+              "$ref": "#/components/schemas/app__core__shapes__InstalmentOut"
             },
             "title": "Instalments",
             "type": "array"
@@ -13875,6 +14120,50 @@
         "title": "ConsentIn",
         "type": "object"
       },
+      "app__core__shapes__InstalmentOut": {
+        "properties": {
+          "due_on": {
+            "format": "date",
+            "title": "Due On",
+            "type": "string"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "interest": {
+            "title": "Interest",
+            "type": "integer"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "principal": {
+            "title": "Principal",
+            "type": "integer"
+          },
+          "schedule_id": {
+            "title": "Schedule Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "schedule_id",
+          "group_id",
+          "number",
+          "due_on",
+          "principal",
+          "interest"
+        ],
+        "title": "InstalmentOut",
+        "type": "object"
+      },
       "app__core__shapes__SplitOut": {
         "description": "RepaymentSplit(interest_due: 'int', interest: 'int', principal: 'int', shortfall: 'int', excess: 'int')",
         "properties": {
@@ -13977,6 +14266,45 @@
           "end"
         ],
         "title": "PeriodIn",
+        "type": "object"
+      },
+      "app__routes__federation__InstalmentOut": {
+        "properties": {
+          "due_on": {
+            "format": "date",
+            "title": "Due On",
+            "type": "string"
+          },
+          "interest": {
+            "title": "Interest",
+            "type": "integer"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "principal": {
+            "title": "Principal",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "number",
+          "due_on",
+          "principal",
+          "interest",
+          "total",
+          "status"
+        ],
+        "title": "InstalmentOut",
         "type": "object"
       },
       "app__routes__ledger__PeriodIn": {
@@ -15606,6 +15934,56 @@
         "summary": "List Disputes"
       }
     },
+    "/api/v1/disputes/{dispute_id}/escalate": {
+      "post": {
+        "description": "She sends her own dispute to her VO, with why; her words go with it, so only she may.",
+        "operationId": "trust_escalate_a_dispute",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispute_id",
+            "required": true,
+            "schema": {
+              "title": "Dispute Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscalateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeAnswerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Escalate A Dispute"
+      }
+    },
     "/api/v1/disputes/{dispute_id}/resolve": {
       "post": {
         "description": "`resolve_dispute`: the group's decision in an open meeting, read aloud.",
@@ -15934,6 +16312,46 @@
         "summary": "Collect Cif"
       }
     },
+    "/api/v1/federation/cif/{cif_id}/schedule": {
+      "get": {
+        "description": "`cif_dues`: an active loan's monthly instalments, each paid, part paid, due or late.",
+        "operationId": "federation_cif_schedule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cif_id",
+            "required": true,
+            "schema": {
+              "title": "Cif Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CifScheduleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cif Schedule"
+      }
+    },
     "/api/v1/federation/{group_id}/cif": {
       "get": {
         "description": "The VO's CIF loans and requests, newest first.",
@@ -16012,6 +16430,109 @@
           }
         },
         "summary": "Federation Dashboard"
+      }
+    },
+    "/api/v1/federation/{group_id}/disputes": {
+      "get": {
+        "description": "Disputes members sent to this VO, waiting ones first.",
+        "operationId": "federation_federation_disputes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EscalatedOut"
+                  },
+                  "title": "Response Federation Federation Disputes",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Federation Disputes"
+      }
+    },
+    "/api/v1/federation/{group_id}/disputes/{dispute_id}/advice": {
+      "post": {
+        "description": "The VO's advice, in its words; the SHG settles the dispute in its own meeting.",
+        "operationId": "federation_advise_dispute",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "dispute_id",
+            "required": true,
+            "schema": {
+              "title": "Dispute Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdviceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdviceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Advise Dispute"
       }
     },
     "/api/v1/federation/{group_id}/seals": {

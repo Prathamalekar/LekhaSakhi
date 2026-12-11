@@ -9,7 +9,9 @@ everyone, and the decision is read aloud:
   proposal is carried out ("corrected"), and opens again if it is refused or expires.
 - "explain": the record stands; the group's explanation, in its words, is what she hears.
 
-Escalation to the VO comes with the federation module.
+If the group cannot settle it, or she does not accept its explanation, she may send it to her VO
+(`escalate_dispute`): only she, since her words go with it. The VO's office bearers advise
+(federation.disputes); the group still settles it in its own meeting, with the advice read out.
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ from ..core.errors import api_error, fail
 from ..core.phrases import Line, say
 from ..core.time import now
 from ..ledger.models import JournalEntry
-from ..models import Member
+from ..models import Group, Member
 from .models import OPEN, Dispute
 
 CORRECTING, CORRECTED, EXPLAINED = "correcting", "corrected", "explained"
@@ -120,3 +122,26 @@ def disputes_of(session: Session, group_id: str, member_id: str | None = None,
         query = query.where(Dispute.member_id == member_id)
     rows = [refresh(session, d) for d in session.exec(query.order_by(Dispute.opened_at.desc())).all()]  # type: ignore[attr-defined]
     return [d for d in rows if d.status in (OPEN, CORRECTING)] if open_only else rows
+
+
+def escalate_dispute(session: Session, dispute_id: str, said: str, *, by: str) -> tuple[Dispute, Line]:
+    """She sends her dispute to her VO, with why. An explained one opens again, to be settled anew."""
+    dispute = session.get(Dispute, dispute_id)
+    if dispute is None:
+        raise api_error("unknown_dispute", "dispute_unknown", 404)
+    refresh(session, dispute)
+    if dispute.status not in (OPEN, EXPLAINED) or dispute.escalated_to is not None:
+        fail("dispute_settled", "dispute_not_escalatable", 409)
+    words = _words(said)
+    if not words:
+        fail("words_needed", "dispute_reason_needed", 422)
+    group = session.get(Group, dispute.group_id)
+    if group is None or group.parent_id is None:
+        fail("no_vo", "dispute_no_vo", 409)
+    if dispute.status == EXPLAINED:
+        dispute.status, dispute.decision, dispute.decision_said = OPEN, "", ""
+        dispute.meeting_id, dispute.resolved_by, dispute.resolved_at = None, None, None
+    dispute.escalated_to, dispute.escalated_at, dispute.escalation_said = group.parent_id, now(), words
+    session.add(dispute)
+    session.flush()
+    return dispute, say("dispute_escalated", name=_name(session.get(Member, dispute.member_id)))

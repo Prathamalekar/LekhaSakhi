@@ -327,6 +327,7 @@ RULES: dict[str, Rule] = {
     "POST /members/{member_id}/disputes": _r(RUN, "member", own="member"),
     "GET /disputes": _r(BOOKS, own="query"),
     "POST /disputes/{dispute_id}/resolve": _r(RUN, "dispute"),
+    "POST /disputes/{dispute_id}/escalate": _r(OWN, "dispute", own="dispute"),   # only she: her words go with it
     "POST /members/{member_id}/data-requests": _r(PEOPLE, "member", own="member"),
     "GET /members/{member_id}/data-requests": _r(PEOPLE, "member", own="member"),
 
@@ -357,6 +358,9 @@ RULES: dict[str, Rule] = {
     "GET /federation/{group_id}/dashboard": _r(BOOKS, "group"),
     "GET /federation/{group_id}/seals": _r(BOOKS, "group"),
     "GET /federation/{group_id}/cif": _r(BOOKS, "group"),
+    "GET /federation/cif/{cif_id}/schedule": _r(BOOKS, "cif"),
+    "GET /federation/{group_id}/disputes": _r(BOOKS, "group"),
+    "POST /federation/{group_id}/disputes/{dispute_id}/advice": _r(RUN, "group"),   # the VO's office bearers
     "POST /federation/cif/{cif_id}/approve": _r(RUN, "cif"),       # a proposal: the VO's office bearers sign
     "POST /federation/cif/{cif_id}/decline": _r(RUN, "cif"),
     "POST /federation/cif/{cif_id}/payments": _r(RUN, "cif"),

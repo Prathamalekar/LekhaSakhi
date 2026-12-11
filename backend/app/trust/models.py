@@ -72,7 +72,7 @@ class TrustFlag(SQLModel, table=True):
 class Dispute(SQLModel, table=True):
     """    open ──"correct"──▶ correcting ──proposal carried out──▶ corrected
              │                  └──proposal refused or expired──▶ open
-             └──"explain"──▶ explained
+             └──"explain"──▶ explained ──she sends it to her VO──▶ open (the VO's advice to come)
     """
     __tablename__ = "dispute"  # type: ignore[assignment]
 
@@ -90,6 +90,12 @@ class Dispute(SQLModel, table=True):
     proposal_id: str | None = _plain_id()  # the correction, when the group found her right
     resolved_by: str | None = None
     resolved_at: datetime | None = _optional_stamp()
+    escalated_to: str | None = Field(default=None, index=True, max_length=ID_LENGTH)   # the VO she sent it to
+    escalated_at: datetime | None = _optional_stamp()
+    escalation_said: str = ""       # why, in her words
+    vo_advice: str = ""             # the VO's advice, in its words; the group still decides in its meeting
+    advised_by: str | None = None
+    advised_at: datetime | None = _optional_stamp()
 
 
 class DataRequest(SQLModel, table=True):

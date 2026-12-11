@@ -646,6 +646,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/disputes/{dispute_id}/escalate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Escalate A Dispute
+         * @description She sends her own dispute to her VO, with why; her words go with it, so only she may.
+         */
+        post: operations["trust_escalate_a_dispute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/disputes/{dispute_id}/resolve": {
         parameters: {
             query?: never;
@@ -787,6 +807,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/federation/cif/{cif_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cif Schedule
+         * @description `cif_dues`: an active loan's monthly instalments, each paid, part paid, due or late.
+         */
+        get: operations["federation_cif_schedule"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/federation/{group_id}/cif": {
         parameters: {
             query?: never;
@@ -821,6 +861,46 @@ export interface paths {
         get: operations["federation_federation_dashboard"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/{group_id}/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Federation Disputes
+         * @description Disputes members sent to this VO, waiting ones first.
+         */
+        get: operations["federation_federation_disputes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/federation/{group_id}/disputes/{dispute_id}/advice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Advise Dispute
+         * @description The VO's advice, in its words; the SHG settles the dispute in its own meeting.
+         */
+        post: operations["federation_advise_dispute"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4472,6 +4552,16 @@ export interface components {
             /** Started On */
             started_on: string | null;
         };
+        /** AdviceIn */
+        AdviceIn: {
+            /** Said */
+            said: string;
+        };
+        /** AdviceOut */
+        AdviceOut: {
+            dispute: components["schemas"]["EscalatedOut"];
+            line: components["schemas"]["PhraseOut"];
+        };
         /** AgendaItemOut */
         AgendaItemOut: {
             dues?: components["schemas"]["DuesOut"] | null;
@@ -5109,9 +5199,26 @@ export interface components {
             amount: number;
             /** Cif Id */
             cif_id: string;
+            /**
+             * Days Late
+             * @default 0
+             */
+            days_late?: number;
             /** Disbursed On */
             disbursed_on: string | null;
+            /**
+             * Late
+             * @default 0
+             */
+            late?: number;
             line: components["schemas"]["PhraseOut"];
+            /**
+             * Next Due
+             * @default 0
+             */
+            next_due?: number;
+            /** Next Due On */
+            next_due_on?: string | null;
             /** Outstanding */
             outstanding: number;
             /** Period Months */
@@ -5177,6 +5284,20 @@ export interface components {
              * @default
              */
             purpose?: string;
+        };
+        /** CifScheduleOut */
+        CifScheduleOut: {
+            /** Cif Id */
+            cif_id: string;
+            /** Days Late */
+            days_late: number;
+            /** Instalments */
+            instalments: components["schemas"]["app__routes__federation__InstalmentOut"][];
+            /** Late */
+            late: number;
+            line: components["schemas"]["PhraseOut"] | null;
+            /** Paid */
+            paid: number;
         };
         /** CloseOut */
         CloseOut: {
@@ -5643,15 +5764,25 @@ export interface components {
          * DisputeOut
          * @description open ──"correct"──▶ correcting ──proposal carried out──▶ corrected
          *     │                  └──proposal refused or expired──▶ open
-         *     └──"explain"──▶ explained
+         *     └──"explain"──▶ explained ──she sends it to her VO──▶ open (with the VO's advice to come)
          */
         DisputeOut: {
+            /** Advised At */
+            advised_at: string | null;
+            /** Advised By */
+            advised_by: string | null;
             /** Decision */
             decision: string;
             /** Decision Said */
             decision_said: string;
             /** Entry Id */
             entry_id: string | null;
+            /** Escalated At */
+            escalated_at: string | null;
+            /** Escalated To */
+            escalated_to: string | null;
+            /** Escalation Said */
+            escalation_said: string;
             /** Group Id */
             group_id: string;
             /** Id */
@@ -5677,6 +5808,8 @@ export interface components {
             said: string;
             /** Status */
             status: string;
+            /** Vo Advice */
+            vo_advice: string;
         };
         /** DraftIn */
         DraftIn: {
@@ -5852,6 +5985,34 @@ export interface components {
             signature: string;
             /** Type */
             type: string;
+        };
+        /** EscalateIn */
+        EscalateIn: {
+            /** Said */
+            said: string;
+        };
+        /** EscalatedOut */
+        EscalatedOut: {
+            /** Advised At */
+            advised_at: string | null;
+            /** Days Waiting */
+            days_waiting: number;
+            /** Dispute Id */
+            dispute_id: string;
+            /** Escalated At */
+            escalated_at: string | null;
+            /** Escalation Said */
+            escalation_said: string;
+            /** Said */
+            said: string;
+            /** Shg Id */
+            shg_id: string;
+            /** Shg Name */
+            shg_name: string;
+            /** Status */
+            status: string;
+            /** Vo Advice */
+            vo_advice: string;
         };
         /** EventAnswerOut */
         EventAnswerOut: {
@@ -6132,10 +6293,20 @@ export interface components {
             cash: number;
             /** Cash Gap */
             cash_gap: number | null;
+            /** Cif Days Late */
+            cif_days_late: number;
+            /** Cif Late */
+            cif_late: number;
             /** Cif Outstanding */
             cif_outstanding: number;
             /** Days Since Meeting */
             days_since_meeting: number | null;
+            /** Disputes Waiting */
+            disputes_waiting: number;
+            /** Grade */
+            grade: string | null;
+            /** Grade Points */
+            grade_points: number | null;
             /** Group Id */
             group_id: string;
             /** Kind */
@@ -6578,26 +6749,6 @@ export interface components {
             net: number;
             /** Recent */
             recent: components["schemas"]["DiaryEntryOut"][];
-        };
-        /** InstalmentOut */
-        InstalmentOut: {
-            /**
-             * Due On
-             * Format: date
-             */
-            due_on: string;
-            /** Group Id */
-            group_id: string;
-            /** Id */
-            id: string;
-            /** Interest */
-            interest: number;
-            /** Number */
-            number: number;
-            /** Principal */
-            principal: number;
-            /** Schedule Id */
-            schedule_id: string;
         };
         /** InvolvedOut */
         InvolvedOut: {
@@ -8532,7 +8683,7 @@ export interface components {
             /** Id */
             id: string;
             /** Instalments */
-            instalments: components["schemas"]["InstalmentOut"][];
+            instalments: components["schemas"]["app__core__shapes__InstalmentOut"][];
             /** Loan Id */
             loan_id: string;
             /** Method */
@@ -9527,6 +9678,26 @@ export interface components {
             /** Said */
             said: string;
         };
+        /** InstalmentOut */
+        app__core__shapes__InstalmentOut: {
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /** Group Id */
+            group_id: string;
+            /** Id */
+            id: string;
+            /** Interest */
+            interest: number;
+            /** Number */
+            number: number;
+            /** Principal */
+            principal: number;
+            /** Schedule Id */
+            schedule_id: string;
+        };
         /**
          * SplitOut
          * @description RepaymentSplit(interest_due: 'int', interest: 'int', principal: 'int', shortfall: 'int', excess: 'int')
@@ -9574,6 +9745,24 @@ export interface components {
              * Format: date
              */
             start: string;
+        };
+        /** InstalmentOut */
+        app__routes__federation__InstalmentOut: {
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /** Interest */
+            interest: number;
+            /** Number */
+            number: number;
+            /** Principal */
+            principal: number;
+            /** Status */
+            status: string;
+            /** Total */
+            total: number;
         };
         /** PeriodIn */
         app__routes__ledger__PeriodIn: {
@@ -10745,6 +10934,41 @@ export interface operations {
             };
         };
     };
+    trust_escalate_a_dispute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EscalateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeAnswerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     trust_resolve_a_dispute: {
         parameters: {
             query?: never;
@@ -10986,6 +11210,37 @@ export interface operations {
             };
         };
     };
+    federation_cif_schedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cif_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CifScheduleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     federation_federation_cif: {
         parameters: {
             query?: never;
@@ -11035,6 +11290,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    federation_federation_disputes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EscalatedOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    federation_advise_dispute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdviceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdviceOut"];
                 };
             };
             /** @description Validation Error */

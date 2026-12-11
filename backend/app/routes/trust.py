@@ -17,7 +17,7 @@ from ..identity import Person, current_person
 from ..trust import anchor
 from ..trust.anomaly import clear_flag, flag_line, flags_of, scan_anomalies
 from ..trust.data_rights import data_request, requests_of
-from ..trust.disputes import disputes_of, open_dispute, resolve_dispute
+from ..trust.disputes import disputes_of, escalate_dispute, open_dispute, resolve_dispute
 from ..trust.models import DataRequest, TrustFlag
 from ..trust.schemas import (DataRequestAnswerOut, DataRequestOut, DayRootOut, DisputeAnswerOut, DisputeOut,
                              FlagOut)
@@ -127,6 +127,21 @@ def resolve_a_dispute(dispute_id: str, body: ResolveIn, session: Session = Depen
     audit(session, "dispute_resolved", person.id, d.id, {"decision": d.decision, "proposal_id": d.proposal_id})
     out = DisputeAnswerOut(dispute=DisputeOut(**d.model_dump()), line=phrase(line),
                            proposal=proposal_out(session, proposal) if proposal else None)
+    session.commit()
+    return out
+
+
+class EscalateIn(BaseModel):
+    said: str               # why she sends it to her VO, in her words
+
+
+@router.post("/disputes/{dispute_id}/escalate", response_model=DisputeAnswerOut)
+def escalate_a_dispute(dispute_id: str, body: EscalateIn, session: Session = Depends(get_session),
+                       person: Person = Depends(current_person)) -> DisputeAnswerOut:
+    """She sends her own dispute to her VO, with why; her words go with it, so only she may."""
+    d, line = escalate_dispute(session, dispute_id, body.said, by=person.id)
+    audit(session, "dispute_escalated", person.id, d.id, {"vo_id": d.escalated_to})
+    out = DisputeAnswerOut(dispute=DisputeOut(**d.model_dump()), line=phrase(line))
     session.commit()
     return out
 

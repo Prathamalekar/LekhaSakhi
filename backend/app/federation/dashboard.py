@@ -3,7 +3,9 @@
 Every figure comes from the SHG's own books and meetings, read through the federation's session
 (federation.scope). Nothing here names a member or says her balance: counts and group totals
 only, as the spec's rule says ("member details only where the SHG agreed": no SHG has a way to
-agree yet, so none are shown).
+agree yet, so none are shown). A dispute she sent to the VO herself is counted here and read in
+federation.disputes. Each SHG also has its bank grading estimate (reports.scorecard) and its CIF
+instalments late (federation.cif `cif_dues`).
 """
 
 from __future__ import annotations
@@ -21,8 +23,10 @@ from ..loans.repayment import loans_of, member_overdue
 from ..models import Group, Meeting
 from ..planner.readiness import panchasutra
 from ..registry.members import members_of
+from ..reports.scorecard import grading_scorecard
 from ..trust.anomaly import flags_of
-from .cif import outstanding
+from ..trust.models import OPEN, Dispute
+from .cif import cif_dues, outstanding
 from .models import ACTIVE, CifLoan
 
 NO_MEETING_DAYS = 35        # no meeting for this long: the group may have stopped meeting
@@ -32,7 +36,7 @@ LONG_OVERDUE_DAYS = 90      # a member's loan this late (NPA in the bank's terms
 
 @dataclass
 class Alert:
-    rule: str                   # no_meeting | cash_gap | unsealed | overdue | flags
+    rule: str                   # no_meeting | cash_gap | unsealed | overdue | flags | cif_overdue | disputes
     group_id: str
     group_name: str
     value: int                  # days, rupees or a count, as the rule says
@@ -63,6 +67,11 @@ class GroupHealth:
     panchasutra_ok: int         # how many of the five habits hold (an unknown one does not count)
     panchasutra_known: int
     cif_outstanding: int
+    cif_late: int = 0               # CIF instalments due and not paid, rupees
+    cif_days_late: int = 0
+    disputes_waiting: int = 0       # sent to the VO, open, and not yet advised
+    grade: str | None = None        # the bank grading estimate (A, B, C); none for a VO's row in a CLF
+    grade_points: int | None = None
     alerts: list[Alert] = field(default_factory=list)
 
 
@@ -77,6 +86,23 @@ def _cif_outstanding(session: Session, vo_id: str | None, shg_id: str) -> int:
     rows = session.exec(select(CifLoan).where(CifLoan.group_id == vo_id, CifLoan.shg_id == shg_id,
                                               CifLoan.status == ACTIVE)).all()
     return outstanding(session, vo_id, shg_id) if rows else 0
+
+
+def _cif_late(session: Session, vo_id: str | None, shg_id: str, day: date) -> tuple[int, int]:
+    if vo_id is None:
+        return 0, 0
+    rows = session.exec(select(CifLoan).where(CifLoan.group_id == vo_id, CifLoan.shg_id == shg_id,
+                                              CifLoan.status == ACTIVE)).all()
+    dues = [d for r in rows if (d := cif_dues(session, r, day)) is not None]
+    return sum(d.late for d in dues), max((d.days_late for d in dues), default=0)
+
+
+def _disputes_waiting(session: Session, vo_id: str | None, shg_id: str) -> int:
+    if vo_id is None:
+        return 0
+    rows = session.exec(select(Dispute).where(Dispute.group_id == shg_id, Dispute.escalated_to == vo_id,
+                                              Dispute.status == OPEN, Dispute.vo_advice == "")).all()
+    return len(rows)
 
 
 def shg_health(session: Session, shg: Group, day: date) -> GroupHealth:
@@ -105,6 +131,10 @@ def shg_health(session: Session, shg: Group, day: date) -> GroupHealth:
         open_flags=len(flags_of(session, shg.id)),
         panchasutra_ok=sum(1 for c in checks if c.ok), panchasutra_known=sum(1 for c in checks if c.ok is not None),
         cif_outstanding=_cif_outstanding(session, shg.parent_id, shg.id))
+    health.cif_late, health.cif_days_late = _cif_late(session, shg.parent_id, shg.id, day)
+    health.disputes_waiting = _disputes_waiting(session, shg.parent_id, shg.id)
+    card = grading_scorecard(session, shg, day)
+    health.grade, health.grade_points = card.grade, card.points
     health.alerts = raise_alerts(health, unsealed, day)
     return health
 
@@ -127,6 +157,10 @@ def raise_alerts(h: GroupHealth, unsealed: list[Meeting], day: date) -> list[Ale
         add("overdue", h.long_overdue_borrowers, "fed_step_overdue")
     if h.open_flags:
         add("flags", h.open_flags, "fed_step_flags")
+    if h.cif_days_late:
+        add("cif_overdue", h.cif_days_late, "fed_step_cif")
+    if h.disputes_waiting:
+        add("disputes", h.disputes_waiting, "fed_step_disputes")
     return found
 
 
@@ -163,7 +197,7 @@ class Dashboard:
 
 
 SUMMED = ("members", "savings", "loans_out", "cash", "overdue", "late_borrowers", "borrowers",
-          "unsealed_meetings", "open_flags", "cif_outstanding")
+          "unsealed_meetings", "open_flags", "cif_outstanding", "cif_late", "disputes_waiting")
 
 
 def _totals(rows: list[GroupHealth]) -> dict[str, int]:
@@ -200,7 +234,9 @@ def clf_dashboard(session: Session, clf: Group, day: date) -> Dashboard:
             cash_gap=None, borrowers=t["borrowers"], late_borrowers=t["late_borrowers"], overdue=t["overdue"],
             long_overdue_borrowers=sum(r.long_overdue_borrowers for r in inner.groups),
             open_flags=t["open_flags"], panchasutra_ok=0, panchasutra_known=0,
-            cif_outstanding=t["cif_outstanding"], alerts=inner.alerts))
+            cif_outstanding=t["cif_outstanding"], cif_late=t["cif_late"],
+            cif_days_late=max((r.cif_days_late for r in inner.groups), default=0),
+            disputes_waiting=t["disputes_waiting"], alerts=inner.alerts))
         alerts += inner.alerts
     return Dashboard(clf.id, clf.name, clf.kind, rows, _totals(rows), alerts)
 

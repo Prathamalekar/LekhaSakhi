@@ -7,7 +7,7 @@ answer with totals: no member's name or balance leaves these routes.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Request
@@ -17,8 +17,10 @@ from sqlmodel import Session
 from ..core.audit import audit
 from ..core.errors import api_error
 from ..core.settings import Settings
+from ..core.time import today as india_today
 from ..federation import cif as c
 from ..federation.dashboard import Alert, GroupHealth, alert_line, dashboard, summary_line
+from ..federation.disputes import advise, escalated_to
 from ..federation.models import CifLoan
 from ..federation.scope import FEDERATION_KINDS, federation_session
 from ..federation.seals import seal_inbox
@@ -61,6 +63,11 @@ class GroupHealthOut(BaseModel):
     panchasutra_ok: int
     panchasutra_known: int
     cif_outstanding: int
+    cif_late: int
+    cif_days_late: int
+    disputes_waiting: int
+    grade: str | None
+    grade_points: int | None
     alerts: list[AlertOut]
 
 
@@ -112,6 +119,10 @@ class CifOut(BaseModel):
     proposal_id: str | None
     disbursed_on: date | None
     outstanding: int
+    next_due_on: date | None = None     # active loans: the next instalment not paid in full
+    next_due: int = 0
+    late: int = 0                       # due and not paid
+    days_late: int = 0
     line: PhraseOut
 
 
@@ -168,9 +179,18 @@ def _federation(session: Session, group_id: str) -> Group:
     return group
 
 
-def _cif_out(session: Session, row: CifLoan) -> CifOut:
+def _dues(session: Session, row: CifLoan, day: date) -> dict:
+    dues = c.cif_dues(session, row, day)
+    if dues is None:
+        return {}
+    return {"next_due_on": dues.next_due.due_on if dues.next_due else None,
+            "next_due": dues.next_due.total if dues.next_due else 0, "late": dues.late, "days_late": dues.days_late}
+
+
+def _cif_out(session: Session, row: CifLoan, day: date | None = None) -> CifOut:
     shg = session.get(Group, row.shg_id)
-    return CifOut(cif_id=row.id, vo_id=row.group_id, shg_id=row.shg_id, shg_name=shg.name if shg else "",
+    return CifOut(**_dues(session, row, day or india_today()), cif_id=row.id, vo_id=row.group_id,
+                  shg_id=row.shg_id, shg_name=shg.name if shg else "",
                   amount=row.amount, period_months=row.period_months, purpose=row.purpose,
                   rate_bp_per_year=row.rate_bp_per_year, status=row.status, reason=row.reason,
                   proposal_id=row.proposal_id, disbursed_on=row.disbursed_on,
@@ -210,11 +230,12 @@ def federation_seals(group_id: str, request: Request, session: Session = Depends
 
 
 @router.get("/federation/{group_id}/cif", response_model=CifListOut)
-def federation_cif(group_id: str, request: Request, session: Session = Depends(get_session)):
+def federation_cif(group_id: str, request: Request, session: Session = Depends(get_session),
+                   settings: Settings = Depends(get_settings)):
     """The VO's CIF loans and requests, newest first."""
     _federation(session, group_id)
     with federation_session(request.app.state.engine, group_id) as fs:
-        return CifListOut(loans=[_cif_out(fs, r) for r in c.cifs_of(fs, vo_id=group_id)])
+        return CifListOut(loans=[_cif_out(fs, r, today(settings)) for r in c.cifs_of(fs, vo_id=group_id)])
 
 
 def _cif(session: Session, cif_id: str) -> CifLoan:
@@ -279,6 +300,101 @@ def answer_cif_payment(payment_id: str, body: CifPaymentAnswerIn, request: Reque
         return out
 
 
+class InstalmentOut(BaseModel):
+    number: int
+    due_on: date
+    principal: int
+    interest: int
+    total: int
+    status: str                         # paid | part | due | late
+
+
+class CifScheduleOut(BaseModel):
+    cif_id: str
+    paid: int
+    late: int
+    days_late: int
+    instalments: list[InstalmentOut]
+    line: PhraseOut | None
+
+
+@router.get("/federation/cif/{cif_id}/schedule", response_model=CifScheduleOut)
+def cif_schedule(cif_id: str, request: Request, session: Session = Depends(get_session),
+                 settings: Settings = Depends(get_settings)):
+    """`cif_dues`: an active loan's monthly instalments, each paid, part paid, due or late."""
+    vo_id = _cif(session, cif_id).group_id
+    day = today(settings)
+    with federation_session(request.app.state.engine, vo_id) as fs:
+        dues = c.cif_dues(fs, c.get_cif(fs, cif_id), day)
+        if dues is None:
+            raise api_error("cif_not_active", "cif_not_active", 409)
+        rows, running = [], 0
+        for item in dues.schedule:
+            running += item.total
+            status = ("paid" if running <= dues.paid else "part" if running - item.total < dues.paid
+                      else "late" if item.due_on < day else "due")
+            rows.append(InstalmentOut(number=item.number, due_on=item.due_on, principal=item.principal,
+                                      interest=item.interest, total=item.total, status=status))
+        line = c.dues_line(dues)
+        return CifScheduleOut(cif_id=cif_id, paid=dues.paid, late=dues.late, days_late=dues.days_late,
+                              instalments=rows, line=phrase(line) if line else None)
+
+
+class EscalatedOut(BaseModel):
+    dispute_id: str
+    shg_id: str
+    shg_name: str
+    said: str                           # her words: she chose to send them to the VO
+    escalation_said: str
+    status: str
+    escalated_at: datetime | None
+    days_waiting: int
+    vo_advice: str
+    advised_at: datetime | None
+
+
+class AdviceIn(BaseModel):
+    said: str
+
+
+class AdviceOut(BaseModel):
+    dispute: EscalatedOut
+    line: PhraseOut
+
+
+def _escalated(e) -> EscalatedOut:
+    d = e.dispute
+    return EscalatedOut(dispute_id=d.id, shg_id=d.group_id, shg_name=e.shg_name, said=d.said,
+                        escalation_said=d.escalation_said, status=d.status, escalated_at=d.escalated_at,
+                        days_waiting=e.days_waiting, vo_advice=d.vo_advice, advised_at=d.advised_at)
+
+
+@router.get("/federation/{group_id}/disputes", response_model=list[EscalatedOut])
+def federation_disputes(group_id: str, request: Request, session: Session = Depends(get_session),
+                        settings: Settings = Depends(get_settings)):
+    """Disputes members sent to this VO, waiting ones first."""
+    _federation(session, group_id)
+    with federation_session(request.app.state.engine, group_id) as fs:
+        out = [_escalated(e) for e in escalated_to(fs, group_id, today(settings))]
+        fs.commit()             # a correction carried out since moved its dispute on
+        return out
+
+
+@router.post("/federation/{group_id}/disputes/{dispute_id}/advice", response_model=AdviceOut)
+def advise_dispute(group_id: str, dispute_id: str, body: AdviceIn, request: Request,
+                   session: Session = Depends(get_session), settings: Settings = Depends(get_settings),
+                   person: Person = Depends(current_person)):
+    """The VO's advice, in its words; the SHG settles the dispute in its own meeting."""
+    _federation(session, group_id)
+    with federation_session(request.app.state.engine, group_id) as fs:
+        d, line = advise(fs, group_id, dispute_id, body.said, by=person.id)
+        audit(fs, "dispute_advised", person.id, d.id, {"vo_id": group_id})
+        found = next(e for e in escalated_to(fs, group_id, today(settings)) if e.dispute.id == d.id)
+        out = AdviceOut(dispute=_escalated(found), line=phrase(line))
+        fs.commit()
+        return out
+
+
 # ---- The SHG's side ----------------------------------------------------------------------------
 
 @router.post("/groups/{group_id}/cif", response_model=CifOut)
@@ -300,13 +416,14 @@ def request_cif(group_id: str, body: CifRequestIn, session: Session = Depends(ge
 
 
 @router.get("/groups/{group_id}/cif", response_model=CifListOut)
-def shg_cif(group_id: str, session: Session = Depends(get_session)):
+def shg_cif(group_id: str, session: Session = Depends(get_session), settings: Settings = Depends(get_settings)):
     """The SHG's own CIF requests and loans, newest first. The outstanding figure is the VO's books'
     and is not shown here: the SHG's own books say what it owes (loans.group_loans)."""
     if session.get(Group, group_id) is None:
         raise api_error("unknown_group", "group_unknown", 404)
     return CifListOut(loans=[
-        CifOut(cif_id=r.id, vo_id=r.group_id, shg_id=r.shg_id, shg_name="", amount=r.amount,
+        CifOut(**_dues(session, r, today(settings)), cif_id=r.id, vo_id=r.group_id, shg_id=r.shg_id, shg_name="",
+               amount=r.amount,
                period_months=r.period_months, purpose=r.purpose, rate_bp_per_year=r.rate_bp_per_year,
                status=r.status, reason=r.reason, proposal_id=None, disbursed_on=r.disbursed_on, outstanding=0,
                line=phrase(c.cif_line(session, r, vo_view=False)))

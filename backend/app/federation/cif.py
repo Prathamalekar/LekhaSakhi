@@ -6,11 +6,14 @@ reason, or a proposal its own office bearers sign under the same quorum rules as
 (kind "cif_loan"); when it executes, the money leaves the VO's bank in its books (`disburse_cif`).
 The SHG records the money coming in at its own meeting, with its own "haan" (loans.group_loans).
 A repayment the VO receives is read back and posted after the VO's "haan" (`collect_cif`).
+`cif_dues`: the monthly schedule (equal principal, interest on what is left) from the day it was
+lent, what has been paid, the next instalment and what is late.
 Every function here runs in the federation's session (federation.scope).
 """
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
@@ -20,11 +23,12 @@ from ..approvals.models import APPROVED, EXECUTED, WAITING, Proposal
 from ..approvals.proposals import create_proposal, executor, payload_of
 from ..core.errors import api_error, fail
 from ..core.money import rupees
-from ..core.phrases import Line, say
+from ..core.phrases import Line, count_line, say
 from ..core.time import now, today as today_
 from ..ledger.accounts import BANK, CASH, INTEREST, accounts_by_code, lent_code, open_lent_account
 from ..ledger.positions import balance_of
 from ..ledger.postings import credit, debit, post
+from ..loans.schedule import Instalment, group_rate, make_schedule
 from ..meetings.states import clean_text
 from ..models import Group
 from .models import ACTIVE, CANCELLED, CLOSED, DECLINED, PENDING, POSTED, PROPOSED, REQUESTED, CifLoan, CifPayment
@@ -250,3 +254,47 @@ def cif_line(session: Session, row: CifLoan, *, vo_view: bool = True) -> Line:
         return say("cif_line_active", shg=shg, amount=row.amount,
                    left=outstanding(session, row.group_id, row.shg_id))
     return say(f"cif_line_{row.status}", shg=shg, amount=row.amount)
+
+
+@dataclass(frozen=True)
+class CifDues:
+    schedule: list[Instalment]
+    paid: int                       # principal and interest the VO has posted for this loan
+    next_due: Instalment | None     # the first instalment not yet paid in full
+    late: int                       # due before the day and not paid
+    days_late: int                  # since the oldest instalment not paid in full, when it is due
+
+
+def cif_dues(session: Session, row: CifLoan, day: date) -> CifDues | None:
+    """`cif_dues`: the loan's schedule and where the SHG stands on it; payments cover the oldest
+    instalment first. None while the loan is not active."""
+    if row.status != ACTIVE or row.disbursed_on is None:
+        return None
+    schedule = make_schedule(row.amount, group_rate(row.rate_bp_per_year), months=row.period_months,
+                             starts_on=row.disbursed_on)
+    posted = session.exec(select(CifPayment).where(CifPayment.cif_id == row.id, CifPayment.status == POSTED)).all()
+    paid = sum(x.principal + x.interest for x in posted)
+    running, next_due, late, days = 0, None, 0, 0
+    for item in schedule:
+        running += item.total
+        if running <= paid:
+            continue
+        next_due = next_due or item
+        if item.due_on < day:
+            late += min(item.total, running - paid)
+            days = days or (day - item.due_on).days
+    return CifDues(schedule, paid, next_due, late, days)
+
+
+def dues_line(dues: CifDues) -> Line | None:
+    """The next instalment, and what is late, in words."""
+    from ..voice.readback import date_line
+
+    parts = []
+    if dues.late:
+        parts.append(say("cif_late", amount=dues.late, days=count_line(dues.days_late)))
+    if dues.next_due:
+        parts.append(say("cif_next_due", amount=dues.next_due.total, date=date_line(dues.next_due.due_on)))
+    if not parts:
+        return None
+    return Line(" ".join(x.speak for x in parts), " ".join(x.show for x in parts))

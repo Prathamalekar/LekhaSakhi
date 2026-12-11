@@ -2338,5 +2338,65 @@
   "incident_member_notice": {
     "speak": "दीदी, लेखा सखी में एक सुरक्षा गड़बड़ी हुई है, जिसमें आपकी जानकारी भी हो सकती है। हम इसे ठीक कर रहे हैं। कोई भी आपसे पिन, ओटीपी या उंगली का निशान माँगे तो न दें। कोई सवाल हो तो {contact} से बात करें।",
     "show": "Didi, Lekha Sakhi mein ek suraksha gadbadi hui hai, jismein aapki jaankari bhi ho sakti hai. Hum ise theek kar rahe hain. Koi bhi aapse PIN, OTP ya ungli ka nishaan maange to na dein. Koi sawaal ho to {contact} se baat karein."
+  },
+  "me_savings_compulsory": {
+    "speak": "ज़रूरी बचत {amount} रुपये।",
+    "show": "Zaroori bachat {amount}."
+  },
+  "me_savings_voluntary": {
+    "speak": "अपनी मर्ज़ी की बचत {amount} रुपये।",
+    "show": "Marzi ki bachat {amount}."
+  },
+  "me_interest_due": {
+    "speak": "ब्याज बाकी {amount} रुपये।",
+    "show": "Byaaj baaki {amount}."
+  },
+  "me_fines_due": {
+    "speak": "जुर्माना बाकी {amount} रुपये।",
+    "show": "Jurmaana baaki {amount}."
+  },
+  "me_dividend": {
+    "speak": "आपका लाभांश {amount} रुपये।",
+    "show": "Aapka laabhaansh {amount}."
+  },
+  "me_loan_left": {
+    "speak": "इस लोन में {amount} रुपये बाकी हैं।",
+    "show": "Is loan mein {amount} baaki hai."
+  },
+  "me_next_instalment": {
+    "speak": "अगली किस्त {date} को, {amount} रुपये।",
+    "show": "Agli kisht {date} ko, {amount}."
+  },
+  "me_no_instalment": {
+    "speak": "इस लोन की कोई किस्त बाकी नहीं।",
+    "show": "Is loan ki koi kisht baaki nahi."
+  },
+  "me_late": {
+    "speak": "{days} दिन देर, {amount} रुपये बकाया।",
+    "show": "{days} din der, {amount} bakaaya."
+  },
+  "me_help_khata": {
+    "speak": "यह आपका खाता है। किसी भी रकम को छूइए, वह सिर्फ़ आपको सुनाई जाएगी।",
+    "show": "Yeh aapka khata hai. Kisi bhi rakam ko chhuiye, woh sirf aapko sunaayi jaayegi."
+  },
+  "me_help_loan": {
+    "speak": "यह आपके लोन हैं: कितना बाकी है, और अगली किस्त कब है।",
+    "show": "Yeh aapke loan hain: kitna baaki hai, aur agli kisht kab hai."
+  },
+  "me_help_approvals": {
+    "speak": "ये प्रस्ताव आपकी मंज़ूरी के लिए हैं। पहले सुनिए, फिर हाँ या नहीं कहिए और अंगूठा लगाइए।",
+    "show": "Ye prastaav aapki manzoori ke liye hain. Pehle suniye, phir haan ya nahi kahiye aur angootha lagaiye."
+  },
+  "me_help_privacy": {
+    "speak": "यहाँ देखिए आपकी कौन सी जानकारी किस काम के लिए ली जाती है। आप कोई भी अनुमति वापस ले सकती हैं।",
+    "show": "Yahaan dekhiye aapki kaun si jaankaari kis kaam ke liye li jaati hai. Aap koi bhi anumati wapas le sakti hain."
+  },
+  "me_nothing_to_approve": {
+    "speak": "अभी आपकी मंज़ूरी के लिए कोई प्रस्ताव नहीं है।",
+    "show": "Abhi aapki manzoori ke liye koi prastaav nahi hai."
+  },
+  "me_offline": {
+    "speak": "इंटरनेट नहीं है। जो आख़िरी बार मिला था वही दिखा रहे हैं।",
+    "show": "Internet nahi hai. Jo aakhri baar mila tha wahi dikha rahe hain."
   }
 }

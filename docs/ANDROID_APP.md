@@ -1053,6 +1053,15 @@ Each screen speaks its main point on open. Touch targets are at least 56 dp. Tex
 
 ### 11.2 Her phone (`screens/me/`)
 
+**Built in A7, part 1 (11 December 2026):** `app/MeApp.tsx` with Khata, Loan, Approvals, Scan to
+approve and Privacy, each in `components/PhoneFrame.tsx` (status strip; the screen; one big
+action; a fixed row of mic, help and back; the help line is spoken when the screen opens). What
+each number says is `flow/myBooks.ts` (tested), from new `me_` phrases in the server's phrase file.
+Approvals use `SignPanel` with `only` set to her, so she signs only as herself. With no network
+Khata and Loan show the last answer this phone had, kept in memory only (never written to the
+phone), marked "as of last sync". Not yet: `FLAG_SECURE` (A8), the mic (on-device listening, A6),
+Pay by UPI, Ask Sakhi, and Language and voice (part 2), and a look at the screens on the phone.
+
 | Screen | What she hears and sees | Calls (section 8.4, 8.3) | Notes |
 | --- | --- | --- | --- |
 | Khata | Savings by type, loan, next due; tap any number to hear it | `myPosition`, `sayBalance` | `FLAG_SECURE`; "as of last sync" |

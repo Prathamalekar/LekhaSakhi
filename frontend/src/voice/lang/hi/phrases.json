@@ -195,6 +195,66 @@
   "speak": "{name} जी का खोया फ़ोन बदलना है। उनकी पुरानी सारी चाबियाँ बंद होंगी। कारण: {reason}।",
   "show": "{name} ji ka khoya phone badalna hai. Unki purani saari chaabiyan band hongi. Kaaran: {reason}."
  },
+ "consent_notice": {
+  "speak": "आपकी जानकारी समूह के हिसाब के लिए रखी जाएगी और भारत में ही रहेगी। आपका जमा सिर्फ़ आपको बताया जाएगा। आप कभी भी सहमति वापस ले सकती हैं। नीचे के कामों के लिए क्या आपकी सहमति है? हाँ या नहीं बोलिए।",
+  "show": "Aapki jaankari samooh ke hisaab ke liye rakhi jayegi aur Bharat mein hi rahegi. Aapka jama sirf aapko bataya jayega. Aap kabhi bhi sahmati wapas le sakti hain. Neeche ke kaamon ke liye kya aapki sahmati hai? Haan ya nahi boliye."
+ },
+ "consent_purpose_keep_records": {
+  "speak": "समूह का हिसाब रखना: आपका नाम, जमा और लोन।",
+  "show": "Samooh ka hisaab rakhna: aapka naam, jama aur loan."
+ },
+ "consent_purpose_voice_transcripts": {
+  "speak": "बैठक में आपकी बात लिखकर रखना।",
+  "show": "Baithak mein aapki baat likhkar rakhna."
+ },
+ "consent_purpose_voice_match": {
+  "speak": "आपकी आवाज़ पहचानना। यह सिर्फ़ मदद है, इससे पैसा नहीं निकलता।",
+  "show": "Aapki awaaz pehchaanna. Yeh sirf madad hai, isse paisa nahi nikalta."
+ },
+ "consent_purpose_whatsapp_receipts": {
+  "speak": "व्हाट्सऐप पर आपको रसीद भेजना।",
+  "show": "WhatsApp par aapko raseed bhejna."
+ },
+ "consent_purpose_income_for_loans": {
+  "speak": "लोन के लिए आपकी कमाई की जानकारी रखना।",
+  "show": "Loan ke liye aapki kamai ki jaankari rakhna."
+ },
+ "consent_purpose_share_with_federation": {
+  "speak": "ग्राम संगठन और संघ को हिसाब दिखाना।",
+  "show": "Gram sangathan aur sangh ko hisaab dikhana."
+ },
+ "consent_purpose_share_with_lokos": {
+  "speak": "सरकार के लोकओएस में हिसाब भेजना।",
+  "show": "Sarkar ke LokOS mein hisaab bhejna."
+ },
+ "consent_purpose_aadhaar_check": {
+  "speak": "आधार से चेहरे या अंगूठे की जाँच। आधार नंबर नहीं रखा जाएगा।",
+  "show": "Aadhaar se chehre ya anguthe ki jaanch. Aadhaar number nahi rakha jayega."
+ },
+ "consent_purpose_unknown": {
+  "speak": "यह सहमति का कोई काम नहीं है।",
+  "show": "Yeh sahmati ka koi kaam nahi hai."
+ },
+ "consent_notice_old": {
+  "speak": "सहमति की बात बदल गई है। नई बात फिर से सुनाइए।",
+  "show": "Sahmati ki baat badal gayi hai. Nayi baat phir se sunaiye."
+ },
+ "consent_language": {
+  "speak": "यह भाषा अभी नहीं है।",
+  "show": "Yeh bhasha abhi nahi hai."
+ },
+ "consent_not_yes": {
+  "speak": "साफ़ हाँ नहीं सुनाई दिया, इसलिए सहमति नहीं ली।",
+  "show": "Saaf haan nahi sunai diya, isliye sahmati nahi li."
+ },
+ "consent_not_given": {
+  "speak": "इसके लिए सहमति पहले से नहीं है।",
+  "show": "Iske liye sahmati pehle se nahi hai."
+ },
+ "consent_missing": {
+  "speak": "इस काम के लिए उनकी सहमति अभी नहीं ली गई है।",
+  "show": "Is kaam ke liye unki sahmati abhi nahi li gayi hai."
+ },
  "proposal_cutoff": {
   "speak": "कट-ऑफ़ {date} तक: {members} सदस्य, कुल बचत {savings}, लोन बाकी {loan}, पहले की कमाई {earnings}। सीआरपी और दो पदाधिकारी जाँचें।",
   "show": "Cut-off {date} tak: {members} sadasya, kul bachat {savings}, loan baaki {loan}, pehle ki kamai {earnings}. CRP aur do padadhikari jaanchen."
@@ -302,5 +362,65 @@
  "proposal_data_erasure": {
   "speak": "{name} जी की निजी जानकारी हमेशा के लिए मिटाई जाएगी: नाम, फ़ोन, पहचान, नॉमिनी और उनकी बोली गई बातें। पैसों का हिसाब रहेगा।",
   "show": "{name} ji ki niji jaankari hamesha ke liye mitaai jaayegi: naam, phone, pehchaan, nominee aur unki boli gayi baatein. Paison ka hisaab rahega."
+ },
+ "me_savings_compulsory": {
+  "speak": "ज़रूरी बचत {amount} रुपये।",
+  "show": "Zaroori bachat {amount}."
+ },
+ "me_savings_voluntary": {
+  "speak": "अपनी मर्ज़ी की बचत {amount} रुपये।",
+  "show": "Marzi ki bachat {amount}."
+ },
+ "me_interest_due": {
+  "speak": "ब्याज बाकी {amount} रुपये।",
+  "show": "Byaaj baaki {amount}."
+ },
+ "me_fines_due": {
+  "speak": "जुर्माना बाकी {amount} रुपये।",
+  "show": "Jurmaana baaki {amount}."
+ },
+ "me_dividend": {
+  "speak": "आपका लाभांश {amount} रुपये।",
+  "show": "Aapka laabhaansh {amount}."
+ },
+ "me_loan_left": {
+  "speak": "इस लोन में {amount} रुपये बाकी हैं।",
+  "show": "Is loan mein {amount} baaki hai."
+ },
+ "me_next_instalment": {
+  "speak": "अगली किस्त {date} को, {amount} रुपये।",
+  "show": "Agli kisht {date} ko, {amount}."
+ },
+ "me_no_instalment": {
+  "speak": "इस लोन की कोई किस्त बाकी नहीं।",
+  "show": "Is loan ki koi kisht baaki nahi."
+ },
+ "me_late": {
+  "speak": "{days} दिन देर, {amount} रुपये बकाया।",
+  "show": "{days} din der, {amount} bakaaya."
+ },
+ "me_help_khata": {
+  "speak": "यह आपका खाता है। किसी भी रकम को छूइए, वह सिर्फ़ आपको सुनाई जाएगी।",
+  "show": "Yeh aapka khata hai. Kisi bhi rakam ko chhuiye, woh sirf aapko sunaayi jaayegi."
+ },
+ "me_help_loan": {
+  "speak": "यह आपके लोन हैं: कितना बाकी है, और अगली किस्त कब है।",
+  "show": "Yeh aapke loan hain: kitna baaki hai, aur agli kisht kab hai."
+ },
+ "me_help_approvals": {
+  "speak": "ये प्रस्ताव आपकी मंज़ूरी के लिए हैं। पहले सुनिए, फिर हाँ या नहीं कहिए और अंगूठा लगाइए।",
+  "show": "Ye prastaav aapki manzoori ke liye hain. Pehle suniye, phir haan ya nahi kahiye aur angootha lagaiye."
+ },
+ "me_help_privacy": {
+  "speak": "यहाँ देखिए आपकी कौन सी जानकारी किस काम के लिए ली जाती है। आप कोई भी अनुमति वापस ले सकती हैं।",
+  "show": "Yahaan dekhiye aapki kaun si jaankaari kis kaam ke liye li jaati hai. Aap koi bhi anumati wapas le sakti hain."
+ },
+ "me_nothing_to_approve": {
+  "speak": "अभी आपकी मंज़ूरी के लिए कोई प्रस्ताव नहीं है।",
+  "show": "Abhi aapki manzoori ke liye koi prastaav nahi hai."
+ },
+ "me_offline": {
+  "speak": "इंटरनेट नहीं है। जो आख़िरी बार मिला था वही दिखा रहे हैं।",
+  "show": "Internet nahi hai. Jo aakhri baar mila tha wahi dikha rahe hain."
  }
 }

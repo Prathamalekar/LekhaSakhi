@@ -37,7 +37,7 @@ FIXTURES = BACKEND / "tests" / "fixtures"
 SEED = BACKEND / "seed" / "jai_maa_durga_shg.json"
 
 # The phrases the phone's parser, read-back and offline turn speak; the rest come with the phrases cache (A2).
-PHONE_PHRASE_PREFIXES = ("rb_", "explain_", "dues_", "cash_", "proposal_")   # proposal_: the offline QR asks
+PHONE_PHRASE_PREFIXES = ("rb_", "explain_", "dues_", "cash_", "proposal_", "me_", "consent_")   # proposal_: the offline QR asks; me_, consent_: her own screens
 PHONE_PHRASES = ("too_noisy", "one_at_a_time", "unusual", "maybe_heard", "voice_member_heard", "voice_which_member",
                  "voice_who_again", "say_correct_amount", "which_wrong", "notes_remove_or_correct", "saved",
                  "turn_paid_by", "turn_said_no", "turn_say_again", "meeting_proposals_waiting", "close_meeting")

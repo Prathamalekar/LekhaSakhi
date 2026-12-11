@@ -1,11 +1,38 @@
 // Section 8.4: her own space, on her own phone. Her balance is spoken only to her (rule 6).
 // Goals, schemes, income and messages wait for the planner, livelihoods and notify modules.
 import { call } from '../api/client'
+import { ApiError } from '../api/errors'
 import type { Balance, Consents, Id, LoanDetail, LoanRow, Overdue, Position, UpiLink } from '../api/types'
+
+/** An answer, or with no network the last one this phone had ("as of last sync"). */
+export interface Kept<T> {
+  value: T
+  stale: boolean
+}
+
+// Kept in memory only: a balance is not written to the phone's storage (rule 6).
+const kept = new Map<string, unknown>()
+
+async function orKept<T>(key: string, run: () => Promise<T>): Promise<Kept<T>> {
+  try {
+    const value = await run()
+    kept.set(key, value)
+    return { value, stale: false }
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 0 && kept.has(key)) return { value: kept.get(key) as T, stale: true }
+    throw err
+  }
+}
+
 
 /** Savings by type, loan, dividend, interest and fines due. */
 export function myPosition(memberId: Id): Promise<Position> {
   return call('get', '/ledger/positions/{member_id}', { path: { member_id: memberId } })
+}
+
+/** Her khata, or the last one this phone had. */
+export function khata(memberId: Id): Promise<Kept<Position>> {
+  return orKept(`position:${memberId}`, () => myPosition(memberId))
 }
 
 /** The line to speak for one number she taps. */
@@ -28,6 +55,11 @@ export async function myLoans(memberId: Id): Promise<MyLoan[]> {
     ])
     return { loan, overdue }
   }))
+}
+
+/** Her loans, or the last ones this phone had. */
+export function loans(memberId: Id): Promise<Kept<MyLoan[]>> {
+  return orKept(`loans:${memberId}`, () => myLoans(memberId))
 }
 
 /** A UPI link for her payment; the phone draws the QR or opens a UPI app. */

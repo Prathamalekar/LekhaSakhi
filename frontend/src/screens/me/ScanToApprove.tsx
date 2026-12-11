@@ -1,14 +1,15 @@
 // Her phone, with no network (S3, A5): scan the group phone's ask, hear it, say haan or nahi (with a
 // reason), touch her fingerprint, and show her answer for the group phone to scan. Her yes is a
 // signature only she can make; the server checks it against the proposal when the group phone syncs.
-import { ArrowLeft, Check, Fingerprint, RotateCcw, Volume2, X } from 'lucide-react'
+import { Check, Fingerprint, RotateCcw, Volume2, X } from 'lucide-react'
 import { useEffect, useReducer, useState } from 'react'
-import { AppShell, PageTitle } from '../../components/AppShell'
+import { PhoneFrame } from '../../components/PhoneFrame'
 import { QrFrames } from '../../components/QrFrames'
 import { Button, Card, ErrorNote, inputClass } from '../../components/ui'
 import { signer, signerStep } from '../../flow/offlineApproval'
 import * as qr from '../../store/offlineApproval'
 import { ApiError, type Me } from '../../store/types'
+import { say } from '../../voice/readback'
 import type { Speaker } from '../../voice/types'
 
 const NOTE: Record<string, string> = {
@@ -58,9 +59,9 @@ export function ScanToApprove({ me, speaker, onBack }: { me: Me; speaker: Speake
   }
 
   return (
-    <AppShell groupName={me.name}>
-      <PageTitle title="QR se manzoori" subtitle="Bina internet: samooh ke phone ka QR scan kijiye"
-        actions={<Button kind="ghost" icon={ArrowLeft} onClick={onBack}>Wapas</Button>} />
+    <PhoneFrame title="QR se manzoori" who={me.name} online={null} speaker={speaker} help={say('me_help_approvals')}
+      sayOnOpen={false} onBack={onBack}>
+      <p className="text-stone-600">Bina internet: samooh ke phone ka QR scan kijiye.</p>
 
       {s.phase === 'scanning' && <Card><p className="text-lg text-stone-700">Camera khul raha hai…</p></Card>}
 
@@ -102,6 +103,6 @@ export function ScanToApprove({ me, speaker, onBack }: { me: Me; speaker: Speake
       )}
 
       <ErrorNote>{s.note ? NOTE[s.note] ?? s.note : null}</ErrorNote>
-    </AppShell>
+    </PhoneFrame>
   )
 }

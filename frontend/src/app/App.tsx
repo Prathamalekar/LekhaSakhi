@@ -5,7 +5,7 @@
 import { LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavTargets } from '../components/navTargets'
-import { MeHome } from '../screens/me/Home'
+import { MeApp } from './MeApp'
 import { Enrol } from '../screens/shared/Enrol'
 import { SignIn } from '../screens/shared/SignIn'
 import * as device from '../store/device'
@@ -86,7 +86,7 @@ export default function App() {
       </NavTargets.Provider>
     )
   }
-  if (mode === 'me' && me) return <MeHome me={me} />
+  if (mode === 'me' && me) return <MeApp me={me} />
   if (mode === 'enrol') return <Enrol onDone={again} />
   return <SignIn reason={problem} onRetry={again} />
 }

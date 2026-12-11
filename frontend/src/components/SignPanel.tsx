@@ -28,12 +28,14 @@ function message(err: unknown): string {
   return 'Angootha nahi lag paaya. Dobara koshish kijiye.'
 }
 
-export function SignPanel({ proposal, speaker, onChange, speakFirst = true, title }: {
+export function SignPanel({ proposal, speaker, onChange, speakFirst = true, title, only }: {
   proposal: Proposal
   speaker: Speaker
   onChange: (next: Proposal) => void
   speakFirst?: boolean
   title?: string
+  /** On her own phone: only her ring can be signed; the others only show their state. */
+  only?: string
 }) {
   const p = proposal
   const [line, setLine] = useState<Line>(p.read_back)
@@ -103,7 +105,7 @@ export function SignPanel({ proposal, speaker, onChange, speakFirst = true, titl
       <SpokenLine line={line} speaking={speaking} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {rings(p).map((r) => (
+        {rings(p).map((r) => ({ ...r, state: only && r.personId !== only && r.state === 'ready' ? 'blocked' as const : r.state })).map((r) => (
           <div key={r.personId} className="flex flex-col items-center gap-2 rounded-2xl bg-stone-50 p-4 text-center ring-1 ring-stone-200">
             <span className={`flex size-16 items-center justify-center rounded-full ring-4 ${RING_LOOK[r.state]}`}>
               {r.state === 'signed' ? <Check className="size-8" aria-hidden />

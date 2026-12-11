@@ -1,0 +1,97 @@
+// Her khata (section 11.2): savings by type, her loan, and what she owes, each number spoken when
+// she taps it and only to her. With no network, the last answer this phone had, marked so.
+import { CircleCheck, HandCoins, QrCode, ShieldCheck } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { PhoneFrame } from '../../components/PhoneFrame'
+import { ErrorNote, rupees } from '../../components/ui'
+import { khataFigures } from '../../flow/myBooks'
+import * as approvals from '../../store/approvals'
+import * as mine from '../../store/me'
+import { canScanQr } from '../../store/offlineApproval'
+import type { Involved, Me, Position } from '../../store/types'
+import { shown } from '../../store/types'
+import { say } from '../../voice/readback'
+import type { Speaker } from '../../voice/types'
+
+export type MeScreen = 'khata' | 'loan' | 'approvals' | 'scan' | 'privacy'
+
+export function Khata({ me, speaker, onGo }: { me: Me; speaker: Speaker; onGo: (to: MeScreen) => void }) {
+  const [position, setPosition] = useState<Position | null>(null)
+  const [stale, setStale] = useState(false)
+  const [asked, setAsked] = useState<Involved[]>([])
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    if (me.member_id) {
+      mine.khata(me.member_id).then((k) => { if (alive) { setPosition(k.value); setStale(k.stale) } },
+        (err) => { if (alive) { setError(shown(err)); setStale(true) } })
+    }
+    approvals.mine().then((list) => { if (alive) setAsked(list) }, () => { if (alive) setAsked([]) })
+    return () => { alive = false }
+  }, [me.member_id])
+
+  async function sayTotal(kind: 'savings' | 'loan') {
+    if (!me.member_id) return
+    speaker.cancel()
+    try {
+      void speaker.speak((await mine.sayBalance(me.member_id, kind)).line)
+    } catch (err) {
+      setError(shown(err))
+    }
+  }
+
+  const toSign = asked.filter((a) => a.as === 'signer' || (a.as === 'member' && a.proposal.needs_consent && !a.proposal.consented))
+  const action = toSign.length
+    ? { label: `Manzoori dijiye (${toSign.length})`, icon: CircleCheck, onClick: () => onGo('approvals') }
+    : canScanQr() ? { label: 'QR se manzoori', icon: QrCode, onClick: () => onGo('scan') } : undefined
+
+  return (
+    <PhoneFrame title="Mera khata" who={me.name} online={position ? !stale : null} speaker={speaker}
+      help={say('me_help_khata')} action={action}>
+      {stale && position && <p className="rounded-2xl bg-amber-50 p-3 text-amber-900">{say('me_offline').show}</p>}
+      {position && (
+        <div className="grid grid-cols-2 gap-3">
+          <button type="button" onClick={() => void sayTotal('savings')} className="min-h-28 rounded-2xl bg-white p-4 text-left shadow-sm ring-1 ring-stone-200">
+            <p className="text-stone-500">Kul bachat</p>
+            <p className="text-4xl font-bold tabular-nums text-emerald-800">{rupees(position.savings_total)}</p>
+          </button>
+          <button type="button" onClick={() => void sayTotal('loan')} className="min-h-28 rounded-2xl bg-white p-4 text-left shadow-sm ring-1 ring-stone-200">
+            <p className="text-stone-500">Baaki loan</p>
+            <p className="text-4xl font-bold tabular-nums text-stone-900">{rupees(position.loan)}</p>
+          </button>
+        </div>
+      )}
+      {position && (
+        <ul className="divide-y divide-stone-100 rounded-2xl bg-white shadow-sm ring-1 ring-stone-200">
+          {khataFigures(position).map((f) => (
+            <li key={f.key}>
+              <button type="button" onClick={() => { speaker.cancel(); void speaker.speak(f.line) }}
+                className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left">
+                <span>{f.line.show.replace(/\s*₹[\d,]+\.?$/, '')}</span>
+                <span className="text-2xl font-bold tabular-nums">{rupees(f.amount)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="grid grid-cols-2 gap-3">
+        <button type="button" onClick={() => onGo('loan')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
+          <HandCoins className="size-7 text-emerald-700" aria-hidden /> Mera loan
+        </button>
+        <button type="button" onClick={() => onGo('approvals')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
+          <CircleCheck className="size-7 text-emerald-700" aria-hidden /> Manzoori
+        </button>
+        <button type="button" onClick={() => onGo('privacy')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
+          <ShieldCheck className="size-7 text-emerald-700" aria-hidden /> Meri jaankaari
+        </button>
+        {canScanQr() && (
+          <button type="button" onClick={() => onGo('scan')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
+            <QrCode className="size-7 text-emerald-700" aria-hidden /> QR se manzoori
+          </button>
+        )}
+      </div>
+      <ErrorNote>{error}</ErrorNote>
+    </PhoneFrame>
+  )
+}

@@ -1,7 +1,13 @@
 package in.onera.lekhasakhi;
 
+import android.graphics.Color;
 import android.os.Bundle;
+import android.view.View;
 import androidx.activity.EdgeToEdge;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 
 import in.onera.lekhasakhi.plugins.DeviceKeyPlugin;
@@ -28,5 +34,20 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(FilesPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        keepClearOfSystemBars();
+    }
+
+    /** The page never draws under the clock or the navigation buttons: its container is padded by the
+     *  system bars (and a camera cutout), with the app's ivory behind them and dark icons on top. */
+    private void keepClearOfSystemBars() {
+        View page = (View) getBridge().getWebView().getParent();
+        page.setBackgroundColor(Color.parseColor("#F7F8F4"));
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(true);
+        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightNavigationBars(true);
+        ViewCompat.setOnApplyWindowInsetsListener(page, (view, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
     }
 }

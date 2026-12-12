@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "api:types": "openapi-typescript src/api/openapi.json -o src/api/schema.d.ts --default-non-nullable false",
-    "android:sync": "npm run build && cap sync android"
+    "android:sync": "VITE_SERVER_URL=\"${VITE_SERVER_URL:-https://lekhasakhi.onera.in}\" npm run build && cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "9.1.1",

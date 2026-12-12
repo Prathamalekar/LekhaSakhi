@@ -21378,7 +21378,7 @@
     },
     "/api/v1/meetings/{meeting_id}/notes/readback": {
       "get": {
-        "description": "Per section: the Devanagari to speak, the Roman to show, and its numbered items.",
+        "description": "Per section: the words to speak, the Roman to show, and its numbered items, in her language.",
         "operationId": "notes_readback",
         "parameters": [
           {

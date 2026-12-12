@@ -2561,7 +2561,7 @@ export interface paths {
         };
         /**
          * Readback
-         * @description Per section: the Devanagari to speak, the Roman to show, and its numbered items.
+         * @description Per section: the words to speak, the Roman to show, and its numbered items, in her language.
          */
         get: operations["notes_readback"];
         put?: never;

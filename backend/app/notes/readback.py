@@ -1,11 +1,14 @@
 """The read-back script: what to speak (Devanagari) and show (Roman), section by section.
 
-Empty sections are skipped. Amounts are spoken as whole Hindi words by speak_numbers.py,
-exactly like the ledger read-back. Every sentence comes from phrases_hi.json.
+Empty sections are skipped. Amounts are spoken as whole words in her language, exactly like the
+ledger read-back. Every fixed sentence comes from her language's phrase file; the items' own words
+(Gemini's Hindi) go through `tr` when she chose another language (notes.language).
 """
 
 from __future__ import annotations
 
+
+from collections.abc import Callable
 
 from ..core.phrases import Line, say
 from ..voice.readback import date_line, to_words
@@ -30,7 +33,19 @@ def _numbered(heading: Line, items: list[Line], question: bool = True) -> Line:
     return Line(" ".join(speak), " ".join(show))
 
 
-def _items(notes: MeetingNotes, key: str, names: dict[str, tuple[str, str]]) -> list[tuple[str, Line]]:
+Translate = Callable[[str], Line]
+
+
+def _hindi(text: str, show: str | None = None) -> Line:
+    return Line(text, show or text)
+
+
+def _items(notes: MeetingNotes, key: str, names: dict[str, tuple[str, str]],
+           tr: Translate | None = None) -> list[tuple[str, Line]]:
+    def words(text: str | None, show: str | None = None) -> Line:
+        """An item's own words: in her language when a translator is given, else as written."""
+        return tr(text or "") if tr and text else _hindi(text or "", show)
+
     def name(roman: str | None) -> tuple[str, str]:
         if not roman:
             return say("notes_someone").speak, say("notes_someone").show
@@ -40,40 +55,43 @@ def _items(notes: MeetingNotes, key: str, names: dict[str, tuple[str, str]]) -> 
 
     out: list[tuple[str, Line]] = []
     if key == "decisions":
-        out = [(d.id, Line(d.text_hi, d.text_en or d.text_hi)) for d in notes.decisions]
+        out = [(d.id, words(d.text_hi, d.text_en)) for d in notes.decisions]
     elif key == "loan_requests":
         for lr in notes.loan_requests:
             dev, roman = name(lr.member_name)
-            purpose = lr.purpose_hi or ""
+            purpose = words(lr.purpose_hi)
             if lr.amount_requested:
-                base = say("notes_loan_item", name=(dev, roman), amount=lr.amount_requested, purpose=Line(purpose, purpose))
+                base = say("notes_loan_item", name=(dev, roman), amount=lr.amount_requested, purpose=purpose)
             else:
-                base = say("notes_loan_item_no_amount", name=(dev, roman), purpose=Line(purpose, purpose))
+                base = say("notes_loan_item_no_amount", name=(dev, roman), purpose=purpose)
             status = say(f"notes_status_{lr.status}")
             out.append((lr.id, Line(f"{base.speak.rstrip(', ')}, {status.speak}", f"{base.show.rstrip(', ')}, {status.show}")))
     elif key == "issues":
-        out = [(i.id, Line(i.text_hi, i.text_hi)) for i in notes.issues]
+        out = [(i.id, words(i.text_hi)) for i in notes.issues]
     elif key == "action_items":
         for a in notes.action_items:
             dev, roman = name(a.who)
             when = _date_line(a.due_date)
-            speak = f"{dev}: {a.what_hi}" + (f", {when.speak} तक" if when else "")
-            show = f"{roman}: {a.what_hi}" + (f" (by {when.show})" if when else "")
+            what = words(a.what_hi)
+            speak = f"{dev}: {what.speak}" + (f", {when.speak} तक" if when else "")
+            show = f"{roman}: {what.show}" + (f" (by {when.show})" if when else "")
             out.append((a.id, Line(speak, show)))
     elif key == "next_meeting" and notes.next_meeting:
         nm = notes.next_meeting
         when = _date_line(nm.date)
-        parts_speak = [p for p in (when.speak if when else None, nm.place_hi) if p]
-        parts_show = [p for p in (when.show if when else None, nm.place_hi) if p]
+        place = words(nm.place_hi) if nm.place_hi else None
+        parts_speak = [p for p in (when.speak if when else None, place.speak if place else None) if p]
+        parts_show = [p for p in (when.show if when else None, place.show if place else None) if p]
         if parts_speak:
             out = [(nm.id, Line(", ".join(parts_speak), ", ".join(parts_show)))]
     elif key == "discussion":
-        out = [(d.id, Line(d.text_hi, d.text_hi)) for d in notes.discussion]
+        out = [(d.id, words(d.text_hi)) for d in notes.discussion]
     return out
 
 
-def script(notes: MeetingNotes, names: dict[str, tuple[str, str]]) -> dict:
-    """names: Roman member name -> (Devanagari, Roman), so names are spoken in Devanagari."""
+def script(notes: MeetingNotes, names: dict[str, tuple[str, str]], tr: Translate | None = None) -> dict:
+    """names: Roman member name -> (Devanagari, Roman), so names are spoken in Devanagari. `tr` turns
+    the items' Hindi words into her language (notes.language); None keeps them as written."""
     m = notes.money_summary
     money = (say("notes_money", savings=m.savings, repayment=m.repayment, fine=m.fine) if m.fine
              else say("notes_money_no_fine", savings=m.savings, repayment=m.repayment))
@@ -85,7 +103,7 @@ def script(notes: MeetingNotes, names: dict[str, tuple[str, str]]) -> dict:
         cash = say("notes_cash_differs", difference=abs(m.difference or 0))
     sections = []
     for key in ORDER:
-        items = _items(notes, key, names)
+        items = _items(notes, key, names, tr)
         if not items:
             continue
         line = _numbered(say(f"notes_heading_{key}"), [it for _, it in items])
@@ -94,13 +112,14 @@ def script(notes: MeetingNotes, names: dict[str, tuple[str, str]]) -> dict:
                          "items": [{"id": i, "number": n + 1, "speak": it.speak, "show": it.show}
                                    for n, (i, it) in enumerate(items)]})
     if notes.uncertain:
-        listed = " ".join(f"{to_words(n + 1)}, {u.text_hi}।" for n, u in enumerate(notes.uncertain))
-        shown = " ".join(f"{n + 1}. {u.text_hi}" for n, u in enumerate(notes.uncertain))
+        said = [tr(u.text_hi) if tr else _hindi(u.text_hi) for u in notes.uncertain]
+        listed = " ".join(f"{to_words(n + 1)}, {s.speak}।" for n, s in enumerate(said))
+        shown = " ".join(f"{n + 1}. {s.show}" for n, s in enumerate(said))
         line = say("notes_uncertain", items=Line(listed, shown))
         sections.append({"key": "uncertain", "kind": "uncertain", "status": notes.section_status.get("uncertain", "pending"),
                          "speak": line.speak, "show": line.show,
-                         "items": [{"id": u.id, "number": n + 1, "speak": u.text_hi, "show": f"{u.text_hi} ({u.reason})"}
-                                   for n, u in enumerate(notes.uncertain)]})
+                         "items": [{"id": u.id, "number": n + 1, "speak": s.speak, "show": f"{s.show} ({u.reason})"}
+                                   for n, (u, s) in enumerate(zip(notes.uncertain, said))]})
     intro = say("notes_start")
     if notes.meta.drafted_by == "template" and not notes.discussion and not notes.loan_requests:
         intro = Line(f"{intro.speak} {say('notes_no_discussion').speak}", f"{intro.show} {say('notes_no_discussion').show}")

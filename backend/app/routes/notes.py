@@ -76,14 +76,22 @@ def get_notes(meeting_id: str, session: Session = Depends(get_session)) -> Notes
     return _out(_latest(session, meeting_id))
 
 
+def get_notes_translator(settings: Settings = Depends(get_settings)):
+    """`notes_in_language`: the items' words in her language (X-Language), or None (Hindi, or no Sarvam)."""
+    from ..core.language import current
+    from ..notes.language import for_language
+
+    return for_language(settings, current())
+
+
 @router.get("/meetings/{meeting_id}/notes/readback", response_model=NotesReadbackOut)
-def readback(meeting_id: str, session: Session = Depends(get_session)) -> dict:
-    """Per section: the Devanagari to speak, the Roman to show, and its numbered items."""
+def readback(meeting_id: str, session: Session = Depends(get_session), tr=Depends(get_notes_translator)) -> dict:
+    """Per section: the words to speak, the Roman to show, and its numbered items, in her language."""
     meeting = the_meeting(session, meeting_id)
     row = _latest(session, meeting_id)
     notes = MeetingNotes.model_validate_json(row.notes_json)
     return {"version": row.version, "status": row.status, "drafted_by": row.drafted_by,
-            **script(notes, _names(session, notes, meeting.group_id))}
+            **script(notes, _names(session, notes, meeting.group_id), tr)}
 
 
 @router.post("/meetings/{meeting_id}/notes/sections/{key}/approve", response_model=NotesOut)

@@ -15,15 +15,17 @@ describe('design tokens', () => {
 })
 
 describe('future actions registry', () => {
-  it('lists every planned feature once with a non-empty Hindi label and icon', () => {
-    const entries = Object.values(FUTURE_ACTIONS)
-    expect(entries.length).toBe(14)
-    for (const item of entries) {
+  it('lists every planned feature once, under its own id, with a non-empty Hindi label and icon', () => {
+    for (const [key, item] of Object.entries(FUTURE_ACTIONS)) {
+      expect(item.id).toBe(key)
       expect(item.label.trim().length).toBeGreaterThan(0)
       expect(item.icon).toBeDefined()
     }
-    expect(futureActionsFor('me_more').map((a) => a.id)).toEqual(['messages', 'learn', 'whats_new'])
-    expect(futureActionsFor('group_home').map((a) => a.id)).toEqual(['practice_meeting', 'send_receipts'])
+  })
+
+  it('no longer lists what has shipped (a shipped feature is wired, not "Jald")', () => {
+    expect(futureActionsFor('me_more')).toEqual([])
+    expect(futureActionsFor('group_home')).toEqual([])
   })
 })
 

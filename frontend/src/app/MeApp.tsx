@@ -9,7 +9,10 @@ import { Goals } from '../screens/me/Goals'
 import { Hisaab } from '../screens/me/Hisaab'
 import { Income } from '../screens/me/Income'
 import { Khata, type MeScreen } from '../screens/me/Khata'
+import { Disputes } from '../screens/me/Disputes'
+import { Learn, WhatsNew } from '../screens/me/Learn'
 import { Loan } from '../screens/me/Loan'
+import { Messages } from '../screens/me/Messages'
 import { More } from '../screens/me/More'
 import { Privacy } from '../screens/me/Privacy'
 import { Reports } from '../screens/me/Reports'
@@ -34,7 +37,8 @@ function sayFrom(work: Promise<{ line: Line }>): void {
 function activeTabFor(screen: MeScreen): MeTab {
   if (screen === 'hisaab' || screen === 'income') return 'hisaab'
   if (screen === 'reports') return 'reports'
-  if (['more', 'settings', 'privacy', 'schemes', 'approvals', 'scan', 'federation'].includes(screen)) return 'more'
+  if (['more', 'settings', 'privacy', 'schemes', 'approvals', 'scan', 'federation', 'learn', 'whats_new', 'messages'].includes(screen)) return 'more'
+  if (screen === 'disputes') return 'hisaab'
   return 'khata'
 }
 
@@ -74,7 +78,7 @@ export function MeApp({ me, onManage }: { me: Me; onManage?: () => void }) {
   let view: React.ReactNode
   switch (screen) {
     case 'hisaab':
-      view = <Hisaab me={me} speaker={speaker} onGo={setScreen} />
+      view = <Hisaab me={me} speaker={speaker} listener={listener} onGo={setScreen} />
       break
     case 'reports':
       view = <Reports me={me} speaker={speaker} onGo={setScreen} />
@@ -102,6 +106,18 @@ export function MeApp({ me, onManage }: { me: Me; onManage?: () => void }) {
       break
     case 'scan':
       view = <ScanToApprove me={me} speaker={speaker} onBack={home} />
+      break
+    case 'disputes':
+      view = <Disputes me={me} speaker={speaker} listener={listener} onBack={() => setScreen('hisaab')} />
+      break
+    case 'learn':
+      view = <Learn me={me} speaker={speaker} onBack={() => setScreen('more')} />
+      break
+    case 'whats_new':
+      view = <WhatsNew me={me} speaker={speaker} onBack={() => setScreen('more')} />
+      break
+    case 'messages':
+      view = <Messages me={me} speaker={speaker} listener={listener} onBack={() => setScreen('more')} />
       break
     case 'privacy':
       view = <Privacy me={me} speaker={speaker} onBack={() => setScreen('more')} />

@@ -1,13 +1,15 @@
 // Group phone Home (section 5): group totals, next/open meeting, last seal,
-// one big "Meeting shuru kariye" CTA, past meetings, and honest FutureAction items.
+// one big "Meeting shuru kariye" CTA, past meetings, a practice meeting and the receipts' status.
 import {
   CircleCheck,
   FileText,
   History,
   Landmark,
+  MessageCircle,
   Mic,
   PiggyBank,
   Play,
+  PlayCircle,
   Plus,
   Stamp,
   TriangleAlert,
@@ -18,7 +20,6 @@ import {
 import { useState } from 'react'
 import { AppShell, PageTitle, type NavTarget } from '../../components/AppShell'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
-import { FutureAction } from '../../components/FutureAction'
 import { StatusBanner } from '../../components/StatusBanner'
 import { Badge, Button, Card, ErrorNote, rupees, Stat } from '../../components/ui'
 import type { Group, Id, MeetingListItem } from '../../store/types'
@@ -27,7 +28,7 @@ function prettyDate(iso: string): string {
   return new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-export function Home({ group, meetings, problems, busy, error, onStart, onNav, onNotes, onSeal }: {
+export function Home({ group, meetings, problems, busy, error, onStart, onNav, onNotes, onSeal, onPractice, onMessages }: {
   group: Group
   meetings: MeetingListItem[]
   problems: string[]
@@ -37,6 +38,8 @@ export function Home({ group, meetings, problems, busy, error, onStart, onNav, o
   onNav: (target: NavTarget) => void
   onNotes: (meetingId: Id) => void
   onSeal: (meetingId: Id) => void
+  onPractice: () => void
+  onMessages: () => void
 }) {
   const [confirmNew, setConfirmNew] = useState(false)
   const open = meetings.find((m) => m.status === 'open' || m.status === 'opening')
@@ -125,10 +128,11 @@ export function Home({ group, meetings, problems, busy, error, onStart, onNav, o
         </div>
       )}
 
-      {/* Honest FutureAction items for group phone Home */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <FutureAction id="practice_meeting" variant="tile" />
-        <FutureAction id="send_receipts" variant="tile" />
+        <Tile icon={PlayCircle} title="Abhyaas meeting" note="Seekhne ke liye: kuch bhi bahi mein nahi jaata"
+          disabled={noMembers} onClick={onPractice} />
+        <Tile icon={MessageCircle} title="Raseed aur sandesh" note="Har “haan” ke baad raseed apne aap jaati hai"
+          onClick={onMessages} />
       </div>
 
       <section className="space-y-3">
@@ -193,5 +197,26 @@ export function Home({ group, meetings, problems, busy, error, onStart, onNav, o
         onCancel={() => setConfirmNew(false)}
       />
     </AppShell>
+  )
+}
+
+function Tile({ icon: Icon, title, note, onClick, disabled = false }: {
+  icon: typeof Mic
+  title: string
+  note: string
+  onClick: () => void
+  disabled?: boolean
+}) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled}
+      className="flex min-h-[4.5rem] items-center gap-3.5 rounded-2xl border border-line bg-surface px-4 py-3 text-left shadow-[var(--shadow-card)] transition hover:border-primary/40 hover:bg-sage/25 disabled:cursor-not-allowed disabled:opacity-50">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-sage text-primary">
+        <Icon className="size-6" aria-hidden />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-[1.0625rem] font-semibold text-ink">{title}</span>
+        <span className="block text-[0.875rem] text-ink-soft">{note}</span>
+      </span>
+    </button>
   )
 }

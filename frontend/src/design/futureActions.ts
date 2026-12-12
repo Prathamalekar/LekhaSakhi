@@ -4,6 +4,9 @@
 //   - "Phone par suniye" -> store/me.callMe (wired on Khata)
 //   - Console "Reports" -> store/reports.minutesPdf & annualAccountsPdf (wired on Ledger)
 //   - Settings "मराठी" -> store/language.languages() (existing ready/jald logic preserved)
+//   - Group home: Abhyaas meeting, Raseed aur sandesh -> screens/meeting/Practice and MessagesLog
+//   - Disputes: "Galat hai?" in Hisaab, Meri shikayatein, VO ko bhejiye; the VO's advice in Federation
+//   - More: Sandesh, Seekhiye, Naya kya hai -> screens/me/Messages and Learn (store/help)
 import {
   Building2,
   Download,
@@ -24,19 +27,12 @@ import {
 
 export type FutureActionId =
   | 'upi_pay'
-  | 'entry_dispute'
-  | 'messages'
-  | 'learn'
-  | 'whats_new'
-  | 'practice_meeting'
-  | 'send_receipts'
   | 'passbook_scan'
   | 'bank_reconcile'
   | 'statement_import'
   | 'cutoff_sheet'
   | 'lokos_export'
   | 'group_profile'
-  | 'vo_escalate'
 
 export type FutureWhere =
   | 'me_home_loan'
@@ -62,48 +58,6 @@ export const FUTURE_ACTIONS: Record<FutureActionId, FutureActionSpec> = {
     icon: IndianRupee,
     where: 'me_home_loan',
     note: 'Pay an instalment by UPI (store/me.payByUpi creates a link; screen & credit-match haan flow pending)',
-  },
-  entry_dispute: {
-    id: 'entry_dispute',
-    label: 'Galat hai? Sudhaar maangiye',
-    icon: Flag,
-    where: 'me_entry_detail',
-    note: 'Raise a dispute or correction settled in a meeting',
-  },
-  messages: {
-    id: 'messages',
-    label: 'Sandesh',
-    icon: MessageSquare,
-    where: 'me_more',
-    note: 'Her WhatsApp receipts and reminders',
-  },
-  learn: {
-    id: 'learn',
-    label: 'Seekhiye',
-    icon: GraduationCap,
-    where: 'me_more',
-    note: 'Short spoken lessons (interest, the seal, approvals)',
-  },
-  whats_new: {
-    id: 'whats_new',
-    label: 'Naya kya hai',
-    icon: Sparkles,
-    where: 'me_more',
-    note: 'What changed in this update, spoken once',
-  },
-  practice_meeting: {
-    id: 'practice_meeting',
-    label: 'Abhyaas meeting',
-    icon: PlayCircle,
-    where: 'group_home',
-    note: 'A practice meeting that saves nothing',
-  },
-  send_receipts: {
-    id: 'send_receipts',
-    label: 'Receipt bhejiye',
-    icon: Send,
-    where: 'group_home',
-    note: 'Send members receipts after a meeting',
   },
   passbook_scan: {
     id: 'passbook_scan',
@@ -146,13 +100,6 @@ export const FUTURE_ACTIONS: Record<FutureActionId, FutureActionSpec> = {
     icon: Building2,
     where: 'console_settings',
     note: 'Group profile, bylaws, bank accounts',
-  },
-  vo_escalate: {
-    id: 'vo_escalate',
-    label: 'VO ko bhejiye',
-    icon: Forward,
-    where: 'federation',
-    note: 'Escalate a dispute to the VO',
   },
 }
 

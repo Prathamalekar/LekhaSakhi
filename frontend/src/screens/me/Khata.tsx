@@ -53,6 +53,10 @@ export type MeScreen =
   | 'scan'
   | 'privacy'
   | 'federation'
+  | 'learn'
+  | 'whats_new'
+  | 'messages'
+  | 'disputes'
 
 export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
   me: Me

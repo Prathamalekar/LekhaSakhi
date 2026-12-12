@@ -1,8 +1,8 @@
 // Gram sangathan (VO / CLF) view on an office bearer's phone: each group under it in totals
-// (never a member's name or balance), alerts, seal inbox, CIF loans, and honest FutureAction "VO ko bhejiye".
+// (never a member's name or balance), alerts, seal inbox, CIF loans, and disputes members sent the VO.
 import { AlertTriangle, BadgeCheck, HandCoins, Network, ShieldAlert, Volume2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { FutureAction } from '../../components/FutureAction'
+import { VoDisputes } from './VoDisputes'
 import { PhoneFrame } from '../../components/PhoneFrame'
 import { EmptyState, ErrorState, LoadingState } from '../../components/States'
 import { Badge, Button, Card, ErrorNote, Field, inputClass, rupees } from '../../components/ui'
@@ -339,7 +339,7 @@ export function Federation({ me, speaker, listener, onBack, onSign }: {
         </section>
       )}
 
-      <FutureAction id="vo_escalate" variant="row" />
+      {here?.kind === 'vo' && chosen && <VoDisputes voId={chosen} speaker={speaker} />}
       {board && <ErrorNote>{error}</ErrorNote>}
     </PhoneFrame>
   )

@@ -13,6 +13,8 @@ import { phrase } from '../flow/machine'
 import type { Outcome } from '../flow/states'
 import { Ledger } from '../screens/console/Ledger'
 import { Members } from '../screens/console/Members'
+import { MessagesLog } from '../screens/meeting/MessagesLog'
+import { Practice } from '../screens/meeting/Practice'
 import { OfficeBearers } from '../screens/console/OfficeBearers'
 import { Settings } from '../screens/console/Settings'
 import { Setup } from '../screens/console/Setup'
@@ -42,6 +44,7 @@ import { createDiscussionRecorder, type RecorderState } from '../voice/discussio
 import { createPhoneListener, createSpeaker } from '../store/speech'
 
 type Screen = 'loading' | 'setup' | NavTarget | 'officeBearers' | 'quorum' | 'attendance' | 'grid' | 'turn' | 'summary' | 'seal' | 'notes'
+  | 'practice' | 'messages'
   | 'agenda' | 'requests' | 'money' | 'attention'
 
 const speaker = createSpeaker()
@@ -517,6 +520,13 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
         onStopClosing={stopClosing} onTypeClosing={typeClosing} onNotes={() => meeting && openNotes(meeting.id, true)} />
     )
   }
+  if (screen === 'practice') {
+    return <Practice group={group} speaker={speaker} listener={listener} onNav={nav} onDone={goHome} />
+  }
+  if (screen === 'messages') {
+    return <MessagesLog group={group} onNav={nav} />
+  }
   return <Home group={group} meetings={meetings} problems={issues} busy={busy} error={error} onStart={start} onNav={nav}
-    onNotes={(id) => openNotes(id, false)} onSeal={toSeal} />
+    onNotes={(id) => openNotes(id, false)} onSeal={toSeal} onPractice={() => setScreen('practice')}
+    onMessages={() => setScreen('messages')} />
 }

@@ -1,11 +1,10 @@
 // My income (section 1, section 5, section 11.2): her own voice diary of income and costs.
 // Never part of the group's books; only she sees it. Every entry is read back and saved only
-// after her "haan". Supports "Badliye" (re-edit before confirming) and honest FutureAction on detail.
+// after her "haan". Supports "Badliye" (re-edit before confirming). Her own diary: nothing to dispute.
 // Her plan to grow her work and the Aajeevika file are in LivelihoodPlan.
 import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Mic, Plus, Volume2, Wallet, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { EntryRow } from '../../components/EntryRow'
-import { FutureAction } from '../../components/FutureAction'
 import { PhoneFrame } from '../../components/PhoneFrame'
 import { EmptyState, ErrorState, LoadingState } from '../../components/States'
 import { SummaryCard } from '../../components/SummaryCard'
@@ -371,7 +370,6 @@ export function Income({ me, speaker, listener, onBack }: {
               </div>
             </dl>
 
-            <FutureAction id="entry_dispute" variant="row" />
           </div>
         </div>
       )}

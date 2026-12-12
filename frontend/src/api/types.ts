@@ -96,6 +96,11 @@ export type Overdue = S['OverdueOut']
 export type UpiLink = S['UpiLinkOut']
 export type Consents = S['ConsentsOut']
 export type MessageRow = S['MessageOut']
+export type Practice = S['PracticeOut']
+export type Dispute = S['DisputeOut']
+export type DisputeAnswer = S['DisputeAnswerOut']
+export type EscalatedDispute = S['EscalatedOut']
+export type Advice = S['AdviceOut']
 export type BalanceCall = S['BalanceCallOut']
 export type PassbookSummary = S['PassbookOut']
 
@@ -192,6 +197,9 @@ export type PlanAnswer = S['PlanAnswerOut']
 export type MessagePreferences = S['PreferencesOut']
 export type MessagePreferencesAnswer = S['PreferencesAnswerOut']
 export type MessageChannel = 'whatsapp' | 'voice_note' | 'none'
+export type HelpIndex = S['HelpIndexOut']
+export type Lesson = S['LessonOut']
+export type WhatsNew = S['WhatsNewOut']
 export type SakhiOut = S['SakhiOut']
 
 // Federation: a VO's or CLF's view of its groups, and the community investment fund

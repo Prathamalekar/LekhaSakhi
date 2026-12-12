@@ -1,23 +1,27 @@
 // Her More tab (section 5): profile row, Language & voice, Privacy, Schemes, Approvals (office bearers),
-// Gram sangathan (VO/CLF), Madad, and honest FutureAction rows (Sandesh, Seekhiye, Naya kya hai).
+// Gram sangathan (VO/CLF), and Madad: help aloud, Seekhiye (lessons), Naya kya hai, and Sandesh.
 import {
   ChevronRight,
   CircleCheck,
   CircleHelp,
+  Flag,
+  GraduationCap,
   Landmark,
+  MessageSquare,
   Network,
   PiggyBank,
   QrCode,
   Settings2,
   ShieldCheck,
+  Sparkles,
   UsersRound,
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
 import { Avatar } from '../../components/Avatar'
-import { FutureAction } from '../../components/FutureAction'
 import { PhoneFrame } from '../../components/PhoneFrame'
 import { Badge, Card } from '../../components/ui'
+import { seenVersion } from '../../store/help'
 import { canScanQr } from '../../store/offlineApproval'
 import type { Me } from '../../store/types'
 import { say } from '../../voice/readback'
@@ -166,16 +170,30 @@ export function More({ me, speaker, onGo, onManage }: {
           subtitle="App kaise chalayein, awaaz mein suniye"
           onClick={() => { speaker.cancel(); void speaker.speak(helpLine) }}
         />
-      </section>
-
-      {/* Honest FutureAction items */}
-      <section className="space-y-2.5">
-        <h3 className="text-[0.9375rem] font-semibold uppercase tracking-wide text-ink-soft">Jald aane wala</h3>
-        <div className="space-y-2">
-          <FutureAction id="messages" variant="row" />
-          <FutureAction id="learn" variant="row" />
-          <FutureAction id="whats_new" variant="row" />
-        </div>
+        <MenuRow
+          icon={GraduationCap}
+          title="Seekhiye"
+          subtitle="Haan, byaaj, manzoori, QR, muhar: chhote paath awaaz mein"
+          onClick={() => onGo('learn')}
+        />
+        <MenuRow
+          icon={Sparkles}
+          title={seenVersion() ? 'Naya kya hai' : 'Naya kya hai (nayi baat)'}
+          subtitle="Is update mein kya badla"
+          onClick={() => onGo('whats_new')}
+        />
+        <MenuRow
+          icon={Flag}
+          title="Meri shikayatein"
+          subtitle="Hisaab mein kuch galat lage to bataiye; samooh baithak mein suljhata hai"
+          onClick={() => onGo('disputes')}
+        />
+        <MenuRow
+          icon={MessageSquare}
+          title="Sandesh"
+          subtitle="Raseed aur yaad: likha hua ya awaaz mein, kis samay"
+          onClick={() => onGo('messages')}
+        />
       </section>
     </PhoneFrame>
   )

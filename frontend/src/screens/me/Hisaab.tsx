@@ -14,7 +14,6 @@ import {
 import { useEffect, useMemo, useState } from 'react'
 import { EntryRow } from '../../components/EntryRow'
 import { FilterChips, type FilterOption } from '../../components/FilterChips'
-import { FutureAction } from '../../components/FutureAction'
 import { PhoneFrame } from '../../components/PhoneFrame'
 import { SearchField } from '../../components/SearchField'
 import { EmptyState, ErrorState, LoadingState } from '../../components/States'
@@ -27,8 +26,9 @@ import type { Income as IncomeOut, Line, Me, Position } from '../../store/types'
 import { shown } from '../../store/types'
 import { dateLine, say } from '../../voice/readback'
 import { askSakhi } from '../../voice/sakhiBus'
-import type { Speaker } from '../../voice/types'
+import type { Listener, Speaker } from '../../voice/types'
 import type { MeScreen } from './Khata'
+import { DisputeForm } from './Disputes'
 
 type Period = 'today' | 'week' | 'month' | 'all'
 
@@ -65,9 +65,10 @@ function inPeriod(iso: string | null, period: Period): boolean {
   return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
 }
 
-export function Hisaab({ me, speaker, onGo }: {
+export function Hisaab({ me, speaker, listener = null, onGo }: {
   me: Me
   speaker: Speaker
+  listener?: Listener | null
   onGo: (to: MeScreen) => void
 }) {
   const [period, setPeriod] = useState<Period>('all')
@@ -280,7 +281,7 @@ export function Hisaab({ me, speaker, onGo }: {
         </ul>
       )}
 
-      {/* Detail sheet: what, when, how much, who recorded it, sync state, honest FutureAction for dispute */}
+      {/* Detail sheet: what, when, how much, who recorded it, sync state, and "Galat hai? Sudhaar maangiye" */}
       {selected && (
         <div
           role="dialog"
@@ -347,7 +348,12 @@ export function Hisaab({ me, speaker, onGo }: {
                   Awaaz mein suniye
                 </Button>
               )}
-              <FutureAction id="entry_dispute" variant="row" />
+              {me.member_id && !selected.id.startsWith('diary:') && (
+                <DisputeForm memberId={me.member_id} about={selected.title} speaker={speaker} listener={listener} />
+              )}
+              {me.member_id && (
+                <Button kind="ghost" className="w-full" onClick={() => onGo('disputes')}>Meri shikayatein</Button>
+              )}
             </div>
           </div>
         </div>

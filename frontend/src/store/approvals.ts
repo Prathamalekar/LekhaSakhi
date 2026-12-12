@@ -3,7 +3,7 @@
 // plugin replaces it in A5; signing offline by QR comes with it.
 import { call } from '../api/client'
 import { createPasskey, PasskeyError, passkeysAvailable as inBrowser, signWithPasskey } from '../api/passkey'
-import { createPasskeyNative, PasskeyCancelled, signWithPasskeyNative } from '../native/passkeys'
+import { createPasskeyNative, PasskeyCancelled, refusal, signWithPasskeyNative } from '../native/passkeys'
 import { onAndroid } from '../native/platform'
 import type { Id, Involved, Json, Line, OfficeBearers, Proposal, ProposalStatusOut, Role } from '../api/types'
 
@@ -37,6 +37,8 @@ function native(run: (options: Json) => Promise<Json>): (options: Json) => Promi
       return await run(options)
     } catch (err) {
       if (err instanceof PasskeyCancelled) throw new PasskeyError('Angootha nahi laga, ya samay nikal gaya. Dobara dabaiye.')
+      if (refusal(err) === 'already_here') throw new PasskeyError('Yeh phone pehle se juda hai.')
+      if (refusal(err) === 'not_here') throw new PasskeyError('Is phone par inka angootha nahi juda. Pehle phone jodiye.')
       throw new PasskeyError('Angootha nahi chal paaya. Dobara koshish kijiye.')
     }
   }

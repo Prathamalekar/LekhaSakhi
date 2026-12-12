@@ -12,6 +12,12 @@ export class PasskeyCancelled extends Error {
   }
 }
 
+/** Why the plugin refused, from its reject code: her passkey is already here, or none of hers is. */
+export function refusal(err: unknown): 'already_here' | 'not_here' | null {
+  const code = (err as { code?: unknown } | null)?.code
+  return code === 'already_here' || code === 'not_here' ? code : null
+}
+
 function fromNative(text: string): Json {
   const value = JSON.parse(text) as Json
   return value

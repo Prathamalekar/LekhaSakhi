@@ -13,6 +13,9 @@ import androidx.credentials.exceptions.CreateCredentialCancellationException;
 import androidx.credentials.exceptions.CreateCredentialException;
 import androidx.credentials.exceptions.GetCredentialCancellationException;
 import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.exceptions.NoCredentialException;
+import androidx.credentials.exceptions.domerrors.InvalidStateError;
+import androidx.credentials.exceptions.publickeycredential.CreatePublicKeyCredentialDomException;
 import androidx.core.content.ContextCompat;
 
 import com.getcapacitor.JSObject;
@@ -63,9 +66,16 @@ public class PasskeysPlugin extends Plugin {
                 @Override
                 public void onError(CreateCredentialException e) {
                     if (e instanceof CreateCredentialCancellationException) call.resolve(answer(null, true));
+                    else if (alreadyHere(e)) call.reject("passkey already on this phone", "already_here");
                     else call.reject(String.valueOf(e.getMessage()), "passkey_failed");
                 }
             });
+    }
+
+    /** The server lists her passkeys as excluded, and one of them is on this phone already. */
+    private static boolean alreadyHere(CreateCredentialException e) {
+        return e instanceof CreatePublicKeyCredentialDomException
+            && ((CreatePublicKeyCredentialDomException) e).getDomError() instanceof InvalidStateError;
     }
 
     @PluginMethod
@@ -91,6 +101,7 @@ public class PasskeysPlugin extends Plugin {
                 @Override
                 public void onError(GetCredentialException e) {
                     if (e instanceof GetCredentialCancellationException) call.resolve(answer(null, true));
+                    else if (e instanceof NoCredentialException) call.reject("no passkey for her here", "not_here");
                     else call.reject(String.valueOf(e.getMessage()), "passkey_failed");
                 }
             });

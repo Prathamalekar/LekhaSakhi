@@ -4,12 +4,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from app.settings import Settings
+from app.core.settings import Settings
+from tests.helpers import start_meeting
 
 
 @pytest.fixture
-def client(tmp_path):
-    with TestClient(create_app(Settings(data_dir=str(tmp_path), seed_on_start=True))) as c:
+def client(fresh_db):
+    with TestClient(create_app(Settings(database_url=fresh_db, dev_sign_in=True, seed_on_start=True))) as c:
         yield c
 
 
@@ -18,7 +19,7 @@ def _members(client):
 
 
 def _start(client, present=("Sunita", "Rekha", "Meena")):
-    meeting = client.post("/api/meetings", json={}).json()
+    meeting = start_meeting(client)
     ids = _members(client)
     r = client.put(f"/api/meetings/{meeting['id']}/attendance",
                    json={"present_member_ids": [ids[n]["id"] for n in present]})
@@ -50,13 +51,13 @@ def test_starts_with_no_keys(client):
     cfg = client.get("/api/config").json()
     assert cfg["providers"]["stt"]["active"] == "browser"
     assert cfg["providers"]["stt"]["options"]["sarvam"] == "key not set"
-    assert cfg["providers"]["llm_helper"]["options"]["anthropic"] == "key not set"
+    assert cfg["providers"]["llm_helper"]["options"]["gemini"] == "key not set"
     assert "सही है?" in client.get("/api/phrases").json()["rb_question"]["speak"]
     assert len(_members(client)) == 10
 
 
-def test_config_never_returns_a_key(tmp_path):
-    settings = Settings(data_dir=str(tmp_path), seed_on_start=True, sarvam_api_key="sk-secret-123", stt_provider="sarvam")
+def test_config_never_returns_a_key(fresh_db):
+    settings = Settings(database_url=fresh_db, dev_sign_in=True, seed_on_start=True, sarvam_api_key="sk-secret-123", stt_provider="sarvam")
     with TestClient(create_app(settings)) as c:
         body = c.get("/api/config").text
     assert "sk-secret-123" not in body and '"active":"sarvam"' in body.replace(" ", "")
@@ -131,7 +132,7 @@ def test_correction_keeps_history(client):
 
 def test_reload_resumes_the_open_meeting(client):
     meeting_id, ids = _start(client)
-    again = client.post("/api/meetings", json={}).json()
+    again = start_meeting(client)
     assert again["id"] == meeting_id and again["resumed"] is True
     assert ids["Sunita"]["id"] in again["present_member_ids"]
 

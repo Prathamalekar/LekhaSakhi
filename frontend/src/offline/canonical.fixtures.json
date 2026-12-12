@@ -1,0 +1,104 @@
+{
+  "_note": "Made by the server's core.hashing; tests on both sides check them (backend/tests/sync/test_canonical_fixtures.py, frontend/src/offline/canonical.test.ts).",
+  "cases": [
+    {
+      "name": "nested keys sort by code point",
+      "value": {
+        "b": 1,
+        "a": {
+          "z": [
+            3,
+            2,
+            1
+          ],
+          "A": true,
+          "_": null,
+          "10": "x",
+          "9": "y"
+        }
+      },
+      "canonical": "{\"a\":{\"10\":\"x\",\"9\":\"y\",\"A\":true,\"_\":null,\"z\":[3,2,1]},\"b\":1}",
+      "sha256": "52e323d4511e178a9f66e592711dc70f8027cfbde107fb5c184303dc59684db8"
+    },
+    {
+      "name": "Devanagari stays as it is",
+      "value": {
+        "speak": "सुनीता जी, बचत सौ रुपये। सही है?",
+        "show": "Sunita ji"
+      },
+      "canonical": "{\"show\":\"Sunita ji\",\"speak\":\"सुनीता जी, बचत सौ रुपये। सही है?\"}",
+      "sha256": "4bf66f1490be4e12ee8348d249087f8e55c4e6d24486f09ceaf2fc6cc41c681a"
+    },
+    {
+      "name": "escapes JSON needs",
+      "value": {
+        "text": "quote \" backslash \\ newline \n tab \t bell \u0007 del "
+      },
+      "canonical": "{\"text\":\"quote \\\" backslash \\\\ newline \\n tab \\t bell \\u0007 del \"}",
+      "sha256": "ed6699cdfb5be4a6e78fb7595a4e1068857ac6c68bfa5ea5b4fd5a56b91961f9"
+    },
+    {
+      "name": "line separators and emoji",
+      "value": {
+        "t": "a b c 🙏"
+      },
+      "canonical": "{\"t\":\"a b c 🙏\"}",
+      "sha256": "d8d493ac2142d858734388cd887898ea1e5346fc7e7ded79c5574fef60985501"
+    },
+    {
+      "name": "numbers, true, false, null, empties",
+      "value": {
+        "n": [
+          0,
+          -5,
+          9007199254740991
+        ],
+        "t": true,
+        "f": false,
+        "z": null,
+        "o": {},
+        "l": []
+      },
+      "canonical": "{\"f\":false,\"l\":[],\"n\":[0,-5,9007199254740991],\"o\":{},\"t\":true,\"z\":null}",
+      "sha256": "aa7c923db4f07eb00b2661ef84425dfdc922a5e9f6e425a8fa12c38a9ff7dd17"
+    },
+    {
+      "name": "a turn.recorded envelope",
+      "value": {
+        "id": "01JF0000000000000000000000",
+        "device_id": "01JE0000000000000000000000",
+        "seq": 42,
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "type": "turn.recorded",
+        "group_id": "01JD0000000000000000000000",
+        "meeting_id": null,
+        "at": "2026-12-09T10:31:02+05:30",
+        "body": {
+          "turn_id": "01JG0000000000000000000000",
+          "savings": 100,
+          "repayment": 500,
+          "fine": 0,
+          "transcript": "सौ बचत, पाँच सौ किस्त",
+          "alternatives": [
+            {
+              "text": "सौ बचत",
+              "confidence": 870
+            }
+          ],
+          "confidence": 870,
+          "source": "sherpa"
+        }
+      },
+      "canonical": "{\"at\":\"2026-12-09T10:31:02+05:30\",\"body\":{\"alternatives\":[{\"confidence\":870,\"text\":\"सौ बचत\"}],\"confidence\":870,\"fine\":0,\"repayment\":500,\"savings\":100,\"source\":\"sherpa\",\"transcript\":\"सौ बचत, पाँच सौ किस्त\",\"turn_id\":\"01JG0000000000000000000000\"},\"device_id\":\"01JE0000000000000000000000\",\"group_id\":\"01JD0000000000000000000000\",\"id\":\"01JF0000000000000000000000\",\"meeting_id\":null,\"prev_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"seq\":42,\"type\":\"turn.recorded\"}",
+      "sha256": "796c42f832d10eb8a2b06cf037abe699d1855fafd7f7e936e39ae31b1e8545a6"
+    }
+  ],
+  "offline_challenges": [
+    {
+      "subject_hash": "9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c",
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "issued_at": "2026-12-10T10:31:02+05:30",
+      "challenge": "fddbb3c3ecae2e3e495428729c3df6a55fe3f5c885e905b97aa9e1603fad8915"
+    }
+  ]
+}

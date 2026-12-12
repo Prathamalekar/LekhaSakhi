@@ -4,16 +4,106 @@ on: [push, pull_request]
 jobs:
   backend-tests:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.4-alpine
+        env:
+          POSTGRES_USER: lekhasakhi
+          POSTGRES_DB: lekhasakhi
+          POSTGRES_HOST_AUTH_METHOD: trust    # a throwaway database: no password to leak
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U lekhasakhi -d lekhasakhi"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://lekhasakhi@localhost:5433/lekhasakhi_test
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install
-        run: pip install -r backend/requirements.txt -r backend/requirements-dev.txt
-      - name: Language and ledger tests
+        run: |
+          pip install --require-hashes --only-binary :all: -r backend/requirements.txt -r backend/requirements-dev.txt
+      - name: Backend tests (PostgreSQL)
         working-directory: backend
         run: python -m pytest -q
+
+  migrations:
+    # Every migration runs forward and back, and the models match the migrations exactly.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.4-alpine
+        env:
+          POSTGRES_USER: lekhasakhi
+          POSTGRES_DB: lekhasakhi
+          POSTGRES_HOST_AUTH_METHOD: trust    # a throwaway database: no password to leak
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U lekhasakhi -d lekhasakhi"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://lekhasakhi@localhost:5433/lekhasakhi
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          pip install --require-hashes --only-binary :all: -r backend/requirements.txt
+      - name: Up, down to nothing, up again, then compare with the models
+        working-directory: backend
+        run: |
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+          alembic check
+
+  security-scans:
+    # Scans run in CI only; none of these tools is shipped. Any finding fails the build.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0              # gitleaks reads the whole history
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - name: Install scan tools
+        run: |
+          pip install --require-hashes --only-binary :all: -r backend/requirements-scan.txt
+      - name: Secrets in any commit (gitleaks)
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo --redact --no-banner
+      - name: Code patterns (Semgrep CE)
+        run: >-
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.187.0
+          semgrep scan --config p/python --config p/typescript --config p/secrets --config p/dockerfile
+          --error --metrics=off backend/app frontend/src Dockerfile
+      - name: Python security lint (Bandit)
+        run: bandit -q -r backend/app
+      - name: Known vulnerabilities in Python packages (pip-audit)
+        run: pip-audit -r backend/requirements.txt --progress-spinner off
+      - name: Known vulnerabilities in npm packages (npm audit)
+        working-directory: frontend
+        run: |
+          npm ci --ignore-scripts
+          npm audit --audit-level=low
+      - name: Software bill of materials (CycloneDX)
+        run: |
+          mkdir -p sbom
+          cyclonedx-py requirements backend/requirements.txt --of JSON -o sbom/backend.cdx.json
+          (cd frontend && npm sbom --sbom-format cyclonedx --omit dev) > sbom/frontend.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom/
 
   frontend-tests:
     runs-on: ubuntu-latest
@@ -24,12 +114,52 @@ jobs:
           node-version: "24"
       - name: Install
         working-directory: frontend
-        run: npm ci
+        run: npm ci --ignore-scripts
+      - name: API types match the server's contract (src/api/openapi.json)
+        working-directory: frontend
+        run: |
+          npm run api:types
+          git diff --exit-code src/api/schema.d.ts || {
+            echo "schema.d.ts is out of date: run 'npm run api:types' and commit it"; exit 1; }
       - name: Flow tests and type-checked build
         working-directory: frontend
         run: |
           npm test
           npm run build
+
+  offline-sync:
+    # A2: a whole meeting made on the phone with no network, signed by QR, synced to a real server:
+    # the same books as online, and a second send all duplicates (frontend/src/offline/live.test.ts).
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.4-alpine
+        env:
+          POSTGRES_USER: lekhasakhi
+          POSTGRES_DB: lekhasakhi
+          POSTGRES_HOST_AUTH_METHOD: trust    # a throwaway database: no password to leak
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U lekhasakhi -d lekhasakhi"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - name: Install
+        run: |
+          pip install --require-hashes --only-binary :all: -r backend/requirements.txt
+          (cd frontend && npm ci --ignore-scripts)
+      - name: Offline meeting against a live server
+        working-directory: frontend
+        env:
+          PYTHON: python
+        run: scripts/live-sync.sh
 
   fresh-start:
     runs-on: ubuntu-latest

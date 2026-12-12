@@ -2,9 +2,10 @@
 
 import pytest
 
-from app.language.amounts import parse_amounts
-from app.language.intents import cash_count, one_amount, which_field, yes_no
-from app.language.speak_numbers import read_back, say
+from app.voice.parse.amounts import parse_amounts
+from app.voice.parse.intents import cash_count, one_amount, which_field, yes_no
+from app.core.phrases import say
+from app.voice.readback import read_back
 from app.ledger.engine import (
     CONFIRMED, CORRECTED, INTEREST, PENDING, PRINCIPAL, SAVINGS, Balance, Entry, GroupRules,
     Payment, apply_confirmed, confirm, correct, interest_due, plan_entries, split_repayment,

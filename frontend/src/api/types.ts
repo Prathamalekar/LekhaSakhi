@@ -1,18 +1,21 @@
-// Shapes returned by the FastAPI server (backend/app/schemas.py). Money is whole rupees.
+// The app's names for the server's shapes. Each is the generated contract type (schema.d.ts, from
+// openapi.json), so a change on the server shows up here as a compile error. Only small unions the
+// server sends as plain strings, and a few JSON objects it does not describe, are written by hand.
+import type { components } from './schema'
 
-export interface Line {
-  speak: string // Devanagari, for the voice
-  show: string  // Roman Hinglish, for the screen
-}
+type S = components['schemas']
+
+/** A record id: a ULID, 26 characters, made by the server. */
+export type Id = string
+
+/** {speak, show}: Devanagari for the voice, Roman Hindi for the screen. */
+export type Line = S['PhraseOut']
+export type Phrases = Record<string, Line>
 
 export type Field = 'savings' | 'repayment' | 'fine'
-export type Expect = 'amounts' | 'yes_no' | 'field' | 'one_amount' | 'cash_count' | 'balance_question' | 'notes_action'
-export type Source = 'browser' | 'sarvam' | 'vosk' | 'keypad'
-
-export interface Alternative {
-  text: string
-  confidence: number
-}
+export type Expect = S['UnderstandIn']['expect']
+export type Source = NonNullable<S['RecordIn']['source']>
+export type Alternative = S['AlternativeIn'] & { confidence: number }
 
 export interface Amounts {
   savings?: number
@@ -20,175 +23,109 @@ export interface Amounts {
   fine?: number
 }
 
-export interface Member {
-  id: number
-  name_roman: string
-  name_devanagari: string
-  savings_total: number
-  loan_principal: number
-  interest_due: number
-}
+// ---- Group and members
+export type Member = S['MemberOut']
+export type Group = S['GroupOut']
+export type Khata = S['KhataOut']
+export type GroupIn = S['GroupIn']
+export type MemberIn = S['MemberIn']
+export type ConsentAnswer = S['ConsentAnswer']
+export type ConsentNotice = S['NoticeOut']
 
-export interface Group {
-  id: number
-  name: string
-  savings_per_meeting: number
-  interest_rate_percent_per_month: number
-  meeting_frequency: string
-  opening_earnings: number
-  khata: Khata
-  members: Member[]
-}
-
-/** The group's money, computed: total bachat + earnings - loans out = available. */
-export interface Khata {
-  savings: number
-  earnings: number
-  loans_out: number
-  corpus: number
-  available: number
-}
-
-export interface Meeting {
-  id: number
-  date: string
-  status: 'open' | 'closed'
-  expected_cash: number | null
-  counted_cash: number | null
-  resumed: boolean
-  present_member_ids: number[]
-}
-
-export interface MeetingListItem {
-  id: number
-  date: string
-  status: 'open' | 'closed'
-  expected_cash: number | null
-  counted_cash: number | null
-  confirmed_total: number
-  members_paid: number
-}
-
-export interface GroupIn {
-  name: string
-  savings_per_meeting: number
-  interest_rate_percent_per_month: number
-  meeting_frequency: 'weekly' | 'fortnightly' | 'monthly'
-  opening_earnings?: number
-}
-
-export interface MemberIn {
-  name_roman: string
-  name_devanagari: string
-  savings_total: number
-  loan_principal: number
-}
-
-export interface Understood {
-  result: string // clear | only_total | unclear | unusual | too_noisy | two_speakers | yes | no | ok
-  savings: number | null
-  repayment: number | null
-  fine: number | null
-  total: number | null
-  answer: string | number | null
-  line: Line | null
-  warnings: string[]
-  unusual: string[]
-  transcript: string
-}
-
-export interface Entry {
-  id: number
-  type: 'savings' | 'interest' | 'principal' | 'fine'
-  amount: number
-  status: 'pending' | 'confirmed' | 'corrected'
-}
-
-export interface Split {
-  interest_due: number
-  interest: number
-  principal: number
-  shortfall: number
-  excess: number
-}
-
-export interface Transaction {
-  id: number
-  meeting_id: number
-  member_id: number
-  status: string
-  savings: number
-  repayment: number
-  fine: number
-  total: number
-  entries: Entry[]
-  split: Split | null
-  unusual: string[]
-  read_back: Line
-  shortfall_line: Line | null
-}
-
-export interface Confirmed {
-  member: Member
-  entries: Entry[]
-  line: Line
-}
-
+// ---- Meetings
+/** opening: waiting for the office bearers' fingerprints · open · closed: cash counted · sealed */
+export type MeetingStatus = 'opening' | 'open' | 'closed' | 'sealed'
+export type Meeting = S['MeetingOut']
+export type MeetingListItem = S['MeetingListItem']
 export type MemberStatus = 'absent' | 'waiting' | 'pending' | 'confirmed' | 'recheck'
+export type MemberSummary = S['MemberSummary']
+export type Summary = S['SummaryOut']
+export type CashCount = S['CashCountOut']
+export type Mark = S['MarkIn']
+export type Agenda = S['AgendaOut']
+export type Planned = S['PlannedOut']
+export type Totals = S['MeetingTotalsOut']
+export type CloseOut = S['CloseOut']
+export type GroupTransactionIn = S['GroupTransactionIn']
+export type GroupTransaction = S['GroupTransactionOut']
+export type WithdrawalIn = S['WithdrawalIn']
 
-export interface MemberSummary {
-  member_id: number
-  name_roman: string
-  present: boolean
-  status: MemberStatus
-  savings: number
-  repayment: number
-  fine: number
-}
+/** The note counter: how many of each note, and coins in rupees. */
+export type NoteKey = '500' | '200' | '100' | '50' | '20' | '10' | 'coins'
+export type NoteCounts = Partial<Record<NoteKey, number>>
 
-export interface Summary {
-  meeting: Meeting
-  expected_cash: number
-  members: MemberSummary[]
-  line: Line
-}
+// ---- A member's turn
+export type Turn = S['TurnOut']
+export type Dues = S['DuesOut']
+export type Understood = S['UnderstandOut']
+export type Entry = S['EntryOut']
+export type Transaction = S['TransactionOut']
+export type Confirmed = S['ConfirmOut']
+export type CorrectTurnOut = S['CorrectTurnOut']
+export type Recheck = S['RecheckOut']
 
-export interface CashCount {
-  matches: boolean
-  expected: number
-  counted: number
-  difference: number // expected - counted: positive = cash short
-  recheck_member_ids: number[]
-  line: Line
-}
+// ---- Office bearers, passkeys and approvals
+export type Role = 'president' | 'secretary' | 'treasurer'
+/** Who may sign a proposal: an office bearer, or the CRP (a lost phone's revocation or recovery). */
+export type SignerRole = Role | 'crp'
+export type OfficeBearer = S['OfficeBearerOut']
+export type OfficeBearers = S['OfficeBearersOut']
+export type ProposalKind = 'meeting_open' | 'meeting_seal' | 'loan' | 'withdrawal' | 'deposit' | 'correction'
+  | 'group_payment' | 'office_bearers' | 'pause_money' | 'resume_money' | 'revoke_device' | 'recovery'
+export type ProposalStatus = 'draft' | 'waiting' | 'approved' | 'executed' | 'rejected' | 'expired' | 'cancelled' | 'failed'
+export type Signed = S['SignedOut']
+export type Signer = S['SignerOut']
+export type Proposal = S['ProposalOut']
+export type ProposalStatusOut = S['StatusOut']
+export type Involved = S['InvolvedOut']
+export type Json = Record<string, unknown>
 
-export interface ProviderInfo {
-  chosen: string
-  active: string
-  options: Record<string, string>
-}
+// ---- Signing in (S1, S4)
+export type Me = S['MeOut']
+export type Device = S['DeviceOut']
+export type Enrolment = S['EnrolmentOut']
+export type RoleRow = S['RoleOut']
+export type Tokens = S['TokensOut']
 
+// ---- Her space
+export type Position = S['PositionOut']
+export type Balance = S['BalanceOut']
+export type LoanRow = S['LoanOut']
+export type LoanDetail = S['LoanDetailOut']
+export type Overdue = S['OverdueOut']
+export type UpiLink = S['UpiLinkOut']
+export type Consents = S['ConsentsOut']
+export type MessageRow = S['MessageOut']
+export type BalanceCall = S['BalanceCallOut']
+export type PassbookSummary = S['PassbookOut']
+
+// ---- Loans asked for in a meeting
+export type LoanRequestIn = S['RequestIn']
+export type LoanRequest = S['LoanRequestOut']
+export type Appraisal = S['AppraisalOut']
+export type DecisionIn = S['DecisionIn']
+export type LoanRequestLine = S['LoanRequestLineOut']
+export type DisbursementIn = S['DisbursementIn']
+
+// ---- The books
+export type BooksCheck = S['BooksCheckOut']
+export type JournalRow = S['EntryRowOut']
+
+// ---- Settings
+export type ProviderInfo = S['ProviderOut']
 export interface Config {
   version: string
-  providers: { stt: ProviderInfo; tts: ProviderInfo; llm_helper: ProviderInfo; notes?: ProviderInfo & { model?: string } }
+  providers: {
+    stt: ProviderInfo; tts: ProviderInfo; dictate?: ProviderInfo; llm_helper: ProviderInfo
+    notes?: ProviderInfo & { model?: string }
+    // Prototype services (docs/PROTOTYPE_PLAN.md); absent on an older server
+    ocr?: ProviderInfo; whatsapp?: ProviderInfo; calls?: ProviderInfo; upi?: ProviderInfo
+  }
 }
 
-export type Phrases = Record<string, Line>
-
-// ---- Meeting notes (docs/NOTES_ARCHITECTURE.md) ----
-
-export type UtteranceKind = 'payment_turn' | 'discussion' | 'closing_question'
-
-export interface Utterance {
-  id: string // u17
-  seq: number
-  kind: UtteranceKind
-  member_id: number | null
-  text: string
-  confidence: number | null
-  spoken_at: string
-  source: Source
-}
+// ---- Meeting notes (docs/NOTES_ARCHITECTURE.md). The notes are JSON the server does not describe.
+export type UtteranceKind = S['UtteranceIn']['kind']
+export type Utterance = S['UtteranceOut']
 
 export interface NotesMoney {
   savings: number
@@ -203,7 +140,7 @@ export interface NotesMoney {
 }
 
 export interface MeetingNotes {
-  meeting_id: number
+  meeting_id: Id
   group_name: string
   date: string
   attendance: { present: string[]; absent: string[] }
@@ -213,60 +150,16 @@ export interface MeetingNotes {
   meta: { drafted_by: string; prompt_version: string; warnings: string[] }
 }
 
-export interface NotesOut {
-  version: number
-  status: 'draft' | 'approved' | 'superseded'
-  drafted_by: string
-  warnings: string[]
-  notes: MeetingNotes
-  line: Line | null
-}
+export type NotesOut = Omit<S['NotesOut'], 'notes'> & { notes: MeetingNotes }
+export type ReadbackItem = S['ReadbackItemOut']
+export type ReadbackSection = S['ReadbackSectionOut']
+export type Readback = S['NotesReadbackOut']
 
-export interface ReadbackItem {
-  id: string
-  number: number
-  speak: string
-  show: string
-}
-
-export interface ReadbackSection {
-  key: string
-  kind: 'approve' | 'uncertain'
-  status: 'pending' | 'approved'
-  speak: string
-  show: string
-  items: ReadbackItem[]
-}
-
-export interface Readback {
-  version: number
-  status: 'draft' | 'approved' | 'superseded'
-  drafted_by: string
-  intro: Line
-  money: Line
-  sections: ReadbackSection[]
-  final: Line
-}
-
-// ---- LekhaSakhi assistant ----
-
-export interface AskOut {
-  question: string
-  answer: Line
-  tool: string
-  args: Record<string, unknown>
-  via: 'rules' | 'gemini' | 'fallback'
-  model: string | null
-  member_id: number | null
-  data: Record<string, unknown>
-  notes: string[]
-  pending_action: PendingAction | null
-}
-
+// ---- Ask Sakhi. The drafted action is JSON the server does not describe.
 export interface PendingAction {
-  id: number
+  id: Id
   kind: 'loan' | 'withdrawal' | 'deposit'
-  member_id: number
+  member_id: Id
   member: string
   amount: number
   fund_before: number
@@ -276,12 +169,31 @@ export interface PendingAction {
   warnings: string[]
 }
 
-export interface ActionAnswer {
-  result: 'confirmed' | 'cancelled' | 'unclear' | 'refused'
-  answer: Line
-  action_id: number
-  member_id: number
-  fund_balance: number
-  savings_total: number
-  loan_principal: number
-}
+export type AskOut = Omit<S['AskOut'], 'pending_action'> & { pending_action: PendingAction | null }
+export type ActionAnswer = S['ActionAnswerOut']
+
+// ---- Planner and livelihoods (her goals, schemes, income diary) and Ask Sakhi
+export type Goal = S['GoalOut']
+export type Goals = S['GoalsOut']
+export type GoalDraft = S['GoalDraftOut']
+export type GoalAnswer = S['GoalAnswerOut']
+export type Scheme = S['SchemeOut']
+export type SchemeMatch = S['MatchOut']
+export type MySchemes = S['MySchemesOut']
+export type Readiness = S['ReadinessOut']
+export type Income = S['IncomeOut']
+export type IncomeEntry = S['DiaryEntryOut']
+export type EntryDraft = S['EntryDraftOut']
+export type EntryAnswer = S['EntryAnswerOut']
+export type Activity = S['ActivityOut']
+export type SakhiOut = S['SakhiOut']
+
+// Federation: a VO's or CLF's view of its groups, and the community investment fund
+export type FederationDashboard = S['DashboardOut']
+export type GroupHealth = S['GroupHealthOut']
+export type FederationAlert = S['AlertOut']
+export type SealInbox = S['SealInboxOut']
+export type CifLoan = S['CifOut']
+export type CifList = S['CifListOut']
+export type CifPayment = S['CifPaymentOut']
+export type MeFederation = S['MeFederationOut']

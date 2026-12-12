@@ -1,0 +1,19 @@
+# Scheme facts: format in docs/PROTOTYPE_PLAN.md section 3.3. The interest rate is set each
+# quarter, so it is not kept here.
+id: rd
+name: Post Office Recurring Deposit
+name_hi: डाकघर आवर्ती जमा
+kind: savings
+who_can_join:
+  age_from: 18
+  needs: []
+cost:
+  amount: 100
+  every: month
+  how: cash
+benefit: "A fixed amount every month for 5 years, paid back with interest"
+documents: [aadhaar_card, photos]
+where_to_apply: [post_office]
+source: https://www.indiapost.gov.in/Financial/Pages/Content/Recurring-Deposit-Account.aspx
+checked_on: 2026-12-12
+checked_by: ""

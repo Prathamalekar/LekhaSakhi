@@ -1,0 +1,25 @@
+# Scheme facts: format in docs/PROTOTYPE_PLAN.md section 3.3. `cost.chart` is this scheme's own:
+# the monthly contribution by age at joining, for the smallest and the largest pension.
+id: apy
+name: Atal Pension Yojana
+name_hi: अटल पेंशन योजना
+kind: pension
+who_can_join:
+  age_from: 18
+  age_to: 40
+  needs: [bank_account, auto_debit_consent, not_income_tax_payer]
+cost:
+  every: month
+  how: auto_debit
+  chart:
+    1000: {18: 42, 19: 46, 20: 50, 21: 54, 22: 59, 23: 64, 24: 70, 25: 76, 26: 82, 27: 90, 28: 97, 29: 106,
+           30: 116, 31: 126, 32: 138, 33: 151, 34: 165, 35: 181, 36: 198, 37: 218, 38: 240, 39: 264, 40: 291}
+    5000: {18: 210, 19: 228, 20: 248, 21: 269, 22: 292, 23: 318, 24: 346, 25: 376, 26: 409, 27: 446, 28: 485,
+           29: 529, 30: 577, 31: 630, 32: 689, 33: 752, 34: 824, 35: 902, 36: 990, 37: 1087, 38: 1196, 39: 1318,
+           40: 1454}
+benefit: "A pension of ₹1,000 to ₹5,000 a month from age 60, by the amount chosen when joining"
+documents: [bank_passbook, aadhaar_card, mobile_number, nominee_name]
+where_to_apply: [bank_branch, bank_mitra, post_office]
+source: https://www.npscra.nsdl.co.in/scheme-details.php
+checked_on: 2026-12-12
+checked_by: ""

@@ -1,0 +1,15 @@
+{
+  "_about": "Hindi. Each language is one folder like this: pack.json, phrases.json, lexicon.json.",
+  "code": "hi",
+  "name": "हिन्दी",
+  "name_roman": "Hindi",
+  "script": "Devanagari",
+  "speech_code": "hi-IN",
+  "voices": {
+    "sakhi": {
+      "_about": "The warm female Sakhi voice. Sarvam's voices page labels ishita female for hi-IN.",
+      "sarvam": {"model": "bulbul:v3", "speaker": "ishita"}
+    }
+  },
+  "default_voice": "sakhi"
+}

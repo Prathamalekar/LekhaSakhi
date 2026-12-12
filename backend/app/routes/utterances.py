@@ -5,6 +5,7 @@ import json
 from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
 
+from ..core.ids import new_id
 from ..models import Utterance
 from ..schemas import UtteranceIn, UtteranceOut
 from .common import get_session, require_open, the_meeting, the_member
@@ -12,14 +13,16 @@ from .common import get_session, require_open, the_meeting, the_member
 router = APIRouter()
 
 
-def add_utterance(session: Session, meeting_id: int, kind: str, text: str, member_id: int | None = None,
-                  alternatives: list | None = None, confidence: float | None = None, source: str = "browser") -> Utterance:
+def add_utterance(session: Session, meeting_id: str, kind: str, text: str, member_id: str | None = None,
+                  alternatives: list | None = None, confidence: float | None = None, source: str = "browser",
+                  id: str | None = None) -> Utterance:
     """Store one transcript with the next u-number for this meeting. The caller commits."""
     last = session.exec(select(Utterance).where(Utterance.meeting_id == meeting_id)
                         .order_by(Utterance.seq.desc())).first()
-    row = Utterance(meeting_id=meeting_id, seq=(last.seq + 1) if last else 1, kind=kind, member_id=member_id,
-                    text=" ".join(text.split()), alternatives=json.dumps(alternatives or [], ensure_ascii=False),
-                    confidence=confidence, source=source)
+    row = Utterance(id=id or new_id(), meeting_id=meeting_id, seq=(last.seq + 1) if last else 1, kind=kind,
+                    member_id=member_id, text=" ".join(text.split()),
+                    alternatives=json.dumps(alternatives or [], ensure_ascii=False), confidence=confidence,
+                    source=source)
     session.add(row)
     session.flush()
     return row
@@ -31,7 +34,7 @@ def utterance_out(u: Utterance) -> UtteranceOut:
 
 
 @router.post("/meetings/{meeting_id}/utterances", response_model=UtteranceOut)
-def record(meeting_id: int, body: UtteranceIn, session: Session = Depends(get_session)) -> UtteranceOut:
+def record(meeting_id: str, body: UtteranceIn, session: Session = Depends(get_session)) -> UtteranceOut:
     meeting = the_meeting(session, meeting_id)
     if body.kind != "closing_question":   # the closing question comes right after the cash check closes it
         require_open(meeting)
@@ -44,7 +47,7 @@ def record(meeting_id: int, body: UtteranceIn, session: Session = Depends(get_se
 
 
 @router.get("/meetings/{meeting_id}/utterances", response_model=list[UtteranceOut])
-def transcript(meeting_id: int, session: Session = Depends(get_session)) -> list[UtteranceOut]:
+def transcript(meeting_id: str, session: Session = Depends(get_session)) -> list[UtteranceOut]:
     the_meeting(session, meeting_id)
     rows = session.exec(select(Utterance).where(Utterance.meeting_id == meeting_id).order_by(Utterance.seq)).all()
     return [utterance_out(u) for u in rows]

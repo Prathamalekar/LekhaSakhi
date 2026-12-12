@@ -1,0 +1,12 @@
+# HTTPS for the site: Caddy gets a Let's Encrypt certificate for {$SITE} on its own (ports 80 and
+# 443 must be open) and passes every request to the app.
+{$SITE} {
+	encode zstd gzip
+	reverse_proxy app:8080
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}

@@ -7,7 +7,8 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.notes.gemini_client import DraftError
-from app.settings import Settings
+from app.core.settings import Settings
+from tests.helpers import WITH_CONSENT, member_ids, start_meeting
 
 
 class FakeRouter:
@@ -26,11 +27,11 @@ class FakeRouter:
 
 
 @pytest.fixture
-def make(tmp_path):
+def make(fresh_db):
     clients = []
 
     def build(router=None):
-        app = create_app(Settings(data_dir=str(tmp_path), seed_on_start=True))
+        app = create_app(Settings(database_url=fresh_db, dev_sign_in=True, seed_on_start=True))
         app.state.assistant_router_factory = lambda _s: router
         c = TestClient(app)
         c.__enter__()
@@ -67,11 +68,12 @@ def test_follow_up_uses_the_member_from_the_last_answer(make):
 
 def test_meeting_questions(make):
     c = make()
-    meeting = c.post("/api/meetings", json={}).json()["id"]
-    c.put(f"/api/meetings/{meeting}/attendance", json={"present_member_ids": [1, 2, 3]})
+    ids = member_ids(c)
+    meeting = start_meeting(c)["id"]
+    c.put(f"/api/meetings/{meeting}/attendance", json={"present_member_ids": [ids["Sunita"], ids["Rekha"], ids["Meena"]]})
 
     assert ask(c, "आज कितना जमा हुआ?", meeting_id=meeting)["answer"]["speak"] == "इस बैठक में अभी किसी ने जमा नहीं किया।"
-    tx = c.post("/api/transactions", json={"meeting_id": meeting, "member_id": 1, "savings": 100, "repayment": 500}).json()
+    tx = c.post("/api/transactions", json={"meeting_id": meeting, "member_id": ids["Sunita"], "savings": 100, "repayment": 500}).json()
     c.post(f"/api/transactions/{tx['id']}/confirm")
 
     totals = ask(c, "आज कितना जमा हुआ?", meeting_id=meeting)
@@ -87,14 +89,14 @@ def test_english_only_member_is_found_from_hindi_speech(make):
     c = make()
     c.post("/api/demo/reset", json={"with_demo": False})
     c.post("/api/group", json={"name": "United Mahila"})
-    c.post("/api/members", json={"name_roman": "anita", "savings_total": 700})
+    c.post("/api/members", json={**WITH_CONSENT, "name_roman": "anita", "savings_total": 700})
     out = ask(c, "अनिता की बचत कितनी है")
     assert out["answer"]["speak"] == "अनिता जी, आपकी कुल बचत सात सौ रुपये है।"
 
 
 def test_notes_questions(make):
     c = make()
-    meeting = c.post("/api/meetings", json={"date": "2026-11-30"}).json()["id"]
+    meeting = start_meeting(c, date="2026-11-30")["id"]
     c.post(f"/api/meetings/{meeting}/utterances", json={"kind": "discussion", "text": "अगली बैठक पाँच तारीख को पंचायत भवन में"})
     c.post(f"/api/meetings/{meeting}/notes/draft", json={})
     out = ask(c, "अगली बैठक कब है?", meeting_id=meeting)

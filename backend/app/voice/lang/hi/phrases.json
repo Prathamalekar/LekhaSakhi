@@ -1,0 +1,3451 @@
+{
+  "_about": "Every fixed sentence the app speaks (speak, Devanagari, for the hi-IN voice) and shows (show, Roman Hinglish, for the screen). The single source of wording. {name} is the member's name; amounts in {braces} are filled by speak_numbers.py: Hindi words in speak, ₹ digits in show.",
+  "start_meeting": {
+    "speak": "बैठक शुरू। जो दीदी आई हैं, उनके नाम पर टैप करें।",
+    "show": "Baithak shuru. Jo didi aayi hain, unke naam par tap karein."
+  },
+  "ask_amount": {
+    "speak": "{name} जी, आज कितना जमा कर रही हैं?",
+    "show": "{name} ji, aaj kitna jama kar rahi hain?"
+  },
+  "ask_split": {
+    "speak": "इसमें कितना बचत और कितना किस्त?",
+    "show": "Ismein kitna bachat aur kitna kisht?"
+  },
+  "maybe_heard": {
+    "speak": "मैंने शायद {heard} सुना। सही है?",
+    "show": "Maine shayad {heard} suna. Sahi hai?"
+  },
+  "too_noisy": {
+    "speak": "आवाज़ साफ़ नहीं आई, फ़ोन पास लाकर दोबारा बोलिए।",
+    "show": "Awaaz saaf nahi aayi, phone paas laakar dobara boliye."
+  },
+  "unusual": {
+    "speak": "यह रकम आम से अलग है, सही है?",
+    "show": "Yeh rakam aam se alag hai, sahi hai?"
+  },
+  "one_at_a_time": {
+    "speak": "एक-एक करके बोलिए।",
+    "show": "Ek-ek karke boliye."
+  },
+  "saved": {
+    "speak": "दर्ज हो गया।",
+    "show": "Darj ho gaya."
+  },
+  "which_wrong": {
+    "speak": "कौन सी रकम गलत है, बचत या किस्त?",
+    "show": "Kaun si rakam galat hai, bachat ya kisht?"
+  },
+  "say_correct_amount": {
+    "speak": "सही रकम बोलिए।",
+    "show": "Sahi rakam boliye."
+  },
+  "silence": {
+    "speak": "बोलिए, या माइक दोबारा दबाइए।",
+    "show": "Boliye, ya mic dobara dabaiye."
+  },
+  "close_meeting": {
+    "speak": "आज कुल जमा {total} रुपये। खजांची जी, नकद गिनकर बोलिए।",
+    "show": "Aaj kul jama {total}. Khajanchi ji, nakad gin kar boliye."
+  },
+  "cash_matches": {
+    "speak": "हिसाब मिल गया।",
+    "show": "Hisaab mil gaya."
+  },
+  "cash_differs": {
+    "speak": "{expected} होना चाहिए, आपने {counted} बताया। अंतर {difference} रुपये।",
+    "show": "{expected} hona chahiye, aapne {counted} bataya. Antar {difference}."
+  },
+  "interest_shortfall": {
+    "speak": "किस्त ब्याज से {amount} रुपये कम है।",
+    "show": "Kisht byaaj se {amount} kam hai."
+  },
+  "balance_savings": {
+    "speak": "{name} जी, आपकी कुल बचत {amount} रुपये है।",
+    "show": "{name} ji, aapki kul bachat {amount} hai."
+  },
+  "balance_loan": {
+    "speak": "{name} जी, आपका बाकी लोन {amount} रुपये है।",
+    "show": "{name} ji, aapka baaki loan {amount} hai."
+  },
+  "_read_back_about": "The read-back is built from these parts by speak_numbers.read_back(): name, then each amount, then the total (only when there are two or more amounts), then the question.",
+  "rb_name": {
+    "speak": "{name} जी",
+    "show": "{name} ji"
+  },
+  "rb_savings": {
+    "speak": "बचत {amount} रुपये",
+    "show": "bachat {amount}"
+  },
+  "rb_repayment": {
+    "speak": "किस्त {amount} रुपये",
+    "show": "kisht {amount}"
+  },
+  "rb_fine": {
+    "speak": "जुर्माना {amount} रुपये",
+    "show": "jurmana {amount}"
+  },
+  "rb_total": {
+    "speak": "कुल {amount} रुपये",
+    "show": "kul {amount}"
+  },
+  "rb_only_total": {
+    "speak": "{amount} रुपये",
+    "show": "{amount}"
+  },
+  "rb_question": {
+    "speak": "सही है?",
+    "show": "Sahi hai?"
+  },
+  "_notes_about": "Meeting-notes sentences (docs/NOTES_ARCHITECTURE.md, 'Reading the notes back').",
+  "recording_notice": {
+    "speak": "बैठक की बातचीत टेक्स्ट के रूप में सेव हो सकती है, आवाज़ सेव नहीं होती।",
+    "show": "Baithak ki baatcheet text ke roop mein save ho sakti hai, awaaz save nahi hoti."
+  },
+  "closing_question": {
+    "speak": "आज की कोई और बात? जैसे फ़ैसले, नए लोन की माँग, या कोई समस्या?",
+    "show": "Aaj ki koi aur baat? Jaise faisle, naye loan ki maang, ya koi samasya?"
+  },
+  "notes_preparing": {
+    "speak": "नोट्स तैयार हो रहे हैं।",
+    "show": "Notes taiyaar ho rahe hain…"
+  },
+  "notes_simple": {
+    "speak": "नोट्स साधारण तरीके से बनाए गए।",
+    "show": "Notes saadharan tareeke se banaye gaye."
+  },
+  "notes_start": {
+    "speak": "आज की बैठक के नोट्स सुनिए। हर हिस्से के बाद हाँ या नहीं बोलिए।",
+    "show": "Aaj ki baithak ke notes suniye. Har hisse ke baad haan ya nahi boliye."
+  },
+  "notes_money": {
+    "speak": "आज कुल बचत {savings} रुपये, किस्त {repayment} रुपये, जुर्माना {fine} रुपये।",
+    "show": "Aaj kul bachat {savings}, kisht {repayment}, jurmana {fine}."
+  },
+  "notes_cash_matched": {
+    "speak": "नकद का हिसाब मिल गया।",
+    "show": "Nakad ka hisaab mil gaya."
+  },
+  "notes_cash_differs": {
+    "speak": "नकद में {difference} रुपये का अंतर है।",
+    "show": "Nakad mein {difference} ka antar hai."
+  },
+  "notes_cash_not_counted": {
+    "speak": "नकद की गिनती नहीं हुई।",
+    "show": "Nakad ki ginti nahi hui."
+  },
+  "notes_section_question": {
+    "speak": "सही है?",
+    "show": "Sahi hai?"
+  },
+  "notes_heading_decisions": {
+    "speak": "फ़ैसले",
+    "show": "Faisle"
+  },
+  "notes_heading_loan_requests": {
+    "speak": "लोन की माँग",
+    "show": "Loan ki maang"
+  },
+  "notes_heading_issues": {
+    "speak": "समस्याएँ",
+    "show": "Samasyaayein"
+  },
+  "notes_heading_action_items": {
+    "speak": "किसे क्या करना है",
+    "show": "Kise kya karna hai"
+  },
+  "notes_heading_next_meeting": {
+    "speak": "अगली बैठक",
+    "show": "Agli baithak"
+  },
+  "notes_heading_discussion": {
+    "speak": "बातचीत",
+    "show": "Baatcheet"
+  },
+  "notes_loan_item": {
+    "speak": "{name}, {amount} रुपये का लोन, {purpose}",
+    "show": "{name}, {amount} ka loan, {purpose}"
+  },
+  "notes_loan_item_no_amount": {
+    "speak": "{name}, लोन की माँग, {purpose}",
+    "show": "{name}, loan ki maang, {purpose}"
+  },
+  "notes_status_approved_by_group": {
+    "speak": "समूह ने मंज़ूरी दी",
+    "show": "samooh ne manzoori di"
+  },
+  "notes_status_deferred": {
+    "speak": "बाद में तय होगा",
+    "show": "baad mein tay hoga"
+  },
+  "notes_status_rejected": {
+    "speak": "मंज़ूर नहीं हुआ",
+    "show": "manzoor nahi hua"
+  },
+  "notes_status_requested": {
+    "speak": "माँग की गई",
+    "show": "maang ki gayi"
+  },
+  "notes_group": {
+    "speak": "समूह",
+    "show": "Samooh"
+  },
+  "notes_someone": {
+    "speak": "कोई",
+    "show": "Koi"
+  },
+  "notes_which_item": {
+    "speak": "कौन सी बात गलत है? नंबर बोलिए।",
+    "show": "Kaun si baat galat hai? Number boliye."
+  },
+  "notes_remove_or_correct": {
+    "speak": "हटा दें या सही करें?",
+    "show": "Hata dein ya sahi karein?"
+  },
+  "notes_say_correct": {
+    "speak": "सही बात बोलिए।",
+    "show": "Sahi baat boliye."
+  },
+  "notes_uncertain": {
+    "speak": "ये बातें साफ़ नहीं थीं: {items} इन्हें नोट्स में रखें?",
+    "show": "Ye baatein saaf nahi thi: {items} Inhe notes mein rakhein?"
+  },
+  "notes_final": {
+    "speak": "पूरे नोट्स सेव करें?",
+    "show": "Poore notes save karein?"
+  },
+  "notes_saved": {
+    "speak": "नोट्स सेव हो गए।",
+    "show": "Notes save ho gaye."
+  },
+  "notes_kept_draft": {
+    "speak": "नोट्स ड्राफ़्ट में रखे गए।",
+    "show": "Notes draft mein rakhe gaye."
+  },
+  "notes_no_discussion": {
+    "speak": "कोई बातचीत रिकॉर्ड नहीं हुई।",
+    "show": "Koi baatcheet record nahi hui."
+  },
+  "notes_money_no_fine": {
+    "speak": "आज कुल बचत {savings} रुपये, किस्त {repayment} रुपये।",
+    "show": "Aaj kul bachat {savings}, kisht {repayment}."
+  },
+  "_assistant_about": "LekhaSakhi assistant answers. Every amount is filled from the ledger by our code, never by Gemini.",
+  "assistant_balance_both": {
+    "speak": "{name} जी की कुल बचत {savings} रुपये है, और बाकी लोन {loan} रुपये है।",
+    "show": "{name} ji: kul bachat {savings}, baaki loan {loan}."
+  },
+  "assistant_no_loan": {
+    "speak": "{name} जी का कोई लोन बाकी नहीं है।",
+    "show": "{name} ji ka koi loan baaki nahi hai."
+  },
+  "assistant_totals": {
+    "speak": "इस बैठक में अब तक {count} दीदी ने जमा किया। बचत {savings} रुपये, किस्त {repayment} रुपये, कुल {total} रुपये।",
+    "show": "Is baithak mein ab tak {count} didi ne jama kiya. Bachat {savings}, kisht {repayment}, kul {total}."
+  },
+  "assistant_no_meeting": {
+    "speak": "अभी कोई बैठक नहीं हुई है।",
+    "show": "Abhi koi baithak nahi hui hai."
+  },
+  "assistant_paid_today": {
+    "speak": "इस बैठक में {name} जी ने बचत {savings} रुपये और किस्त {repayment} रुपये जमा किए।",
+    "show": "Is baithak mein {name} ji ne bachat {savings} aur kisht {repayment} jama kiye."
+  },
+  "assistant_not_paid_today": {
+    "speak": "इस बैठक में {name} जी का अभी कोई जमा दर्ज नहीं हुआ।",
+    "show": "Is baithak mein {name} ji ka abhi koi jama darj nahi hua."
+  },
+  "assistant_unpaid": {
+    "speak": "अभी इनका जमा बाकी है: {names}।",
+    "show": "Abhi inka jama baaki hai: {names}."
+  },
+  "assistant_all_paid": {
+    "speak": "सबका जमा हो गया है।",
+    "show": "Sabka jama ho gaya hai."
+  },
+  "assistant_group": {
+    "speak": "समूह में {count} सदस्य हैं। कुल बचत {savings} रुपये, और कुल बाकी लोन {loan} रुपये।",
+    "show": "Samooh mein {count} sadasya hain. Kul bachat {savings}, kul baaki loan {loan}."
+  },
+  "assistant_no_notes": {
+    "speak": "इस बैठक के नोट्स अभी नहीं बने।",
+    "show": "Is baithak ke notes abhi nahi bane."
+  },
+  "assistant_notes_empty": {
+    "speak": "नोट्स में इस बारे में कुछ नहीं है।",
+    "show": "Notes mein is baare mein kuch nahi hai."
+  },
+  "assistant_unknown_member": {
+    "speak": "यह नाम समूह में नहीं मिला। सदस्य का नाम बोलिए।",
+    "show": "Yeh naam samooh mein nahi mila. Sadasya ka naam boliye."
+  },
+  "assistant_cannot": {
+    "speak": "मैं बचत, लोन, आज का जमा, किसका जमा बाकी है, और बैठक के नोट्स के बारे में बता सकती हूँ।",
+    "show": "Main bachat, loan, aaj ka jama, kiska jama baaki hai, aur baithak ke notes ke baare mein bata sakti hoon."
+  },
+  "assistant_busy": {
+    "speak": "अभी जवाब नहीं मिल पाया, थोड़ी देर में दोबारा पूछिए।",
+    "show": "Abhi jawaab nahi mil paaya, thodi der mein dobara poochhiye."
+  },
+  "assistant_no_group": {
+    "speak": "पहले समूह बनाइए।",
+    "show": "Pehle samooh banaiye."
+  },
+  "assistant_totals_none": {
+    "speak": "इस बैठक में अभी किसी ने जमा नहीं किया।",
+    "show": "Is baithak mein abhi kisi ne jama nahi kiya."
+  },
+  "_actions_about": "Fund actions proposed by LekhaSakhi. Nothing changes until haan. Amounts from the ledger and our parser.",
+  "action_loan_confirm": {
+    "speak": "{name} जी को समूह के पैसे से {amount} रुपये का लोन दें? समूह के पास अभी {fund} रुपये हैं, लोन के बाद {after} रुपये बचेंगे। सही है?",
+    "show": "{name} ji ko samooh ke paise se {amount} ka loan dein? Samooh ke paas abhi {fund}, loan ke baad {after} bachenge. Sahi hai?"
+  },
+  "action_withdrawal_confirm": {
+    "speak": "{name} जी की बचत से {amount} रुपये वापस दें? उनकी बचत {after} रुपये रह जाएगी, और समूह के पास {fund_after} रुपये बचेंगे। सही है?",
+    "show": "{name} ji ki bachat se {amount} wapas dein? Unki bachat {after} reh jayegi, samooh ke paas {fund_after} bachenge. Sahi hai?"
+  },
+  "action_deposit_confirm": {
+    "speak": "{name} जी की बचत में {amount} रुपये जोड़ें? उनकी बचत {after} रुपये हो जाएगी, और समूह के पास {fund_after} रुपये होंगे। सही है?",
+    "show": "{name} ji ki bachat mein {amount} jodein? Unki bachat {after} ho jayegi, samooh ke paas {fund_after} honge. Sahi hai?"
+  },
+  "action_loan_done": {
+    "speak": "{name} जी को {amount} रुपये का लोन दे दिया गया। उनका बाकी लोन अब {loan} रुपये है, और समूह के पास {fund} रुपये हैं।",
+    "show": "{name} ji ko {amount} ka loan de diya gaya. Baaki loan ab {loan}, samooh ke paas {fund}."
+  },
+  "action_withdrawal_done": {
+    "speak": "{name} जी को {amount} रुपये वापस दिए गए। उनकी बचत अब {savings} रुपये है, और समूह के पास {fund} रुपये हैं।",
+    "show": "{name} ji ko {amount} wapas diye gaye. Bachat ab {savings}, samooh ke paas {fund}."
+  },
+  "action_deposit_done": {
+    "speak": "{name} जी की बचत में {amount} रुपये जुड़ गए। उनकी बचत अब {savings} रुपये है, और समूह के पास {fund} रुपये हैं।",
+    "show": "{name} ji ki bachat mein {amount} jud gaye. Bachat ab {savings}, samooh ke paas {fund}."
+  },
+  "action_cancelled": {
+    "speak": "ठीक है, कुछ नहीं बदला।",
+    "show": "Theek hai, kuch nahi badla."
+  },
+  "action_say_yes_no": {
+    "speak": "हाँ या नहीं बोलिए।",
+    "show": "Haan ya nahi boliye."
+  },
+  "action_not_enough_fund": {
+    "speak": "समूह के पास अभी सिर्फ़ {fund} रुपये हैं, इसलिए {amount} रुपये नहीं दे सकते।",
+    "show": "Samooh ke paas abhi sirf {fund} hain, isliye {amount} nahi de sakte."
+  },
+  "action_not_enough_savings": {
+    "speak": "{name} जी की बचत सिर्फ़ {savings} रुपये है, इससे ज़्यादा वापस नहीं दे सकते।",
+    "show": "{name} ji ki bachat sirf {savings} hai, isse zyada wapas nahi de sakte."
+  },
+  "action_too_big": {
+    "speak": "यह रकम बहुत बड़ी है। पचास हज़ार रुपये तक बोलिए।",
+    "show": "Yeh rakam bahut badi hai. ₹50,000 tak boliye."
+  },
+  "action_need_amount": {
+    "speak": "कितने रुपये? रकम के साथ दोबारा बोलिए।",
+    "show": "Kitne rupaye? Rakam ke saath dobara boliye."
+  },
+  "action_already_decided": {
+    "speak": "यह काम पहले ही तय हो चुका है।",
+    "show": "Yeh kaam pehle hi tay ho chuka hai."
+  },
+  "assistant_fund": {
+    "speak": "समूह की कुल बचत {savings} रुपये और कमाई {earnings} रुपये है। {loans} रुपये लोन में दिए हुए हैं, इसलिए अभी देने के लिए {fund} रुपये हैं।",
+    "show": "Kul bachat {savings} + kamaai {earnings} − loan mein {loans} = abhi dene ke liye {fund}."
+  },
+  "explain_no_loan_kisht_to_bachat": {
+    "speak": "{name} जी का कोई लोन नहीं है, इसलिए पूरी रकम बचत में जाएगी।",
+    "show": "{name} ji ka koi loan nahi hai, isliye poori rakam bachat mein jayegi."
+  },
+  "explain_extra_kisht_to_bachat": {
+    "speak": "किस्त लोन से ज़्यादा है, इसलिए बाकी रकम बचत में जाएगी।",
+    "show": "Kisht loan se zyada hai, isliye baaki rakam bachat mein jayegi."
+  },
+  "assistant_summary_intro": {
+    "speak": "{date} की बैठक में {count} दीदी आईं।",
+    "show": "{date} ki baithak mein {count} didi aayin."
+  },
+  "assistant_summary_nothing_more": {
+    "speak": "इसके अलावा कोई ख़ास बात दर्ज नहीं हुई।",
+    "show": "Iske alawa koi khaas baat darj nahi hui."
+  },
+  "_identity_about": "Office bearers, passkeys and permissions (app/identity).",
+  "person_name_required": {
+    "speak": "नाम बोलिए।",
+    "show": "Naam boliye."
+  },
+  "person_unknown": {
+    "speak": "यह व्यक्ति नहीं मिला।",
+    "show": "Yeh vyakti nahi mila."
+  },
+  "role_unknown": {
+    "speak": "यह पद नहीं है।",
+    "show": "Yeh pad nahi hai."
+  },
+  "role_one_post_each": {
+    "speak": "एक दीदी एक ही पद पर रह सकती हैं।",
+    "show": "Ek didi ek hi pad par reh sakti hain."
+  },
+  "office_bearers_three": {
+    "speak": "अध्यक्ष, सचिव और कोषाध्यक्ष, तीनों चुनिए।",
+    "show": "Adhyaksh, sachiv aur koshadhyaksh, teeno chuniye."
+  },
+  "office_bearers_locked": {
+    "speak": "पदाधिकारी बदलने के लिए अभी के पदाधिकारियों की मंज़ूरी चाहिए।",
+    "show": "Padadhikari badalne ke liye abhi ke padadhikariyon ki manzoori chahiye."
+  },
+  "not_allowed": {
+    "speak": "आप यह नहीं कर सकतीं।",
+    "show": "Aap yeh nahi kar saktin."
+  },
+  "passkey_failed": {
+    "speak": "फ़िंगरप्रिंट की जाँच नहीं हो पाई। दोबारा कोशिश कीजिए।",
+    "show": "Fingerprint ki jaanch nahi ho paayi. Dobara koshish kijiye."
+  },
+  "passkey_expired": {
+    "speak": "समय निकल गया। दोबारा फ़िंगरप्रिंट लगाइए।",
+    "show": "Samay nikal gaya. Dobara fingerprint lagaiye."
+  },
+  "passkey_known": {
+    "speak": "यह फ़िंगरप्रिंट पहले से जुड़ा है।",
+    "show": "Yeh fingerprint pehle se juda hai."
+  },
+  "passkey_missing": {
+    "speak": "{name} जी का फ़िंगरप्रिंट अभी नहीं जुड़ा।",
+    "show": "{name} ji ka fingerprint abhi nahi juda."
+  },
+  "passkey_wrong_proposal": {
+    "speak": "यह फ़िंगरप्रिंट किसी और बात के लिए था। दोबारा लगाइए।",
+    "show": "Yeh fingerprint kisi aur baat ke liye tha. Dobara lagaiye."
+  },
+  "passkey_added": {
+    "speak": "{name} जी का फ़िंगरप्रिंट जुड़ गया।",
+    "show": "{name} ji ka fingerprint jud gaya."
+  },
+  "_ledger_about": "The books (app/ledger) and the books check (Hisaab jaanchiye).",
+  "ledger_already_posted": {
+    "speak": "यह पहले ही दर्ज हो चुका है, अलग रकम के साथ।",
+    "show": "Yeh pehle hi darj ho chuka hai, alag rakam ke saath."
+  },
+  "ledger_unknown_entry": {
+    "speak": "यह एंट्री नहीं मिली।",
+    "show": "Yeh entry nahi mili."
+  },
+  "ledger_cannot_reverse": {
+    "speak": "यह एंट्री पहले ही उलटी जा चुकी है।",
+    "show": "Yeh entry pehle hi ulti ja chuki hai."
+  },
+  "_approvals_about": "Proposals and office bearers' fingerprint approvals (app/approvals). Amounts come from the proposal, never from a model.",
+  "action_needs_meeting": {
+    "speak": "पैसे का काम बैठक में ही होता है। पहले बैठक शुरू कीजिए।",
+    "show": "Paise ka kaam baithak mein hi hota hai. Pehle baithak shuru kijiye."
+  },
+  "action_submitted": {
+    "speak": "प्रस्ताव बन गया। {count} पदाधिकारी फ़िंगरप्रिंट से मंज़ूरी देंगी, तब पैसा दिया जाएगा।",
+    "show": "Prastaav ban gaya. {count} padadhikari fingerprint se manzoori dengi, tab paisa diya jaayega."
+  },
+  "approval_needs_meeting": {
+    "speak": "पैसे का प्रस्ताव खुली बैठक में ही बनता है।",
+    "show": "Paise ka prastaav khuli baithak mein hi banta hai."
+  },
+  "money_paused": {
+    "speak": "समूह का पैसा अभी रुका हुआ है।",
+    "show": "Samooh ka paisa abhi ruka hua hai."
+  },
+  "money_not_paused": {
+    "speak": "समूह का पैसा रुका हुआ नहीं है।",
+    "show": "Samooh ka paisa ruka hua nahi hai."
+  },
+  "proposal_unknown": {
+    "speak": "यह प्रस्ताव नहीं मिला।",
+    "show": "Yeh prastaav nahi mila."
+  },
+  "proposal_already_decided": {
+    "speak": "यह प्रस्ताव पहले ही तय हो चुका है।",
+    "show": "Yeh prastaav pehle hi tay ho chuka hai."
+  },
+  "proposal_changed": {
+    "speak": "यह प्रस्ताव बदला गया है, इस पर मंज़ूरी नहीं हो सकती।",
+    "show": "Yeh prastaav badla gaya hai, is par manzoori nahi ho sakti."
+  },
+  "proposal_not_approved": {
+    "speak": "यह प्रस्ताव अभी मंज़ूर नहीं हुआ।",
+    "show": "Yeh prastaav abhi manzoor nahi hua."
+  },
+  "approval_not_office_bearer": {
+    "speak": "सिर्फ़ पदाधिकारी मंज़ूरी दे सकती हैं।",
+    "show": "Sirf padadhikari manzoori de sakti hain."
+  },
+  "approval_own_request": {
+    "speak": "अपने ही प्रस्ताव पर मंज़ूरी नहीं दे सकतीं।",
+    "show": "Apne hi prastaav par manzoori nahi de saktin."
+  },
+  "approval_signed_already": {
+    "speak": "आप पहले ही मंज़ूरी दे चुकी हैं।",
+    "show": "Aap pehle hi manzoori de chuki hain."
+  },
+  "approval_not_present": {
+    "speak": "मंज़ूरी के लिए बैठक में मौजूद होना ज़रूरी है।",
+    "show": "Manzoori ke liye baithak mein maujood hona zaroori hai."
+  },
+  "approval_needs": {
+    "speak": "अभी {count} पदाधिकारी की मंज़ूरी बाकी है।",
+    "show": "Abhi {count} padadhikari ki manzoori baaki hai."
+  },
+  "approval_complete": {
+    "speak": "मंज़ूरी पूरी हो गई।",
+    "show": "Manzoori poori ho gayi."
+  },
+  "proposal_loan": {
+    "speak": "{name} जी को {amount} रुपये का लोन।",
+    "show": "{name} ji ko {amount} ka loan."
+  },
+  "proposal_withdrawal": {
+    "speak": "{name} जी की बचत से {amount} रुपये वापस।",
+    "show": "{name} ji ki bachat se {amount} wapas."
+  },
+  "proposal_deposit": {
+    "speak": "{name} जी की बचत में {amount} रुपये जमा।",
+    "show": "{name} ji ki bachat mein {amount} jama."
+  },
+  "proposal_correction": {
+    "speak": "{name} जी की {amount} रुपये की एंट्री रद्द करें। कारण: {reason}।",
+    "show": "{name} ji ki {amount} ki entry radd karein. Kaaran: {reason}."
+  },
+  "proposal_meeting_open": {
+    "speak": "{date} की बैठक नंबर {number} शुरू करें।",
+    "show": "{date} ki baithak number {number} shuru karein."
+  },
+  "proposal_meeting_seal": {
+    "speak": "बैठक नंबर {number} बंद करके मुहर लगाएँ। आज कुल जमा {total} रुपये, गिना हुआ नकद {counted} रुपये।",
+    "show": "Baithak number {number} band karke muhar lagaayein. Aaj kul jama {total}, gina hua nakad {counted}."
+  },
+  "proposal_office_bearers": {
+    "speak": "नए पदाधिकारी: अध्यक्ष {president}, सचिव {secretary}, कोषाध्यक्ष {treasurer}।",
+    "show": "Naye padadhikari: adhyaksh {president}, sachiv {secretary}, koshadhyaksh {treasurer}."
+  },
+  "proposal_pause_money": {
+    "speak": "समूह का पैसा अभी रोक दें।",
+    "show": "Samooh ka paisa abhi rok dein."
+  },
+  "proposal_resume_money": {
+    "speak": "समूह का पैसा फिर से चालू करें।",
+    "show": "Samooh ka paisa phir se chaalu karein."
+  },
+  "proposal_status_draft": {
+    "speak": "सदस्य की हाँ का इंतज़ार है।",
+    "show": "Sadasya ki haan ka intezaar hai."
+  },
+  "proposal_status_approved": {
+    "speak": "मंज़ूर हो गया।",
+    "show": "Manzoor ho gaya."
+  },
+  "proposal_status_executed": {
+    "speak": "मंज़ूर हुआ और दर्ज हो गया।",
+    "show": "Manzoor hua aur darj ho gaya."
+  },
+  "proposal_status_rejected": {
+    "speak": "मंज़ूर नहीं हुआ।",
+    "show": "Manzoor nahi hua."
+  },
+  "proposal_status_rejected_because": {
+    "speak": "मंज़ूर नहीं हुआ। कारण: {reason}",
+    "show": "Manzoor nahi hua. Kaaran: {reason}"
+  },
+  "proposal_status_failed": {
+    "speak": "नहीं हो पाया।",
+    "show": "Nahi ho paaya."
+  },
+  "proposal_status_failed_because": {
+    "speak": "नहीं हो पाया: {reason}",
+    "show": "Nahi ho paaya: {reason}"
+  },
+  "proposal_status_expired": {
+    "speak": "समय निकल गया, प्रस्ताव रद्द हो गया।",
+    "show": "Samay nikal gaya, prastaav radd ho gaya."
+  },
+  "proposal_status_cancelled": {
+    "speak": "प्रस्ताव वापस ले लिया गया।",
+    "show": "Prastaav wapas le liya gaya."
+  },
+  "why_loan": {
+    "speak": "लोन के लिए {count} पदाधिकारी की मंज़ूरी चाहिए, ताकि कोई अकेले पैसा न दे सके।",
+    "show": "Loan ke liye {count} padadhikari ki manzoori chahiye, taaki koi akele paisa na de sake."
+  },
+  "why_large_loan": {
+    "speak": "बड़े लोन के लिए तीनों पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Bade loan ke liye teeno padadhikari ki manzoori chahiye."
+  },
+  "why_withdrawal": {
+    "speak": "बचत वापस देने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Bachat wapas dene ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "why_deposit": {
+    "speak": "बैठक के बाहर जमा के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Baithak ke baahar jama ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "why_correction": {
+    "speak": "हिसाब बदलने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए, ताकि कोई चुपके से बदल न सके।",
+    "show": "Hisaab badalne ke liye {count} padadhikari ki manzoori chahiye, taaki koi chupke se badal na sake."
+  },
+  "why_meeting_open": {
+    "speak": "बैठक शुरू करने के लिए तीनों पदाधिकारी का होना ज़रूरी है।",
+    "show": "Baithak shuru karne ke liye teeno padadhikari ka hona zaroori hai."
+  },
+  "why_meeting_seal": {
+    "speak": "मुहर के लिए तीनों पदाधिकारी हिसाब देखकर मंज़ूरी देती हैं।",
+    "show": "Muhar ke liye teeno padadhikari hisaab dekhkar manzoori deti hain."
+  },
+  "why_office_bearers": {
+    "speak": "पदाधिकारी बदलने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Padadhikari badalne ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "why_pause_money": {
+    "speak": "पैसा रोकने के लिए एक पदाधिकारी काफ़ी है, ताकि गड़बड़ी तुरंत रुक सके।",
+    "show": "Paisa rokne ke liye ek padadhikari kaafi hai, taaki gadbadi turant ruk sake."
+  },
+  "why_resume_money": {
+    "speak": "पैसा फिर चालू करने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Paisa phir chaalu karne ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "office_bearers_not_locked": {
+    "speak": "अभी किसी पदाधिकारी का फ़िंगरप्रिंट नहीं जुड़ा, सीधे बदल सकते हैं।",
+    "show": "Abhi kisi padadhikari ka fingerprint nahi juda, seedhe badal sakte hain."
+  },
+  "meeting_unknown_type": {
+    "speak": "बैठक का यह प्रकार नहीं पहचाना।",
+    "show": "Baithak ka yeh prakaar nahi pehchaana."
+  },
+  "meeting_not_opening": {
+    "speak": "यह बैठक खुलने का इंतज़ार नहीं कर रही।",
+    "show": "Yeh baithak khulne ka intezaar nahi kar rahi."
+  },
+  "meeting_waiting_opening": {
+    "speak": "बैठक अभी खुली नहीं। पहले तीनों पदाधिकारी अंगूठा लगाएँ।",
+    "show": "Baithak abhi khuli nahi. Pehle teenon padadhikari angootha lagaayen."
+  },
+  "meeting_reason_needed": {
+    "speak": "कारण बोलिए।",
+    "show": "Kaaran boliye."
+  },
+  "meeting_two_needed": {
+    "speak": "कारण के साथ खोलने के लिए भी दो पदाधिकारियों की मंज़ूरी चाहिए।",
+    "show": "Kaaran ke saath kholne ke liye bhi do padadhikariyon ki manzoori chahiye."
+  },
+  "meeting_not_open": {
+    "speak": "यह बैठक खुली नहीं है।",
+    "show": "Yeh baithak khuli nahi hai."
+  },
+  "meeting_not_closed": {
+    "speak": "पहले नकद गिनकर बैठक बंद कीजिए।",
+    "show": "Pehle nakad ginkar baithak band kijiye."
+  },
+  "meeting_proposals_waiting": {
+    "speak": "नकद गिन लिया। कुछ प्रस्ताव अभी मंज़ूरी का इंतज़ार कर रहे हैं, उनका फ़ैसला कीजिए।",
+    "show": "Nakad gin liya. Kuch prastaav abhi manzoori ka intezaar kar rahe hain, unka faisla kijiye."
+  },
+  "meeting_cash_unexplained": {
+    "speak": "नकद का अंतर समझाए बिना बैठक बंद नहीं होगी।",
+    "show": "Nakad ka antar samjhaaye bina baithak band nahi hogi."
+  },
+  "cash_unknown_note": {
+    "speak": "यह नोट नहीं पहचाना।",
+    "show": "Yeh note nahi pehchaana."
+  },
+  "cash_count_mismatch": {
+    "speak": "नोटों का जोड़ बोली गई रकम से नहीं मिलता।",
+    "show": "Noton ka jod boli gayi rakam se nahi milta."
+  },
+  "cash_count_needed": {
+    "speak": "गिना हुआ नकद बोलिए।",
+    "show": "Gina hua nakad boliye."
+  },
+  "cash_reason_noted": {
+    "speak": "{difference} रुपये के अंतर का कारण लिख लिया।",
+    "show": "{difference} ke antar ka kaaran likh liya."
+  },
+  "seal_books_moved": {
+    "speak": "मुहर के बाद खाते में नई एंट्री आई। मुहर फिर से माँगिए।",
+    "show": "Muhar ke baad khaate mein nayi entry aayi. Muhar phir se maangiye."
+  },
+  "books_sealed": {
+    "speak": "बैठक की मुहर लग चुकी है। पुराना जमा अब सुधार से ही बदलेगा।",
+    "show": "Baithak ki muhar lag chuki hai. Puraana jama ab sudhaar se hi badlega."
+  },
+  "books_ok": {
+    "speak": "हिसाब सही है। {entries} एंट्री और {seals} मुहर जाँची गईं।",
+    "show": "Hisaab sahi hai. {entries} entry aur {seals} muhar jaanchi gayin."
+  },
+  "books_broken_entry": {
+    "speak": "एंट्री नंबर {seq} बदली गई है। हिसाब सही नहीं है।",
+    "show": "Entry number {seq} badli gayi hai. Hisaab sahi nahi hai."
+  },
+  "books_broken_seal": {
+    "speak": "बैठक नंबर {number} की मुहर नहीं मिलती। हिसाब सही नहीं है।",
+    "show": "Baithak number {number} ki muhar nahi milti. Hisaab sahi nahi hai."
+  },
+  "books_broken_approval": {
+    "speak": "एंट्री नंबर {seq} के पीछे की मंज़ूरी नहीं मिलती। हिसाब सही नहीं है।",
+    "show": "Entry number {seq} ke peeche ki manzoori nahi milti. Hisaab sahi nahi hai."
+  },
+  "field_key_not_set": {
+    "speak": "गोपनीय जानकारी को ताले में रखने वाली चाबी अभी सेट नहीं है।",
+    "show": "Key not set: gopniya jaankari ki chaabi abhi set nahi hai."
+  },
+  "field_unreadable": {
+    "speak": "यह गोपनीय जानकारी अभी खुल नहीं रही।",
+    "show": "Yeh gopniya jaankari abhi khul nahi rahi."
+  },
+  "sign_in_needed": {
+    "speak": "पहले अपने फ़ोन से साइन इन कीजिए।",
+    "show": "Pehle apne phone se sign in kijiye."
+  },
+  "sign_in_expired": {
+    "speak": "साइन इन का समय ख़त्म हो गया। फिर से साइन इन कीजिए।",
+    "show": "Sign in ka samay khatam ho gaya. Phir se sign in kijiye."
+  },
+  "session_reused": {
+    "speak": "यह पुराना साइन इन दोबारा इस्तेमाल हुआ, इसलिए इस फ़ोन के सारे साइन इन बंद कर दिए। फिर से साइन इन कीजिए।",
+    "show": "Yeh purana sign in dobara istemal hua, isliye is phone ke saare sign in band kar diye. Phir se sign in kijiye."
+  },
+  "device_unknown": {
+    "speak": "यह फ़ोन जुड़ा हुआ नहीं है।",
+    "show": "Yeh phone juda hua nahi hai."
+  },
+  "device_kind_unknown": {
+    "speak": "फ़ोन अपना है या समूह का, यह साफ़ नहीं है।",
+    "show": "Phone apna hai ya samooh ka, yeh saaf nahi hai."
+  },
+  "device_app_version": {
+    "speak": "ऐप का संस्करण नहीं मिला।",
+    "show": "App ka version nahi mila."
+  },
+  "device_key_bad": {
+    "speak": "इस फ़ोन की चाबी सही नहीं है।",
+    "show": "Is phone ki chaabi sahi nahi hai."
+  },
+  "device_known": {
+    "speak": "यह फ़ोन पहले से जुड़ा है।",
+    "show": "Yeh phone pehle se juda hai."
+  },
+  "device_needs_group": {
+    "speak": "समूह का फ़ोन किसी समूह से जुड़ना चाहिए।",
+    "show": "Samooh ka phone kisi samooh se judna chahiye."
+  },
+  "device_group_phone_exists": {
+    "speak": "इस समूह का एक फ़ोन पहले से चालू है। पहले उसे हटाइए।",
+    "show": "Is samooh ka ek phone pehle se chaalu hai. Pehle use hataiye."
+  },
+  "device_integrity_failed": {
+    "speak": "यह ऐप असली नहीं लगता, इसलिए फ़ोन नहीं जुड़ा।",
+    "show": "Yeh app asli nahi lagta, isliye phone nahi juda."
+  },
+  "device_proof_failed": {
+    "speak": "फ़ोन की पहचान नहीं हुई। फिर से कोशिश कीजिए।",
+    "show": "Phone ki pehchaan nahi hui. Phir se koshish kijiye."
+  },
+  "device_proof_expired": {
+    "speak": "समय निकल गया। फिर से कोशिश कीजिए।",
+    "show": "Samay nikal gaya. Phir se koshish kijiye."
+  },
+  "device_revoked": {
+    "speak": "यह फ़ोन हटा दिया गया है।",
+    "show": "Yeh phone hata diya gaya hai."
+  },
+  "device_reason_required": {
+    "speak": "फ़ोन हटाने का कारण बताइए।",
+    "show": "Phone hatane ka kaaran bataiye."
+  },
+  "passkey_not_on_shared_phone": {
+    "speak": "समूह के फ़ोन पर किसी का फ़िंगरप्रिंट नहीं जुड़ता। अपने फ़ोन पर जोड़िए।",
+    "show": "Samooh ke phone par kisi ka fingerprint nahi judta. Apne phone par jodiye."
+  },
+  "role_use_office_bearers": {
+    "speak": "पदाधिकारी बदलने के लिए पदाधिकारी वाला पन्ना इस्तेमाल कीजिए।",
+    "show": "Padadhikari badalne ke liye padadhikari wala panna istemal kijiye."
+  },
+  "proposal_revoke_device": {
+    "speak": "{name} जी का फ़ोन हटाना है। कारण: {reason}।",
+    "show": "{name} ji ka phone hatana hai. Kaaran: {reason}."
+  },
+  "proposal_recovery": {
+    "speak": "{name} जी का खोया फ़ोन बदलना है। उनकी पुरानी सारी चाबियाँ बंद होंगी। कारण: {reason}।",
+    "show": "{name} ji ka khoya phone badalna hai. Unki purani saari chaabiyan band hongi. Kaaran: {reason}."
+  },
+  "why_revoke_device": {
+    "speak": "फ़ोन हटाने के लिए दो पदाधिकारी और सीआरपी, कुल {count} लोगों की मंज़ूरी चाहिए।",
+    "show": "Phone hatane ke liye do padadhikari aur CRP, kul {count} logon ki manzoori chahiye."
+  },
+  "why_recovery": {
+    "speak": "खोया फ़ोन बदलने के लिए दो पदाधिकारी और सीआरपी, कुल {count} लोगों की मंज़ूरी चाहिए।",
+    "show": "Khoya phone badalne ke liye do padadhikari aur CRP, kul {count} logon ki manzoori chahiye."
+  },
+  "consent_notice": {
+    "speak": "आपकी जानकारी समूह के हिसाब के लिए रखी जाएगी और भारत में ही रहेगी। आपका जमा सिर्फ़ आपको बताया जाएगा। आप कभी भी सहमति वापस ले सकती हैं। नीचे के कामों के लिए क्या आपकी सहमति है? हाँ या नहीं बोलिए।",
+    "show": "Aapki jaankari samooh ke hisaab ke liye rakhi jayegi aur Bharat mein hi rahegi. Aapka jama sirf aapko bataya jayega. Aap kabhi bhi sahmati wapas le sakti hain. Neeche ke kaamon ke liye kya aapki sahmati hai? Haan ya nahi boliye."
+  },
+  "consent_purpose_keep_records": {
+    "speak": "समूह का हिसाब रखना: आपका नाम, जमा और लोन।",
+    "show": "Samooh ka hisaab rakhna: aapka naam, jama aur loan."
+  },
+  "consent_purpose_voice_transcripts": {
+    "speak": "बैठक में आपकी बात लिखकर रखना।",
+    "show": "Baithak mein aapki baat likhkar rakhna."
+  },
+  "consent_purpose_voice_match": {
+    "speak": "आपकी आवाज़ पहचानना। यह सिर्फ़ मदद है, इससे पैसा नहीं निकलता।",
+    "show": "Aapki awaaz pehchaanna. Yeh sirf madad hai, isse paisa nahi nikalta."
+  },
+  "consent_purpose_whatsapp_receipts": {
+    "speak": "व्हाट्सऐप पर आपको रसीद भेजना।",
+    "show": "WhatsApp par aapko raseed bhejna."
+  },
+  "consent_purpose_income_for_loans": {
+    "speak": "लोन के लिए आपकी कमाई की जानकारी रखना।",
+    "show": "Loan ke liye aapki kamai ki jaankari rakhna."
+  },
+  "consent_purpose_share_with_federation": {
+    "speak": "ग्राम संगठन और संघ को हिसाब दिखाना।",
+    "show": "Gram sangathan aur sangh ko hisaab dikhana."
+  },
+  "consent_purpose_share_with_lokos": {
+    "speak": "सरकार के लोकओएस में हिसाब भेजना।",
+    "show": "Sarkar ke LokOS mein hisaab bhejna."
+  },
+  "consent_purpose_aadhaar_check": {
+    "speak": "आधार से चेहरे या अंगूठे की जाँच। आधार नंबर नहीं रखा जाएगा।",
+    "show": "Aadhaar se chehre ya anguthe ki jaanch. Aadhaar number nahi rakha jayega."
+  },
+  "consent_purpose_unknown": {
+    "speak": "यह सहमति का कोई काम नहीं है।",
+    "show": "Yeh sahmati ka koi kaam nahi hai."
+  },
+  "consent_notice_old": {
+    "speak": "सहमति की बात बदल गई है। नई बात फिर से सुनाइए।",
+    "show": "Sahmati ki baat badal gayi hai. Nayi baat phir se sunaiye."
+  },
+  "consent_language": {
+    "speak": "यह भाषा अभी नहीं है।",
+    "show": "Yeh bhasha abhi nahi hai."
+  },
+  "consent_not_yes": {
+    "speak": "साफ़ हाँ नहीं सुनाई दिया, इसलिए सहमति नहीं ली।",
+    "show": "Saaf haan nahi sunai diya, isliye sahmati nahi li."
+  },
+  "consent_not_given": {
+    "speak": "इसके लिए सहमति पहले से नहीं है।",
+    "show": "Iske liye sahmati pehle se nahi hai."
+  },
+  "consent_missing": {
+    "speak": "इस काम के लिए उनकी सहमति अभी नहीं ली गई है।",
+    "show": "Is kaam ke liye unki sahmati abhi nahi li gayi hai."
+  },
+  "pin_shape": {
+    "speak": "पिन चार से छह अंकों का होना चाहिए।",
+    "show": "PIN chaar se chhah ankon ka hona chahiye."
+  },
+  "pin_too_easy": {
+    "speak": "यह पिन बहुत आसान है। कोई और पिन चुनिए।",
+    "show": "Yeh PIN bahut aasaan hai. Koi aur PIN chuniye."
+  },
+  "pin_set": {
+    "speak": "{name} जी का पिन बन गया।",
+    "show": "{name} ji ka PIN ban gaya."
+  },
+  "pin_not_set": {
+    "speak": "अभी पिन नहीं बना है।",
+    "show": "Abhi PIN nahi bana hai."
+  },
+  "pin_ok": {
+    "speak": "पिन सही है।",
+    "show": "PIN sahi hai."
+  },
+  "pin_wrong": {
+    "speak": "पिन सही नहीं है। {count} कोशिश बाकी हैं।",
+    "show": "PIN sahi nahi hai. {count} koshish baaki hain."
+  },
+  "pin_locked": {
+    "speak": "बहुत बार ग़लत पिन हुआ, इसलिए पिन बंद है। नया पिन बनवाइए।",
+    "show": "Bahut baar galat PIN hua, isliye PIN band hai. Naya PIN banwaiye."
+  },
+  "voice_match_not_set": {
+    "speak": "आवाज़ पहचान अभी सेट नहीं है।",
+    "show": "Voice match not set: awaaz pehchaan abhi set nahi hai."
+  },
+  "voice_samples_few": {
+    "speak": "आवाज़ पहचान के लिए कम से कम {count} बार बोलिए।",
+    "show": "Awaaz pehchaan ke liye kam se kam {count} baar boliye."
+  },
+  "voice_clip_size": {
+    "speak": "यह आवाज़ की रिकॉर्डिंग ठीक नहीं है।",
+    "show": "Yeh awaaz ki recording theek nahi hai."
+  },
+  "voice_not_live": {
+    "speak": "यह आवाज़ सीधे बोली हुई नहीं लगती। ख़ुद बोलिए।",
+    "show": "Yeh awaaz seedhe boli hui nahi lagti. Khud boliye."
+  },
+  "voice_unclear": {
+    "speak": "आवाज़ साफ़ नहीं आई। फिर से बोलिए।",
+    "show": "Awaaz saaf nahi aayi. Phir se boliye."
+  },
+  "voice_not_enrolled": {
+    "speak": "इनकी आवाज़ पहचान अभी नहीं बनी है।",
+    "show": "Inki awaaz pehchaan abhi nahi bani hai."
+  },
+  "voice_model_changed": {
+    "speak": "आवाज़ पहचान बदल गई है। आवाज़ फिर से रिकॉर्ड कीजिए।",
+    "show": "Awaaz pehchaan badal gayi hai. Awaaz phir se record kijiye."
+  },
+  "voice_enrolled": {
+    "speak": "{name} जी की आवाज़ पहचान बन गई। यह सिर्फ़ मदद के लिए है।",
+    "show": "{name} ji ki awaaz pehchaan ban gayi. Yeh sirf madad ke liye hai."
+  },
+  "voice_matches": {
+    "speak": "आवाज़ मिलती है। फिर भी पैसे के लिए मंज़ूरी अलग से लगेगी।",
+    "show": "Awaaz milti hai. Phir bhi paise ke liye manzoori alag se lagegi."
+  },
+  "voice_not_sure": {
+    "speak": "आवाज़ पक्की नहीं मिली। पिन बोलिए।",
+    "show": "Awaaz pakki nahi mili. PIN boliye."
+  },
+  "aadhaar_partner_not_set": {
+    "speak": "आधार जाँच अभी सेट नहीं है।",
+    "show": "Aadhaar check not set: Aadhaar jaanch abhi set nahi hai."
+  },
+  "aadhaar_method": {
+    "speak": "चेहरे या अंगूठे से जाँच चुनिए।",
+    "show": "Chehre ya anguthe se jaanch chuniye."
+  },
+  "aadhaar_number_refused": {
+    "speak": "आधार नंबर हम नहीं लेते। जाँच ऐप से कीजिए।",
+    "show": "Aadhaar number hum nahi lete. Jaanch app se kijiye."
+  },
+  "aadhaar_partner_bad": {
+    "speak": "आधार जाँच का जवाब ठीक नहीं आया।",
+    "show": "Aadhaar jaanch ka jawab theek nahi aaya."
+  },
+  "aadhaar_verified": {
+    "speak": "{name} जी की आधार जाँच हो गई।",
+    "show": "{name} ji ki Aadhaar jaanch ho gayi."
+  },
+  "aadhaar_not_verified": {
+    "speak": "{name} जी की आधार जाँच नहीं मिली।",
+    "show": "{name} ji ki Aadhaar jaanch nahi mili."
+  },
+  "recovery_unknown": {
+    "speak": "फ़ोन बदलने का यह मामला नहीं मिला।",
+    "show": "Phone badalne ka yeh maamla nahi mila."
+  },
+  "recovery_reason_required": {
+    "speak": "फ़ोन बदलने का कारण बताइए।",
+    "show": "Phone badalne ka kaaran bataiye."
+  },
+  "recovery_open": {
+    "speak": "इनका फ़ोन बदलने का मामला पहले से चल रहा है।",
+    "show": "Inka phone badalne ka maamla pehle se chal raha hai."
+  },
+  "recovery_not_approved": {
+    "speak": "पहले दो पदाधिकारी और सीआरपी की मंज़ूरी चाहिए।",
+    "show": "Pehle do padadhikari aur CRP ki manzoori chahiye."
+  },
+  "recovery_finished": {
+    "speak": "नया फ़ोन पहले ही जुड़ चुका है।",
+    "show": "Naya phone pehle hi jud chuka hai."
+  },
+  "group_unknown": {
+    "speak": "यह समूह नहीं मिला।",
+    "show": "Yeh samooh nahi mila."
+  },
+  "group_name_required": {
+    "speak": "समूह का नाम बताइए।",
+    "show": "Samooh ka naam bataiye."
+  },
+  "profile_value": {
+    "speak": "यह जानकारी सही नहीं है। फिर से देखिए।",
+    "show": "Yeh jaankari sahi nahi hai. Phir se dekhiye."
+  },
+  "profile_incomplete": {
+    "speak": "लोकओएस के लिए कुछ ज़रूरी जानकारी अभी बाकी है।",
+    "show": "LokOS ke liye kuch zaroori jaankari abhi baaki hai."
+  },
+  "profile_not_draft": {
+    "speak": "यह प्रोफ़ाइल पहले ही ब्लॉक को भेजी जा चुकी है।",
+    "show": "Yeh profile pehle hi block ko bheji ja chuki hai."
+  },
+  "profile_not_uploaded": {
+    "speak": "यह प्रोफ़ाइल अभी ब्लॉक को नहीं भेजी गई है।",
+    "show": "Yeh profile abhi block ko nahi bheji gayi hai."
+  },
+  "profile_reason_required": {
+    "speak": "ब्लॉक ने क्यों लौटाया, यह बताइए।",
+    "show": "Block ne kyon lautaya, yeh bataiye."
+  },
+  "place_unknown": {
+    "speak": "यह जगह सरकारी सूची में नहीं मिली, या इस तरह के समूह के लिए सही स्तर की नहीं है।",
+    "show": "Yeh jagah sarkari soochi (LGD) mein nahi mili, ya is tarah ke samooh ke liye sahi star ki nahi hai."
+  },
+  "lokos_code_bad": {
+    "speak": "लोकओएस कोड सही नहीं है।",
+    "show": "LokOS code sahi nahi hai."
+  },
+  "lokos_code_taken": {
+    "speak": "यह लोकओएस कोड किसी और का है।",
+    "show": "Yeh LokOS code kisi aur ka hai."
+  },
+  "lokos_code_locked": {
+    "speak": "लोकओएस कोड बदलने के लिए एडमिन चाहिए।",
+    "show": "LokOS code badalne ke liye admin chahiye."
+  },
+  "lokos_group_not_approved": {
+    "speak": "पहले समूह को ब्लॉक की मंज़ूरी मिलनी चाहिए।",
+    "show": "Pehle samooh ko block ki manzoori milni chahiye."
+  },
+  "federation_kind": {
+    "speak": "स्वयं सहायता समूह ग्राम संगठन से, और ग्राम संगठन संघ से जुड़ता है।",
+    "show": "SHG gram sangathan (VO) se, aur VO sangh (CLF) se judta hai."
+  },
+  "federation_inactive": {
+    "speak": "दोनों संगठन चालू होने चाहिए।",
+    "show": "Dono sangathan chaalu hone chahiye."
+  },
+  "bylaws_unknown": {
+    "speak": "यह नियम समझ नहीं आया।",
+    "show": "Yeh niyam samajh nahi aaya."
+  },
+  "bylaws_frequency": {
+    "speak": "बैठक हर हफ़्ते, हर पंद्रह दिन या हर महीने हो सकती है।",
+    "show": "Baithak har hafte, har pandrah din ya har mahine ho sakti hai."
+  },
+  "bylaws_meeting_day": {
+    "speak": "बैठक का दिन सही नहीं है।",
+    "show": "Baithak ka din sahi nahi hai."
+  },
+  "bylaws_whole_rupees": {
+    "speak": "रकम पूरे रुपयों में होनी चाहिए।",
+    "show": "Rakam poore rupayon mein honi chahiye."
+  },
+  "bylaws_rate": {
+    "speak": "ब्याज की दर सही नहीं है।",
+    "show": "Byaaj ki dar sahi nahi hai."
+  },
+  "bylaws_resolution_required": {
+    "speak": "नियम बदलने का समूह का प्रस्ताव बताइए।",
+    "show": "Niyam badalne ka samooh ka prastaav bataiye."
+  },
+  "bylaws_backdated": {
+    "speak": "नियम पीछे की तारीख़ से नहीं बदल सकते।",
+    "show": "Niyam peeche ki tareekh se nahi badal sakte."
+  },
+  "bylaws_none": {
+    "speak": "इस समूह के नियम अभी नहीं बने हैं।",
+    "show": "Is samooh ke niyam abhi nahi bane hain."
+  },
+  "bank_ifsc_bad": {
+    "speak": "आईएफ़एससी कोड सही नहीं है।",
+    "show": "IFSC code sahi nahi hai."
+  },
+  "bank_number_bad": {
+    "speak": "खाता नंबर सही नहीं है।",
+    "show": "Khaata number sahi nahi hai."
+  },
+  "bank_account_known": {
+    "speak": "यह खाता पहले से जुड़ा है।",
+    "show": "Yeh khaata pehle se juda hai."
+  },
+  "bank_account_unknown": {
+    "speak": "यह खाता नहीं मिला।",
+    "show": "Yeh khaata nahi mila."
+  },
+  "bank_account_closed": {
+    "speak": "यह खाता बंद है।",
+    "show": "Yeh khaata band hai."
+  },
+  "member_duplicate": {
+    "speak": "{name} पहले से समूह में हैं।",
+    "show": "{name} pehle se samooh mein hain."
+  },
+  "member_phone": {
+    "speak": "फ़ोन नंबर दस अंकों का होना चाहिए।",
+    "show": "Phone number das ankon ka hona chahiye."
+  },
+  "member_status_reason": {
+    "speak": "इसका कारण बताइए।",
+    "show": "Iska kaaran bataiye."
+  },
+  "member_deceased": {
+    "speak": "इनका देहांत दर्ज है। यह बदला नहीं जा सकता।",
+    "show": "Inka dehaant darj hai. Yeh badla nahi ja sakta."
+  },
+  "member_is_office_bearer": {
+    "speak": "पहले पदाधिकारी बदलिए, फिर सदस्य समूह छोड़ सकती हैं।",
+    "show": "Pehle padadhikari badaliye, phir sadasya samooh chhod sakti hain."
+  },
+  "name_variant_known": {
+    "speak": "यह नाम पहले से सिखाया हुआ है।",
+    "show": "Yeh naam pehle se sikhaya hua hai."
+  },
+  "name_variant_clash": {
+    "speak": "यह नाम किसी और सदस्य का है, इसलिए नहीं जोड़ा।",
+    "show": "Yeh naam kisi aur sadasya ka hai, isliye nahi joda."
+  },
+  "office_bearers_resolution_required": {
+    "speak": "पदाधिकारी बदलने का समूह का प्रस्ताव बताइए।",
+    "show": "Padadhikari badalne ka samooh ka prastaav bataiye."
+  },
+  "cutoff_unknown": {
+    "speak": "यह कट-ऑफ़ शीट नहीं मिली।",
+    "show": "Yeh cut-off sheet nahi mili."
+  },
+  "cutoff_open": {
+    "speak": "एक कट-ऑफ़ शीट पहले से चल रही है।",
+    "show": "Ek cut-off sheet pehle se chal rahi hai."
+  },
+  "cutoff_date": {
+    "speak": "कट-ऑफ़ की तारीख़ आगे की नहीं हो सकती।",
+    "show": "Cut-off ki tareekh aage ki nahi ho sakti."
+  },
+  "cutoff_empty": {
+    "speak": "शीट में कोई सदस्य नहीं है।",
+    "show": "Sheet mein koi sadasya nahi hai."
+  },
+  "cutoff_row_bad": {
+    "speak": "पंक्ति {row} की जानकारी सही नहीं है।",
+    "show": "Pankti {row} ki jaankari sahi nahi hai."
+  },
+  "cutoff_member_unknown": {
+    "speak": "पंक्ति {row} का सदस्य समूह में नहीं मिला।",
+    "show": "Pankti {row} ka sadasya samooh mein nahi mila."
+  },
+  "cutoff_duplicate": {
+    "speak": "पंक्ति {row} का सदस्य दो बार है।",
+    "show": "Pankti {row} ka sadasya do baar hai."
+  },
+  "cutoff_member_inactive": {
+    "speak": "पंक्ति {row} की सदस्य अब चालू नहीं हैं।",
+    "show": "Pankti {row} ki sadasya ab chaalu nahi hain."
+  },
+  "cutoff_loan_bad": {
+    "speak": "पंक्ति {row} के लोन का हिसाब नहीं मिलता: रकम में से चुकाया घटाकर बाकी बराबर होना चाहिए।",
+    "show": "Pankti {row} ke loan ka hisaab nahi milta: rakam mein se chukaya ghatakar baaki barabar hona chahiye."
+  },
+  "cutoff_member_has_balance": {
+    "speak": "पंक्ति {row} की सदस्य का हिसाब पहले से किताब में है।",
+    "show": "Pankti {row} ki sadasya ka hisaab pehle se kitaab mein hai."
+  },
+  "cutoff_row": {
+    "speak": "{name} जी: बचत {savings}। कोई लोन नहीं। सही है?",
+    "show": "{name} ji: bachat {savings}. Koi loan nahi. Sahi hai?"
+  },
+  "cutoff_row_with_loan": {
+    "speak": "{name} जी: बचत {savings}, {loans} लोन, बाकी {loan}। सही है?",
+    "show": "{name} ji: bachat {savings}, {loans} loan, baaki {loan}. Sahi hai?"
+  },
+  "cutoff_totals": {
+    "speak": "{date} तक: {members} सदस्य, कुल बचत {savings}, लोन बाकी {loan}, पहले की कमाई {earnings}।",
+    "show": "{date} tak: {members} sadasya, kul bachat {savings}, loan baaki {loan}, pehle ki kamai {earnings}."
+  },
+  "cutoff_row_unknown": {
+    "speak": "यह पंक्ति शीट में नहीं है।",
+    "show": "Yeh pankti sheet mein nahi hai."
+  },
+  "cutoff_row_wrong": {
+    "speak": "पंक्ति {row} ग़लत है। शीट ठीक करके फिर से डालिए।",
+    "show": "Pankti {row} galat hai. Sheet theek karke phir se daaliye."
+  },
+  "cutoff_say_again": {
+    "speak": "साफ़ सुनाई नहीं दिया। हाँ या नहीं बोलिए।",
+    "show": "Saaf sunai nahi diya. Haan ya nahi boliye."
+  },
+  "cutoff_not_draft": {
+    "speak": "यह शीट अब बदली नहीं जा सकती।",
+    "show": "Yeh sheet ab badli nahi ja sakti."
+  },
+  "cutoff_unconfirmed": {
+    "speak": "पंक्ति {row} अभी पढ़कर पक्की नहीं हुई है।",
+    "show": "Pankti {row} abhi padhkar pakki nahi hui hai."
+  },
+  "cutoff_changed": {
+    "speak": "शीट बदल गई है। फिर से जाँच करवाइए।",
+    "show": "Sheet badal gayi hai. Phir se jaanch karwaiye."
+  },
+  "cutoff_cancelled": {
+    "speak": "कट-ऑफ़ शीट रद्द हो गई।",
+    "show": "Cut-off sheet radd ho gayi."
+  },
+  "proposal_cutoff": {
+    "speak": "कट-ऑफ़ {date} तक: {members} सदस्य, कुल बचत {savings}, लोन बाकी {loan}, पहले की कमाई {earnings}। सीआरपी और दो पदाधिकारी जाँचें।",
+    "show": "Cut-off {date} tak: {members} sadasya, kul bachat {savings}, loan baaki {loan}, pehle ki kamai {earnings}. CRP aur do padadhikari jaanchen."
+  },
+  "why_cutoff": {
+    "speak": "पुराना हिसाब किताब में लाने के लिए सीआरपी और दो पदाधिकारी, कुल {count} लोगों की मंज़ूरी चाहिए।",
+    "show": "Purana hisaab kitaab mein laane ke liye CRP aur do padadhikari, kul {count} logon ki manzoori chahiye."
+  },
+  "meeting_future": {
+    "speak": "आगे की तारीख़ पर बैठक नहीं हो सकती।",
+    "show": "Aage ki tareekh par baithak nahi ho sakti."
+  },
+  "meeting_before_last": {
+    "speak": "यह तारीख़ पिछली बैठक से पहले की है।",
+    "show": "Yeh tareekh pichhli baithak se pehle ki hai."
+  },
+  "meeting_plan_range": {
+    "speak": "एक साल तक की तारीख़ें चुनिए, शुरू से अंत तक।",
+    "show": "Ek saal tak ki tareekhen chuniye, shuru se ant tak."
+  },
+  "attendance_unknown_member": {
+    "speak": "यह सदस्य इस समूह में नहीं है।",
+    "show": "Yeh sadasya is samooh mein nahi hai."
+  },
+  "attendance_member_inactive": {
+    "speak": "यह सदस्य अभी समूह में सक्रिय नहीं है।",
+    "show": "Yeh sadasya abhi samooh mein sakriya nahi hai."
+  },
+  "attendance_late_absent": {
+    "speak": "जो नहीं आईं, वह देर से कैसे आईं? हाज़िरी फिर से बोलिए।",
+    "show": "Jo nahi aayin, woh der se kaise aayin? Haaziri phir se boliye."
+  },
+  "attendance_paid_here": {
+    "speak": "इन्होंने आज खुद पैसे दिए हैं, इन्हें गैरहाज़िर नहीं लिख सकते।",
+    "show": "Inhone aaj khud paise diye hain, inhe gairhaazir nahi likh sakte."
+  },
+  "turn_paid_by_present": {
+    "speak": "ये बैठक में हैं, अपने पैसे खुद दें।",
+    "show": "Ye baithak mein hain, apne paise khud den."
+  },
+  "turn_paid_by_self": {
+    "speak": "कोई और सदस्य ही किसी के पैसे ला सकती है।",
+    "show": "Koi aur sadasya hi kisi ke paise la sakti hai."
+  },
+  "turn_payer_absent": {
+    "speak": "पैसे लाने वाली सदस्य बैठक में होनी चाहिए।",
+    "show": "Paise laane wali sadasya baithak mein honi chahiye."
+  },
+  "turn_member_absent": {
+    "speak": "ये आज गैरहाज़िर लिखी हैं। कोई और सदस्य इनके पैसे लाई हो तो उनका नाम बोलिए।",
+    "show": "Ye aaj gairhaazir likhi hain. Koi aur sadasya inke paise laayi ho to unka naam boliye."
+  },
+  "turn_unknown": {
+    "speak": "यह बारी नहीं मिली।",
+    "show": "Yeh baari nahi mili."
+  },
+  "turn_not_active": {
+    "speak": "यह बारी पूरी हो चुकी है। नई बारी शुरू कीजिए।",
+    "show": "Yeh baari poori ho chuki hai. Nayi baari shuru kijiye."
+  },
+  "turn_nothing": {
+    "speak": "कोई रकम नहीं सुनी। फिर से बोलिए।",
+    "show": "Koi rakam nahi suni. Phir se boliye."
+  },
+  "turn_nothing_pending": {
+    "speak": "अभी हाँ कहने के लिए कुछ नहीं है।",
+    "show": "Abhi haan kehne ke liye kuch nahi hai."
+  },
+  "turn_said_no": {
+    "speak": "ठीक है, कौन सी रकम गलत है? बचत, किस्त या जुर्माना?",
+    "show": "Theek hai, kaun si rakam galat hai? Bachat, kisht ya jurmaana?"
+  },
+  "turn_say_again": {
+    "speak": "समझ नहीं आया। हाँ या नहीं बोलिए।",
+    "show": "Samajh nahi aaya. Haan ya nahi boliye."
+  },
+  "turn_unknown_field": {
+    "speak": "बचत, किस्त या जुर्माना में से एक बोलिए।",
+    "show": "Bachat, kisht ya jurmaana mein se ek boliye."
+  },
+  "turn_correct_closed": {
+    "speak": "बैठक का हिसाब बंद हो चुका है। सुधार अगली बैठक में होगा।",
+    "show": "Baithak ka hisaab band ho chuka hai. Sudhaar agli baithak mein hoga."
+  },
+  "turn_nothing_confirmed": {
+    "speak": "इस बारी में अभी कुछ दर्ज नहीं हुआ।",
+    "show": "Is baari mein abhi kuch darj nahi hua."
+  },
+  "turn_correct_same": {
+    "speak": "यही रकम पहले से दर्ज है।",
+    "show": "Yahi rakam pehle se darj hai."
+  },
+  "turn_paid_by": {
+    "speak": "{name} जी के हाथ।",
+    "show": "{name} ji ke haath."
+  },
+  "proposal_correction_to": {
+    "speak": "{name} जी की {amount} रुपये की एंट्री बदलकर {new} रुपये करें? कारण: {reason}",
+    "show": "{name} ji ki {amount} ki entry badal kar {new} karen? Kaaran: {reason}"
+  },
+  "group_tx_kind": {
+    "speak": "यह लेन-देन समझ नहीं आया।",
+    "show": "Yeh len-den samajh nahi aaya."
+  },
+  "group_tx_amount": {
+    "speak": "रकम बोलिए।",
+    "show": "Rakam boliye."
+  },
+  "group_tx_mode": {
+    "speak": "नकद, बैंक या ऑनलाइन बोलिए।",
+    "show": "Nakad, bank ya online boliye."
+  },
+  "group_tx_institution": {
+    "speak": "किसे दिया: ग्राम संगठन या संकुल संघ?",
+    "show": "Kise diya: gram sangathan ya sankul sangh?"
+  },
+  "group_tx_interest": {
+    "speak": "ब्याज कुल रकम से ज़्यादा नहीं हो सकता।",
+    "show": "Byaaj kul rakam se zyaada nahi ho sakta."
+  },
+  "group_tx_purpose": {
+    "speak": "यह पैसा किस लिए है, बोलिए।",
+    "show": "Yeh paisa kis liye hai, boliye."
+  },
+  "group_tx_unknown": {
+    "speak": "यह लेन-देन नहीं मिला।",
+    "show": "Yeh len-den nahi mila."
+  },
+  "group_tx_not_pending": {
+    "speak": "इस लेन-देन पर फ़ैसला हो चुका है।",
+    "show": "Is len-den par faisla ho chuka hai."
+  },
+  "group_tx_no_loan": {
+    "speak": "समूह के नाम इतना कर्ज़ दर्ज नहीं है।",
+    "show": "Samooh ke naam itna karz darj nahi hai."
+  },
+  "group_tx_not_enough": {
+    "speak": "हिसाब में इतना पैसा नहीं है।",
+    "show": "Hisaab mein itna paisa nahi hai."
+  },
+  "group_tx_grant": {
+    "speak": "समूह को {amount} रुपये मिले: {purpose}।",
+    "show": "Samooh ko {amount} mile: {purpose}."
+  },
+  "group_tx_other_receipt": {
+    "speak": "समूह को {amount} रुपये की और आमदनी: {purpose}।",
+    "show": "Samooh ko {amount} ki aur aamdani: {purpose}."
+  },
+  "group_tx_bank_deposit": {
+    "speak": "{amount} रुपये नकद बैंक में जमा।",
+    "show": "{amount} nakad bank mein jama."
+  },
+  "group_tx_bank_withdrawal": {
+    "speak": "बैंक से {amount} रुपये निकाले।",
+    "show": "Bank se {amount} nikaale."
+  },
+  "group_tx_expense": {
+    "speak": "समूह का खर्च {amount} रुपये: {purpose}।",
+    "show": "Samooh ka kharch {amount}: {purpose}."
+  },
+  "group_tx_vo_repayment": {
+    "speak": "{institution} को {amount} रुपये की किस्त, जिसमें ब्याज {interest} रुपये।",
+    "show": "{institution} ko {amount} ki kisht, jismein byaaj {interest}."
+  },
+  "why_group_payment": {
+    "speak": "समूह का पैसा बाहर देने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Samooh ka paisa baahar dene ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "dues_name": {
+    "speak": "{name} जी",
+    "show": "{name} ji"
+  },
+  "dues_savings": {
+    "speak": "बचत {amount} रुपये",
+    "show": "bachat {amount}"
+  },
+  "dues_instalment": {
+    "speak": "किस्त {amount} रुपये",
+    "show": "kisht {amount}"
+  },
+  "dues_fine": {
+    "speak": "जुर्माना {amount} रुपये",
+    "show": "jurmaana {amount}"
+  },
+  "dues_arrears": {
+    "speak": "पिछला बाकी {amount} रुपये",
+    "show": "pichhla baaki {amount}"
+  },
+  "dues_total": {
+    "speak": "कुल {amount} रुपये",
+    "show": "kul {amount}"
+  },
+  "dues_nothing": {
+    "speak": "आज कुछ देना नहीं",
+    "show": "aaj kuch dena nahi"
+  },
+  "agenda_group_due": {
+    "speak": "समूह को {institution} का {amount} रुपये कर्ज़ चुकाना है।",
+    "show": "Samooh ko {institution} ka {amount} karz chukaana hai."
+  },
+  "agenda_unsealed": {
+    "speak": "{date} की बैठक पर अभी मुहर नहीं लगी।",
+    "show": "{date} ki baithak par abhi muhar nahi lagi."
+  },
+  "agenda_notes_pending": {
+    "speak": "{date} की बैठक के नोट्स अभी पक्के नहीं हुए।",
+    "show": "{date} ki baithak ke notes abhi pakke nahi hue."
+  },
+  "agenda_settlement": {
+    "speak": "{name} जी का हिसाब चुकता करना बाकी है।",
+    "show": "{name} ji ka hisaab chukta karna baaki hai."
+  },
+  "agenda_next_meeting": {
+    "speak": "अगली बैठक {date} को।",
+    "show": "Agli baithak {date} ko."
+  },
+  "practice_tag": {
+    "speak": "अभ्यास:",
+    "show": "Abhyaas:"
+  },
+  "practice_started": {
+    "speak": "अभ्यास बैठक शुरू। इसमें कुछ भी असली हिसाब में दर्ज नहीं होगा।",
+    "show": "Abhyaas baithak shuru. Ismein kuch bhi asli hisaab mein darj nahi hoga."
+  },
+  "practice_ended": {
+    "speak": "अभ्यास बैठक खत्म।",
+    "show": "Abhyaas baithak khatm."
+  },
+  "practice_say_again": {
+    "speak": "ठीक है, फिर से बोलिए।",
+    "show": "Theek hai, phir se boliye."
+  },
+  "practice_unknown": {
+    "speak": "यह अभ्यास बैठक नहीं मिली।",
+    "show": "Yeh abhyaas baithak nahi mili."
+  },
+  "voice_language_unknown": {
+    "speak": "यह भाषा अभी नहीं है।",
+    "show": "Yeh bhasha abhi nahi hai."
+  },
+  "voice_unknown": {
+    "speak": "यह आवाज़ अभी नहीं है।",
+    "show": "Yeh awaaz abhi nahi hai."
+  },
+  "voice_listen_not_set": {
+    "speak": "सर्वर पर सुनना चालू नहीं है, फ़ोन ही सुनेगा।",
+    "show": "Server par sunna chalu nahi hai (key not set). Phone hi sunega."
+  },
+  "voice_listen_failed": {
+    "speak": "अभी सुन नहीं पाई, दोबारा बोलिए।",
+    "show": "Abhi sun nahi paayi, dobara boliye."
+  },
+  "voice_speak_not_set": {
+    "speak": "सर्वर की आवाज़ चालू नहीं है, फ़ोन की आवाज़ बोलेगी।",
+    "show": "Server ki awaaz chalu nahi hai (key not set). Phone ki awaaz bolegi."
+  },
+  "voice_speak_failed": {
+    "speak": "अभी बोल नहीं पाई, फ़ोन की आवाज़ बोलेगी।",
+    "show": "Abhi bol nahi paayi, phone ki awaaz bolegi."
+  },
+  "voice_dictate_not_set": {
+    "speak": "बोलकर लिखना चालू नहीं है।",
+    "show": "Bolkar likhna chalu nahi hai (key not set)."
+  },
+  "voice_audio_empty": {
+    "speak": "कोई आवाज़ नहीं मिली, दोबारा बोलिए।",
+    "show": "Koi awaaz nahi mili, dobara boliye."
+  },
+  "voice_audio_too_long": {
+    "speak": "बात बहुत लंबी है, छोटे हिस्सों में बोलिए।",
+    "show": "Baat bahut lambi hai, chhote hisson mein boliye."
+  },
+  "voice_text_too_long": {
+    "speak": "यह वाक्य बोलने के लिए बहुत लंबा है।",
+    "show": "Yeh vaakya bolne ke liye bahut lamba hai."
+  },
+  "voice_pace_range": {
+    "speak": "बोलने की रफ़्तार आधे से दुगने तक ही हो सकती है।",
+    "show": "Bolne ki raftaar 0.5 se 2 tak hi ho sakti hai."
+  },
+  "voice_who_again": {
+    "speak": "किसका नाम लिया? नाम दोबारा बोलिए।",
+    "show": "Kiska naam liya? Naam dobara boliye."
+  },
+  "voice_which_member": {
+    "speak": "{first} या {second}? नाम पूरा बोलिए।",
+    "show": "{first} ya {second}? Naam poora boliye."
+  },
+  "voice_member_heard": {
+    "speak": "{name} जी। सही है?",
+    "show": "{name} ji. Sahi hai?"
+  },
+  "rb_voluntary_note": {
+    "speak": "इसमें {amount} रुपये स्वैच्छिक बचत है।",
+    "show": "Ismein {amount} swaichhik bachat hai."
+  },
+  "rb_other_separately": {
+    "speak": "{amount} रुपये की दूसरी रकम समूह की आमदनी में अलग से लिखिए।",
+    "show": "{amount} ki doosri rakam samooh ki aamdani mein alag se likhiye."
+  },
+  "rb_draft_request": {
+    "speak": "{name} जी, {what} {amount} रुपये। सही है?",
+    "show": "{name} ji, {what} {amount}. Sahi hai?"
+  },
+  "rb_what_loan": {
+    "speak": "लोन",
+    "show": "loan"
+  },
+  "rb_what_withdrawal": {
+    "speak": "बचत से निकासी",
+    "show": "bachat se nikasi"
+  },
+  "why_share_out": {
+    "speak": "लाभ बाँटने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Laabh baantne ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "why_settlement": {
+    "speak": "सदस्य का अंतिम हिसाब करने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Sadasya ka antim hisaab karne ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "proposal_share_out": {
+    "speak": "साल का लाभ {total} रुपये, {members} सदस्यों में बँटेगा।",
+    "show": "Saal ka laabh {total}, {members} sadasyon mein bantega."
+  },
+  "proposal_settlement": {
+    "speak": "{name} जी का अंतिम हिसाब: बचत और लाभ {savings} रुपये, बाकी {owed} रुपये, उन्हें {net} रुपये मिलेंगे।",
+    "show": "{name} ji ka antim hisaab: bachat aur laabh {savings}, baaki {owed}, unhe {net} milenge."
+  },
+  "ledger_bad_dates": {
+    "speak": "शुरू की तारीख आख़िरी तारीख से पहले होनी चाहिए।",
+    "show": "Shuru ki tareekh aakhiri tareekh se pehle honi chahiye."
+  },
+  "ledger_unknown_account": {
+    "speak": "यह खाता नहीं मिला।",
+    "show": "Yeh khaata nahi mila."
+  },
+  "ledger_unknown_member": {
+    "speak": "यह सदस्य नहीं मिलीं।",
+    "show": "Yeh sadasya nahi mili."
+  },
+  "ledger_period_start": {
+    "speak": "महीना पहली तारीख से, और साल एक अप्रैल से ही बंद होता है।",
+    "show": "Mahina pehli tareekh se, aur saal 1 April se hi band hota hai."
+  },
+  "ledger_period_not_over": {
+    "speak": "यह अवधि अभी ख़त्म नहीं हुई, इसे बंद नहीं कर सकते।",
+    "show": "Yeh avadhi abhi khatm nahi hui, ise band nahi kar sakte."
+  },
+  "ledger_period_already_closed": {
+    "speak": "यह अवधि पहले ही बंद हो चुकी है।",
+    "show": "Yeh avadhi pehle hi band ho chuki hai."
+  },
+  "ledger_period_unsealed": {
+    "speak": "इस अवधि की किसी बैठक पर मुहर नहीं लगी है। पहले मुहर लगाइए।",
+    "show": "Is avadhi ki kisi baithak par muhar nahi lagi hai. Pehle muhar lagaiye."
+  },
+  "ledger_close_previous_year": {
+    "speak": "पहले पिछला साल बंद कीजिए।",
+    "show": "Pehle pichhla saal band kijiye."
+  },
+  "ledger_closed_period": {
+    "speak": "यह तारीख बंद हिसाब में है, इसमें कुछ नहीं लिखा जा सकता।",
+    "show": "Yeh tareekh band hisaab mein hai, ismein kuchh nahi likha ja sakta."
+  },
+  "ledger_reverse_needs_approval": {
+    "speak": "मुहर लगी बैठक का जमा पदाधिकारियों की मंज़ूरी से ही बदलेगा।",
+    "show": "Muhar lagi baithak ka jama padadhikariyon ki manzoori se hi badlega."
+  },
+  "ledger_day_not_over": {
+    "speak": "आज का दिन अभी ख़त्म नहीं हुआ। कल देखिए।",
+    "show": "Aaj ka din abhi khatm nahi hua. Kal dekhiye."
+  },
+  "ledger_no_fingerprint": {
+    "speak": "उस दिन की छाप अभी नहीं बनी।",
+    "show": "Us din ki chhaap abhi nahi bani."
+  },
+  "ledger_not_in_fingerprint": {
+    "speak": "यह मुहर उस दिन की छाप में नहीं है।",
+    "show": "Yeh muhar us din ki chhaap mein nahi hai."
+  },
+  "ledger_year_not_closed": {
+    "speak": "पहले साल बंद कीजिए, फिर लाभ बँटेगा।",
+    "show": "Pehle saal band kijiye, phir laabh bantega."
+  },
+  "ledger_no_surplus": {
+    "speak": "बाँटने के लिए कोई लाभ नहीं है।",
+    "show": "Baantne ke liye koi laabh nahi hai."
+  },
+  "ledger_share_out_exists": {
+    "speak": "इस साल का लाभ बाँटने का प्रस्ताव पहले से है।",
+    "show": "Is saal ka laabh baantne ka prastaav pehle se hai."
+  },
+  "ledger_share_out_paid_in": {
+    "speak": "लाभ नकद या बचत में ही दिया जा सकता है।",
+    "show": "Laabh nakad ya bachat mein hi diya ja sakta hai."
+  },
+  "ledger_share_out_changed": {
+    "speak": "लाभ की रकम बदल गई है। प्रस्ताव फिर से बनाइए।",
+    "show": "Laabh ki rakam badal gayi hai. Prastaav phir se banaiye."
+  },
+  "ledger_not_enough_cash": {
+    "speak": "बक्से में {amount} रुपये नहीं हैं।",
+    "show": "Bakse mein {amount} nahi hain."
+  },
+  "ledger_settlement_not_due": {
+    "speak": "इनका अंतिम हिसाब बाकी नहीं है।",
+    "show": "Inka antim hisaab baaki nahi hai."
+  },
+  "ledger_settlement_exists": {
+    "speak": "इनके अंतिम हिसाब का प्रस्ताव पहले से है।",
+    "show": "Inke antim hisaab ka prastaav pehle se hai."
+  },
+  "ledger_settlement_owes": {
+    "speak": "{name} जी को पहले {amount} रुपये चुकाने हैं।",
+    "show": "{name} ji ko pehle {amount} chukaane hain."
+  },
+  "ledger_settlement_changed": {
+    "speak": "हिसाब बदल गया है। अंतिम हिसाब फिर से बनाइए।",
+    "show": "Hisaab badal gaya hai. Antim hisaab phir se banaiye."
+  },
+  "loan_unknown": {
+    "speak": "यह कर्ज़ नहीं मिला।",
+    "show": "Yeh karz nahi mila."
+  },
+  "loan_written_off": {
+    "speak": "यह कर्ज़ माफ़ हो चुका है।",
+    "show": "Yeh karz maaf ho chuka hai."
+  },
+  "loan_not_repaid": {
+    "speak": "यह कर्ज़ अभी पूरा नहीं चुका है।",
+    "show": "Yeh karz abhi poora nahi chuka hai."
+  },
+  "loan_purpose_needed": {
+    "speak": "कर्ज़ किस काम के लिए है, बताइए।",
+    "show": "Karz kis kaam ke liye hai, bataiye."
+  },
+  "loan_category": {
+    "speak": "कर्ज़ का प्रकार समझ नहीं आया।",
+    "show": "Karz ka prakaar samajh nahi aaya."
+  },
+  "loan_period_too_long": {
+    "speak": "इतने लंबे समय का कर्ज़ नियम में नहीं है।",
+    "show": "Itne lambe samay ka karz niyam mein nahi hai."
+  },
+  "loan_validity_past": {
+    "speak": "आवेदन की आख़िरी तारीख़ बीत चुकी है।",
+    "show": "Aavedan ki aakhiri taareekh beet chuki hai."
+  },
+  "loan_request_unknown": {
+    "speak": "यह कर्ज़ का आवेदन नहीं मिला।",
+    "show": "Yeh karz ka aavedan nahi mila."
+  },
+  "loan_request_readback": {
+    "speak": "{name} जी, {amount} रुपये का कर्ज़, {months} महीने के लिए, {purpose} के लिए।",
+    "show": "{name} ji, {amount} ka karz, {months} mahine ke liye, {purpose} ke liye."
+  },
+  "loan_request_not_draft": {
+    "speak": "यह आवेदन पहले ही तय हो चुका है।",
+    "show": "Yeh aavedan pehle hi tay ho chuka hai."
+  },
+  "loan_check_months": {
+    "speak": "समूह में {months} महीने से हैं।",
+    "show": "Samooh mein {months} mahine se hain."
+  },
+  "loan_check_months_unknown": {
+    "speak": "समूह में कब से हैं, यह दर्ज नहीं है।",
+    "show": "Samooh mein kab se hain, yeh darj nahi hai."
+  },
+  "loan_check_attendance": {
+    "speak": "पिछले साल {held} बैठकों में से {present} में आईं।",
+    "show": "Pichhle saal {held} baithakon mein se {present} mein aayin."
+  },
+  "loan_check_savings": {
+    "speak": "बचत {amount} रुपये है।",
+    "show": "Bachat {amount} hai."
+  },
+  "loan_check_overdue": {
+    "speak": "{amount} रुपये की किस्त {days} दिन से बाकी है।",
+    "show": "{amount} ki kisht {days} din se baaki hai."
+  },
+  "loan_check_no_overdue": {
+    "speak": "कोई किस्त बाकी नहीं है।",
+    "show": "Koi kisht baaki nahi hai."
+  },
+  "loan_check_fund": {
+    "speak": "समूह के पास अभी {fund} रुपये हैं।",
+    "show": "Samooh ke paas abhi {fund} hain."
+  },
+  "loan_check_limit": {
+    "speak": "नियम से सबसे ज़्यादा {limit} रुपये का कर्ज़ मिल सकता है।",
+    "show": "Niyam se sabse zyada {limit} ka karz mil sakta hai."
+  },
+  "loan_check_no_limit": {
+    "speak": "नियम में कर्ज़ की कोई सीमा नहीं है।",
+    "show": "Niyam mein karz ki koi seema nahi hai."
+  },
+  "loan_check_capacity_unknown": {
+    "speak": "चुकाने की क्षमता अभी नहीं जाँची गई, आमदनी की डायरी अभी नहीं है।",
+    "show": "Chukaane ki kshamta abhi nahi jaanchi gayi, aamdani ki diary abhi nahi hai."
+  },
+  "loan_request_not_open": {
+    "speak": "यह आवेदन अब खुला नहीं है।",
+    "show": "Yeh aavedan ab khula nahi hai."
+  },
+  "loan_request_lapsed": {
+    "speak": "आवेदन की तारीख़ बीत गई, यह आवेदन ख़त्म हो गया।",
+    "show": "Aavedan ki taareekh beet gayi, yeh aavedan khatm ho gaya."
+  },
+  "loan_needs_appraisal": {
+    "speak": "पहले आवेदन की जाँच कीजिए।",
+    "show": "Pehle aavedan ki jaanch kijiye."
+  },
+  "loan_tally": {
+    "speak": "हाँ और ना की गिनती फ़ैसले से मेल नहीं खाती।",
+    "show": "Haan aur na ki ginti faisle se mel nahi khaati."
+  },
+  "loan_decided_approved": {
+    "speak": "{name} जी का {amount} रुपये का कर्ज़ मंज़ूर: {yes} हाँ, {no} ना।",
+    "show": "{name} ji ka {amount} ka karz manzoor: {yes} haan, {no} na."
+  },
+  "loan_decided_declined": {
+    "speak": "{name} जी का {amount} रुपये का कर्ज़ नामंज़ूर: {yes} हाँ, {no} ना।",
+    "show": "{name} ji ka {amount} ka karz namanzoor: {yes} haan, {no} na."
+  },
+  "loan_terms": {
+    "speak": "कर्ज़ की शर्तें समझ नहीं आईं।",
+    "show": "Karz ki sharten samajh nahi aayin."
+  },
+  "loan_not_approved": {
+    "speak": "यह कर्ज़ अभी समूह ने मंज़ूर नहीं किया है।",
+    "show": "Yeh karz abhi samooh ne manzoor nahi kiya hai."
+  },
+  "loan_request_changed": {
+    "speak": "आवेदन बदल गया है। प्रस्ताव फिर से बनाइए।",
+    "show": "Aavedan badal gaya hai. Prastaav phir se banaiye."
+  },
+  "loan_not_active": {
+    "speak": "इस कर्ज़ में कुछ बाकी नहीं है।",
+    "show": "Is karz mein kuch baaki nahi hai."
+  },
+  "loan_changed": {
+    "speak": "कर्ज़ का हिसाब बदल गया है। प्रस्ताव फिर से बनाइए।",
+    "show": "Karz ka hisaab badal gaya hai. Prastaav phir se banaiye."
+  },
+  "proposal_loan_reschedule": {
+    "speak": "{name} जी के बाकी {amount} रुपये के कर्ज़ की नई किस्तें, {months} महीने में।",
+    "show": "{name} ji ke baaki {amount} ke karz ki nayi kishten, {months} mahine mein."
+  },
+  "proposal_loan_write_off": {
+    "speak": "{name} जी का बाकी {amount} रुपये का कर्ज़ माफ़ करना।",
+    "show": "{name} ji ka baaki {amount} ka karz maaf karna."
+  },
+  "proposal_group_loan_repayment": {
+    "speak": "{institution} को {amount} रुपये लौटाना, जिसमें ब्याज {interest} रुपये।",
+    "show": "{institution} ko {amount} lautana, jismein byaaj {interest}."
+  },
+  "why_loan_reschedule": {
+    "speak": "कर्ज़ की किस्तें बदलने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Karz ki kishten badalne ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "why_loan_write_off": {
+    "speak": "कर्ज़ माफ़ करने के लिए समूह का प्रस्ताव और {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Karz maaf karne ke liye samooh ka prastaav aur {count} padadhikari ki manzoori chahiye."
+  },
+  "why_group_loan_repayment": {
+    "speak": "समूह का कर्ज़ लौटाने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Samooh ka karz lautane ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "group_loan_unknown": {
+    "speak": "समूह का यह कर्ज़ नहीं मिला।",
+    "show": "Samooh ka yeh karz nahi mila."
+  },
+  "group_loan_cc_limit": {
+    "speak": "यह कैश क्रेडिट की सीमा से ज़्यादा है।",
+    "show": "Yeh cash credit ki seema se zyada hai."
+  },
+  "group_loan_readback": {
+    "speak": "{institution} से {amount} रुपये का कर्ज़, सालाना {rate} प्रतिशत ब्याज, {months} महीने के लिए।",
+    "show": "{institution} se {amount} ka karz, saalana {rate} pratishat byaaj, {months} mahine ke liye."
+  },
+  "group_loan_too_much": {
+    "speak": "इतना कर्ज़ बाकी नहीं है।",
+    "show": "Itna karz baaki nahi hai."
+  },
+  "group_loan_not_active": {
+    "speak": "समूह का यह कर्ज़ चालू नहीं है।",
+    "show": "Samooh ka yeh karz chaalu nahi hai."
+  },
+  "group_loan_not_cc": {
+    "speak": "यह कैश क्रेडिट नहीं है।",
+    "show": "Yeh cash credit nahi hai."
+  },
+  "subvention_note": {
+    "speak": "यह अनुमान है। असली रकम बैंक और मिशन तय करेंगे।",
+    "show": "Yeh anumaan hai. Asli rakam bank aur mission tay karenge."
+  },
+  "bylaws_loan_period": {
+    "speak": "कर्ज़ की अवधि एक से एक सौ बीस महीने हो, और छूट उससे कम हो।",
+    "show": "Karz ki avadhi 1 se 120 mahine ho, aur chhoot usse kam ho."
+  },
+  "agenda_loan_request": {
+    "speak": "{name} जी का {amount} रुपये के कर्ज़ का आवेदन, {purpose} के लिए, फ़ैसले के लिए।",
+    "show": "{name} ji ka {amount} ke karz ka aavedan, {purpose} ke liye, faisle ke liye."
+  },
+  "approval_needs_consent": {
+    "speak": "पहले सदस्य को खुद हाँ कहना है।",
+    "show": "Pehle sadasya ko khud haan kehna hai."
+  },
+  "approval_reject_reason": {
+    "speak": "मना करने का कारण बताइए, समूह को सुनाया जाएगा।",
+    "show": "Mana karne ka kaaran bataiye, samooh ko sunaya jayega."
+  },
+  "approval_waiting_consent": {
+    "speak": "{name} जी की अपनी हाँ का इंतज़ार है।",
+    "show": "{name} ji ki apni haan ka intezaar hai."
+  },
+  "approval_why_bylaws": {
+    "speak": "समूह के नियम में {amount} रुपये या उससे बड़ा लोन बड़ा माना गया है।",
+    "show": "Samooh ke niyam mein {amount} ya usse bada loan bada maana gaya hai."
+  },
+  "approval_why_default_limit": {
+    "speak": "{amount} रुपये या उससे बड़ा लोन बड़ा माना जाता है।",
+    "show": "{amount} ya usse bada loan bada maana jaata hai."
+  },
+  "approval_why_consent": {
+    "speak": "{name} जी को भी खुद हाँ कहना है, क्योंकि पैसा उनका है।",
+    "show": "{name} ji ko bhi khud haan kehna hai, kyunki paisa unka hai."
+  },
+  "approval_why_resolution": {
+    "speak": "इसके लिए समूह का प्रस्ताव भी चाहिए।",
+    "show": "Iske liye samooh ka prastaav bhi chahiye."
+  },
+  "bank_upi_group_only": {
+    "speak": "UPI पता सिर्फ़ समूह के खाते का होता है।",
+    "show": "UPI pata sirf samooh ke khaate ka hota hai."
+  },
+  "bank_upi_address_bad": {
+    "speak": "यह UPI पता सही नहीं लगता। जैसे: samooh@bank",
+    "show": "Yeh UPI pata sahi nahi lagta. Jaise: samooh@bank"
+  },
+  "bank_tx_kind": {
+    "speak": "बैंक का यह काम नहीं पहचाना: जमा, निकासी, ट्रांसफ़र, शुल्क या ब्याज बोलिए।",
+    "show": "Bank ka yeh kaam nahi pehchaana: jama, nikaasi, transfer, shulk ya byaaj boliye."
+  },
+  "bank_tx_future": {
+    "speak": "आगे की तारीख़ नहीं चलेगी।",
+    "show": "Aage ki taareekh nahi chalegi."
+  },
+  "bank_tx_transfer_to": {
+    "speak": "पैसा समूह के किस दूसरे खाते में जाना है, बताइए।",
+    "show": "Paisa samooh ke kis doosre khaate mein jaana hai, bataiye."
+  },
+  "bank_tx_unknown": {
+    "speak": "बैंक का यह लेन-देन नहीं मिला।",
+    "show": "Bank ka yeh len-den nahi mila."
+  },
+  "bank_tx_deposit": {
+    "speak": "{amount} रुपये नकद, खाते {account} में जमा।",
+    "show": "{amount} nakad, khaate {account} mein jama."
+  },
+  "bank_tx_withdrawal": {
+    "speak": "खाते {account} से {amount} रुपये नकद निकाले।",
+    "show": "Khaate {account} se {amount} nakad nikaale."
+  },
+  "bank_tx_transfer": {
+    "speak": "खाते {account} से {amount} रुपये खाते {to} में भेजे।",
+    "show": "Khaate {account} se {amount} khaate {to} mein bheje."
+  },
+  "bank_tx_charge": {
+    "speak": "बैंक ने खाते {account} से {amount} रुपये शुल्क काटा।",
+    "show": "Bank ne khaate {account} se {amount} shulk kaata."
+  },
+  "bank_tx_interest": {
+    "speak": "बैंक ने खाते {account} में {amount} रुपये ब्याज दिया।",
+    "show": "Bank ne khaate {account} mein {amount} byaaj diya."
+  },
+  "bank_photo_type": {
+    "speak": "पासबुक की फ़ोटो JPG, PNG या WEBP में भेजिए।",
+    "show": "Passbook ki photo JPG, PNG ya WEBP mein bhejiye."
+  },
+  "bank_photo_size": {
+    "speak": "फ़ोटो बहुत बड़ी या खाली है। फिर से खींचिए।",
+    "show": "Photo bahut badi ya khaali hai. Phir se kheenchiye."
+  },
+  "bank_ocr_not_running": {
+    "speak": "पासबुक पढ़ने वाला सर्वर अभी नहीं चल रहा।",
+    "show": "Passbook padhne wala server abhi nahi chal raha."
+  },
+  "bank_ocr_failed": {
+    "speak": "पासबुक अभी पढ़ी नहीं जा सकी। थोड़ी देर बाद कोशिश करें।",
+    "show": "Passbook abhi padhi nahi ja saki. Thodi der baad koshish karein."
+  },
+  "bank_nothing_read": {
+    "speak": "पासबुक में कोई तारीख़ और रकम नहीं मिली। साफ़ फ़ोटो खींचिए।",
+    "show": "Passbook mein koi taareekh aur rakam nahi mili. Saaf photo kheenchiye."
+  },
+  "bank_row_in": {
+    "speak": "{date} को खाते में {amount} रुपये आए।",
+    "show": "{date} ko khaate mein {amount} aaye."
+  },
+  "bank_row_out": {
+    "speak": "{date} को खाते से {amount} रुपये गए।",
+    "show": "{date} ko khaate se {amount} gaye."
+  },
+  "bank_row_which": {
+    "speak": "{date} को {amount} रुपये। पैसा आया या गया?",
+    "show": "{date} ko {amount}. Paisa aaya ya gaya?"
+  },
+  "bank_row_paise": {
+    "speak": "पैसे पूरे रुपये में गिने।",
+    "show": "Paise poore rupaye mein gine."
+  },
+  "bank_row_direction": {
+    "speak": "बताइए, पैसा खाते में आया या खाते से गया।",
+    "show": "Bataiye, paisa khaate mein aaya ya khaate se gaya."
+  },
+  "bank_file_size": {
+    "speak": "फ़ाइल बहुत बड़ी है। एक बार में दो MB तक भेजिए।",
+    "show": "File bahut badi hai. Ek baar mein do MB tak bhejiye."
+  },
+  "bank_file_unreadable": {
+    "speak": "इस फ़ाइल में बैंक की तारीख़ और रकम के कॉलम नहीं मिले।",
+    "show": "Is file mein bank ki taareekh aur rakam ke column nahi mile."
+  },
+  "bank_statement_added": {
+    "speak": "{added} नई पंक्तियाँ जुड़ीं, {skipped} पहले से थीं।",
+    "show": "{added} nayi panktiyan judin, {skipped} pehle se thin."
+  },
+  "bank_task_done": {
+    "speak": "यह काम पहले ही पूरा हो चुका है।",
+    "show": "Yeh kaam pehle hi poora ho chuka hai."
+  },
+  "bank_task_note": {
+    "speak": "क्या मिला, एक-दो शब्दों में बताइए।",
+    "show": "Kya mila, ek-do shabdon mein bataiye."
+  },
+  "bank_balance_whole": {
+    "speak": "बैंक की रकम पूरे रुपये में बताइए।",
+    "show": "Bank ki rakam poore rupaye mein bataiye."
+  },
+  "bank_balance_agrees": {
+    "speak": "बैंक और हिसाब दोनों में {books} रुपये। सब ठीक है।",
+    "show": "Bank aur hisaab dono mein {books}. Sab theek hai."
+  },
+  "bank_balance_more": {
+    "speak": "बैंक में हिसाब से {difference} रुपये ज़्यादा हैं। खजांची जाँच करेंगी।",
+    "show": "Bank mein hisaab se {difference} zyaada hain. Khajanchi jaanch karengi."
+  },
+  "bank_balance_less": {
+    "speak": "बैंक में हिसाब से {difference} रुपये कम हैं। खजांची जाँच करेंगी।",
+    "show": "Bank mein hisaab se {difference} kam hain. Khajanchi jaanch karengi."
+  },
+  "bank_reconciled": {
+    "speak": "{matched} पंक्तियाँ हिसाब से मिल गईं, {unmatched} नहीं मिलीं।",
+    "show": "{matched} panktiyan hisaab se mil gayin, {unmatched} nahi milin."
+  },
+  "bank_upi_purpose": {
+    "speak": "UPI से बचत या किस्त ही ली जाती है।",
+    "show": "UPI se bachat ya kisht hi li jaati hai."
+  },
+  "bank_upi_none": {
+    "speak": "इस खाते का UPI पता नहीं है। बैंक से पूछकर जोड़िए।",
+    "show": "Is khaate ka UPI pata nahi hai. Bank se poochhkar jodiye."
+  },
+  "bank_upi_no_loan": {
+    "speak": "इनके नाम कोई कर्ज़ नहीं है।",
+    "show": "Inke naam koi karz nahi hai."
+  },
+  "bank_upi_credit_unknown": {
+    "speak": "इस नंबर का कोई जमा बैंक की पंक्तियों में नहीं मिला।",
+    "show": "Is number ka koi jama bank ki panktiyon mein nahi mila."
+  },
+  "bank_upi_no_request": {
+    "speak": "इतनी रकम की कोई UPI माँग खुली नहीं है।",
+    "show": "Itni rakam ki koi UPI maang khuli nahi hai."
+  },
+  "bank_upi_ambiguous": {
+    "speak": "इतनी रकम की कई माँगें खुली हैं। सदस्य का नाम बताइए।",
+    "show": "Itni rakam ki kai maangen khuli hain. Sadasya ka naam bataiye."
+  },
+  "upi_credit_savings": {
+    "speak": "{name} जी के {amount} रुपये UPI से समूह के खाते में आए, बचत में जमा होंगे।",
+    "show": "{name} ji ke {amount} UPI se samooh ke khaate mein aaye, bachat mein jama honge."
+  },
+  "upi_credit_repayment": {
+    "speak": "{name} जी के {amount} रुपये UPI से आए: ब्याज {interest} रुपये, कर्ज़ में {principal} रुपये।",
+    "show": "{name} ji ke {amount} UPI se aaye: byaaj {interest}, karz mein {principal}."
+  },
+  "why_bank_withdrawal": {
+    "speak": "बैंक से पैसा निकालने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Bank se paisa nikaalne ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "amount_above_limit": {
+    "speak": "समूह के नियम में एक बार में {limit} रुपये से बड़ी रकम नहीं ली जाती। रकम फिर से बोलिए।",
+    "show": "Samooh ke niyam mein ek baar mein {limit} se badi rakam nahi li jaati. Rakam phir se boliye."
+  },
+  "why_bank_transfer": {
+    "speak": "बैंक से दूसरे खाते में पैसा भेजने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Bank se doosre khaate mein paisa bhejne ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "meeting_unknown": {
+    "speak": "यह बैठक नहीं मिली।",
+    "show": "Yeh baithak nahi mili."
+  },
+  "lokos_date_ahead": {
+    "speak": "आगे की तारीख़ का हिसाब नहीं बनता। आज या पहले की तारीख़ बताइए।",
+    "show": "Aage ki tareekh ka hisaab nahi banta. Aaj ya pehle ki tareekh bataiye."
+  },
+  "savings_type_compulsory": {
+    "speak": "अनिवार्य बचत",
+    "show": "anivarya bachat"
+  },
+  "savings_type_voluntary": {
+    "speak": "स्वैच्छिक बचत",
+    "show": "swaichhik bachat"
+  },
+  "savings_type_health_savings": {
+    "speak": "स्वास्थ्य बचत",
+    "show": "swasthya bachat"
+  },
+  "savings_type_food_security_savings": {
+    "speak": "खाद्य सुरक्षा बचत",
+    "show": "khadya suraksha bachat"
+  },
+  "savings_type_unknown": {
+    "speak": "इस तरह की बचत से पैसा वापस नहीं हो सकता।",
+    "show": "Is tarah ki bachat se paisa wapas nahi ho sakta."
+  },
+  "proposal_withdrawal_typed": {
+    "speak": "{name} जी की {savings} से {amount} रुपये वापस।",
+    "show": "{name} ji ki {savings} se {amount} wapas."
+  },
+  "action_not_enough_typed_savings": {
+    "speak": "{name} जी की {savings} सिर्फ़ {amount} रुपये है, इससे ज़्यादा वापस नहीं दे सकते।",
+    "show": "{name} ji ki {savings} sirf {amount} hai, isse zyada wapas nahi de sakte."
+  },
+  "idempotency_key_bad": {
+    "speak": "यह अनुरोध पहचान में नहीं आया। ऐप दोबारा भेजेगा।",
+    "show": "Yeh anurodh pehchaan mein nahi aaya. App dobara bhejega."
+  },
+  "idempotency_key_reused": {
+    "speak": "यह पहचान पहले किसी और काम के लिए आ चुकी है।",
+    "show": "Yeh pehchaan pehle kisi aur kaam ke liye aa chuki hai."
+  },
+  "idempotency_in_progress": {
+    "speak": "यह काम अभी चल रहा है। थोड़ी देर में फिर देखिए।",
+    "show": "Yeh kaam abhi chal raha hai. Thodi der mein phir dekhiye."
+  },
+  "sync_batch_too_big": {
+    "speak": "एक बार में बहुत कुछ भेजा गया। ऐप थोड़ा-थोड़ा करके भेजेगा।",
+    "show": "Ek baar mein bahut kuch bheja gaya. App thoda-thoda karke bhejega."
+  },
+  "sync_wrong_device": {
+    "speak": "यह फ़ोन किसी और फ़ोन का हिसाब नहीं भेज सकता।",
+    "show": "Yeh phone kisi aur phone ka hisaab nahi bhej sakta."
+  },
+  "sync_not_in_group": {
+    "speak": "यह फ़ोन इस समूह का नहीं है।",
+    "show": "Yeh phone is samooh ka nahi hai."
+  },
+  "sync_bad_signature": {
+    "speak": "इस फ़ोन की पहचान मेल नहीं खाई। यह हिसाब नहीं लिया गया।",
+    "show": "Is phone ki pehchaan mel nahi khaayi. Yeh hisaab nahi liya gaya."
+  },
+  "sync_bad_hash": {
+    "speak": "भेजते समय हिसाब बदल गया। यह नहीं लिया गया।",
+    "show": "Bhejte samay hisaab badal gaya. Yeh nahi liya gaya."
+  },
+  "sync_bad_body": {
+    "speak": "भेजा गया हिसाब अधूरा या गलत है।",
+    "show": "Bheja gaya hisaab adhoora ya galat hai."
+  },
+  "sync_event_id_reused": {
+    "speak": "यह पहचान पहले किसी और हिसाब के लिए आ चुकी है।",
+    "show": "Yeh pehchaan pehle kisi aur hisaab ke liye aa chuki hai."
+  },
+  "sync_seq_gap": {
+    "speak": "फ़ोन का कुछ हिसाब बीच में छूट गया। पहले वाला हिसाब भेजना होगा।",
+    "show": "Phone ka kuch hisaab beech mein chhoot gaya. Pehle wala hisaab bhejna hoga."
+  },
+  "sync_prev_hash": {
+    "speak": "फ़ोन के हिसाब का क्रम मेल नहीं खाया।",
+    "show": "Phone ke hisaab ka kram mel nahi khaaya."
+  },
+  "sync_after_refused": {
+    "speak": "पिछला हिसाब रुका है, इसलिए यह भी रुका। पहले उसे देखिए।",
+    "show": "Pichhla hisaab ruka hai, isliye yeh bhi ruka. Pehle use dekhiye."
+  },
+  "sync_unknown_type": {
+    "speak": "यह हिसाब ऐप के नए रूप का है। सर्वर अभी इसे नहीं समझता।",
+    "show": "Yeh hisaab app ke naye roop ka hai. Server abhi ise nahi samajhta."
+  },
+  "sync_bad_id": {
+    "speak": "हिसाब की पहचान सही नहीं है।",
+    "show": "Hisaab ki pehchaan sahi nahi hai."
+  },
+  "sync_id_taken": {
+    "speak": "यह पहचान पहले से किसी और चीज़ की है।",
+    "show": "Yeh pehchaan pehle se kisi aur cheez ki hai."
+  },
+  "sync_meeting_unknown": {
+    "speak": "यह बैठक नहीं मिली।",
+    "show": "Yeh baithak nahi mili."
+  },
+  "sync_meeting_mismatch": {
+    "speak": "यह हिसाब किसी और बैठक का है।",
+    "show": "Yeh hisaab kisi aur baithak ka hai."
+  },
+  "sync_meeting_locked": {
+    "speak": "यह बैठक दूसरे फ़ोन पर चल रही है। उसी फ़ोन से लिखिए।",
+    "show": "Yeh baithak doosre phone par chal rahi hai. Usi phone se likhiye."
+  },
+  "sync_meeting_in_progress": {
+    "speak": "एक बैठक पहले से चल रही है।",
+    "show": "Ek baithak pehle se chal rahi hai."
+  },
+  "sync_turn_in_progress": {
+    "speak": "इस सदस्य की बारी पहले से चल रही है।",
+    "show": "Is sadasya ki baari pehle se chal rahi hai."
+  },
+  "sync_wrong_group": {
+    "speak": "यह हिसाब इस समूह का नहीं है।",
+    "show": "Yeh hisaab is samooh ka nahi hai."
+  },
+  "offline_sign_bad": {
+    "speak": "हस्ताक्षर की जानकारी अधूरी है। फिर से QR दिखाकर हस्ताक्षर कराइए।",
+    "show": "Hastakshar ki jaankari adhoori hai. Phir se QR dikhakar hastakshar karaiye."
+  },
+  "offline_sign_future": {
+    "speak": "हस्ताक्षर का समय आगे का है। फ़ोन की घड़ी देखिए।",
+    "show": "Hastakshar ka samay aage ka hai. Phone ki ghadi dekhiye."
+  },
+  "offline_sign_too_old": {
+    "speak": "यह हस्ताक्षर तीन दिन से पुराना है। पदाधिकारी फिर से हस्ताक्षर करें।",
+    "show": "Yeh hastakshar teen din se purana hai. Padadhikari phir se hastakshar karein."
+  },
+  "offline_nonce_used": {
+    "speak": "यह हस्ताक्षर पहले ही इस्तेमाल हो चुका है।",
+    "show": "Yeh hastakshar pehle hi istemaal ho chuka hai."
+  },
+  "offline_sign_subject_unknown": {
+    "speak": "जिस बात पर हस्ताक्षर हुआ, वह सर्वर पर नहीं मिली। पहले वह भेजिए।",
+    "show": "Jis baat par hastakshar hua, woh server par nahi mili. Pehle woh bhejiye."
+  },
+  "enrolment_code_wrong": {
+    "speak": "यह कोड सही नहीं है। अंक फिर से ध्यान से बोलिए।",
+    "show": "Yeh code sahi nahi hai. Ank phir se dhyan se boliye."
+  },
+  "enrolment_used": {
+    "speak": "यह कोड पहले ही इस्तेमाल हो चुका है। नया कोड मांगिए।",
+    "show": "Yeh code pehle hi istemaal ho chuka hai. Naya code maangiye."
+  },
+  "enrolment_expired": {
+    "speak": "यह कोड पुराना हो गया है। नया कोड मांगिए।",
+    "show": "Yeh code purana ho gaya hai. Naya code maangiye."
+  },
+  "enrolment_locked": {
+    "speak": "गलत कोड कई बार आया, इसलिए यह कोड बंद हो गया। नया कोड मांगिए।",
+    "show": "Galat code kai baar aaya, isliye yeh code band ho gaya. Naya code maangiye."
+  },
+  "enrolment_kind_mismatch": {
+    "speak": "यह कोड दूसरे तरह के फ़ोन के लिए बना है।",
+    "show": "Yeh code doosre tarah ke phone ke liye bana hai."
+  },
+  "recheck_amounts_differ": {
+    "speak": "{name} जी की बारी दोबारा देखिए: सर्वर ने उनकी बात में अलग रकम सुनी।",
+    "show": "{name} ji ki baari dobara dekhiye: server ne unki baat mein alag rakam suni."
+  },
+  "recheck_not_understood": {
+    "speak": "{name} जी की बारी दोबारा देखिए: सर्वर उनकी बात से रकम नहीं समझ पाया।",
+    "show": "{name} ji ki baari dobara dekhiye: server unki baat se rakam nahi samajh paaya."
+  },
+  "recheck_none": {
+    "speak": "इस बारी में दोबारा देखने को कुछ नहीं है।",
+    "show": "Is baari mein dobara dekhne ko kuch nahi hai."
+  },
+  "recheck_note_needed": {
+    "speak": "बताइए, जाँच में क्या मिला।",
+    "show": "Bataiye, jaanch mein kya mila."
+  },
+  "trust_period_backwards": {
+    "speak": "शुरू की तारीख आखिरी तारीख के बाद नहीं हो सकती।",
+    "show": "Shuru ki taareekh aakhri taareekh ke baad nahi ho sakti."
+  },
+  "trust_unknown_flag": {
+    "speak": "यह चेतावनी नहीं मिली।",
+    "show": "Yeh chetavni nahi mili."
+  },
+  "trust_flag_cleared": {
+    "speak": "यह चेतावनी पहले ही देखी जा चुकी है।",
+    "show": "Yeh chetavni pehle hi dekhi ja chuki hai."
+  },
+  "trust_note_needed": {
+    "speak": "बताइए, जाँच में क्या मिला।",
+    "show": "Bataiye, jaanch mein kya mila."
+  },
+  "trust_flag_noted": {
+    "speak": "ठीक है, जाँच की बात लिख ली गई।",
+    "show": "Theek hai, jaanch ki baat likh li gayi."
+  },
+  "trust_flag_cash_short": {
+    "speak": "बैठक नंबर {number} में गिनी गई नकद हिसाब से {amount} रुपये कम थी।",
+    "show": "Baithak number {number} mein gini gayi nakad hisaab se {amount} kam thi."
+  },
+  "trust_flag_cash_over": {
+    "speak": "बैठक नंबर {number} में गिनी गई नकद हिसाब से {amount} रुपये ज़्यादा थी।",
+    "show": "Baithak number {number} mein gini gayi nakad hisaab se {amount} zyada thi."
+  },
+  "trust_flag_many_corrections": {
+    "speak": "बैठक नंबर {number} की {count} एंट्री बाद में सुधारी गईं।",
+    "show": "Baithak number {number} ki {count} entry baad mein sudhaari gayin."
+  },
+  "trust_flag_same_amounts": {
+    "speak": "बैठक नंबर {number} में लगातार {count} दीदियों के नाम एक जैसी रकम, {amount} रुपये, लिखी गई।",
+    "show": "Baithak number {number} mein lagaataar {count} didiyon ke naam ek jaisi rakam, {amount}, likhi gayi."
+  },
+  "trust_flag_absent_paid": {
+    "speak": "बैठक नंबर {number} में {name} जी गैरहाज़िर थीं, फिर भी उनके नाम पैसा जमा हुआ और कोई लाने वाला दर्ज नहीं है।",
+    "show": "Baithak number {number} mein {name} ji gairhaazir thin, phir bhi unke naam paisa jama hua aur koi laane wala darj nahi hai."
+  },
+  "trust_flag_office_bearer_loan": {
+    "speak": "{name} जी पदाधिकारी हैं और उन्हें {amount} रुपये का लोन मिला, जो नियम की सीमा {limit} रुपये से बड़ा है।",
+    "show": "{name} ji padadhikari hain aur unhe {amount} ka loan mila, jo niyam ki seema {limit} se bada hai."
+  },
+  "trust_flag_phone_refused": {
+    "speak": "समूह के एक फ़ोन की {count} एंट्री सर्वर ने नहीं मानीं। बुककीपर देखें।",
+    "show": "Samooh ke ek phone ki {count} entry server ne nahi maanin. Bookkeeper dekhein."
+  },
+  "trust_flag_phone_silent": {
+    "speak": "समूह का फ़ोन {days} दिन से सर्वर से नहीं जुड़ा।",
+    "show": "Samooh ka phone {days} din se server se nahi juda."
+  },
+  "trust_flag_books_broken": {
+    "speak": "रात की जाँच में हिसाब में गड़बड़ी मिली। अभी हिसाब जाँचिए बटन दबाइए।",
+    "show": "Raat ki jaanch mein hisaab mein gadbadi mili. Abhi Hisaab jaanchiye button dabaiye."
+  },
+  "dispute_words_needed": {
+    "speak": "बताइए, हिसाब में क्या गलत लगा।",
+    "show": "Bataiye, hisaab mein kya galat laga."
+  },
+  "dispute_not_hers": {
+    "speak": "यह एंट्री इन दीदी की नहीं है।",
+    "show": "Yeh entry in didi ki nahi hai."
+  },
+  "dispute_opened": {
+    "speak": "{name} जी की शिकायत दर्ज हो गई। बैठक में सबके सामने इसका फ़ैसला होगा।",
+    "show": "{name} ji ki shikayat darj ho gayi. Baithak mein sabke saamne iska faisla hoga."
+  },
+  "dispute_unknown": {
+    "speak": "यह शिकायत नहीं मिली।",
+    "show": "Yeh shikayat nahi mili."
+  },
+  "dispute_settled": {
+    "speak": "इस शिकायत का फ़ैसला हो चुका है।",
+    "show": "Is shikayat ka faisla ho chuka hai."
+  },
+  "dispute_decision_unknown": {
+    "speak": "फ़ैसला सुधार या समझाना ही हो सकता है।",
+    "show": "Faisla sudhaar ya samjhaana hi ho sakta hai."
+  },
+  "dispute_reason_needed": {
+    "speak": "समूह का फ़ैसला और उसका कारण बोलिए।",
+    "show": "Samooh ka faisla aur uska kaaran boliye."
+  },
+  "dispute_needs_meeting": {
+    "speak": "शिकायत का फ़ैसला बैठक में सबके सामने होता है। पहले बैठक खोलिए।",
+    "show": "Shikayat ka faisla baithak mein sabke saamne hota hai. Pehle baithak kholiye."
+  },
+  "dispute_entry_needed": {
+    "speak": "सुधार के लिए पहले वह एंट्री चुनिए जिसमें गलती है।",
+    "show": "Sudhaar ke liye pehle woh entry chuniye jismein galti hai."
+  },
+  "dispute_correcting": {
+    "speak": "{name} जी की शिकायत सही निकली। एंट्री सुधारने के लिए दो पदाधिकारियों की मंज़ूरी चाहिए।",
+    "show": "{name} ji ki shikayat sahi nikli. Entry sudhaarne ke liye do padadhikariyon ki manzoori chahiye."
+  },
+  "dispute_explained": {
+    "speak": "{name} जी की शिकायत पर समूह का फ़ैसला: {reason}। हिसाब जैसा है वैसा रहेगा।",
+    "show": "{name} ji ki shikayat par samooh ka faisla: {reason}. Hisaab jaisa hai waisa rahega."
+  },
+  "data_request_words_needed": {
+    "speak": "बताइए, आप अपनी जानकारी के बारे में क्या चाहती हैं।",
+    "show": "Bataiye, aap apni jaankari ke baare mein kya chahti hain."
+  },
+  "data_request_not_yes": {
+    "speak": "साफ़ हाँ नहीं सुनाई दिया, इसलिए कुछ नहीं बदला।",
+    "show": "Saaf haan nahi sunai diya, isliye kuch nahi badla."
+  },
+  "data_request_fields": {
+    "speak": "यह जानकारी इस तरह नहीं बदली जा सकती।",
+    "show": "Yeh jaankari is tarah nahi badli ja sakti."
+  },
+  "data_request_unknown": {
+    "speak": "ऐसा अनुरोध नहीं होता। देखना, सुधारना, नॉमिनी या मिटाना चुनिए।",
+    "show": "Aisa anurodh nahi hota. Dekhna, sudhaarna, nominee ya mitaana chuniye."
+  },
+  "data_member_erased": {
+    "speak": "इन दीदी की निजी जानकारी पहले ही मिटाई जा चुकी है।",
+    "show": "In didi ki niji jaankari pehle hi mitaai ja chuki hai."
+  },
+  "data_access_ready": {
+    "speak": "{name} जी, आपके बारे में रखी गई पूरी जानकारी तैयार है।",
+    "show": "{name} ji, aapke baare mein rakhi gayi poori jaankari taiyaar hai."
+  },
+  "data_corrected": {
+    "speak": "{name} जी की जानकारी ठीक कर दी गई।",
+    "show": "{name} ji ki jaankari theek kar di gayi."
+  },
+  "data_nominee_needed": {
+    "speak": "नॉमिनी का नाम बोलिए।",
+    "show": "Nominee ka naam boliye."
+  },
+  "data_nominee_set": {
+    "speak": "{name} जी के नॉमिनी अब {nominee} हैं।",
+    "show": "{name} ji ke nominee ab {nominee} hain."
+  },
+  "data_erasure_not_yet": {
+    "speak": "निजी जानकारी तभी मिटती है जब दीदी समूह छोड़ दें और उनका पूरा हिसाब हो जाए।",
+    "show": "Niji jaankari tabhi mitti hai jab didi samooh chhod dein aur unka poora hisaab ho jaaye."
+  },
+  "data_erasure_waiting": {
+    "speak": "जानकारी मिटाने का अनुरोध पहले से मंज़ूरी के लिए रुका है।",
+    "show": "Jaankari mitaane ka anurodh pehle se manzoori ke liye ruka hai."
+  },
+  "data_erasure_proposed": {
+    "speak": "{name} जी की निजी जानकारी मिटाने के लिए दो पदाधिकारियों की मंज़ूरी चाहिए। पैसों का हिसाब रहेगा।",
+    "show": "{name} ji ki niji jaankari mitaane ke liye do padadhikariyon ki manzoori chahiye. Paison ka hisaab rahega."
+  },
+  "proposal_data_erasure": {
+    "speak": "{name} जी की निजी जानकारी हमेशा के लिए मिटाई जाएगी: नाम, फ़ोन, पहचान, नॉमिनी और उनकी बोली गई बातें। पैसों का हिसाब रहेगा।",
+    "show": "{name} ji ki niji jaankari hamesha ke liye mitaai jaayegi: naam, phone, pehchaan, nominee aur unki boli gayi baatein. Paison ka hisaab rahega."
+  },
+  "why_data_erasure": {
+    "speak": "किसी की निजी जानकारी हमेशा के लिए मिटाने के लिए {count} पदाधिकारी की मंज़ूरी चाहिए।",
+    "show": "Kisi ki niji jaankari hamesha ke liye mitaane ke liye {count} padadhikari ki manzoori chahiye."
+  },
+  "incident_kind_unknown": {
+    "speak": "ऐसी घटना की किस्म नहीं होती।",
+    "show": "Aisi ghatna ki kism nahi hoti."
+  },
+  "incident_summary_needed": {
+    "speak": "बताइए, क्या हुआ।",
+    "show": "Bataiye, kya hua."
+  },
+  "incident_time_needs_zone": {
+    "speak": "समय के साथ उसका टाइम ज़ोन भी लिखिए।",
+    "show": "Samay ke saath uska time zone bhi likhiye."
+  },
+  "incident_unknown": {
+    "speak": "यह घटना नहीं मिली।",
+    "show": "Yeh ghatna nahi mili."
+  },
+  "incident_closed": {
+    "speak": "यह घटना बंद हो चुकी है।",
+    "show": "Yeh ghatna band ho chuki hai."
+  },
+  "incident_step_unknown": {
+    "speak": "इस घटना में ऐसा कोई कदम नहीं है।",
+    "show": "Is ghatna mein aisa koi kadam nahi hai."
+  },
+  "incident_steps_open": {
+    "speak": "सारे कदम पूरे होने से पहले घटना बंद नहीं हो सकती।",
+    "show": "Saare kadam poore hone se pehle ghatna band nahi ho sakti."
+  },
+  "incident_member_notice": {
+    "speak": "दीदी, लेखा सखी में एक सुरक्षा गड़बड़ी हुई है, जिसमें आपकी जानकारी भी हो सकती है। हम इसे ठीक कर रहे हैं। कोई भी आपसे पिन, ओटीपी या उंगली का निशान माँगे तो न दें। कोई सवाल हो तो {contact} से बात करें।",
+    "show": "Didi, Lekha Sakhi mein ek suraksha gadbadi hui hai, jismein aapki jaankari bhi ho sakti hai. Hum ise theek kar rahe hain. Koi bhi aapse PIN, OTP ya ungli ka nishaan maange to na dein. Koi sawaal ho to {contact} se baat karein."
+  },
+  "me_savings_compulsory": {
+    "speak": "ज़रूरी बचत {amount} रुपये।",
+    "show": "Zaroori bachat {amount}."
+  },
+  "me_savings_voluntary": {
+    "speak": "अपनी मर्ज़ी की बचत {amount} रुपये।",
+    "show": "Marzi ki bachat {amount}."
+  },
+  "me_interest_due": {
+    "speak": "ब्याज बाकी {amount} रुपये।",
+    "show": "Byaaj baaki {amount}."
+  },
+  "me_fines_due": {
+    "speak": "जुर्माना बाकी {amount} रुपये।",
+    "show": "Jurmaana baaki {amount}."
+  },
+  "me_dividend": {
+    "speak": "आपका लाभांश {amount} रुपये।",
+    "show": "Aapka laabhaansh {amount}."
+  },
+  "me_loan_left": {
+    "speak": "इस लोन में {amount} रुपये बाकी हैं।",
+    "show": "Is loan mein {amount} baaki hai."
+  },
+  "me_next_instalment": {
+    "speak": "अगली किस्त {date} को, {amount} रुपये।",
+    "show": "Agli kisht {date} ko, {amount}."
+  },
+  "me_no_instalment": {
+    "speak": "इस लोन की कोई किस्त बाकी नहीं।",
+    "show": "Is loan ki koi kisht baaki nahi."
+  },
+  "me_late": {
+    "speak": "{days} दिन देर, {amount} रुपये बकाया।",
+    "show": "{days} din der, {amount} bakaaya."
+  },
+  "me_help_khata": {
+    "speak": "यह आपका खाता है। किसी भी रकम को छूइए, वह सिर्फ़ आपको सुनाई जाएगी।",
+    "show": "Yeh aapka khata hai. Kisi bhi rakam ko chhuiye, woh sirf aapko sunaayi jaayegi."
+  },
+  "me_help_loan": {
+    "speak": "यह आपके लोन हैं: कितना बाकी है, और अगली किस्त कब है। नया लोन चाहिए तो लोन माँगिए दबाइए।",
+    "show": "Yeh aapke loan hain: kitna baaki hai, aur agli kisht kab hai. Naya loan chahiye to Loan maangiye dabaiye."
+  },
+  "me_loan_ask_haan": {
+    "speak": "अगर यह सही है तो हाँ बोलिए, नहीं तो ना बोलिए।",
+    "show": "Agar yeh sahi hai to haan boliye, nahin to na boliye."
+  },
+  "me_loan_ask_sent": {
+    "speak": "आपकी अर्ज़ी समूह को भेज दी। अगली बैठक में समूह फ़ैसला करेगा।",
+    "show": "Aapki arzi samooh ko bhej di. Agli baithak mein samooh faisla karega."
+  },
+  "me_loan_ask_dropped": {
+    "speak": "ठीक है, अर्ज़ी नहीं भेजी।",
+    "show": "Theek hai, arzi nahin bheji."
+  },
+  "me_help_approvals": {
+    "speak": "ये प्रस्ताव आपकी मंज़ूरी के लिए हैं। पहले सुनिए, फिर हाँ या नहीं कहिए और अंगूठा लगाइए।",
+    "show": "Ye prastaav aapki manzoori ke liye hain. Pehle suniye, phir haan ya nahi kahiye aur angootha lagaiye."
+  },
+  "me_help_privacy": {
+    "speak": "यहाँ देखिए आपकी कौन सी जानकारी किस काम के लिए ली जाती है। आप कोई भी अनुमति वापस ले सकती हैं।",
+    "show": "Yahaan dekhiye aapki kaun si jaankaari kis kaam ke liye li jaati hai. Aap koi bhi anumati wapas le sakti hain."
+  },
+  "me_nothing_to_approve": {
+    "speak": "अभी आपकी मंज़ूरी के लिए कोई प्रस्ताव नहीं है।",
+    "show": "Abhi aapki manzoori ke liye koi prastaav nahi hai."
+  },
+  "me_offline": {
+    "speak": "इंटरनेट नहीं है। जो आख़िरी बार मिला था वही दिखा रहे हैं।",
+    "show": "Internet nahi hai. Jo aakhri baar mila tha wahi dikha rahe hain."
+  },
+  "me_loan_opening": {
+    "speak": "पुराने हिसाब का लोन: {amount} रुपये बाकी। इसकी किस्तें अभी ऐप में नहीं हैं।",
+    "show": "Purane hisaab ka loan: {amount} baaki. Iski kishtein abhi app mein nahi hain."
+  },
+  "me_add_passkey": {
+    "speak": "मंज़ूरी देने के लिए पहले इस फ़ोन पर अपना अंगूठा जोड़िए।",
+    "show": "Manzoori dene ke liye pehle is phone par apna angootha jodiye."
+  },
+  "_notify_about": "notify: WhatsApp receipts and reminders (amounts as digits: a message is read, not heard) and the balance phone call (words, for the voice).",
+  "notify_receipt": {
+    "speak": "लेखा सखी: आज की बैठक में आपका {amounts} जमा हुआ।",
+    "show": "Lekha Sakhi: aaj ki baithak mein aapka {amounts} jama hua."
+  },
+  "notify_part_savings": {
+    "speak": "बचत {amount}",
+    "show": "bachat {amount}"
+  },
+  "notify_part_repayment": {
+    "speak": "किस्त {amount}",
+    "show": "kisht {amount}"
+  },
+  "notify_part_fine": {
+    "speak": "जुर्माना {amount}",
+    "show": "jurmana {amount}"
+  },
+  "notify_receipt_total": {
+    "speak": "कुल {amount}।",
+    "show": "Kul {amount}."
+  },
+  "notify_reminder": {
+    "speak": "लेखा सखी: कल {date} को {group} की बैठक है। समय पर आइए।",
+    "show": "Lekha Sakhi: kal {date} ko {group} ki baithak hai. Samay par aaiye."
+  },
+  "notify_call": {
+    "speak": "नमस्ते, मैं लेखा सखी बोल रही हूँ। आपकी कुल बचत {savings} रुपये है। आपका बाकी लोन {loan} रुपये है।",
+    "show": "Namaste, main Lekha Sakhi bol rahi hoon. Aapki kul bachat {savings} hai. Aapka baaki loan {loan} hai."
+  },
+  "notify_call_no_loan": {
+    "speak": "नमस्ते, मैं लेखा सखी बोल रही हूँ। आपकी कुल बचत {savings} रुपये है।",
+    "show": "Namaste, main Lekha Sakhi bol rahi hoon. Aapki kul bachat {savings} hai."
+  },
+  "notify_calls_not_set": {
+    "speak": "फ़ोन कॉल की सेवा अभी चालू नहीं है।",
+    "show": "Phone call ki seva abhi chalu nahin hai."
+  },
+  "notify_no_phone": {
+    "speak": "आपका फ़ोन नंबर दर्ज नहीं है। पहले नंबर जुड़वाइए।",
+    "show": "Aapka phone number darj nahin hai. Pehle number judwaiye."
+  },
+  "notify_call_failed": {
+    "speak": "कॉल नहीं लग पाई। थोड़ी देर बाद फिर कोशिश कीजिए।",
+    "show": "Call nahin lag paayi. Thodi der baad phir koshish kijiye."
+  },
+  "notify_call_placed": {
+    "speak": "आपके फ़ोन पर कॉल आ रही है।",
+    "show": "Aapke phone par call aa rahi hai."
+  },
+  "report_passbook": {
+    "speak": "{name} जी, {start} से {end} तक का हिसाब: आपकी कुल बचत {savings} रुपये है, बाकी लोन {loan} रुपये है। इस बीच आपने ब्याज {interest} रुपये और जुर्माना {fine} रुपये दिया।",
+    "show": "{name} ji, {start} se {end} tak ka hisaab: aapki kul bachat {savings} hai, baaki loan {loan} hai. Is beech aapne byaaj {interest} aur jurmana {fine} diya."
+  },
+  "report_pdf_not_running": {
+    "speak": "PDF बनाने की सेवा अभी चालू नहीं है।",
+    "show": "PDF banane ki seva abhi chalu nahin hai."
+  },
+  "report_bad_period": {
+    "speak": "शुरू की तारीख आखिर की तारीख से पहले होनी चाहिए।",
+    "show": "Shuru ki tareekh aakhir ki tareekh se pehle honi chahiye."
+  },
+  "server_error": {
+    "speak": "सर्वर पर कुछ गड़बड़ हुई। आपका काम सहेजा नहीं गया, थोड़ी देर बाद फिर कोशिश करें।",
+    "show": "Server par kuch gadbad hui. Aapka kaam saheja nahin gaya, thodi der baad phir koshish karein."
+  },
+  "route_ask": {
+    "speak": "बोलिए, आपको क्या करना है? जैसे: मेरी बचत बताओ, या मुझे लोन चाहिए।",
+    "show": "Boliye, aapko kya karna hai? Jaise: meri bachat batao, ya mujhe loan chahiye."
+  },
+  "route_not_understood": {
+    "speak": "माफ़ कीजिए, समझ नहीं आया। फिर से बोलिए, या नीचे का बटन दबाइए।",
+    "show": "Maaf kijiye, samajh nahin aaya. Phir se boliye, ya neeche ka button dabaiye."
+  },
+  "route_to_khata": {
+    "speak": "आपका खाता खोल रही हूँ।",
+    "show": "Aapka khata khol rahi hoon."
+  },
+  "route_to_loan": {
+    "speak": "आपका लोन खोल रही हूँ।",
+    "show": "Aapka loan khol rahi hoon."
+  },
+  "route_to_loan_request": {
+    "speak": "लोन की अर्ज़ी खोल रही हूँ। रकम देखकर पढ़वाइए, फिर हाँ बोलिए।",
+    "show": "Loan ki arzi khol rahi hoon. Rakam dekhkar padhwaiye, phir haan boliye."
+  },
+  "route_to_approvals": {
+    "speak": "आपकी मंज़ूरियाँ खोल रही हूँ।",
+    "show": "Aapki manzooriyan khol rahi hoon."
+  },
+  "route_to_scan": {
+    "speak": "क्यूआर स्कैन खोल रही हूँ।",
+    "show": "QR scan khol rahi hoon."
+  },
+  "route_to_privacy": {
+    "speak": "आपकी सहमति और जानकारी खोल रही हूँ।",
+    "show": "Aapki sahmati aur jaankari khol rahi hoon."
+  },
+  "route_to_call": {
+    "speak": "आपको फ़ोन करके हिसाब बताती हूँ।",
+    "show": "Aapko phone karke hisaab batati hoon."
+  },
+  "route_to_passbook": {
+    "speak": "आपकी पासबुक बना रही हूँ।",
+    "show": "Aapki passbook bana rahi hoon."
+  },
+  "route_to_group": {
+    "speak": "समूह के पन्ने खोल रही हूँ।",
+    "show": "Samooh ke panne khol rahi hoon."
+  },
+  "route_to_help": {
+    "speak": "खाता, लोन, मंज़ूरी, पासबुक या फ़ोन पर हिसाब: इनमें से कोई भी बोलिए।",
+    "show": "Khata, loan, manzoori, passbook ya phone par hisaab: inmein se koi bhi boliye."
+  },
+  "sakhi_position": {
+    "speak": "आपकी बचत {savings} है और लोन {loan} बाकी है।",
+    "show": "Aapki bachat {savings} hai aur loan {loan} baaki hai."
+  },
+  "sakhi_loans": {
+    "speak": "आपका लोन {amount} बाकी है।",
+    "show": "Aapka loan {amount} baaki hai."
+  },
+  "sakhi_no_loan": {
+    "speak": "आपका कोई लोन बाकी नहीं है।",
+    "show": "Aapka koi loan baaki nahin hai."
+  },
+  "sakhi_no_goals": {
+    "speak": "अभी आपका कोई लक्ष्य नहीं है। बोलिए, किस चीज़ के लिए बचत करनी है?",
+    "show": "Abhi aapka koi lakshya nahin hai. Boliye, kis cheez ke liye bachat karni hai?"
+  },
+  "sakhi_schemes": {
+    "speak": "{count} योजनाओं में आप शायद जुड़ सकती हैं। फ़ैसला बैंक या दफ़्तर करेगा।",
+    "show": "{count} yojanaon mein aap shaayad jud sakti hain. Faisla bank ya daftar karega."
+  },
+  "sakhi_income": {
+    "speak": "आपकी डायरी में कमाई {income} और ख़र्च {costs} है।",
+    "show": "Aapki diary mein kamaai {income} aur kharch {costs} hai."
+  },
+  "sakhi_sip": {
+    "speak": "हर महीने {monthly}, {years} साल तक: बाज़ार के हिसाब से लगभग {low} से {high} तक हो सकता है। यह पक्का नहीं है, बाज़ार गिर भी सकता है।",
+    "show": "Har mahine {monthly}, {years} saal tak: bazaar ke hisaab se lagbhag {low} se {high} tak ho sakta hai. Yeh pakka nahin hai, bazaar gir bhi sakta hai."
+  },
+  "sakhi_group": {
+    "speak": "समूह की कुल बचत {savings} है और हाथ में {cash} है।",
+    "show": "Samooh ki kul bachat {savings} hai aur haath mein {cash} hai."
+  },
+  "sakhi_bank_loan": {
+    "speak": "अंदाज़ा है कि बैंक से लगभग {amount} का लोन मिल सकता है। फ़ैसला बैंक करेगा।",
+    "show": "Andaaza hai ki bank se lagbhag {amount} ka loan mil sakta hai. Faisla bank karega."
+  },
+  "sakhi_opening": {
+    "speak": "खोल रही हूँ।",
+    "show": "Khol rahi hoon."
+  },
+  "sakhi_cannot": {
+    "speak": "माफ़ कीजिए, यह मुझे नहीं पता। बुककीपर दीदी से पूछिए।",
+    "show": "Maaf kijiye, yeh mujhe nahin pata. Bookkeeper didi se poochhiye."
+  },
+  "sakhi_not_set": {
+    "speak": "सखी अभी ऑनलाइन नहीं है। फ़ोन ख़ुद समझने की कोशिश करेगा।",
+    "show": "Sakhi abhi online nahin hai. Phone khud samajhne ki koshish karega."
+  },
+  "sakhi_busy": {
+    "speak": "सखी अभी व्यस्त है। थोड़ी देर में फिर पूछिए।",
+    "show": "Sakhi abhi vyast hai. Thodi der mein phir poochhiye."
+  },
+  "goal_readback": {
+    "speak": "{title} के लिए {amount}, {date} तक। हर बैठक में {per_meeting} जमा करने होंगे। अगर यह सही है तो हाँ बोलिए, नहीं तो ना बोलिए।",
+    "show": "{title} ke liye {amount}, {date} tak. Har baithak mein {per_meeting} jama karne honge. Agar yeh sahi hai to haan boliye, nahin to na boliye."
+  },
+  "goal_reached": {
+    "speak": "{title} का लक्ष्य पूरा हो गया: {amount} जमा हैं।",
+    "show": "{title} ka lakshya poora ho gaya: {amount} jama hain."
+  },
+  "goal_on_track": {
+    "speak": "{title}: {saved} जमा हैं, {left} बाकी। हर बैठक में {per_meeting} डालिए। आप सही राह पर हैं।",
+    "show": "{title}: {saved} jama hain, {left} baaki. Har baithak mein {per_meeting} daaliye. Aap sahi raah par hain."
+  },
+  "goal_behind": {
+    "speak": "{title}: {saved} जमा हैं, {left} बाकी। अब हर बैठक में {per_meeting} डालने होंगे।",
+    "show": "{title}: {saved} jama hain, {left} baaki. Ab har baithak mein {per_meeting} daalne honge."
+  },
+  "goal_kept": {
+    "speak": "लक्ष्य रख लिया। हर बैठक में अपनी बचत से यह भरता जाएगा।",
+    "show": "Lakshya rakh liya. Har baithak mein apni bachat se yeh bharta jaayega."
+  },
+  "goal_dropped": {
+    "speak": "ठीक है, लक्ष्य नहीं रखा।",
+    "show": "Theek hai, lakshya nahin rakha."
+  },
+  "goal_closed": {
+    "speak": "लक्ष्य बंद कर दिया।",
+    "show": "Lakshya band kar diya."
+  },
+  "goal_say_yes_no": {
+    "speak": "हाँ या ना बोलिए।",
+    "show": "Haan ya na boliye."
+  },
+  "goal_kind_unknown": {
+    "speak": "यह लक्ष्य किस चीज़ के लिए है, फिर से बोलिए।",
+    "show": "Yeh lakshya kis cheez ke liye hai, phir se boliye."
+  },
+  "goal_amount_bad": {
+    "speak": "रकम समझ नहीं आई। फिर से बोलिए।",
+    "show": "Rakam samajh nahin aayi. Phir se boliye."
+  },
+  "goal_date_bad": {
+    "speak": "कब तक चाहिए, फिर से बोलिए।",
+    "show": "Kab tak chahiye, phir se boliye."
+  },
+  "goal_not_active": {
+    "speak": "यह लक्ष्य अब चालू नहीं है।",
+    "show": "Yeh lakshya ab chaalu nahin hai."
+  },
+  "goal_unknown": {
+    "speak": "यह लक्ष्य नहीं मिला।",
+    "show": "Yeh lakshya nahin mila."
+  },
+  "scheme_unknown": {
+    "speak": "यह योजना हमारी सूची में नहीं है।",
+    "show": "Yeh yojana hamaari soochi mein nahin hai."
+  },
+  "scheme_saved": {
+    "speak": "{scheme} दर्ज कर ली।",
+    "show": "{scheme} darj kar li."
+  },
+  "sip_amount": {
+    "speak": "हर महीने कितना, फिर से बोलिए।",
+    "show": "Har mahine kitna, phir se boliye."
+  },
+  "sip_years": {
+    "speak": "कितने साल के लिए, फिर से बोलिए।",
+    "show": "Kitne saal ke liye, phir se boliye."
+  },
+  "activity_kind_unknown": {
+    "speak": "यह काम हमारी सूची में नहीं है। दूसरा चुनिए।",
+    "show": "Yeh kaam hamaari soochi mein nahin hai. Doosra chuniye."
+  },
+  "activity_unknown": {
+    "speak": "यह काम नहीं मिला।",
+    "show": "Yeh kaam nahin mila."
+  },
+  "activity_added": {
+    "speak": "काम जोड़ दिया।",
+    "show": "Kaam jod diya."
+  },
+  "income_direction_bad": {
+    "speak": "कमाई है या ख़र्च, बोलिए।",
+    "show": "Kamaai hai ya kharch, boliye."
+  },
+  "income_amount_bad": {
+    "speak": "रकम समझ नहीं आई। फिर से बोलिए।",
+    "show": "Rakam samajh nahin aayi. Phir se boliye."
+  },
+  "income_date_bad": {
+    "speak": "तारीख़ समझ नहीं आई। पिछले एक साल के अंदर की बोलिए।",
+    "show": "Taareekh samajh nahin aayi. Pichhle ek saal ke andar ki boliye."
+  },
+  "income_unknown": {
+    "speak": "यह लिखा हुआ नहीं मिला।",
+    "show": "Yeh likha hua nahin mila."
+  },
+  "income_no_note": {
+    "speak": "",
+    "show": ""
+  },
+  "income_readback_in": {
+    "speak": "कमाई {amount} {note}। अगर यह सही है तो हाँ बोलिए, नहीं तो ना बोलिए।",
+    "show": "Kamaai {amount} {note}. Agar yeh sahi hai to haan boliye, nahin to na boliye."
+  },
+  "income_readback_out": {
+    "speak": "ख़र्च {amount} {note}। अगर यह सही है तो हाँ बोलिए, नहीं तो ना बोलिए।",
+    "show": "Kharch {amount} {note}. Agar yeh sahi hai to haan boliye, nahin to na boliye."
+  },
+  "income_kept": {
+    "speak": "डायरी में लिख लिया। यह सिर्फ़ आपका है, समूह की किताब में नहीं जाता।",
+    "show": "Diary mein likh liya. Yeh sirf aapka hai, samooh ki kitaab mein nahin jaata."
+  },
+  "income_dropped": {
+    "speak": "ठीक है, नहीं लिखा।",
+    "show": "Theek hai, nahin likha."
+  },
+  "route_to_goals": {
+    "speak": "आपके लक्ष्य खोल रही हूँ।",
+    "show": "Aapke lakshya khol rahi hoon."
+  },
+  "route_to_schemes": {
+    "speak": "आपके लिए योजनाएँ खोल रही हूँ।",
+    "show": "Aapke liye yojanaayein khol rahi hoon."
+  },
+  "route_to_income": {
+    "speak": "आपकी कमाई की डायरी खोल रही हूँ।",
+    "show": "Aapki kamaai ki diary khol rahi hoon."
+  },
+  "route_to_settings": {
+    "speak": "भाषा और आवाज़ खोल रही हूँ।",
+    "show": "Bhasha aur awaaz khol rahi hoon."
+  },
+  "route_to_members": {
+    "speak": "समूह के सदस्य खोल रही हूँ।",
+    "show": "Samooh ke sadasya khol rahi hoon."
+  },
+  "route_to_ledger": {
+    "speak": "समूह की बही खोल रही हूँ।",
+    "show": "Samooh ki bahi khol rahi hoon."
+  },
+  "route_to_meeting": {
+    "speak": "बैठक खोल रही हूँ। शुरू करने के लिए बटन दबाइए।",
+    "show": "Baithak khol rahi hoon. Shuru karne ke liye button dabaiye."
+  },
+  "route_offline_note": {
+    "speak": "इंटरनेट नहीं है, इसलिए फ़ोन ख़ुद समझ रहा है: अभी सिर्फ़ स्क्रीन खोल सकती हूँ।",
+    "show": "Internet nahin hai, isliye phone khud samajh raha hai: abhi sirf screen khol sakti hoon."
+  },
+  "me_help_goals": {
+    "speak": "यहाँ आपके बचत के लक्ष्य हैं। नया लक्ष्य बोलिए, जैसे: बेटी की पढ़ाई के लिए पाँच साल में पचास हज़ार।",
+    "show": "Yahan aapke bachat ke lakshya hain. Naya lakshya boliye, jaise: beti ki padhai ke liye paanch saal mein pachaas hazaar."
+  },
+  "me_help_schemes": {
+    "speak": "ये सरकारी योजनाएँ आपके लिए हो सकती हैं। फ़ैसला बैंक या दफ़्तर करेगा।",
+    "show": "Ye sarkari yojanaayein aapke liye ho sakti hain. Faisla bank ya daftar karega."
+  },
+  "me_help_income": {
+    "speak": "यह आपकी कमाई और ख़र्च की डायरी है। यह सिर्फ़ आप देख सकती हैं।",
+    "show": "Yeh aapki kamaai aur kharch ki diary hai. Yeh sirf aap dekh sakti hain."
+  },
+  "me_help_settings": {
+    "speak": "यहाँ भाषा, आवाज़ की रफ़्तार और अक्षरों का आकार बदलिए।",
+    "show": "Yahan bhasha, awaaz ki raftaar aur aksharon ka aakaar badaliye."
+  },
+  "me_voice_sample": {
+    "speak": "मैं इस रफ़्तार से बोलूँगी।",
+    "show": "Main is raftaar se boloongi."
+  },
+  "federation_not_found": {
+    "speak": "यह ग्राम संगठन या संकुल संघ नहीं है।",
+    "show": "Yeh gram sangathan ya sankul sangh nahin hai."
+  },
+  "cif_unknown": {
+    "speak": "यह सामुदायिक निवेश कोष की माँग नहीं मिली।",
+    "show": "CIF ki yeh maang nahin mili."
+  },
+  "cif_no_vo": {
+    "speak": "इस समूह का कोई ग्राम संगठन नहीं जुड़ा है, इसलिए CIF नहीं माँग सकते।",
+    "show": "Is samooh ka koi VO nahin juda, isliye CIF nahin maang sakte."
+  },
+  "cif_decided": {
+    "speak": "इस माँग पर फ़ैसला पहले ही हो चुका है।",
+    "show": "Is maang par faisla pehle hi ho chuka hai."
+  },
+  "cif_reason_required": {
+    "speak": "मना करने का कारण बताइए।",
+    "show": "Mana karne ka kaaran bataiye."
+  },
+  "cif_not_enough": {
+    "speak": "ग्राम संगठन के बैंक खाते में इतने पैसे नहीं हैं।",
+    "show": "VO ke bank khaate mein itne paise nahin hain."
+  },
+  "cif_not_under": {
+    "speak": "यह समूह इस ग्राम संगठन से नहीं जुड़ा है।",
+    "show": "Yeh samooh is VO se nahin juda hai."
+  },
+  "cif_not_active": {
+    "speak": "यह CIF अभी चालू नहीं है।",
+    "show": "Yeh CIF abhi chaalu nahin hai."
+  },
+  "cif_too_much": {
+    "speak": "यह मूलधन बाकी CIF से ज़्यादा है।",
+    "show": "Yeh moondhan baaki CIF se zyada hai."
+  },
+  "proposal_cif_loan": {
+    "speak": "{shg} को {amount} रुपये का CIF, सालाना {rate} प्रतिशत ब्याज, {months} महीने के लिए।",
+    "show": "{shg} ko {amount} ka CIF, saalana {rate} pratishat byaaj, {months} mahine ke liye."
+  },
+  "why_cif_loan": {
+    "speak": "ग्राम संगठन का पैसा जाता है, इसलिए उसके दो पदाधिकारी हस्ताक्षर करते हैं।",
+    "show": "VO ka paisa jaata hai, isliye uske do padadhikari hastakshar karte hain."
+  },
+  "cif_payment_readback": {
+    "speak": "{shg} से CIF की वापसी: मूलधन {principal} रुपये, ब्याज {interest} रुपये।",
+    "show": "{shg} se CIF ki vaapsi: moondhan {principal}, byaaj {interest}."
+  },
+  "cif_line_requested": {
+    "speak": "{shg} ने {amount} रुपये का CIF माँगा है। ग्राम संगठन के फ़ैसले का इंतज़ार है।",
+    "show": "{shg} ne {amount} ka CIF maanga hai. VO ke faisle ka intezaar hai."
+  },
+  "cif_line_proposed": {
+    "speak": "{shg} के {amount} रुपये के CIF पर ग्राम संगठन के पदाधिकारियों के हस्ताक्षर बाकी हैं।",
+    "show": "{shg} ke {amount} ke CIF par VO ke padadhikariyon ke hastakshar baaki hain."
+  },
+  "cif_line_active": {
+    "speak": "{shg} को {amount} रुपये का CIF दिया गया। अभी {left} रुपये बाकी हैं।",
+    "show": "{shg} ko {amount} ka CIF diya gaya. Abhi {left} baaki hain."
+  },
+  "cif_line_declined": {
+    "speak": "{shg} के {amount} रुपये के CIF को ग्राम संगठन ने मना किया: {reason}",
+    "show": "{shg} ke {amount} ke CIF ko VO ne mana kiya: {reason}"
+  },
+  "cif_line_closed": {
+    "speak": "{shg} ने {amount} रुपये का CIF पूरा लौटा दिया।",
+    "show": "{shg} ne {amount} ka CIF poora lauta diya."
+  },
+  "fed_alert_no_meeting": {
+    "speak": "{shg} की {value} दिन से बैठक नहीं हुई।",
+    "show": "{shg} ki {value} din se baithak nahin hui."
+  },
+  "fed_alert_no_meeting_never": {
+    "speak": "{shg} की अभी तक कोई बैठक नहीं हुई।",
+    "show": "{shg} ki abhi tak koi baithak nahin hui."
+  },
+  "fed_alert_cash_gap": {
+    "speak": "{shg} की पिछली बैठक में गिनी हुई नकदी और हिसाब में {value} रुपये का फ़र्क था।",
+    "show": "{shg} ki pichhli baithak mein gini hui nakdi aur hisaab mein {value} ka farq tha."
+  },
+  "fed_alert_unsealed": {
+    "speak": "{shg} की {value} बैठकें बंद हैं पर उन पर मुहर नहीं लगी।",
+    "show": "{shg} ki {value} baithakein band hain par un par muhar nahin lagi."
+  },
+  "fed_alert_overdue": {
+    "speak": "{shg} में {value} सदस्यों का कर्ज़ नब्बे दिन से ज़्यादा बकाया है।",
+    "show": "{shg} mein {value} sadasyon ka karz 90 din se zyada bakaaya hai."
+  },
+  "fed_alert_flags": {
+    "speak": "{shg} के हिसाब में {value} बातें जाँचनी हैं।",
+    "show": "{shg} ke hisaab mein {value} baatein jaanchni hain."
+  },
+  "fed_step_visit": {
+    "speak": "सी.आर.पी. समूह से मिलें और अगली बैठक तय करवाएँ।",
+    "show": "CRP samooh se milein aur agli baithak tay karwaayein."
+  },
+  "fed_step_cash": {
+    "speak": "कोषाध्यक्ष के साथ नकदी फिर से गिनें।",
+    "show": "Koshadhyaksh ke saath nakdi phir se ginein."
+  },
+  "fed_step_seal": {
+    "speak": "पदाधिकारी बैठक पर मुहर लगाएँ।",
+    "show": "Padadhikari baithak par muhar lagaayein."
+  },
+  "fed_step_overdue": {
+    "speak": "अगली बैठक में वसूली की योजना बनाएँ।",
+    "show": "Agli baithak mein vasooli ki yojana banaayein."
+  },
+  "fed_step_flags": {
+    "speak": "बुककीपर हिसाब जाँचें और कारण लिखें।",
+    "show": "Bookkeeper hisaab jaanchein aur kaaran likhein."
+  },
+  "fed_summary": {
+    "speak": "{groups} समूह, कुल बचत {savings} रुपये, सदस्यों के पास कर्ज़ {loans} रुपये, {alerts} चेतावनियाँ।",
+    "show": "{groups} samooh, kul bachat {savings}, sadasyon ke paas karz {loans}, {alerts} chetaavniyaan."
+  },
+  "fed_seals_ok": {
+    "speak": "{shg} का हिसाब सही है।",
+    "show": "{shg} ka hisaab sahi hai."
+  },
+  "fed_seals_broken": {
+    "speak": "{shg} के हिसाब में गड़बड़ी है। तुरंत जाँच कीजिए।",
+    "show": "{shg} ke hisaab mein gadbadi hai. Turant jaanch kijiye."
+  },
+  "route_to_federation": {
+    "speak": "ग्राम संगठन का हाल खोल रही हूँ।",
+    "show": "VO ka haal khol rahi hoon."
+  },
+  "cif_payment_dropped": {
+    "speak": "ठीक है, यह वापसी नहीं लिखी।",
+    "show": "Theek hai, yeh vaapsi nahin likhi."
+  },
+  "cif_line_given": {
+    "speak": "{shg} को {amount} रुपये का CIF मिला है। अपनी बैठक में इसे हाँ बोलकर लिखिए।",
+    "show": "{shg} ko {amount} ka CIF mila hai. Apni baithak mein ise haan bolkar likhiye."
+  },
+  "me_help_federation": {
+    "speak": "यह आपके ग्राम संगठन के समूहों का हाल है: बचत, कर्ज़, चेतावनियाँ और सीआईएफ की माँगें। किसी भी पंक्ति को छूकर सुनिए।",
+    "show": "Yeh aapke gram sangathan ke samoohon ka haal hai: bachat, karz, chetaavniyaan aur CIF ki maangein. Kisi bhi pankti ko chhookar suniye."
+  },
+  "scorecard_summary": {
+    "speak": "बैंक की ग्रेडिंग का अंदाज़: {grade} ग्रेड, सौ में से {points} अंक। बैंक जाने से पहले यह ठीक कीजिए: {fix}।",
+    "show": "Bank grading ka andaaz: {grade} grade, 100 mein se {points} ank. Pehle yeh theek kijiye: {fix}."
+  },
+  "scorecard_all_good": {
+    "speak": "बैंक की ग्रेडिंग का अंदाज़: {grade} ग्रेड, सौ में से {points} अंक। सब ठीक है, बैंक जा सकते हैं।",
+    "show": "Bank grading ka andaaz: {grade} grade, 100 mein se {points} ank. Sab theek hai."
+  },
+  "scorecard_fix_size": {
+    "speak": "समूह में दस से बीस सदस्य हों",
+    "show": "samooh mein 10 se 20 sadasya hon"
+  },
+  "scorecard_fix_meetings": {
+    "speak": "हर तय बैठक समय पर हो",
+    "show": "har tay baithak samay par ho"
+  },
+  "scorecard_fix_attendance": {
+    "speak": "हर बैठक में ज़्यादा सदस्य आएँ",
+    "show": "har baithak mein zyada sadasya aayein"
+  },
+  "scorecard_fix_savings": {
+    "speak": "हर बैठक में बचत जमा हो",
+    "show": "har baithak mein bachat jama ho"
+  },
+  "scorecard_fix_lending": {
+    "speak": "बचत का पैसा सदस्यों को लोन में दिया जाए",
+    "show": "bachat ka paisa sadasyon ko loan mein diya jaaye"
+  },
+  "scorecard_fix_repayment": {
+    "speak": "लोन की किस्तें समय पर लौटें",
+    "show": "loan ki kishtein samay par lautein"
+  },
+  "scorecard_fix_books": {
+    "speak": "हर बैठक का हिसाब सील हो",
+    "show": "har baithak ka hisaab seal ho"
+  },
+  "scorecard_fix_age": {
+    "speak": "समूह को छह महीने पूरे होने दीजिए",
+    "show": "samooh ko 6 mahine poore hone dijiye"
+  },
+  "scorecard_fix_bank_account": {
+    "speak": "समूह का बैंक खाता जोड़िए",
+    "show": "samooh ka bank khaata jodiye"
+  },
+  "monthly_summary": {
+    "speak": "{month} का हिसाब: {meetings} बैठकें हुईं। {received} रुपये आए, {paid} रुपये गए, और महीने के आख़िर में नकद और बैंक में {closing} रुपये थे। {late} सदस्यों की किस्त देर से है।",
+    "show": "{month} ka hisaab: {meetings} baithak, aaye {received}, gaye {paid}, aakhir mein nakad aur bank {closing}. {late} sadasyon ki kisht der se."
+  },
+  "report_bad_amount": {
+    "speak": "लोन की रकम पूरे रुपयों में, शून्य से ज़्यादा बताइए।",
+    "show": "Loan ki rakam poore rupaye mein, shunya se zyada bataaiye."
+  },
+  "help_meeting_home": {
+    "speak": "यहाँ से बैठक शुरू होती है। बड़ा बटन दबाइए, फिर तीनों पदाधिकारी अपने फ़ोन से हाँ करेंगी।",
+    "show": "Yahan se baithak shuru hoti hai. Bada button dabaaiye, phir teenon padadhikari apne phone se haan karengi."
+  },
+  "help_quorum": {
+    "speak": "बैठक खोलने के लिए अध्यक्ष, सचिव और कोषाध्यक्ष अपने फ़ोन पर उँगली लगाकर हाँ करें। इंटरनेट न हो तो QR दिखाइए।",
+    "show": "Baithak kholne ke liye adhyaksh, sachiv aur koshadhyaksh apne phone par ungli lagaakar haan karein. Internet na ho to QR dikhaaiye."
+  },
+  "help_attendance": {
+    "speak": "जो दीदी आई हैं, उनकी फ़ोटो पर टैप कीजिए, या उनका नाम बोलिए।",
+    "show": "Jo didi aayi hain, unki photo par tap kijiye, ya unka naam boliye."
+  },
+  "help_turn": {
+    "speak": "अपनी बारी पर बोलिए कितना जमा कर रही हैं, जैसे सौ बचत, पाँच सौ किस्त। फ़ोन पढ़कर सुनाएगा, सही हो तो हाँ बोलिए।",
+    "show": "Apni baari par boliye kitna jama kar rahi hain, jaise sau bachat, paanch sau kisht. Phone padh kar sunaayega, sahi ho to haan boliye."
+  },
+  "help_requests": {
+    "speak": "यहाँ लोन या पैसा निकालने की माँग पढ़कर सुनाई जाती है। सब मिलकर तय करें, फिर पदाधिकारी अपने फ़ोन से हाँ करें।",
+    "show": "Yahan loan ya paisa nikaalne ki maang padh kar sunaayi jaati hai. Sab milkar tay karein, phir padadhikari apne phone se haan karein."
+  },
+  "help_group_money": {
+    "speak": "समूह का पैसा, जैसे बैंक में जमा, ग्राम संगठन को किस्त या ख़र्च, यहाँ बोलकर लिखिए।",
+    "show": "Samooh ka paisa, jaise bank mein jama, gram sangathan ko kisht ya kharch, yahan bol kar likhiye."
+  },
+  "help_cash_count": {
+    "speak": "बक्से के नोट गिनकर हर नोट की गिनती डालिए। फ़ोन जोड़ देगा, और हिसाब से फ़र्क़ हो तो बताएगा।",
+    "show": "Bakse ke note gin kar har note ki ginti daaliye. Phone jod dega, aur hisaab se farak ho to bataayega."
+  },
+  "help_seal": {
+    "speak": "बैठक का हिसाब बंद करने के लिए तीनों पदाधिकारी अपने फ़ोन से हाँ करें। फिर हिसाब पर मुहर लग जाती है।",
+    "show": "Baithak ka hisaab band karne ke liye teenon padadhikari apne phone se haan karein. Phir hisaab par mohar lag jaati hai."
+  },
+  "help_notes": {
+    "speak": "बैठक में क्या तय हुआ, यह यहाँ लिखा जाता है। हर हिस्सा पढ़कर सुनाया जाएगा, सही हो तो हाँ कहिए।",
+    "show": "Baithak mein kya tay hua, yeh yahan likha jaata hai. Har hissa padh kar sunaaya jaayega, sahi ho to haan kahiye."
+  },
+  "help_ledger": {
+    "speak": "यहाँ समूह की पूरी बही है: हर लेन-देन, उसकी तारीख़ और बाकी रकम।",
+    "show": "Yahan samooh ki poori bahi hai: har len-den, uski tareekh aur baaki rakam."
+  },
+  "help_members": {
+    "speak": "यहाँ सदस्य जोड़िए, उनका मोबाइल डालिए, और नए फ़ोन के लिए कोड बनाइए।",
+    "show": "Yahan sadasya jodiye, unka mobile daaliye, aur naye phone ke liye code banaaiye."
+  },
+  "help_unknown": {
+    "speak": "इसकी मदद अभी नहीं है।",
+    "show": "Iski madad abhi nahi hai."
+  },
+  "lesson_haan_title": {
+    "speak": "हाँ क्यों बोलें",
+    "show": "Haan kyon bolein"
+  },
+  "lesson_haan_1": {
+    "speak": "लेखा सखी हर रकम पढ़कर सुनाती है।",
+    "show": "Lekha Sakhi har rakam padh kar sunaati hai."
+  },
+  "lesson_haan_2": {
+    "speak": "ध्यान से सुनिए। सही हो तो हाँ बोलिए, गलत हो तो नहीं।",
+    "show": "Dhyaan se suniye. Sahi ho to haan boliye, galat ho to nahi."
+  },
+  "lesson_haan_3": {
+    "speak": "आपकी हाँ के बिना कुछ भी नहीं लिखा जाता।",
+    "show": "Aapki haan ke bina kuch bhi nahi likha jaata."
+  },
+  "lesson_interest_title": {
+    "speak": "ब्याज कैसे लगता है",
+    "show": "Byaaj kaise lagta hai"
+  },
+  "lesson_interest_1": {
+    "speak": "{loan} रुपये के लोन पर महीने का एक प्रतिशत ब्याज हो, तो हर महीने {interest} रुपये ब्याज लगता है।",
+    "show": "{loan} ke loan par mahine ka 1% byaaj ho, to har mahine {interest} byaaj lagta hai."
+  },
+  "lesson_interest_2": {
+    "speak": "किस्त में पहले बकाया कटता है, फिर ब्याज, फिर मूल रकम।",
+    "show": "Kisht mein pehle bakaaya katta hai, phir byaaj, phir mool rakam."
+  },
+  "lesson_interest_3": {
+    "speak": "घटते हिसाब वाले लोन में जितना मूल जल्दी लौटाएँगी, उतना ब्याज कम लगेगा।",
+    "show": "Ghatte hisaab waale loan mein jitna mool jaldi lautaayengi, utna byaaj kam lagega."
+  },
+  "lesson_approval_title": {
+    "speak": "उँगली से मंज़ूरी",
+    "show": "Ungli se manzoori"
+  },
+  "lesson_approval_1": {
+    "speak": "लोन या पैसा निकालने जैसी बड़ी बात कोई अकेला तय नहीं कर सकता।",
+    "show": "Loan ya paisa nikaalne jaisi badi baat koi akela tay nahi kar sakta."
+  },
+  "lesson_approval_2": {
+    "speak": "पदाधिकारी अपने-अपने फ़ोन पर बात सुनकर उँगली लगाती हैं।",
+    "show": "Padadhikari apne-apne phone par baat sun kar ungli lagaati hain."
+  },
+  "lesson_approval_3": {
+    "speak": "जितनी हाँ ज़रूरी हैं, उतनी होने पर ही पैसा चलता है।",
+    "show": "Jitni haan zaroori hain, utni hone par hi paisa chalta hai."
+  },
+  "lesson_qr_title": {
+    "speak": "इंटरनेट के बिना मंज़ूरी",
+    "show": "Internet ke bina manzoori"
+  },
+  "lesson_qr_1": {
+    "speak": "इंटरनेट न हो तो समूह का फ़ोन एक QR दिखाता है।",
+    "show": "Internet na ho to samooh ka phone ek QR dikhaata hai."
+  },
+  "lesson_qr_2": {
+    "speak": "पदाधिकारी अपने फ़ोन से QR स्कैन करती हैं, बात सुनती हैं और उँगली लगाती हैं।",
+    "show": "Padadhikari apne phone se QR scan karti hain, baat sunti hain aur ungli lagaati hain."
+  },
+  "lesson_qr_3": {
+    "speak": "उनका फ़ोन जवाब का QR दिखाता है, जिसे समूह का फ़ोन स्कैन करता है। इंटरनेट आने पर हर हाँ जाँची जाती है।",
+    "show": "Unka phone jawaab ka QR dikhaata hai, jise samooh ka phone scan karta hai. Internet aane par har haan jaanchi jaati hai."
+  },
+  "lesson_seal_title": {
+    "speak": "हिसाब की मुहर",
+    "show": "Hisaab ki mohar"
+  },
+  "lesson_seal_1": {
+    "speak": "बैठक के आख़िर में नकद गिना जाता है और हिसाब बंद होता है।",
+    "show": "Baithak ke aakhir mein nakad gina jaata hai aur hisaab band hota hai."
+  },
+  "lesson_seal_2": {
+    "speak": "तीनों पदाधिकारी हाँ करती हैं, तो हिसाब पर मुहर लग जाती है।",
+    "show": "Teenon padadhikari haan karti hain, to hisaab par mohar lag jaati hai."
+  },
+  "lesson_seal_3": {
+    "speak": "मुहर के बाद कोई चुपचाप हिसाब नहीं बदल सकता। सुधार भी सबकी मंज़ूरी से होता है।",
+    "show": "Mohar ke baad koi chupchaap hisaab nahi badal sakta. Sudhaar bhi sabki manzoori se hota hai."
+  },
+  "lesson_books_check_title": {
+    "speak": "हिसाब जाँचिए",
+    "show": "Hisaab jaanchiye"
+  },
+  "lesson_books_check_1": {
+    "speak": "हर लेन-देन पिछले लेन-देन से एक कड़ी की तरह जुड़ा है।",
+    "show": "Har len-den pichhle len-den se ek kadi ki tarah juda hai."
+  },
+  "lesson_books_check_2": {
+    "speak": "हिसाब जाँचिए दबाने पर फ़ोन पूरी कड़ी और हर मुहर जाँचता है।",
+    "show": "Hisaab jaanchiye dabaane par phone poori kadi aur har mohar jaanchta hai."
+  },
+  "lesson_books_check_3": {
+    "speak": "कहीं कुछ बदला हो, तो वह साफ़ बता देता है कि कहाँ।",
+    "show": "Kahin kuch badla ho, to woh saaf bata deta hai ki kahan."
+  },
+  "whats_new_2026_12_12": {
+    "speak": "नया क्या है: सखी अब हर स्क्रीन पर है, बोलिए और स्क्रीन खुल जाएगी। अब मराठी भी चुन सकती हैं, और बैंक लोन के कागज़ एक साथ बन जाते हैं।",
+    "show": "Naya kya hai: Sakhi ab har screen par hai, boliye aur screen khul jaayegi. Ab Marathi bhi chun sakti hain, aur bank loan ke kaagaz ek saath ban jaate hain."
+  },
+  "dispute_escalated": {
+    "speak": "{name} जी, आपकी बात ग्राम संगठन को भेज दी गई है। उनकी सलाह के बाद समूह अपनी बैठक में फ़ैसला करेगा।",
+    "show": "{name} ji, aapki baat gram sangathan ko bhej di gayi hai. Unki salaah ke baad samooh apni baithak mein faisla karega."
+  },
+  "dispute_no_vo": {
+    "speak": "यह समूह अभी किसी ग्राम संगठन से नहीं जुड़ा है।",
+    "show": "Yeh samooh abhi kisi gram sangathan se nahi juda hai."
+  },
+  "dispute_not_escalatable": {
+    "speak": "यह बात पहले ही भेजी जा चुकी है या सुलझ चुकी है।",
+    "show": "Yeh baat pehle hi bheji ja chuki hai ya sulajh chuki hai."
+  },
+  "dispute_vo_advised": {
+    "speak": "{shg} को आपकी सलाह भेज दी गई है। समूह अपनी बैठक में इसे सुनकर फ़ैसला करेगा।",
+    "show": "{shg} ko aapki salaah bhej di gayi hai. Samooh apni baithak mein ise sun kar faisla karega."
+  },
+  "dispute_vo_advice": {
+    "speak": "ग्राम संगठन की सलाह: {advice}",
+    "show": "Gram sangathan ki salaah: {advice}"
+  },
+  "fed_alert_cif_overdue": {
+    "speak": "{shg} की सी.आई.एफ़. किस्त {value} दिन से बकाया है।",
+    "show": "{shg} ki CIF kisht {value} din se bakaaya hai."
+  },
+  "fed_step_cif": {
+    "speak": "समूह के पदाधिकारियों से मिलकर किस्त की तारीख़ तय कीजिए।",
+    "show": "Samooh ke padadhikariyon se milkar kisht ki tareekh tay kijiye."
+  },
+  "fed_alert_disputes": {
+    "speak": "{shg} से {value} शिकायतें आपकी सलाह का इंतज़ार कर रही हैं।",
+    "show": "{shg} se {value} shikaayatein aapki salaah ka intezaar kar rahi hain."
+  },
+  "fed_step_disputes": {
+    "speak": "शिकायत सुनिए और अपनी सलाह भेजिए।",
+    "show": "Shikaayat suniye aur apni salaah bhejiye."
+  },
+  "cif_next_due": {
+    "speak": "अगली किस्त {amount} रुपये, {date} को।",
+    "show": "Agli kisht {amount}, {date} ko."
+  },
+  "cif_late": {
+    "speak": "{amount} रुपये {days} दिन से बकाया हैं।",
+    "show": "{amount} {days} din se bakaaya."
+  },
+  "activity_name_farming": {
+    "speak": "खेती",
+    "show": "Kheti"
+  },
+  "activity_name_dairy": {
+    "speak": "डेयरी",
+    "show": "Dairy"
+  },
+  "activity_name_goats": {
+    "speak": "बकरी पालन",
+    "show": "Bakri paalan"
+  },
+  "activity_name_poultry": {
+    "speak": "मुर्गी पालन",
+    "show": "Murgi paalan"
+  },
+  "activity_name_fishery": {
+    "speak": "मछली पालन",
+    "show": "Machhli paalan"
+  },
+  "activity_name_tailoring": {
+    "speak": "सिलाई",
+    "show": "Silaai"
+  },
+  "activity_name_shop": {
+    "speak": "दुकान",
+    "show": "Dukaan"
+  },
+  "activity_name_labour": {
+    "speak": "मज़दूरी",
+    "show": "Mazdoori"
+  },
+  "activity_name_crafts": {
+    "speak": "हस्तशिल्प",
+    "show": "Hastshilp"
+  },
+  "activity_name_food": {
+    "speak": "खाने का काम",
+    "show": "Khaane ka kaam"
+  },
+  "activity_name_services": {
+    "speak": "सेवा का काम",
+    "show": "Seva ka kaam"
+  },
+  "activity_name_other": {
+    "speak": "आपका काम",
+    "show": "Aapka kaam"
+  },
+  "livelihood_step_farming_1": {
+    "speak": "कृषि सखी या कृषि विज्ञान केंद्र से मिट्टी की जाँच करवाइए।",
+    "show": "Krishi sakhi ya Krishi Vigyan Kendra se mitti ki jaanch karvaaiye."
+  },
+  "livelihood_step_farming_2": {
+    "speak": "मौसम के हिसाब से अच्छा बीज चुनिए, और समूह के साथ मिलकर खरीदिए।",
+    "show": "Mausam ke hisaab se achha beej chuniye, aur samooh ke saath milkar khareediye."
+  },
+  "livelihood_step_farming_3": {
+    "speak": "फ़सल बेचने से पहले दो-तीन जगह का भाव पूछिए।",
+    "show": "Fasal bechne se pehle do-teen jagah ka bhaav poochhiye."
+  },
+  "livelihood_step_dairy_1": {
+    "speak": "पशु सखी से हर पशु का टीका और कीड़े की दवा समय पर लगवाइए।",
+    "show": "Pashu sakhi se har pashu ka teeka aur keede ki dawa samay par lagvaaiye."
+  },
+  "livelihood_step_dairy_2": {
+    "speak": "हरा चारा और साफ़ पानी रोज़ दीजिए, दूध बढ़ता है।",
+    "show": "Hara chaara aur saaf paani roz deejiye, doodh badhta hai."
+  },
+  "livelihood_step_dairy_3": {
+    "speak": "गाँव की दूध समिति या डेयरी से जुड़कर रोज़ का दूध बेचिए।",
+    "show": "Gaon ki doodh samiti ya dairy se judkar roz ka doodh bechiye."
+  },
+  "livelihood_step_goats_1": {
+    "speak": "पशु सखी से हर बकरी का टीका और कीड़े की दवा समय पर लगवाइए।",
+    "show": "Pashu sakhi se har bakri ka teeka aur keede ki dawa samay par lagvaaiye."
+  },
+  "livelihood_step_goats_2": {
+    "speak": "बकरियों के लिए सूखा, ऊँचा बाड़ा बनाइए ताकि बारिश में बीमारी न हो।",
+    "show": "Bakriyon ke liye sookha, ooncha baada banaaiye taaki baarish mein beemaari na ho."
+  },
+  "livelihood_step_goats_3": {
+    "speak": "त्योहार से पहले बेचने की तैयारी कीजिए, तब भाव अच्छा मिलता है।",
+    "show": "Tyohaar se pehle bechne ki taiyaari keejiye, tab bhaav achha milta hai."
+  },
+  "livelihood_step_poultry_1": {
+    "speak": "चूज़ों का टीका समय पर लगवाइए, पशु सखी से तारीखें पूछिए।",
+    "show": "Choozon ka teeka samay par lagvaaiye, pashu sakhi se taareekhen poochhiye."
+  },
+  "livelihood_step_poultry_2": {
+    "speak": "दड़बा साफ़ और सूखा रखिए, बीमार मुर्गी को अलग रखिए।",
+    "show": "Dadba saaf aur sookha rakhiye, beemaar murgi ko alag rakhiye."
+  },
+  "livelihood_step_poultry_3": {
+    "speak": "अंडे और मुर्गियाँ बेचने के लिए पास के बाज़ार या होटल से बात कीजिए।",
+    "show": "Ande aur murgiyaan bechne ke liye paas ke baazaar ya hotel se baat keejiye."
+  },
+  "livelihood_step_fishery_1": {
+    "speak": "मत्स्य विभाग से अच्छे बीज और तालाब की देखभाल की सलाह लीजिए।",
+    "show": "Matsya vibhaag se achhe beej aur taalaab ki dekhbhaal ki salaah leejiye."
+  },
+  "livelihood_step_fishery_2": {
+    "speak": "तालाब का पानी साफ़ रखिए और रोज़ एक ही समय पर दाना दीजिए।",
+    "show": "Taalaab ka paani saaf rakhiye aur roz ek hi samay par daana deejiye."
+  },
+  "livelihood_step_fishery_3": {
+    "speak": "पकड़ने से पहले खरीदार से बात तय कर लीजिए।",
+    "show": "Pakadne se pehle khareedaar se baat tay kar leejiye."
+  },
+  "livelihood_step_tailoring_1": {
+    "speak": "स्कूल की वर्दी और त्योहार के कपड़ों के ऑर्डर पहले से लीजिए।",
+    "show": "School ki vardi aur tyohaar ke kapdon ke order pehle se leejiye."
+  },
+  "livelihood_step_tailoring_2": {
+    "speak": "नए डिज़ाइन सीखने के लिए आरसेटी या ब्लॉक के प्रशिक्षण के बारे में पूछिए।",
+    "show": "Naye design seekhne ke liye RSETI ya block ke prashikshan ke baare mein poochhiye."
+  },
+  "livelihood_step_tailoring_3": {
+    "speak": "हर ऑर्डर और कपड़े का हिसाब डायरी में लिखिए।",
+    "show": "Har order aur kapde ka hisaab diary mein likhiye."
+  },
+  "livelihood_step_shop_1": {
+    "speak": "जो सामान सबसे ज़्यादा बिकता है, उसे कभी ख़त्म न होने दीजिए।",
+    "show": "Jo saamaan sabse zyaada bikta hai, use kabhi khatam na hone deejiye."
+  },
+  "livelihood_step_shop_2": {
+    "speak": "उधार किसे दिया, यह रोज़ लिखिए और हर हफ़्ते वसूलिए।",
+    "show": "Udhaar kise diya, yeh roz likhiye aur har hafte vasooliye."
+  },
+  "livelihood_step_shop_3": {
+    "speak": "थोक का सामान समूह की और दीदियों के साथ मिलकर लाइए।",
+    "show": "Thok ka saamaan samooh ki aur deediyon ke saath milkar laaiye."
+  },
+  "livelihood_step_labour_1": {
+    "speak": "मनरेगा जॉब कार्ड बनवाइए और काम की माँग लिखित में दीजिए।",
+    "show": "MGNREGA job card banvaaiye aur kaam ki maang likhit mein deejiye."
+  },
+  "livelihood_step_labour_2": {
+    "speak": "कोई हुनर सीखने के लिए आरसेटी या ब्लॉक के प्रशिक्षण के बारे में पूछिए।",
+    "show": "Koi hunar seekhne ke liye RSETI ya block ke prashikshan ke baare mein poochhiye."
+  },
+  "livelihood_step_labour_3": {
+    "speak": "हर दिन का काम और मिली मज़दूरी डायरी में लिखिए।",
+    "show": "Har din ka kaam aur mili mazdoori diary mein likhiye."
+  },
+  "livelihood_step_crafts_1": {
+    "speak": "मेले और सरस बाज़ार में अपना सामान ले जाने के बारे में सीआरपी से पूछिए।",
+    "show": "Mele aur Saras bazaar mein apna saamaan le jaane ke baare mein CRP se poochhiye."
+  },
+  "livelihood_step_crafts_2": {
+    "speak": "कच्चा माल समूह की और दीदियों के साथ मिलकर खरीदिए।",
+    "show": "Kachcha maal samooh ki aur deediyon ke saath milkar khareediye."
+  },
+  "livelihood_step_crafts_3": {
+    "speak": "अच्छी तस्वीरें खींचकर फ़ोन से ग्राहकों को दिखाइए।",
+    "show": "Achhi tasveeren kheenchkar phone se graahakon ko dikhaaiye."
+  },
+  "livelihood_step_food_1": {
+    "speak": "खाने का काम बढ़ाने से पहले एफ़एसएसएआई का पंजीकरण करवाइए।",
+    "show": "Khaane ka kaam badhaane se pehle FSSAI ka panjeekaran karvaaiye."
+  },
+  "livelihood_step_food_2": {
+    "speak": "साफ़-सफ़ाई रखिए और हर पैकेट पर बनाने की तारीख़ लिखिए।",
+    "show": "Saaf-safaai rakhiye aur har packet par banaane ki taareekh likhiye."
+  },
+  "livelihood_step_food_3": {
+    "speak": "स्कूल, दफ़्तर या दुकानों से रोज़ के ऑर्डर की बात कीजिए।",
+    "show": "School, daftar ya dukaanon se roz ke order ki baat keejiye."
+  },
+  "livelihood_step_services_1": {
+    "speak": "अपने काम की सूची बनाकर गाँव में और फ़ोन पर बताइए।",
+    "show": "Apne kaam ki soochi banaakar gaon mein aur phone par bataaiye."
+  },
+  "livelihood_step_services_2": {
+    "speak": "नया हुनर सीखने के लिए आरसेटी या ब्लॉक के प्रशिक्षण के बारे में पूछिए।",
+    "show": "Naya hunar seekhne ke liye RSETI ya block ke prashikshan ke baare mein poochhiye."
+  },
+  "livelihood_step_services_3": {
+    "speak": "हर काम और मिली कमाई डायरी में लिखिए।",
+    "show": "Har kaam aur mili kamaai diary mein likhiye."
+  },
+  "livelihood_step_other_1": {
+    "speak": "अपने काम में सबसे बड़ी रुकावट क्या है, यह सीआरपी से बात कीजिए।",
+    "show": "Apne kaam mein sabse badi rukaavat kya hai, yeh CRP se baat keejiye."
+  },
+  "livelihood_step_other_2": {
+    "speak": "नया हुनर सीखने के लिए आरसेटी या ब्लॉक के प्रशिक्षण के बारे में पूछिए।",
+    "show": "Naya hunar seekhne ke liye RSETI ya block ke prashikshan ke baare mein poochhiye."
+  },
+  "livelihood_step_other_3": {
+    "speak": "हर दिन की कमाई और खर्च डायरी में लिखिए।",
+    "show": "Har din ki kamaai aur kharch diary mein likhiye."
+  },
+  "livelihood_plan_intro": {
+    "speak": "{work} के लिए {count} कदम।",
+    "show": "{work} ke liye {count} kadam."
+  },
+  "livelihood_plan_amount": {
+    "speak": "आपने कहा इसमें {amount} लगेंगे।",
+    "show": "Aapne kaha ismein {amount} lagenge."
+  },
+  "livelihood_plan_loan": {
+    "speak": "समूह के नियम से आज आप {limit} तक का कर्ज़ माँग सकती हैं; फ़ैसला समूह करेगा।",
+    "show": "Samooh ke niyam se aaj aap {limit} tak ka karz maang sakti hain; faisla samooh karega."
+  },
+  "livelihood_plan_insurance": {
+    "speak": "कमाई की सुरक्षा के लिए बीमा योजनाएँ भी देखिए।",
+    "show": "Kamaai ki suraksha ke liye beema yojanaayein bhi dekhiye."
+  },
+  "livelihood_plan_question": {
+    "speak": "यह योजना रख लें? हाँ या ना बोलिए।",
+    "show": "Yeh yojana rakh lein? Haan ya na boliye."
+  },
+  "livelihood_plan_kept": {
+    "speak": "योजना रख ली। इससे कुछ भी अपने आप आवेदन नहीं होता; हर कदम आप ख़ुद उठाइए।",
+    "show": "Yojana rakh li. Isse kuch bhi apne aap aavedan nahin hota; har kadam aap khud uthaaiye."
+  },
+  "livelihood_plan_dropped": {
+    "speak": "ठीक है, योजना नहीं रखी।",
+    "show": "Theek hai, yojana nahin rakhi."
+  },
+  "livelihood_plan_unknown": {
+    "speak": "यह योजना नहीं मिली।",
+    "show": "Yeh yojana nahin mili."
+  },
+  "loan_check_capacity_no_consent": {
+    "speak": "चुकाने की क्षमता नहीं जाँची: आमदनी की डायरी कर्ज़ के लिए दिखाने की सहमति नहीं है।",
+    "show": "Chukaane ki kshamta nahi jaanchi: aamdani ki diary karz ke liye dikhaane ki sahmati nahin hai."
+  },
+  "loan_check_capacity_few_months": {
+    "speak": "डायरी में अभी {months} महीने ही लिखे हैं, चुकाने की क्षमता के लिए कम से कम {needed} चाहिए।",
+    "show": "Diary mein abhi {months} mahine hi likhe hain, chukaane ki kshamta ke liye kam se kam {needed} chahiye."
+  },
+  "loan_check_capacity_no_income": {
+    "speak": "डायरी के हिसाब से खर्च कमाई से ज़्यादा है, किस्त भारी पड़ सकती है।",
+    "show": "Diary ke hisaab se kharch kamaai se zyaada hai, kisht bhaari pad sakti hai."
+  },
+  "loan_check_capacity": {
+    "speak": "हर महीने की किस्त उनकी डायरी की आमदनी का {percent} प्रतिशत होगी; सीमा {limit} प्रतिशत है।",
+    "show": "Har mahine ki kisht unki diary ki aamdani ka {percent} pratishat hogi; seema {limit} pratishat hai."
+  },
+  "notify_due": {
+    "speak": "लेखा सखी: {date} को आपकी किस्त {amount} देनी है।",
+    "show": "Lekha Sakhi: {date} ko aapki kisht {amount} deni hai."
+  },
+  "notify_reminder_due": {
+    "speak": "उस दिन आपकी किस्त {amount} है।",
+    "show": "Us din aapki kisht {amount} hai."
+  },
+  "notify_voice_note_gone": {
+    "speak": "यह संदेश अब नहीं मिलता।",
+    "show": "Yeh sandesh ab nahin milta."
+  },
+  "notify_channel_whatsapp": {
+    "speak": "लिखा हुआ संदेश",
+    "show": "likha hua sandesh"
+  },
+  "notify_channel_voice_note": {
+    "speak": "आवाज़ वाला संदेश",
+    "show": "awaaz wala sandesh"
+  },
+  "notify_channel_none": {
+    "speak": "कोई संदेश नहीं",
+    "show": "koi sandesh nahin"
+  },
+  "notify_language_hi": {
+    "speak": "हिंदी",
+    "show": "Hindi"
+  },
+  "notify_language_mr": {
+    "speak": "मराठी",
+    "show": "Marathi"
+  },
+  "notify_hour_morning": {
+    "speak": "सुबह {hour} बजे",
+    "show": "subah {hour} baje"
+  },
+  "notify_hour_afternoon": {
+    "speak": "दोपहर {hour} बजे",
+    "show": "dopahar {hour} baje"
+  },
+  "notify_hour_evening": {
+    "speak": "शाम {hour} बजे",
+    "show": "shaam {hour} baje"
+  },
+  "notify_pref_line": {
+    "speak": "आपके संदेश: {channel}, {language} में। याद दिलाने का समय {hour}।",
+    "show": "Aapke sandesh: {channel}, {language} mein. Yaad dilaane ka samay {hour}."
+  },
+  "notify_pref_question": {
+    "speak": "सही है?",
+    "show": "Sahi hai?"
+  },
+  "notify_pref_unclear": {
+    "speak": "समझ नहीं आया। ऐसे बोलिए: आवाज़ वाला संदेश, मराठी में, शाम छह बजे।",
+    "show": "Samajh nahin aaya. Aise boliye: awaaz wala sandesh, Marathi mein, shaam chhah baje."
+  },
+  "notify_pref_quiet": {
+    "speak": "रात नौ बजे से सुबह आठ बजे तक कोई संदेश नहीं जाता। सुबह आठ से रात आठ बजे के बीच का समय बोलिए।",
+    "show": "Raat nau baje se subah aath baje tak koi sandesh nahin jaata. Subah aath se raat aath baje ke beech ka samay boliye."
+  },
+  "notify_pref_kept": {
+    "speak": "ठीक है, आगे से संदेश ऐसे ही आएँगे।",
+    "show": "Theek hai, aage se sandesh aise hi aayenge."
+  },
+  "notify_pref_dropped": {
+    "speak": "ठीक है, पहले जैसा ही रहेगा।",
+    "show": "Theek hai, pehle jaisa hi rahega."
+  },
+  "notify_pref_unknown": {
+    "speak": "यह बदलाव नहीं मिला, या पहले ही तय हो चुका है।",
+    "show": "Yeh badlaav nahin mila, ya pehle hi tay ho chuka hai."
+  }
+}

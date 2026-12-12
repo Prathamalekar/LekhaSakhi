@@ -1,57 +1,91 @@
-"""Pending entry -> "haan" -> confirmed, or "nahi" -> corrected. Nothing is saved before "haan"."""
+"""Turns over HTTP (app.meetings.turns): pending entry -> "haan" -> confirmed, or "nahi" -> corrected.
+Nothing is saved to the books before "haan".
+
+Today's web screens call /transactions, which starts (or resumes) the member's turn on this device.
+Those three routes are deprecated: the app uses /meetings/{id}/turns and /turns/..., the same steps
+by turn id, with the spoken "haan" and corrections after it.
+"""
 
 import json
 
 from fastapi import APIRouter, Depends
-from sqlmodel import Session, select
+from sqlmodel import Session
 
-from ..language.speak_numbers import read_back, say
-from ..ledger.engine import (CONFIRMED, CORRECTED, PENDING, Payment, apply_confirmed, confirm, normalise_payment,
-                             field_totals, plan_entries, split_repayment, unusual_reasons)
-from ..models import Attendance, Member, Transaction
-from ..schemas import (ApiError, ConfirmOut, CorrectIn, SplitOut, TransactionCreate,
-                       TransactionOut)
-from .common import (balance_of, entry_out, get_session, log_event, member_out, name_of,
-                     pending_rows, phrase, require_open, rules_of, the_group, the_meeting,
-                     the_member, to_entry)
+from ..core.audit import audit
+from ..core.errors import ApiError
+from ..core.phrases import say
+from ..identity import Person, current_person
+from ..ledger.engine import CONFIRMED, PENDING, Entry, Payment, field_totals
+from ..meetings.agenda import dues_of, dues_line
+from ..meetings.referee import clear_recheck, open_rechecks
+from ..meetings.schemas import (ConfirmTurnIn, CorrectTurnIn, CorrectTurnOut, DuesOut, RecheckClearIn, RecheckOut,
+                                RecordIn, TurnIn, TurnOut)
+from ..meetings.turns import (Heard, Turn, alternatives_json, confirm_turn, correct_turn, device_of, get_turn,
+                              name_of, readback, record_turn, start_turn, turn_rows)
+from ..models import Member, Transaction
+from ..schemas import ConfirmOut, CorrectIn, SplitOut, TransactionCreate, TransactionOut
+from .common import entry_out, get_session, log_event, member_out, phrase, the_group, the_meeting, the_member
+from .proposals import proposal_out
 
 router = APIRouter()
 
 
-def _payment_out(session: Session, meeting_id: int, member: Member) -> TransactionOut:
-    """Describe the member's current pending entry: rows, split preview, unusual reasons, read-back."""
-    group = the_group(session)
-    rows = pending_rows(session, meeting_id, member.id)
-    if not rows:
-        raise ApiError(409, "nothing_pending", "There is no pending entry for this member.")
-    said = field_totals([to_entry(r) for r in rows])
-    payment = Payment(**said)
-    balance, rules = balance_of(member), rules_of(group)
-    split = None
-    shortfall_line = None
-    if payment.repayment:
-        s = split_repayment(payment.repayment, balance.loan_principal, rules.interest_rate_percent_per_month,
-                            rules.meetings_per_month)
-        split = SplitOut(**s.__dict__)
-        if s.shortfall:
-            shortfall_line = phrase(say("interest_shortfall", amount=s.shortfall))
-    fields = {f: (v or None) for f, v in said.items()}
+def payment_out(session: Session, turn: Turn, moved: list[str] | None = None) -> TransactionOut:
+    """Her pending entry: rows, split preview, unusual reasons, and the read-back to speak."""
+    rb = readback(session, turn)
     return TransactionOut(
-        id=rows[0].id, meeting_id=meeting_id, member_id=member.id, status=PENDING,
-        savings=payment.savings, repayment=payment.repayment, fine=payment.fine, total=payment.total,
-        entries=[entry_out(r) for r in rows], split=split,
-        unusual=unusual_reasons(payment, balance, rules),
-        read_back=phrase(read_back(name_of(member), fields["savings"], fields["repayment"], fields["fine"])),
-        shortfall_line=shortfall_line)
+        id=rb.rows[0].id, turn_id=turn.id, meeting_id=turn.meeting_id, member_id=turn.member_id, status=PENDING,
+        savings=rb.payment.savings, repayment=rb.payment.repayment, fine=rb.payment.fine, total=rb.payment.total,
+        entries=[entry_out(r) for r in rb.rows], split=SplitOut(**rb.split.__dict__) if rb.split else None,
+        unusual=(moved or []) + rb.unusual, read_back=phrase(rb.line),
+        shortfall_line=phrase(rb.shortfall) if rb.shortfall else None)
 
 
-def _add_rows(session: Session, entries, meeting_id: int, member_id: int, extra: dict) -> None:
-    for e in entries:
-        session.add(Transaction(meeting_id=meeting_id, member_id=member_id, type=e.type,
-                                amount=e.amount, status=PENDING, **extra))
+def dues_out(dues, member: Member) -> DuesOut:
+    return DuesOut(member_id=dues.member_id, savings=dues.savings, voluntary=dues.voluntary, interest=dues.interest,
+                   instalment=dues.instalment, fines=dues.fines, arrears=dues.arrears, total=dues.total,
+                   paid=dict(dues.paid), left=dues.left, line=phrase(dues_line(name_of(member), dues)))
 
 
-def _row(session: Session, transaction_id: int) -> Transaction:
+def turn_out(session: Session, turn: Turn) -> TurnOut:
+    meeting, member = the_meeting(session, turn.meeting_id), the_member(session, turn.member_id)
+    return TurnOut(id=turn.id, meeting_id=turn.meeting_id, member_id=turn.member_id, status=turn.status,
+                   paid_by_member_id=turn.paid_by_member_id, dues=dues_out(dues_of(session, meeting, member.id), member),
+                   recheck=turn.recheck if turn.recheck_cleared_at is None else None)
+
+
+def recheck_out(session: Session, turn: Turn) -> RecheckOut:
+    member = the_member(session, turn.member_id)
+    recorded = field_totals([Entry(r.type, r.amount, r.status) for r in turn_rows(session, turn, CONFIRMED)])
+    return RecheckOut(turn_id=turn.id, meeting_id=turn.meeting_id, member_id=turn.member_id, reason=turn.recheck,
+                      recorded={f: recorded.get(f, 0) for f in ("savings", "repayment", "fine")},
+                      heard=json.loads(turn.recheck_heard or "{}"), cleared_by=turn.recheck_cleared_by,
+                      cleared_at=turn.recheck_cleared_at, note=turn.recheck_note,
+                      line=phrase(say(f"recheck_{turn.recheck}", name=name_of(member))))
+
+
+def _record(session: Session, turn: Turn, body: RecordIn | TransactionCreate) -> TransactionOut:
+    heard = Heard(body.transcript, alternatives_json([a.model_dump() for a in body.alternatives]), body.confidence,
+                  body.source)
+    moved = record_turn(session, turn, Payment(savings=body.savings, repayment=body.repayment, fine=body.fine), heard)
+    out = payment_out(session, turn, moved)
+    log_event(session, "read_back", turn.meeting_id, turn.member_id, savings=out.savings,
+              repayment=out.repayment, fine=out.fine, unusual=out.unusual, source=body.source)
+    session.commit()
+    return out
+
+
+def _confirmed(session: Session, turn: Turn, person: Person, said: str | None) -> ConfirmOut:
+    entry = confirm_turn(session, turn, said=said, confirmed_by=person.id)
+    member, group = the_member(session, turn.member_id), the_group(session)
+    done = turn_rows(session, turn, CONFIRMED)
+    log_event(session, "confirmed", turn.meeting_id, turn.member_id, rows=[r.id for r in done], entry=entry.id)
+    session.commit()
+    return ConfirmOut(member=member_out(session, member, group), entries=[entry_out(r) for r in done],
+                      line=phrase(say("saved")))
+
+
+def _pending_row(session: Session, transaction_id: str) -> Transaction:
     row = session.get(Transaction, transaction_id)
     if row is None:
         raise ApiError(404, "unknown_transaction", f"No transaction with id {transaction_id}.")
@@ -60,90 +94,99 @@ def _row(session: Session, transaction_id: int) -> Transaction:
     return row
 
 
-@router.post("/transactions", response_model=TransactionOut)
-def create(body: TransactionCreate, session: Session = Depends(get_session)) -> TransactionOut:
-    """Save what was understood as PENDING, and return the read-back to speak."""
+def _turn_of(session: Session, row: Transaction) -> Turn:
+    if row.turn_id is None:
+        raise ApiError(409, "not_pending", "This entry was made before turns; say it again.")
+    return get_turn(session, row.turn_id)
+
+
+# ---- Today's screens ---------------------------------------------------------------------------
+
+@router.post("/transactions", response_model=TransactionOut, deprecated=True)
+def create(body: TransactionCreate, session: Session = Depends(get_session),
+           person: Person = Depends(current_person)) -> TransactionOut:
+    """Save what was understood as PENDING in her turn on this device, and return the read-back."""
     meeting = the_meeting(session, body.meeting_id)
-    require_open(meeting)
-    member = the_member(session, body.member_id)
-    group = the_group(session)
-    if member.group_id != group.id:
-        raise ApiError(422, "unknown_member", "This member is not in the group.")
-    absent = session.exec(select(Attendance).where(
-        Attendance.meeting_id == meeting.id, Attendance.member_id == member.id,
-        Attendance.present == False)).first()  # noqa: E712
-    if absent is not None:
-        raise ApiError(409, "not_present", f"{member.name_roman} is marked absent.",
-                       speak=None, show=f"{member.name_roman} is marked absent.")
+    turn = start_turn(session, meeting, body.member_id, device=device_of(person), started_by=person.id)
+    return _record(session, turn, body)
 
-    payment = Payment(savings=body.savings, repayment=body.repayment, fine=body.fine)
-    # By definition: kisht can't exceed her loan + interest (no loan: no kisht). The rest is her bachat.
-    payment, moved = normalise_payment(payment, balance_of(member), rules_of(group))
-    entries = plan_entries(payment, balance_of(member), rules_of(group), member_id=member.id)
-    if not entries:
-        raise ApiError(422, "nothing_to_save", "All amounts are zero.")
 
-    # A new entry replaces an unfinished one from an earlier try: keep it, marked corrected.
-    for old in pending_rows(session, meeting.id, member.id):
-        old.status = CORRECTED
-        session.add(old)
-    extra = {"transcript": body.transcript, "confidence": body.confidence, "source": body.source,
-             "alternatives": json.dumps([a.model_dump() for a in body.alternatives], ensure_ascii=False)}
-    _add_rows(session, entries, meeting.id, member.id, extra)
-    session.flush()
-    out = _payment_out(session, meeting.id, member)
-    out.unusual = moved + out.unusual
-    log_event(session, "read_back", meeting.id, member.id, savings=out.savings,
-              repayment=out.repayment, fine=out.fine, unusual=out.unusual, source=body.source)
+@router.post("/transactions/{transaction_id}/confirm", response_model=ConfirmOut, deprecated=True)
+def confirm_entry(transaction_id: str, session: Session = Depends(get_session),
+                  person: Person = Depends(current_person)) -> ConfirmOut:
+    """After "haan": confirm her pending rows and post them to the books."""
+    return _confirmed(session, _turn_of(session, _pending_row(session, transaction_id)), person, None)
+
+
+@router.post("/transactions/{transaction_id}/correct", response_model=TransactionOut, deprecated=True)
+def correct_entry(transaction_id: str, body: CorrectIn, session: Session = Depends(get_session),
+                  person: Person = Depends(current_person)) -> TransactionOut:
+    """After "nahi": replace one field. The old rows stay in history as corrected."""
+    turn = _turn_of(session, _pending_row(session, transaction_id))
+    correct_turn(session, turn, body.field, body.amount, requested_by=person.id)
+    log_event(session, "corrected", turn.meeting_id, turn.member_id, field=body.field)
+    out = payment_out(session, turn)
     session.commit()
     return out
 
 
-@router.post("/transactions/{transaction_id}/confirm", response_model=ConfirmOut)
-def confirm_entry(transaction_id: int, session: Session = Depends(get_session)) -> ConfirmOut:
-    """After "haan": confirm every pending row of this member's entry and update her balances."""
-    row = _row(session, transaction_id)
-    meeting = the_meeting(session, row.meeting_id)
-    require_open(meeting)
-    member = the_member(session, row.member_id)
-    group = the_group(session)
-    rows = pending_rows(session, meeting.id, member.id)
-    confirmed = confirm(to_entry(r) for r in rows)
-    new_balance = apply_confirmed(balance_of(member), confirmed)
-    for r in rows:
-        r.status = CONFIRMED
-        session.add(r)
-    member.savings_total, member.loan_principal = new_balance.savings_total, new_balance.loan_principal
-    session.add(member)
-    log_event(session, "confirmed", meeting.id, member.id, rows=[r.id for r in rows],
-              savings_total=member.savings_total, loan_principal=member.loan_principal)
+# ---- Turns by id -------------------------------------------------------------------------------
+
+@router.post("/meetings/{meeting_id}/turns", response_model=TurnOut)
+def begin_turn(meeting_id: str, body: TurnIn, session: Session = Depends(get_session),
+               person: Person = Depends(current_person)) -> TurnOut:
+    """Open her turn on this device, with what she owes today."""
+    turn = start_turn(session, the_meeting(session, meeting_id), body.member_id, device=device_of(person),
+                      started_by=person.id, paid_by=body.paid_by_member_id)
+    out = turn_out(session, turn)
     session.commit()
-    return ConfirmOut(member=member_out(member, group), entries=[entry_out(r) for r in rows],
-                      line=phrase(say("saved")))
+    return out
 
 
-@router.post("/transactions/{transaction_id}/correct", response_model=TransactionOut)
-def correct_entry(transaction_id: int, body: CorrectIn, session: Session = Depends(get_session)) -> TransactionOut:
-    """After "nahi": replace one field. The old rows stay in history as corrected."""
-    row = _row(session, transaction_id)
-    meeting = the_meeting(session, row.meeting_id)
-    require_open(meeting)
-    member = the_member(session, row.member_id)
-    group = the_group(session)
-    rows = pending_rows(session, meeting.id, member.id)
-    old = [r for r in rows if to_entry(r).field == body.field]
-    for r in old:
-        r.status = CORRECTED
-        session.add(r)
-    new_entries = plan_entries(Payment(**{body.field: body.amount}), balance_of(member),
-                               rules_of(group), member_id=member.id)
-    template = rows[0]
-    _add_rows(session, new_entries, meeting.id, member.id,
-              {"transcript": template.transcript, "confidence": template.confidence,
-               "source": template.source, "alternatives": template.alternatives})
-    session.flush()
-    log_event(session, "corrected", meeting.id, member.id, field=body.field,
-              old_rows=[r.id for r in old], old_amount=sum(r.amount for r in old), new_amount=body.amount)
-    out = _payment_out(session, meeting.id, member)
+@router.get("/turns/{turn_id}", response_model=TurnOut)
+def one_turn(turn_id: str, session: Session = Depends(get_session)) -> TurnOut:
+    return turn_out(session, get_turn(session, turn_id))
+
+
+@router.post("/turns/{turn_id}/record", response_model=TransactionOut)
+def record(turn_id: str, body: RecordIn, session: Session = Depends(get_session)) -> TransactionOut:
+    return _record(session, get_turn(session, turn_id), body)
+
+
+@router.post("/turns/{turn_id}/confirm", response_model=ConfirmOut)
+def confirm(turn_id: str, body: ConfirmTurnIn, session: Session = Depends(get_session),
+            person: Person = Depends(current_person)) -> ConfirmOut:
+    return _confirmed(session, get_turn(session, turn_id), person, body.said)
+
+
+@router.get("/rechecks", response_model=list[RecheckOut])
+def rechecks(session: Session = Depends(get_session)) -> list[RecheckOut]:
+    """Confirmed turns the server referee marked, not yet checked: the bookkeeper's list."""
+    return [recheck_out(session, t) for t in open_rechecks(session, the_group(session).id)]
+
+
+@router.post("/turns/{turn_id}/recheck/clear", response_model=RecheckOut)
+def clear(turn_id: str, body: RecheckClearIn, session: Session = Depends(get_session),
+          person: Person = Depends(current_person)) -> RecheckOut:
+    """She was asked, or the paper was checked: the note says what was found. A wrong amount is
+    fixed with a correction (POST /turns/{turn_id}/correct), which the office bearers sign."""
+    turn = clear_recheck(session, get_turn(session, turn_id), cleared_by=person.id, note=body.note)
+    audit(session, "recheck_cleared", person.id, turn.id, {"reason": turn.recheck})
+    session.commit()
+    return recheck_out(session, turn)
+
+
+@router.post("/turns/{turn_id}/correct", response_model=CorrectTurnOut)
+def correct(turn_id: str, body: CorrectTurnIn, session: Session = Depends(get_session),
+            person: Person = Depends(current_person)) -> CorrectTurnOut:
+    """Before "haan": the amount is replaced and read back again. After it: a correction proposal."""
+    turn = get_turn(session, turn_id)
+    result = correct_turn(session, turn, body.field, body.amount, reason=body.reason, requested_by=person.id)
+    log_event(session, "corrected", turn.meeting_id, turn.member_id, field=body.field, after_haan=not result.pending)
+    if result.pending:
+        out = CorrectTurnOut(pending=payment_out(session, turn))
+    else:
+        audit(session, "turn_correction_proposed", person.id, turn.id, {"proposal_id": result.proposal.id})
+        out = CorrectTurnOut(proposal=proposal_out(session, result.proposal))
     session.commit()
     return out

@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.language.intents import balance_question, cash_count, one_amount, which_field, yes_no
+from app.voice.parse.intents import balance_question, cash_count, one_amount, which_field, yes_no
 
 
 @pytest.mark.parametrize("text, expected", [

@@ -1,21 +1,23 @@
 """The whole notes flow through the API: record, draft, read back, approve, correct, final approval, export."""
 
 from .conftest import FakeModel, golden, start_meeting
+from tests.helpers import WITH_CONSENT, member_ids, start_meeting as open_meeting
 
 
 def test_payment_turns_go_into_the_transcript(app_with):
     client = app_with(None)
     meeting_id = start_meeting(client, [])
-    client.post("/api/understand", json={"meeting_id": meeting_id, "member_id": 1, "expect": "amounts",
+    sunita = member_ids(client)["Sunita"]
+    client.post("/api/understand", json={"meeting_id": meeting_id, "member_id": sunita, "expect": "amounts",
                                          "alternatives": [{"text": "सौ बचत पाँच सौ किस्त", "confidence": 0.9}]})
     client.post(f"/api/meetings/{meeting_id}/utterances", json={"kind": "discussion", "text": "हैंडपंप खराब है"})
     lines = client.get(f"/api/meetings/{meeting_id}/utterances").json()
     assert [(u["id"], u["kind"]) for u in lines] == [("u1", "payment_turn"), ("u2", "discussion")]
-    assert lines[0]["member_id"] == 1
+    assert lines[0]["member_id"] == sunita
 
 
 def test_notes_action_intent():
-    from app.language.intents import notes_action
+    from app.voice.parse.intents import notes_action
     assert notes_action("हटा दो") == "remove"
     assert notes_action("सही करो") == "correct"
     assert notes_action("हाँ") is None
@@ -91,9 +93,9 @@ def test_chrome_fragments_are_merged_and_names_resolved_for_gemini(app_with):
     client = app_with(fake)
     client.post("/api/demo/reset", json={"with_demo": False})
     client.post("/api/group", json={"name": "United Mahila"})
-    for name in ("sangeeta", "anita"):
-        client.post("/api/members", json={"name_roman": name})
-    meeting = client.post("/api/meetings", json={"date": "2026-11-30"}).json()["id"]
+    for name in ("sangeeta", "anita", "kavita"):
+        client.post("/api/members", json={**WITH_CONSENT, "name_roman": name})
+    meeting = open_meeting(client, date="2026-11-30")["id"]
     for piece in ["तो अनिता", "मैं चाहता हूं", "की तुम जो लोन ले रही हो वो पुरा भरा जाए", "और", "उस",
                   "भर के हम संगीतइता की मदद करना पसंद करेेंगे"]:
         client.post(f"/api/meetings/{meeting}/utterances", json={"kind": "discussion", "text": piece})

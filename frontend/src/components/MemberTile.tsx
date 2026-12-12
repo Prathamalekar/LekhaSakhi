@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react'
-import type { Member, MemberStatus } from '../api/types'
+import type { Member, MemberStatus } from '../store/types'
 import { Avatar } from './Avatar'
 import { Badge, rupees } from './ui'
 

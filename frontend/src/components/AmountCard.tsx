@@ -1,5 +1,5 @@
 import { Hourglass, TriangleAlert } from 'lucide-react'
-import type { Transaction } from '../api/types'
+import type { Transaction } from '../store/types'
 import { rupees } from './ui'
 
 const UNUSUAL: Record<string, string> = {

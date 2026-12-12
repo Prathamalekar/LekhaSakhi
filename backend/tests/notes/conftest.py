@@ -10,7 +10,8 @@ from fastapi.testclient import TestClient
 from app.main import create_app
 from app.notes.checker import Checker
 from app.notes.prompt import MemberFact
-from app.settings import Settings
+from tests.helpers import start_meeting as open_meeting
+from app.core.settings import Settings
 
 MEETINGS = Path(__file__).parent / "fixtures" / "meetings"
 
@@ -37,9 +38,9 @@ class FakeModel:
 
 
 MEMBERS = [
-    MemberFact(1, "Sunita", "सुनीता", ["सुनिता", "sunita"], True),
-    MemberFact(2, "Rekha", "रेखा", ["rekha"], True),
-    MemberFact(3, "Meena", "मीना", ["मिना", "meena"], True),
+    MemberFact("m-sunita", "Sunita", "सुनीता", ["सुनिता", "sunita"], True),
+    MemberFact("m-rekha", "Rekha", "रेखा", ["rekha"], True),
+    MemberFact("m-meena", "Meena", "मीना", ["मिना", "meena"], True),
 ]
 
 
@@ -48,12 +49,12 @@ def make_checker(lines: list[str], meeting_date: date = date(2026, 11, 30)) -> C
 
 
 @pytest.fixture
-def app_with(tmp_path):
+def app_with(fresh_db):
     """A demo-group app whose notes model is the given fake (or no model at all)."""
     clients = []
 
     def build(fake: FakeModel | None, **settings):
-        app = create_app(Settings(data_dir=str(tmp_path), seed_on_start=True, **settings))
+        app = create_app(Settings(database_url=fresh_db, dev_sign_in=True, seed_on_start=True, **settings))
         app.state.notes_model_factory = lambda _settings: fake
         app.state.notes_sleep = lambda _seconds: None
         client = TestClient(app)
@@ -67,7 +68,7 @@ def app_with(tmp_path):
 
 
 def start_meeting(client, utterances: list[str], meeting_date: str = "2026-11-30") -> int:
-    meeting = client.post("/api/meetings", json={"date": meeting_date}).json()
+    meeting = open_meeting(client, date=meeting_date)
     for text in utterances:
         r = client.post(f"/api/meetings/{meeting['id']}/utterances", json={"kind": "discussion", "text": text})
         assert r.status_code == 200, r.text

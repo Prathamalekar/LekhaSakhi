@@ -110,19 +110,19 @@ class StoredDecision(Decision):
 
 class StoredLoanRequest(LoanRequest):
     id: str
-    member_id: int | None = None
+    member_id: str | None = None
     edited_by_group: bool = False
 
 
 class StoredIssue(Issue):
     id: str
-    raised_by_id: int | None = None
+    raised_by_id: str | None = None
     edited_by_group: bool = False
 
 
 class StoredActionItem(ActionItem):
     id: str
-    who_id: int | None = None
+    who_id: str | None = None
     edited_by_group: bool = False
 
 
@@ -183,7 +183,7 @@ SECTION_KEYS = ("decisions", "loan_requests", "issues", "action_items", "next_me
 
 
 class MeetingNotes(BaseModel):
-    meeting_id: int
+    meeting_id: str
     group_name: str
     date: str
     attendance: Attendance

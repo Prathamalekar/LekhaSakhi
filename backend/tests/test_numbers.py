@@ -2,9 +2,9 @@
 
 import pytest
 
-from app.language.normalize import tokenize
-from app.language.numbers import _vocabulary, find_numbers, parse_number
-from app.language.speak_numbers import format_rupees, to_hindi_words, to_roman_words
+from app.voice.parse.normalize import tokenize
+from app.voice.parse.numbers import _vocabulary, find_numbers, parse_number
+from app.voice.readback import format_rupees, to_hindi_words, to_roman_words
 
 
 @pytest.mark.parametrize("text, expected", [

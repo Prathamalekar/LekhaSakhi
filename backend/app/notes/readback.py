@@ -6,25 +6,22 @@ exactly like the ledger read-back. Every sentence comes from phrases_hi.json.
 
 from __future__ import annotations
 
-from datetime import date
 
-from ..language.speak_numbers import Line, say, to_hindi_words
+from ..core.phrases import Line, say
+from ..voice.readback import date_line, to_words
 from .schema import MeetingNotes
 
-MONTHS_HI = ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"]
-MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 ORDER = ("decisions", "loan_requests", "issues", "action_items", "next_meeting", "discussion")
 
 
 def _date_line(iso: str | None) -> Line | None:
     if not iso:
         return None
-    d = date.fromisoformat(iso)
-    return Line(f"{to_hindi_words(d.day)} {MONTHS_HI[d.month - 1]}", f"{d.day} {MONTHS_EN[d.month - 1]}")
+    return date_line(iso)
 
 
 def _numbered(heading: Line, items: list[Line], question: bool = True) -> Line:
-    speak = [f"{heading.speak}:"] + [f"{to_hindi_words(i + 1)}, {it.speak}।" for i, it in enumerate(items)]
+    speak = [f"{heading.speak}:"] + [f"{to_words(i + 1)}, {it.speak}।" for i, it in enumerate(items)]
     show = [f"{heading.show}:"] + [f"{i + 1}. {it.show}" for i, it in enumerate(items)]
     if question:
         q = say("notes_section_question")
@@ -97,7 +94,7 @@ def script(notes: MeetingNotes, names: dict[str, tuple[str, str]]) -> dict:
                          "items": [{"id": i, "number": n + 1, "speak": it.speak, "show": it.show}
                                    for n, (i, it) in enumerate(items)]})
     if notes.uncertain:
-        listed = " ".join(f"{to_hindi_words(n + 1)}, {u.text_hi}।" for n, u in enumerate(notes.uncertain))
+        listed = " ".join(f"{to_words(n + 1)}, {u.text_hi}।" for n, u in enumerate(notes.uncertain))
         shown = " ".join(f"{n + 1}. {u.text_hi}" for n, u in enumerate(notes.uncertain))
         line = say("notes_uncertain", items=Line(listed, shown))
         sections.append({"key": "uncertain", "kind": "uncertain", "status": notes.section_status.get("uncertain", "pending"),

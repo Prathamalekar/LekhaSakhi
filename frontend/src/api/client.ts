@@ -1,101 +1,214 @@
-// Typed calls to every endpoint the screens use. Errors come back in one shape.
-import type {
-  ActionAnswer, Alternative, Amounts, AskOut, CashCount, Config, Confirmed, Expect, Field, Group, GroupIn, Line, Meeting,
-  MeetingListItem, Member, MemberIn, NotesOut, Phrases, Readback, Utterance, UtteranceKind,
-  Source, Summary, Transaction, Understood,
-} from './types'
+// The one way the app talks to the server: /api/v1, typed from the generated contract
+// (schema.d.ts, made from openapi.json), so a call by an old shape does not compile.
+//
+// - Signed in on a phone, every call carries the access token. A 401 refreshes it once and tries
+//   again; if that fails too, the error goes up and the app signs in again (store/session).
+//   In the browser on localhost there is no token: the server's DEV_SIGN_IN answers.
+// - Every write carries an Idempotency-Key, so a write sent twice is applied once (S5).
+// - Reads that got no answer, or a 5xx, are tried again up to three times. A 4xx is never retried,
+//   nor is a 503 (a speech, OCR or LLM provider is not running: the screen falls back instead).
+//   No answer in 20 seconds counts as no network; just after that, reads are tried once only.
+// Only this file calls fetch (a test checks it).
+import { errorFrom, offlineError } from './errors'
+import type { paths } from './schema'
 
-export class ApiError extends Error {
-  status: number
-  code: string
-  speak: string | null
-  show: string
+export const BASE = '/api/v1'
+/** The server, for the Android app (built in from VITE_SERVER_URL); empty in the browser, which is
+ *  served by the server itself. */
+export const SERVER = withoutTrailingSlashes(String(import.meta.env.VITE_SERVER_URL ?? ''))
 
-  constructor(status: number, code: string, message: string, speak: string | null = null, show?: string) {
-    super(message)
-    this.status = status
-    this.code = code
-    this.speak = speak
-    this.show = show ?? message
+function withoutTrailingSlashes(text: string): string {
+  let end = text.length
+  while (end > 0 && text[end - 1] === '/') end--
+  return text.slice(0, end)
+}
+
+export type Method = 'get' | 'post' | 'put' | 'patch' | 'delete'
+type Strip<K> = K extends `${typeof BASE}${infer R}` ? R : never
+/** A route of the contract without its /api/v1 prefix, e.g. '/meetings/{meeting_id}/turns'. */
+export type Route = Strip<keyof paths>
+type Item<R extends Route> = paths[`${typeof BASE}${R}`]
+/** The routes that answer to this method. */
+export type RoutesFor<M extends Method> = { [R in Route]: Item<R>[M] extends undefined ? never : R }[Route]
+type Op<R extends Route, M extends Method> = NonNullable<Item<R>[M]>
+
+type Json<T> = T extends { content: { 'application/json': infer B } } ? B : undefined
+type Answer<O> = O extends { responses: infer Rs }
+  ? 200 extends keyof Rs ? Json<Rs[200]> : 201 extends keyof Rs ? Json<Rs[201]> : undefined
+  : never
+type BodyOf<O> = O extends { requestBody: { content: { 'application/json': infer B } } } ? B
+  : O extends { requestBody?: { content: { 'application/json': infer B } } } ? B
+    : never
+type PathOf<O> = O extends { parameters: { path: infer P } } ? P : never
+type QueryOf<O> = O extends { parameters: { query?: infer Q } } ? NonNullable<Q> : never
+
+export interface Options<O> {
+  path?: PathOf<O>
+  query?: QueryOf<O>
+  body?: BodyOf<O>
+  /** For a write: the key that makes a retry safe. Made fresh when not given. */
+  key?: string
+  /** Signing in: sent without the token, and a 401 is not met with a refresh. */
+  anonymous?: boolean
+}
+
+export type Answered<M extends Method, R extends RoutesFor<M>> = Answer<Op<R, M>>
+
+/** Who is signed in: the token to send, and how to get a new one when it has expired. */
+export interface Auth {
+  token(): string | null
+  refresh(): Promise<boolean>
+}
+
+let auth: Auth | null = null
+let refreshing: Promise<boolean> | null = null
+
+/** store/session sets this after signing in, and clears it on sign-out. */
+export function setAuth(next: Auth | null): void {
+  auth = next
+  refreshing = null
+}
+
+/** Waits before each retry of a read; tests set these to zero. */
+export const retryDelays = [300, 900, 2000]
+
+/** timeoutMs: one request with no answer by then counts as no network. unreachableMs: after a
+ *  request found no server, reads in this window are tried once, not retried, so a phone with no
+ *  network falls back to what it kept at once. */
+export const limits = { timeoutMs: 20_000, unreachableMs: 30_000 }
+
+let unreachableAt: number | null = null
+
+/** The last request found no server, a moment ago. Any answer from the server clears it. */
+export function serverUnreachable(now = Date.now()): boolean {
+  return unreachableAt !== null && now - unreachableAt < limits.unreachableMs
+}
+
+const WRITES = new Set<Method>(['post', 'put', 'patch', 'delete'])
+
+/** A fresh Idempotency-Key: 26 characters the server accepts ([A-Za-z0-9_.:-]{8,100}). */
+export function newKey(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('').slice(0, 26)
+}
+
+/** '/meetings/{meeting_id}' with {meeting_id: 'X'} gives '/api/v1/meetings/X', plus the query. */
+export function urlOf(route: string, path?: object, query?: object): string {
+  const params = (path ?? {}) as Record<string, unknown>
+  const filled = route.replace(/\{(\w+)\}/g, (_, name: string) => {
+    if (params[name] === undefined || params[name] === null) throw new Error(`missing path parameter ${name}`)
+    return encodeURIComponent(String(params[name]))
+  })
+  const search = new URLSearchParams()
+  for (const [name, value] of Object.entries((query ?? {}) as Record<string, unknown>)) {
+    if (value !== undefined && value !== null) search.append(name, String(value))
   }
+  const q = search.toString()
+  return `${SERVER}${BASE}${filled}${q ? `?${q}` : ''}`
+}
 
-  /** A sentence the member should hear, if the server gave one. */
-  line(): Line | null {
-    return this.speak ? { speak: this.speak, show: this.show } : null
+let languageOf: (() => string) | null = null
+
+/** Where the server learns her language (sent as X-Language, so its spoken lines are in it). */
+export function languageFrom(source: (() => string) | null): void {
+  languageOf = source
+}
+
+function headers(hasBody: boolean, key: string | undefined, anonymous = false): Headers {
+  const h = new Headers()
+  const lang = languageOf?.()
+  if (lang) h.set('X-Language', lang)
+  if (hasBody) h.set('Content-Type', 'application/json')
+  if (key) h.set('Idempotency-Key', key)
+  const token = anonymous ? null : auth?.token()
+  if (token) h.set('Authorization', `Bearer ${token}`)
+  return h
+}
+
+async function once(method: Method, url: string, body: unknown, key: string | undefined, anonymous: boolean): Promise<Response> {
+  const hasBody = body !== undefined
+  try {
+    const res = await fetch(url, {
+      method: method.toUpperCase(),
+      headers: headers(hasBody, key, anonymous),
+      body: hasBody ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(limits.timeoutMs),
+    })
+    unreachableAt = null
+    return res
+  } catch {
+    unreachableAt = Date.now()
+    throw offlineError()
   }
 }
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** The token expired: one refresh at a time, however many calls noticed. */
+async function refreshed(): Promise<boolean> {
+  if (!auth) return false
+  refreshing ??= auth.refresh().catch(() => false).finally(() => { refreshing = null })
+  return refreshing
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Sends the request with the rules above and gives back the raw answer, which is ok. */
+async function send(method: Method, url: string, body: unknown, key: string | undefined, anonymous = false): Promise<Response> {
+  const write = WRITES.has(method)
+  const k = write ? (key ?? newKey()) : undefined
+  const knownAway = serverUnreachable()
+  for (let attempt = 0; ; attempt++) {
+    let res: Response
+    try {
+      res = await once(method, url, body, k, anonymous)
+    } catch (err) {
+      if (write || knownAway || attempt >= retryDelays.length) throw err
+      await sleep(retryDelays[attempt])
+      continue
+    }
+    if (res.status === 401 && !anonymous && auth?.token() && await refreshed()) {
+      res = await once(method, url, body, k, false)  // the same key: it cannot post twice
+    }
+    if (res.ok) return res
+    const retry = !write && res.status >= 500 && res.status !== 503 && attempt < retryDelays.length
+    if (!retry) throw errorFrom(res.status, await res.json().catch(() => null), res.statusText)
+    await sleep(retryDelays[attempt])
+  }
+}
+
+/** Call one route of the contract. The path, query, body and answer are checked against it. */
+export async function call<M extends Method, R extends RoutesFor<M>>(
+  method: M, route: R, opts: Options<Op<R, M>> = {},
+): Promise<Answered<M, R>> {
+  const res = await send(method, urlOf(route, opts.path, opts.query), opts.body, opts.key, opts.anonymous)
+  if (res.status === 204) return undefined as Answered<M, R>
+  return (await res.json().catch(() => undefined)) as Answered<M, R>
+}
+
+/** A file from a GET route (a CSV, a LokOS workbook), fetched with the token. */
+export async function download<R extends RoutesFor<'get'>>(route: R, opts: Pick<Options<Op<R, 'get'>>, 'path' | 'query'> = {}): Promise<Blob> {
+  const res = await send('get', urlOf(route, opts.path, opts.query), undefined, undefined)
+  return res.blob()
+}
+
+/** A public file from another site (the phone's own offline model), read in parts so the screen
+ *  can say how far it got. No token is sent; the caller checks the file's hash. */
+export async function fetchPublic(url: string, onBytes?: (received: number) => void): Promise<Blob> {
   let res: Response
   try {
-    res = await fetch(`/api${path}`, {
-      method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    })
+    res = await fetch(url)
   } catch {
-    throw new ApiError(0, 'offline', 'Server tak nahi pahunch paaye. Kya app chal rahi hai?')
+    throw offlineError()
   }
-  const data = await res.json().catch(() => null)
-  if (!res.ok) {
-    const e = data?.error
-    throw new ApiError(res.status, e?.code ?? 'http_error', e?.message ?? res.statusText, e?.speak ?? null, e?.show)
+  if (!res.ok || !res.body) throw errorFrom(res.status, null, res.statusText)
+  const reader = res.body.getReader()
+  const parts: Uint8Array<ArrayBuffer>[] = []
+  let received = 0
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    parts.push(value)
+    received += value.length
+    onBytes?.(received)
   }
-  return data as T
-}
-
-export const api = {
-  config: () => call<Config>('GET', '/config'),
-  phrases: () => call<Phrases>('GET', '/phrases'),
-  group: () => call<Group>('GET', '/group'),
-  saveGroup: (body: GroupIn) => call<Group>('POST', '/group', body),
-  addMember: (body: MemberIn) => call<Member>('POST', '/members', body),
-  removeMember: (id: number) => call<{ ok: boolean }>('DELETE', `/members/${id}`),
-  meetings: () => call<MeetingListItem[]>('GET', '/meetings'),
-  startMeeting: (startNew = false) => call<Meeting>('POST', '/meetings', { start_new: startNew }),
-  setAttendance: (meetingId: number, presentIds: number[]) =>
-    call<{ ok: boolean }>('PUT', `/meetings/${meetingId}/attendance`, { present_member_ids: presentIds }),
-  understand: (body: {
-    meeting_id: number
-    member_id: number | null
-    expect: Expect
-    alternatives: Alternative[]
-    source: Source
-  }) => call<Understood>('POST', '/understand', body),
-  createTransaction: (body: {
-    meeting_id: number
-    member_id: number
-    source: Source
-    transcript?: string
-    alternatives?: Alternative[]
-  } & Amounts) => call<Transaction>('POST', '/transactions', body),
-  confirm: (id: number) => call<Confirmed>('POST', `/transactions/${id}/confirm`),
-  correct: (id: number, field: Field, amount: number) =>
-    call<Transaction>('POST', `/transactions/${id}/correct`, { field, amount }),
-  summary: (meetingId: number) => call<Summary>('GET', `/meetings/${meetingId}/summary`),
-  cashCount: (meetingId: number, counted: number) =>
-    call<CashCount>('POST', `/meetings/${meetingId}/cash-count`, { counted }),
-  exportUrl: (meetingId: number) => `/api/meetings/${meetingId}/export.csv`,
-  addUtterance: (meetingId: number, body: {
-    kind: UtteranceKind
-    text: string
-    member_id?: number | null
-    alternatives?: Alternative[]
-    confidence?: number | null
-    source?: Source
-  }) => call<Utterance>('POST', `/meetings/${meetingId}/utterances`, body),
-  draftNotes: (meetingId: number, force = false) => call<NotesOut>('POST', `/meetings/${meetingId}/notes/draft`, { force }),
-  notes: (meetingId: number) => call<NotesOut>('GET', `/meetings/${meetingId}/notes`),
-  readback: (meetingId: number) => call<Readback>('GET', `/meetings/${meetingId}/notes/readback`),
-  approveSection: (meetingId: number, key: string) =>
-    call<NotesOut>('POST', `/meetings/${meetingId}/notes/sections/${key}/approve`),
-  correctItem: (meetingId: number, itemId: string, action: 'remove' | 'replace', text = '') =>
-    call<{ section_key: string }>('POST', `/meetings/${meetingId}/notes/items/${itemId}/correct`, { action, text_hi: text }),
-  approveNotes: (meetingId: number) => call<NotesOut>('POST', `/meetings/${meetingId}/notes/approve`),
-  notesExportUrl: (meetingId: number, format: 'md' | 'json') => `/api/meetings/${meetingId}/notes/export?format=${format}`,
-  ask: (body: { question: string; alternatives?: string[]; meeting_id?: number | null; context_member_id?: number | null }) =>
-    call<AskOut>('POST', '/assistant/ask', body),
-  answerAction: (id: number, body: { text?: string; alternatives?: string[]; decision?: 'yes' | 'no' }) =>
-    call<ActionAnswer>('POST', `/assistant/actions/${id}/answer`, body),
-  reset: (withDemo: boolean) => call<Group | null>('POST', '/demo/reset', { with_demo: withDemo }),
+  return new Blob(parts)
 }

@@ -9,14 +9,18 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
 
 from sqlmodel import Session, select
 
-from ..language.names import NameIndex, person_from_row
-from ..language.speak_numbers import Line, say, to_hindi_words
+from ..voice.parse.names import NameIndex, person_from_row
+from ..registry.members import variants_by_member
+from ..core.phrases import Line, say
+from ..voice.readback import to_words
 from ..ledger.engine import CONFIRMED, DEPOSIT, LOAN, WITHDRAWAL, Balance, field_totals, plan_fund_action
-from ..models import Action, Attendance, Group, Meeting, Member, Transaction
+from ..ledger.positions import group_totals, position_of
+from ..models import Attendance, Group, Meeting, Member, Transaction
 from ..ledger.engine import Entry
 from ..notes import builder as notes_builder
 from ..notes.readback import ORDER, _items, _numbered
@@ -32,13 +36,19 @@ class Ctx:
     members: list[Member]
     meeting: Meeting | None           # the meeting in focus: the one given, else the open one, else the latest
     index: NameIndex
-    context_member_id: int | None = None
+    context_member_id: str | None = None
+    requested_by: str = "dev-local"   # the person asking (identity.current_person)
     summarizer: Any = None            # assistant.summarizer.Summarizer, or None (no key): template summary
     notes_used: list[str] = field(default_factory=list)
 
     def khata(self):
         from ..routes.common import group_khata
         return group_khata(self.session, self.group)
+
+    def balance(self, member: Member) -> Balance:
+        """Her savings and loan, from the ledger (read fresh: an approval may just have moved money)."""
+        position = position_of(self.session, self.group.id, member.id)
+        return Balance(position.savings_total, position.loan)
 
     def person(self, member: Member) -> tuple[str, str]:
         return person_from_row(member).name_devanagari, member.name_roman
@@ -57,12 +67,12 @@ class Answer:
     tool: str
     args: dict[str, Any]
     data: dict[str, Any] = field(default_factory=dict)
-    member_id: int | None = None
-    pending_action: dict[str, Any] | None = None    # a loan/withdrawal/deposit waiting for "haan"
+    member_id: str | None = None
+    pending_action: dict[str, Any] | None = None    # a draft proposal waiting for her "haan"
 
 
-def build_ctx(session: Session, meeting_id: int | None, context_member_id: int | None) -> Ctx | None:
-    group = session.exec(select(Group)).first()
+def build_ctx(session: Session, meeting_id: str | None, context_member_id: str | None) -> Ctx | None:
+    group = session.exec(select(Group).where(Group.kind == "shg").order_by(Group.id)).first()
     if group is None:
         return None
     members = list(session.exec(select(Member).where(Member.group_id == group.id).order_by(Member.id)).all())
@@ -70,12 +80,14 @@ def build_ctx(session: Session, meeting_id: int | None, context_member_id: int |
     if meeting is None:
         meeting = (session.exec(select(Meeting).where(Meeting.group_id == group.id, Meeting.status == "open")).first()
                    or session.exec(select(Meeting).where(Meeting.group_id == group.id).order_by(Meeting.id.desc())).first())
-    return Ctx(session, group, members, meeting, NameIndex(person_from_row(m) for m in members), context_member_id)
+    variants = variants_by_member(session, group.id)
+    return Ctx(session, group, members, meeting, NameIndex(person_from_row(m, variants.get(m.id, ())) for m in members),
+               context_member_id)
 
 
 def _count(n: int) -> Line:
     """Counts are not money: Hindi words to speak, plain digits to show."""
-    return Line(to_hindi_words(n), str(n))
+    return Line(to_words(n), str(n))
 
 
 def _confirmed(ctx: Ctx) -> list[Transaction]:
@@ -100,13 +112,14 @@ def member_balance(ctx: Ctx, member: str | None = None, kind: str = "both") -> A
     if isinstance(m, Answer):
         return m
     name = ctx.person(m)
-    data = {"member": m.name_roman, "savings_total": m.savings_total, "loan_principal": m.loan_principal}
+    b = ctx.balance(m)
+    data = {"member": m.name_roman, "savings_total": b.savings_total, "loan_principal": b.loan_principal}
     if kind == "savings":
-        line = say("balance_savings", name=name, amount=m.savings_total)
+        line = say("balance_savings", name=name, amount=b.savings_total)
     elif kind == "loan":
-        line = say("balance_loan", name=name, amount=m.loan_principal) if m.loan_principal else say("assistant_no_loan", name=name)
+        line = say("balance_loan", name=name, amount=b.loan_principal) if b.loan_principal else say("assistant_no_loan", name=name)
     else:
-        line = say("assistant_balance_both", name=name, savings=m.savings_total, loan=m.loan_principal)
+        line = say("assistant_balance_both", name=name, savings=b.savings_total, loan=b.loan_principal)
     return Answer(line, "member_balance", args, data, m.id)
 
 
@@ -144,7 +157,7 @@ def who_has_not_paid(ctx: Ctx) -> Answer:
         return Answer(say("assistant_no_meeting"), "who_has_not_paid", {})
     paid = {r.member_id for r in _confirmed(ctx)}
     marks = {a.member_id: a.present for a in ctx.session.exec(select(Attendance).where(Attendance.meeting_id == ctx.meeting.id)).all()}
-    present = [m for m in ctx.members if marks.get(m.id, not marks)]
+    present = [m for m in ctx.members if marks.get(m.id, True)]     # not marked yet: counted as here
     waiting = [m for m in present if m.id not in paid]
     if not waiting:
         return Answer(say("assistant_all_paid"), "who_has_not_paid", {}, {"waiting": []})
@@ -153,8 +166,8 @@ def who_has_not_paid(ctx: Ctx) -> Answer:
 
 
 def group_overview(ctx: Ctx) -> Answer:
-    savings = sum(m.savings_total for m in ctx.members)
-    loans = sum(m.loan_principal for m in ctx.members)
+    totals = group_totals(ctx.session, ctx.group.id)
+    savings, loans = totals.savings, totals.loans_out
     line = say("assistant_group", count=_count(len(ctx.members)), savings=savings, loan=loans)
     return Answer(line, "group_overview", {}, {"members": len(ctx.members), "savings": savings, "loans": loans})
 
@@ -191,62 +204,46 @@ def group_fund(ctx: Ctx) -> Answer:
                                             "available": k.available})
 
 
-# ---- Fund actions: proposed here, applied only after "haan" (apply_action) --------------------
+# ---- Fund actions: proposed here; the office bearers decide (approvals) -----------------------
+# The assistant never moves money. Her "haan" to the read-back only turns the draft into a
+# proposal that waits for the office bearers' fingerprints; the approvals executor moves it.
 
 KIND_OF_TOOL = {"propose_loan": LOAN, "propose_withdrawal": WITHDRAWAL, "propose_deposit": DEPOSIT}
 
 
-def _refusal(plan, name, member) -> Line:
-    if "above_max" in plan.problems or "zero_amount" in plan.problems:
-        return say("action_too_big") if "above_max" in plan.problems else say("action_need_amount")
-    if "not_enough_savings" in plan.problems:
-        return say("action_not_enough_savings", name=name, savings=member.savings_total)
-    return say("action_not_enough_fund", fund=max(plan.fund_before, 0), amount=plan.amount)
-
-
 def propose_action(ctx: Ctx, tool: str, member: str | None, amount: int | None, question: str) -> Answer:
-    """Read the action back and park it as pending. Nothing changes until "haan"."""
+    """Read the request back and keep it as a draft proposal. Nothing moves until it is approved."""
+    from ..approvals.proposals import create_proposal, is_paused
+    from ..ledger.fund_actions import refusal
+
     args = {"member": member, "amount": amount}
     m = _member_or_ask(ctx, member, tool, args)
     if isinstance(m, Answer):
         return m
     if amount is None:
         return Answer(say("action_need_amount"), tool, args, member_id=m.id)
+    if ctx.meeting is None or ctx.meeting.status != "open":
+        return Answer(say("action_needs_meeting"), tool, args, member_id=m.id)
+    if is_paused(ctx.session, ctx.group.id):
+        return Answer(say("money_paused"), tool, args, member_id=m.id)
     kind = KIND_OF_TOOL[tool]
-    plan = plan_fund_action(kind, amount, Balance(m.savings_total, m.loan_principal), ctx.khata().available)
+    plan = plan_fund_action(kind, amount, ctx.balance(m), ctx.khata().available)
     name = ctx.person(m)
     if plan.problems:
-        return Answer(_refusal(plan, name, m), tool, args, {"problems": plan.problems}, m.id)
+        return Answer(refusal(plan, name), tool, args, {"problems": plan.problems}, m.id)
     after = plan.balance_after.loan_principal if kind == LOAN else plan.balance_after.savings_total
     if kind == LOAN:
         line = say("action_loan_confirm", name=name, amount=amount, fund=max(plan.fund_before, 0), after=max(plan.fund_after, 0))
     else:
         line = say(f"action_{kind}_confirm", name=name, amount=amount, after=after, fund_after=max(plan.fund_after, 0))
-    action = Action(meeting_id=ctx.meeting.id if ctx.meeting and ctx.meeting.status == "open" else None,
-                    member_id=m.id, kind=kind, amount=amount, question=question[:500])
-    ctx.session.add(action)
-    ctx.session.flush()
-    pending = {"id": action.id, "kind": kind, "member_id": m.id, "member": m.name_roman, "amount": amount,
+    proposal = create_proposal(ctx.session, ctx.group.id, kind, {"member_id": m.id, "amount": amount},
+                               requested_by=ctx.requested_by, meeting_id=ctx.meeting.id, for_member_id=m.id,
+                               submit=False)
+    pending = {"id": proposal.id, "kind": kind, "member_id": m.id, "member": m.name_roman, "amount": amount,
                "fund_before": plan.fund_before, "fund_after": plan.fund_after,
                "savings_after": plan.balance_after.savings_total, "loan_after": plan.balance_after.loan_principal,
-               "warnings": plan.warnings}
+               "warnings": plan.warnings, "needs": proposal.required_count}
     return Answer(line, tool, args, {"warnings": plan.warnings}, m.id, pending)
-
-
-def apply_action(ctx: Ctx, action: Action) -> tuple[Line, bool]:
-    """After "haan": check again with today's balances, then move the money. The ledger does the maths.
-    Returns (sentence to speak, whether the money moved)."""
-    m = ctx.session.get(Member, action.member_id)
-    plan = plan_fund_action(action.kind, action.amount, Balance(m.savings_total, m.loan_principal), ctx.khata().available)
-    name = ctx.person(m)
-    if plan.problems:
-        return _refusal(plan, name, m), False
-    # Only her balance changes; the khata is computed from everyone's balances, so it follows.
-    m.savings_total, m.loan_principal = plan.balance_after.savings_total, plan.balance_after.loan_principal
-    ctx.session.add(m)
-    if action.kind == LOAN:
-        return say("action_loan_done", name=name, amount=action.amount, loan=m.loan_principal, fund=max(plan.fund_after, 0)), True
-    return say(f"action_{action.kind}_done", name=name, amount=action.amount, savings=m.savings_total, fund=max(plan.fund_after, 0)), True
 
 
 def meeting_summary(ctx: Ctx, question: str | None = None) -> Answer:
@@ -254,8 +251,7 @@ def meeting_summary(ctx: Ctx, question: str | None = None) -> Answer:
     Gemini (if there's a key) answers from the notes JSON without the ledger figures."""
     from ..models import MeetingNotes as NotesRow
     from ..notes.checker import Checker
-    from ..notes.readback import MONTHS_HI, MONTHS_EN
-    from datetime import date as Date
+    from ..voice.readback import date_line
     from .summarizer import cached_answer
     from ..notes.gemini_client import DraftError
 
@@ -266,9 +262,7 @@ def meeting_summary(ctx: Ctx, question: str | None = None) -> Answer:
         return Answer(say("assistant_no_notes"), "meeting_summary", args)
     notes = MeetingNotes.model_validate_json(row.notes_json)
     names = {m.name_roman: ctx.person(m) for m in ctx.members}
-    d = Date.fromisoformat(notes.date)
-    when = Line(f"{to_hindi_words(d.day)} {MONTHS_HI[d.month - 1]}", f"{d.day} {MONTHS_EN[d.month - 1]}")
-    intro = say("assistant_summary_intro", date=when, count=_count(len(notes.attendance.present)))
+    intro = say("assistant_summary_intro", date=date_line(notes.date), count=_count(len(notes.attendance.present)))
     from ..notes.readback import script
     money = script(notes, names)["money"]                      # exact figures from the ledger part
     lead = Line(f"{intro.speak} {money['speak']}", f"{intro.show} {money['show']}")
@@ -279,7 +273,7 @@ def meeting_summary(ctx: Ctx, question: str | None = None) -> Answer:
         try:
             hi, roman, model = cached_answer(ctx.summarizer, (row.meeting_id, row.version, (question or "").strip().lower()),
                                              notes.model_dump(), question or "इस बैठक का सारांश बताइए")
-            checker = Checker([], d, {})
+            checker = Checker([], date.fromisoformat(notes.date), {})
             # Never let a model's sentence state a payment: drop any that does, keep readable Hindi only.
             kept_hi = [s for s in hi.replace("|", "।").split("।") if s.strip() and not checker.money_fact(s)]
             kept_ro = [s for s in roman.split(".") if s.strip() and not checker.money_fact(s)]

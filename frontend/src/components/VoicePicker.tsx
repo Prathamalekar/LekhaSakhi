@@ -1,15 +1,17 @@
-import { Check, Play, Volume2, Wifi, WifiOff } from 'lucide-react'
+import { Check, Download, Play, Volume2, Wifi, WifiOff } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
-import type { Line } from '../api/types'
+import type { Line } from '../store/types'
 import type { Speaker, VoiceInfo } from '../voice/types'
 import { unlockAudio } from '../voice/chime'
-import { Badge, Card } from './ui'
+import { Badge, Button, Card } from './ui'
 
 /** Choose the Hindi voice. Automatic picks the best one (Google हिन्दी when online). Remembered on this device. */
-export function VoicePicker({ speaker, sample, onChanged }: {
+export function VoicePicker({ speaker, sample, onChanged, onInstall }: {
   speaker: Speaker
   sample: Line
   onChanged: (voiceName: string | null) => void
+  /** On the phone: open the speech engine's screen to download its Hindi voice. */
+  onInstall?: () => void
 }) {
   const [voices, setVoices] = useState<VoiceInfo[]>([])
   const [auto, setAuto] = useState(speaker.selectedVoiceId() === null)
@@ -45,7 +47,14 @@ export function VoicePicker({ speaker, sample, onChanged }: {
         app khud on-device awaaz par chali jaati hai.
       </p>
       {voices.length === 0 ? (
-        <p className="rounded-2xl bg-amber-50 p-3 text-amber-900">Is browser mein Hindi awaaz nahi mili. Har line screen par badi likhi aayegi. Chrome ya Edge mein kholiye.</p>
+        onInstall ? (
+          <div className="space-y-2 rounded-2xl bg-amber-50 p-3 text-amber-900">
+            <p>Is phone mein Hindi awaaz nahi mili. Har line screen par badi likhi aayegi. Ek baar Hindi awaaz download kijiye; uske baad bina internet chalegi.</p>
+            <Button kind="secondary" icon={Download} onClick={onInstall}>Hindi awaaz download kijiye</Button>
+          </div>
+        ) : (
+          <p className="rounded-2xl bg-amber-50 p-3 text-amber-900">Is browser mein Hindi awaaz nahi mili. Har line screen par badi likhi aayegi. Chrome ya Edge mein kholiye.</p>
+        )
       ) : (
         <ul className="space-y-2">
           <li>

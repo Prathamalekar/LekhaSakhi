@@ -1,0 +1,40 @@
+# The server (lekhasakhi.onera.in): the app behind Caddy, which gets and renews the HTTPS
+# certificate by itself. Used with the main file:
+#
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build
+#
+# deploy/setup.sh runs exactly that. Settings come from the server's own .env (never in git).
+services:
+  app:
+    # Only Caddy reaches the app; nothing outside the server can call port 8080.
+    ports: !override
+      - "127.0.0.1:8080:8080"
+    environment:
+      DEV_SIGN_IN: "false"            # every request needs a device token on the server
+      SEED_ON_START: "false"          # the server starts empty: no demo group
+
+  worker:
+    environment:
+      DEV_SIGN_IN: "false"
+      SEED_ON_START: "false"
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE: ${SITE:-lekhasakhi.onera.in}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:

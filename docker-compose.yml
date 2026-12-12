@@ -1,33 +1,124 @@
+# docker compose up --build            the app and its database, at http://localhost:8080
+# docker compose --profile dev up -d dev-db     a local database on 127.0.0.1:5433 for tests and uvicorn
+# docker compose --profile vault up -d openbao  an OpenBao dev server (development only: keeps nothing)
+#
+# Every variable is optional; with no .env the defaults below are used. The default database
+# password only works inside this Compose network (the db port is not published). Set
+# POSTGRES_PASSWORD for anything beyond a laptop.
+
+x-postgres: &postgres
+  image: postgres:18.4-alpine
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U lekhasakhi -d lekhasakhi"]
+    interval: 5s
+    timeout: 5s
+    retries: 10
+
 services:
   app:
     build: .
     ports:
       - "${APP_PORT:-8080}:8080"
-    environment:
-      DATA_DIR: /data
+    environment: &app-environment
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://lekhasakhi@db:5432/lekhasakhi}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lekhasakhi}    # the app adds it to DATABASE_URL
+      OPENBAO_ADDR: ${OPENBAO_ADDR:-}
+      OPENBAO_TOKEN: ${OPENBAO_TOKEN:-}
+      OPENBAO_SECRET_PATH: ${OPENBAO_SECRET_PATH:-}
       TZ: ${TZ:-Asia/Kolkata}
       SEED_ON_START: ${SEED_ON_START:-false}
       STT_PROVIDER: ${STT_PROVIDER:-browser}
       TTS_PROVIDER: ${TTS_PROVIDER:-browser}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       LLM_PROVIDER: ${LLM_PROVIDER:-none}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      VOSK_URL: ${VOSK_URL:-}
+      SPEECH_SERVER_URL: ${SPEECH_SERVER_URL:-}
+      OCR_SERVER_URL: ${OCR_SERVER_URL:-}
+      WISPR_API_KEY: ${WISPR_API_KEY:-}
+      # Prototype services (docs/PROTOTYPE_PLAN.md); each empty one says "key not set"
+      GOOGLE_VISION_API_KEY: ${GOOGLE_VISION_API_KEY:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_WHATSAPP_FROM: ${TWILIO_WHATSAPP_FROM:-}
+      TWILIO_CALL_FROM: ${TWILIO_CALL_FROM:-}
+      PUBLIC_URL: ${PUBLIC_URL:-}            # https://... : Twilio fetches voice notes from here
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+      VOICE_TIMEOUT_SECONDS: ${VOICE_TIMEOUT_SECONDS:-}
+      PROPOSAL_EXPIRY_SECONDS: ${PROPOSAL_EXPIRY_SECONDS:-}
+      FINGERPRINT_LOG_URL: ${FINGERPRINT_LOG_URL:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
       GEMINI_FALLBACK_MODEL: ${GEMINI_FALLBACK_MODEL:-gemini-3.5-flash-lite}
       NOTES_TIMEOUT_SECONDS: ${NOTES_TIMEOUT_SECONDS:-30}
       NOTES_MAX_UTTERANCES: ${NOTES_MAX_UTTERANCES:-2000}
-    volumes:
-      - bolti-data:/data
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
+      WEBAUTHN_ORIGINS: ${WEBAUTHN_ORIGINS:-}
+      ANDROID_PACKAGE: ${ANDROID_PACKAGE:-}
+      ANDROID_CERT_FINGERPRINTS: ${ANDROID_CERT_FINGERPRINTS:-}
+      APP_ORIGINS: ${APP_ORIGINS:-}
+      DEV_SIGN_IN: ${DEV_SIGN_IN:-true}      # local run only: the browser screens have no sign-in yet
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/api/health', timeout=3)"]
       interval: 10s
       timeout: 5s
       retries: 3
-      start_period: 15s
+      start_period: 20s
     restart: unless-stopped
 
+  # The scheduled jobs (app.jobs): expiring proposals, the hourly scans, the nightly chain check and
+  # fingerprint. Same image and settings as the app; it starts once the app has migrated the database.
+  worker:
+    build: .
+    command: ["python", "-m", "app.jobs"]
+    environment: *app-environment
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    <<: *postgres
+    environment:
+      POSTGRES_USER: lekhasakhi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lekhasakhi}
+      POSTGRES_DB: lekhasakhi
+      TZ: ${TZ:-Asia/Kolkata}
+    volumes:
+      - lekhasakhi-db:/var/lib/postgresql
+    restart: unless-stopped
+
+  # Local development and the backend tests (they make their own lekhasakhi_test database here).
+  dev-db:
+    <<: *postgres
+    profiles: [dev]
+    environment:
+      POSTGRES_USER: lekhasakhi
+      POSTGRES_DB: lekhasakhi
+      POSTGRES_HOST_AUTH_METHOD: trust    # bound to 127.0.0.1 and holds nothing: no password to leak
+      TZ: ${TZ:-Asia/Kolkata}
+    ports:
+      - "127.0.0.1:${DEV_DB_PORT:-5433}:5432"
+    volumes:
+      - lekhasakhi-dev-db:/var/lib/postgresql
+
+  # Development only: an in-memory OpenBao with a fixed root token, to try reading secrets from a
+  # vault. Point the app at it with OPENBAO_ADDR=http://openbao:8200 and OPENBAO_TOKEN.
+  openbao:
+    image: openbao/openbao:2.7.0
+    profiles: [vault]
+    command: ["server", "-dev", "-dev-listen-address=0.0.0.0:8200"]
+    environment:
+      BAO_DEV_ROOT_TOKEN_ID: ${OPENBAO_DEV_TOKEN:-dev-only-root-token}
+    cap_add: [IPC_LOCK]
+    ports:
+      - "127.0.0.1:8200:8200"
+
 volumes:
-  bolti-data:
+  lekhasakhi-db:
+  lekhasakhi-dev-db:

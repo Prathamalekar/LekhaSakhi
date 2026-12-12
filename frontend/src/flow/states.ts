@@ -1,5 +1,5 @@
 // The turn flow as data, from the guide's turn table: time limits, retry counts, and what each step listens for.
-import type { Expect } from '../api/types'
+import type { Expect } from '../store/types'
 
 /** How long the mic stays open for each kind of answer. */
 export const LISTEN_MS: Record<Expect, number> = {
@@ -10,6 +10,8 @@ export const LISTEN_MS: Record<Expect, number> = {
   field: 5000,
   balance_question: 5000,
   notes_action: 5000,
+  intent: 5000,
+  member: 5000,
 }
 
 /** After this many failed tries the tile turns yellow ("needs recheck") and the bookkeeper moves on. */

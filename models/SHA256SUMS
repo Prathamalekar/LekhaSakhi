@@ -1,0 +1,5 @@
+ffd6830adb9da04c91dfea514a8a5b546ee55dd3b0d61e82cb61ed1966db4100  asr/hi/decoder.int8.onnx
+b164c1c0a413e48fa20caaefb723295f443e339f220174628765a931dacc89d9  asr/hi/encoder.int8.onnx
+c78586bd1b181b739c68dde3ce1b966176bd56044ab9401a6ebd70eee167d0ed  asr/hi/joiner-hi.int8.onnx
+7b954984d94ed30f54a41e1f24e397f97c81d77bf0436f1102b05fe2d5605c67  asr/hi/tokens.txt
+9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6  vad/silero_vad.onnx

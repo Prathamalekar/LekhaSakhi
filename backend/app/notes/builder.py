@@ -9,7 +9,6 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Callable
-from datetime import datetime, timezone
 
 from pydantic import ValidationError
 from sqlmodel import Session, select
@@ -17,14 +16,16 @@ from sqlmodel import Session, select
 from ..ledger.engine import CONFIRMED, CORRECTED, type_totals, field_totals
 from ..models import Attendance, Event, Group, Meeting, Member, MeetingNotes as NotesRow, Transaction, Utterance
 from ..ledger.engine import Entry
-from ..settings import Settings
+from ..core.settings import Settings
 from .checker import Checker
 from .gemini_client import DraftError, GeminiClient, NotesModel
 from .prompt import PROMPT_VERSION, SYSTEM_INSTRUCTION, Line, MemberFact, build_request
 from .schema import (Attendance as AttendanceOut, Correction, MeetingNotes, Meta, MoneySummary,
                      NotesDraft, SECTION_KEYS)
-from ..language.names import person_from_row
+from ..voice.parse.names import person_from_row
+from ..registry.members import variants_by_member
 from .template import build_template
+from ..core.time import now
 
 ModelFactory = Callable[[Settings], NotesModel | None]
 DISCUSSION_KINDS = ("discussion", "closing_question")
@@ -37,7 +38,7 @@ def default_model_factory(settings: Settings) -> NotesModel | None:
                         settings.gemini_fallback_model)
 
 
-def _event(session: Session, kind: str, meeting_id: int, **detail) -> None:
+def _event(session: Session, kind: str, meeting_id: str, **detail) -> None:
     session.add(Event(meeting_id=meeting_id, member_id=None, kind=kind,
                       detail=json.dumps(detail, ensure_ascii=False, default=str)))
 
@@ -45,11 +46,12 @@ def _event(session: Session, kind: str, meeting_id: int, **detail) -> None:
 def member_facts(session: Session, meeting: Meeting) -> list[MemberFact]:
     members = session.exec(select(Member).where(Member.group_id == meeting.group_id).order_by(Member.id)).all()
     marks = {a.member_id: a.present for a in session.exec(select(Attendance).where(Attendance.meeting_id == meeting.id)).all()}
+    variants = variants_by_member(session, meeting.group_id)
     out = []
     for m in members:
-        person = person_from_row(m)           # adds a Devanagari spelling for names typed only in English
+        person = person_from_row(m, variants.get(m.id, ()))           # adds a Devanagari spelling for names typed only in English
         out.append(MemberFact(id=m.id, name_roman=m.name_roman, name_devanagari=person.name_devanagari,
-                              aliases=list(person.aliases), present=marks.get(m.id, not marks)))
+                              aliases=list(person.aliases), present=marks.get(m.id, True)))  # not marked: here
     return out
 
 
@@ -102,7 +104,7 @@ def ledger_part(session: Session, meeting: Meeting, members: list[MemberFact]) -
     return attendance, money, corrections
 
 
-def latest(session: Session, meeting_id: int) -> NotesRow | None:
+def latest(session: Session, meeting_id: str) -> NotesRow | None:
     return session.exec(select(NotesRow).where(NotesRow.meeting_id == meeting_id).order_by(NotesRow.version.desc())).first()
 
 
@@ -185,9 +187,9 @@ def draft_notes(session: Session, meeting: Meeting, settings: Settings, factory:
         decisions=result.decisions, loan_requests=result.loan_requests, issues=result.issues,
         action_items=result.action_items, next_meeting=result.next_meeting, discussion=discussion_lines,
         summary_en=result.summary_en, uncertain=result.uncertain,
-        section_status={k: "pending" for k in SECTION_KEYS},
+        section_status=dict.fromkeys(SECTION_KEYS, "pending"),
         meta=Meta(drafted_by=drafted_by, prompt_version=PROMPT_VERSION,
-                  created_at=datetime.now(timezone.utc).isoformat(), last_seq=last_seq, warnings=warnings))
+                  created_at=now().isoformat(), last_seq=last_seq, warnings=warnings))
 
     for old in session.exec(select(NotesRow).where(NotesRow.meeting_id == meeting.id, NotesRow.status == "draft")).all():
         old.status = "superseded"

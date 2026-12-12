@@ -1,5 +1,5 @@
 import { CircleCheck, CircleHelp, Gavel, HandCoins, ListTodo, MessageSquareText, TriangleAlert, CalendarDays, type LucideIcon } from 'lucide-react'
-import type { ReadbackSection } from '../api/types'
+import type { ReadbackSection } from '../store/types'
 import { Badge } from './ui'
 
 const LOOK: Record<string, { title: string; icon: LucideIcon }> = {

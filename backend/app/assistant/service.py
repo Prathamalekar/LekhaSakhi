@@ -9,10 +9,10 @@ from typing import Any
 
 from sqlmodel import Session
 
-from ..language.speak_numbers import say
+from ..core.phrases import say
 from ..models import Event
 from ..notes.gemini_client import DraftError
-from ..settings import Settings
+from ..core.settings import Settings
 from .agent import GeminiRouter, ToolRouter
 from .summarizer import GeminiSummarizer
 from .router import command_amount, route
@@ -56,13 +56,14 @@ class Result:
     notes: list[str] = field(default_factory=list)
 
 
-def ask(session: Session, settings: Settings, question: str, alternatives: list[str], meeting_id: int | None,
-        context_member_id: int | None, factory: RouterFactory = default_router_factory,
-        summarizer_factory: SummarizerFactory = default_summarizer_factory) -> Result:
+def ask(session: Session, settings: Settings, question: str, alternatives: list[str], meeting_id: str | None,
+        context_member_id: str | None, factory: RouterFactory = default_router_factory,
+        summarizer_factory: SummarizerFactory = default_summarizer_factory, requested_by: str = "dev-local") -> Result:
     ctx = build_ctx(session, meeting_id, context_member_id)
     if ctx is None:
         return Result(question, Answer(say("assistant_no_group"), "cannot_answer", {}), "rules")
     ctx.summarizer = summarizer_factory(settings)
+    ctx.requested_by = requested_by
 
     texts = [t for t in dict.fromkeys([question, *alternatives]) if t and t.strip()]
     plan = None

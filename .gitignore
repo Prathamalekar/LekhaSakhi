@@ -9,3 +9,8 @@ data/
 *.db
 *.sqlite3
 .DS_Store
+# On-device speech models: downloaded by models/fetch.sh, never committed
+/models/asr/
+/models/vad/
+# Test material (docs/PROTOTYPE_PLAN.md section 3): recordings and passbook photos, never committed
+/samples/

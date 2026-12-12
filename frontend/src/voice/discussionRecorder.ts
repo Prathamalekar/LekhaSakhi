@@ -1,7 +1,7 @@
 // Continuous hi-IN listening for open discussion (docs/NOTES_ARCHITECTURE.md, "Capturing what was said").
 // Interim text is shown live; only final phrases are handed on. Chrome ends long sessions on its own,
 // so we restart until stopped. pause() closes the mic while the app speaks; resume() reopens it.
-import type { Alternative } from '../api/types'
+import type { Alternative } from '../store/types'
 
 interface RecAlternative { transcript: string; confidence: number }
 interface RecResult { isFinal: boolean; length: number; [i: number]: RecAlternative }

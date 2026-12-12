@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Phrases, Readback, Understood } from '../api/types'
+import type { Phrases, Readback, Understood } from '../store/types'
 import { initialNotes, reduceNotes, type NotesEvent, type NotesState } from './notesMachine'
 
 const phrases: Phrases = {

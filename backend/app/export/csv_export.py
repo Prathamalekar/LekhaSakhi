@@ -15,7 +15,7 @@ COLUMNS = ["date", "group", "member", "savings", "interest", "principal", "fine"
 
 
 def meeting_csv(meeting_date: str, group_name: str,
-                members: Iterable[tuple[int, str, str]], entries: list[Entry]) -> str:
+                members: Iterable[tuple[str, str, str]], entries: list[Entry]) -> str:
     """members: (id, name, status) tuples. Only confirmed rows are counted."""
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")

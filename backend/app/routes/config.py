@@ -1,14 +1,15 @@
 from fastapi import APIRouter, Depends
 
-from ..language.speak_numbers import phrases
+from ..core.phrases import phrases
 from ..notes.gemini_client import runtime_status
-from ..settings import APP_VERSION, Settings
+from ..core.settings import APP_VERSION, Settings
+from ..schemas import ConfigOut
 from .common import get_settings
 
 router = APIRouter()
 
 
-@router.get("/config")
+@router.get("/config", response_model=ConfigOut, response_model_exclude_unset=True)
 def config(settings: Settings = Depends(get_settings)) -> dict:
     """Each provider as ready / key not set / not running, plus the version. Never a key."""
     providers = settings.providers()

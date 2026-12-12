@@ -1,0 +1,54 @@
+{
+  "_about": "The Hindi voice corpus (spec: voice quality check). Each category is scored on its own and must reach the bar in tests/voice/test_corpus.py. Sentences are as a recogniser writes them: Devanagari, Roman Hinglish, digits and mixtures. Noisy audio is not here yet: it needs recordings, which the server never stores.",
+  "numbers": [
+    ["सौ", 100], ["पाँच सौ", 500], ["पांच सौ पचास", 550], ["एक हज़ार", 1000], ["दो हजार पाँच सौ", 2500],
+    ["चार हज़ार पाँच सौ पचास", 4550], ["बीस", 20], ["पचहत्तर", 75], ["निन्यानवे", 99], ["एक लाख", 100000],
+    ["paanch sau", 500], ["do hazaar", 2000], ["teen sau pachaas", 350], ["five hundred", 500], ["2 हज़ार", 2000],
+    ["₹1,500", 1500], ["1500", 1500], ["₹150.00", 150], ["तीन सौ", 300], ["सात सौ पच्चीस", 725]
+  ],
+  "fractions": [
+    ["डेढ़ सौ", 150], ["ढाई सौ", 250], ["साढ़े तीन सौ", 350], ["सवा सौ", 125], ["पौने दो सौ", 175],
+    ["डेढ़ हज़ार", 1500], ["ढाई हज़ार", 2500], ["साढ़े चार हज़ार", 4500], ["सवा दो सौ", 225], ["पौने तीन सौ", 275],
+    ["dedh sau", 150], ["dhai sau", 250], ["sadhe teen sau", 350], ["sava sau", 125], ["paune do sau", 175]
+  ],
+  "amounts": [
+    ["सौ बचत, पाँच सौ किस्त", "clear", {"savings": 100, "repayment": 500}],
+    ["बचत सौ, किस्त डेढ़ सौ", "clear", {"savings": 100, "repayment": 150}],
+    ["₹150 किश्त है और बजट ₹250", "clear", {"repayment": 150, "savings": 250}],
+    ["पाँच सौ", "only_total", {}],
+    ["सौ बचत, दो सौ बचत", "two_speakers", {}],
+    ["सौ बचत, पचास एक्स्ट्रा बचत", "clear", {"savings": 100, "voluntary": 50}],
+    ["सौ बचत, बीस रुपये पासबुक फीस", "clear", {"savings": 100, "other": 20}],
+    ["बचत सौ रुपये, जुर्माना दस रुपये", "clear", {"savings": 100, "fine": 10}],
+    ["bachat sau, kisht dhai sau", "clear", {"savings": 100, "repayment": 250}],
+    ["saving 100 aur emi 500", "clear", {"savings": 100, "repayment": 500}],
+    ["सौ रुपये बचत और साढ़े तीन सौ किस्त", "clear", {"savings": 100, "repayment": 350}],
+    ["जमा दो सौ", "clear", {"savings": 200}],
+    ["पचास स्वैच्छिक बचत", "clear", {"voluntary": 50}],
+    ["पाँच सौ किस्त, बीस फाइन", "clear", {"repayment": 500, "fine": 20}],
+    ["सौ बचत पाँच सौ किस्त दस जुर्माना", "clear", {"savings": 100, "repayment": 500, "fine": 10}],
+    ["", "too_noisy", {}],
+    ["बचत", "unclear", {}],
+    ["साढ़े तीन", "unclear", {}],
+    ["एक लाख बचत", "unclear", {}],
+    ["दाखिला फीस पचास", "clear", {"other": 50}]
+  ],
+  "names": [
+    ["सुनीता", "Sunita"], ["सुनीता जी", "Sunita"], ["सुनिता", "Sunita"], ["sunita", "Sunita"], ["रेखा दीदी", "Rekha"],
+    ["मीना", "Meena"], ["मिना", "Meena"], ["किरन", "Kiran"], ["पुष्पा", "Pushpa"], ["अनीता जी सौ बचत", "Anita"],
+    ["सावित्री", "Savitri"], ["गीता", "Gita"], ["geeta", "Gita"], ["ललिता", "Lalita"], ["कमला", "Kamla"],
+    ["kamala", "Kamla"], ["पुशपा", "Pushpa"], ["रानी", null], ["रेखा और मीना", null], ["", null]
+  ],
+  "intents": [
+    ["हाँ", "confirm", "yes"], ["हाँ जी, सही है", "confirm", "yes"], ["haan", "confirm", "yes"], ["ठीक है", "confirm", "yes"],
+    ["नहीं", "confirm", "no"], ["जी नहीं", "confirm", "no"], ["सही नहीं है", "confirm", "no"],
+    ["नहीं, किस्त गलत है", "confirm", "correction"], ["बचत गलत है", "confirm", "correction"], ["बदल दो", "confirm", "correction"],
+    ["सौ बचत, पाँच सौ किस्त", "turn", "payment"], ["पाँच सौ", "turn", "payment"], ["saving 100", null, "payment"],
+    ["मुझे दस हज़ार का लोन चाहिए", null, "loan"], ["mujhe loan chahiye", null, "loan"], ["कर्ज लेना है", null, "loan"],
+    ["बचत से पाँच सौ निकालना है", null, "withdrawal"], ["मेरी बचत निकालो", null, "withdrawal"],
+    ["बेटी की पढ़ाई के लिए बीस हज़ार जोड़ना है", null, "goal"], ["मेरा सपना है सिलाई मशीन", null, "goal"],
+    ["मेरा लोन कितना बाकी है?", null, "question"], ["अगली बैठक कब है", null, "question"], ["मेरा कितना जमा है", null, "question"],
+    ["मेरे साथ धोखा हुआ", null, "complaint"], ["मुझे शिकायत करनी है", null, "complaint"], ["हिसाब में गड़बड़ है", null, "complaint"],
+    ["समझ नहीं आया", null, "help"], ["मदद चाहिए", null, "help"], ["help", null, "help"], ["नमस्ते", null, null]
+  ]
+}

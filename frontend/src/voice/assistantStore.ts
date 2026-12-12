@@ -1,34 +1,19 @@
-// Shared state for the LekhaSakhi assistant dock: which mic/speaker to use, whether it may listen
-// right now, and the conversation, kept across screens (AppShell remounts on every screen change).
+// What the group's screens tell the Sakhi button (components/SakhiButton): which mic and speaker
+// they use, whether the mic is busy (a turn, a recording), the meeting on screen, and how to reload
+// balances after a drafted loan, withdrawal or deposit goes for signatures.
 import { useSyncExternalStore } from 'react'
-import type { ActionAnswer, AskOut } from '../api/types'
+import type { Id } from '../store/types'
 import type { Listener, Speaker } from './types'
 
-export interface ChatMessage {
-  id: number
-  role: 'user' | 'sakhi'
-  text: string
-  answer?: AskOut
-  decided?: ActionAnswer['result']     // for a pending action: what happened to it
-}
-
 export interface AssistantEnv {
-  enabled: boolean            // the dock is shown on this screen
   micBusy: boolean            // another part of the app is using the mic (a turn, recording)
-  meetingId: number | null
+  meetingId: Id | null
   listener: Listener | null
   speaker: Speaker | null
-  sampleName: string | null   // for the suggestion chips
-  open: boolean
-  messages: ChatMessage[]
-  contextMemberId: number | null
-  onMoneyChanged: (() => void) | null   // the app reloads balances after a loan, withdrawal or deposit
+  onMoneyChanged: (() => void) | null
 }
 
-let env: AssistantEnv = {
-  enabled: false, micBusy: false, meetingId: null, listener: null, speaker: null, sampleName: null,
-  open: false, messages: [], contextMemberId: null, onMoneyChanged: null,
-}
+let env: AssistantEnv = { micBusy: false, meetingId: null, listener: null, speaker: null, onMoneyChanged: null }
 const subscribers = new Set<() => void>()
 
 export function setAssistant(patch: Partial<AssistantEnv>): void {

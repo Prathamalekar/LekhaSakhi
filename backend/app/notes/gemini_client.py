@@ -106,7 +106,8 @@ class GeminiClient:
                 last = exc
                 if exc.kind not in ("server", "rate_limit", "unavailable"):
                     raise                         # bad key, timeout, blocked, invalid: another model won't help
-        assert last is not None
+        if last is None:                  # unreachable: at least one model is always tried
+            raise RuntimeError("no model was tried")
         raise last
 
     def _draft_once(self, model: str, system_instruction: str, contents: str) -> str:

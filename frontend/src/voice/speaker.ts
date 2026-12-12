@@ -1,4 +1,4 @@
-// Speaks Devanagari through the browser's best Hindi voice, at rate 0.9. Resolves when speech has ended.
+// Speaks Devanagari through the browser's best Hindi voice, at her chosen rate (0.9 at first). Resolves when speech has ended.
 //
 // Which voice: Chrome lists the operating system's voices first (on a Mac that is the basic,
 // robotic "Lekha"), and its own far more natural "Google हिन्दी" later. We rank them instead of taking
@@ -8,12 +8,13 @@
 // Safety net: "Google हिन्दी" needs internet. If it fails mid-meeting, the line is spoken again with the
 // best on-device voice, and the app stays on that voice for the rest of the session.
 // No Hindi voice at all: the line stays on screen in large text, a chime plays, and we wait to read it.
-import type { Line } from '../api/types'
+import type { Line } from '../store/types'
 import { chime } from './chime'
+import { speechRate } from './preferences'
 import type { Speaker, VoiceInfo } from './types'
 
 const PREF_KEY = 'lekhasakhi.voice'
-const RATE = 0.9
+
 
 const norm = (lang: string) => lang.toLowerCase().replace('_', '-')
 const isHindi = (v: SpeechSynthesisVoice) => norm(v.lang).startsWith('hi')
@@ -72,7 +73,7 @@ export function createBrowserSpeaker(): Speaker {
       const u = new SpeechSynthesisUtterance(line.speak)
       u.lang = 'hi-IN'
       u.voice = v
-      u.rate = RATE
+      u.rate = speechRate()
       let settled = false
       const done = (result: 'ok' | 'failed') => {
         if (settled) return

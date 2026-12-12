@@ -127,11 +127,12 @@ function headers(hasBody: boolean, key: string | undefined, anonymous = false): 
 
 async function once(method: Method, url: string, body: unknown, key: string | undefined, anonymous: boolean): Promise<Response> {
   const hasBody = body !== undefined
+  const form = typeof FormData !== 'undefined' && body instanceof FormData   // a file: the browser sets its own type
   try {
     const res = await fetch(url, {
       method: method.toUpperCase(),
-      headers: headers(hasBody, key, anonymous),
-      body: hasBody ? JSON.stringify(body) : undefined,
+      headers: headers(hasBody && !form, key, anonymous),
+      body: hasBody ? (form ? body : JSON.stringify(body)) : undefined,
       signal: AbortSignal.timeout(limits.timeoutMs),
     })
     unreachableAt = null
@@ -182,6 +183,13 @@ export async function call<M extends Method, R extends RoutesFor<M>>(
   const res = await send(method, urlOf(route, opts.path, opts.query), opts.body, opts.key, opts.anonymous)
   if (res.status === 204) return undefined as Answered<M, R>
   return (await res.json().catch(() => undefined)) as Answered<M, R>
+}
+
+/** A file sent to a POST route (a passbook photo, a bank statement, a cut-off sheet), with the token
+ *  and an Idempotency-Key like any write. */
+export async function upload<R extends RoutesFor<'post'>>(route: R, opts: Pick<Options<Op<R, 'post'>>, 'path'>, form: FormData): Promise<Answered<'post', R>> {
+  const res = await send('post', urlOf(route, opts.path), form, undefined)
+  return (await res.json().catch(() => undefined)) as Answered<'post', R>
 }
 
 /** A file from a GET route (a CSV, a LokOS workbook), fetched with the token. */

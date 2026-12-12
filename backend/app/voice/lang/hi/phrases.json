@@ -3447,5 +3447,37 @@
   "notify_pref_unknown": {
     "speak": "यह बदलाव नहीं मिला, या पहले ही तय हो चुका है।",
     "show": "Yeh badlaav nahin mila, ya pehle hi tay ho chuka hai."
+  },
+  "federation_code_made": {
+    "speak": "यह कोड समूह को बताइए: {code}। {hours} घंटे तक, एक ही बार काम करेगा।",
+    "show": "Yeh code samooh ko bataiye: {code}. {hours} ghante tak, ek hi baar kaam karega."
+  },
+  "federation_link_readback": {
+    "speak": "{child} को {parent} से जोड़ें? जुड़ने के बाद संगठन समूह का कुल हिसाब देख सकेगा, किसी सदस्य का नाम या जमा नहीं। हाँ या ना बोलिए।",
+    "show": "{child} ko {parent} se joden? Judne ke baad sangathan samooh ka kul hisaab dekh sakega, kisi sadasya ka naam ya jama nahin. Haan ya na boliye."
+  },
+  "federation_linked": {
+    "speak": "{child} अब {parent} से जुड़ गया।",
+    "show": "{child} ab {parent} se jud gaya."
+  },
+  "federation_link_dropped": {
+    "speak": "ठीक है, नहीं जोड़ा।",
+    "show": "Theek hai, nahin joda."
+  },
+  "federation_code_wrong": {
+    "speak": "यह कोड सही नहीं है। संगठन से कोड दोबारा पूछिए।",
+    "show": "Yeh code sahi nahin hai. Sangathan se code dobara poochhiye."
+  },
+  "federation_code_used": {
+    "speak": "यह कोड पहले ही इस्तेमाल हो चुका है। संगठन से नया कोड लीजिए।",
+    "show": "Yeh code pehle hi istemaal ho chuka hai. Sangathan se naya code lijiye."
+  },
+  "federation_code_expired": {
+    "speak": "यह कोड पुराना हो गया। संगठन से नया कोड लीजिए।",
+    "show": "Yeh code purana ho gaya. Sangathan se naya code lijiye."
+  },
+  "federation_code_locked": {
+    "speak": "बहुत बार गलत कोड डाला गया, इसलिए यह कोड बंद है। संगठन से नया कोड लीजिए।",
+    "show": "Bahut baar galat code daala gaya, isliye yeh code band hai. Sangathan se naya code lijiye."
   }
 }

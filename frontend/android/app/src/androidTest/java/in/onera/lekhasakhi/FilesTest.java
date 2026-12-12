@@ -17,6 +17,7 @@ public class FilesTest {
     public void onlyPlainNamesOfOurTypes() {
         assertTrue(FilesPlugin.allowed("passbook.pdf", "application/pdf"));
         assertTrue(FilesPlugin.allowed("meeting-3.csv", "text/csv"));
+        assertTrue(FilesPlugin.allowed("lokos-cutoff.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
         assertFalse(FilesPlugin.allowed("../databases/x.pdf", "application/pdf"));
         assertFalse(FilesPlugin.allowed("a/b.pdf", "application/pdf"));
         assertFalse(FilesPlugin.allowed(".hidden.pdf", "application/pdf"));

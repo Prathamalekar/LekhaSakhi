@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { call, download, limits, newKey, retryDelays, serverUnreachable, setAuth, urlOf } from './client'
+import { call, download, limits, newKey, retryDelays, serverUnreachable, setAuth, upload, urlOf } from './client'
 import { ApiError } from './errors'
 
 interface Sent {
@@ -49,6 +49,21 @@ describe('the contract client', () => {
     expect(JSON.parse(sent[0].body!)).toEqual({ said: 'हाँ' })
     expect(sent[1].headers.get('Idempotency-Key')).toBeNull()
     expect(newKey()).not.toBe(newKey())
+  })
+
+  it('uploads a file as form data: no JSON type, the token and an Idempotency-Key like any write', async () => {
+    const sent: Array<{ init: RequestInit }> = []
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => { sent.push({ init }); return json(200, { added: 2, known: 0 }) }))
+    setAuth({ token: () => 'ACCESS', refresh: async () => true })
+    const form = new FormData()
+    form.append('file', new Blob(['date,amount\n'], { type: 'text/csv' }), 'statement.csv')
+    const out = await upload('/bank/accounts/{account_id}/statement', { path: { account_id: 'A1' } }, form)
+    const headers = new Headers(sent[0].init.headers)
+    expect(out).toEqual({ added: 2, known: 0 })
+    expect(sent[0].init.body).toBe(form)
+    expect(headers.get('Content-Type')).toBeNull()
+    expect(headers.get('Authorization')).toBe('Bearer ACCESS')
+    expect(headers.get('Idempotency-Key')).toMatch(/^[A-Za-z0-9_.:-]{8,100}$/)
   })
 
   it('carries the token when signed in, and none in the browser', async () => {

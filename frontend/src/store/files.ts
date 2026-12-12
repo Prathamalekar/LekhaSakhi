@@ -3,7 +3,7 @@
 import { FilesNative } from '../native/plugins'
 import { onAndroid } from '../native/platform'
 
-type Mime = 'application/pdf' | 'text/csv'
+type Mime = 'application/pdf' | 'text/csv' | 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 /** The bytes as base64, a piece at a time (a long string of arguments overflows the stack). */
 export async function base64Of(blob: Blob): Promise<string> {
@@ -26,7 +26,7 @@ function saveInBrowser(blob: Blob, name: string): void {
 
 /** Open (phone) or save (browser) one file. */
 export async function keepFile(blob: Blob, name: string): Promise<void> {
-  const mime: Mime = name.endsWith('.csv') ? 'text/csv' : 'application/pdf'
+  const mime: Mime = name.endsWith('.csv') ? 'text/csv' : name.endsWith('.xlsx') ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/pdf'
   if (onAndroid()) {
     await FilesNative.open({ name, mime, data: await base64Of(blob) })
     return

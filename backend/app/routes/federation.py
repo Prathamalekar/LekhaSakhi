@@ -15,11 +15,13 @@ from pydantic import BaseModel, Field
 from sqlmodel import Session
 
 from ..core.audit import audit
-from ..core.errors import api_error
+from ..core.database import SYSTEM, scoped_session
+from ..core.errors import ApiError, api_error
 from ..core.settings import Settings
 from ..core.time import today as india_today
 from ..federation import cif as c
 from ..federation.dashboard import Alert, GroupHealth, alert_line, dashboard, summary_line
+from ..federation import linking
 from ..federation.disputes import advise, escalated_to
 from ..federation.models import CifLoan
 from ..federation.scope import FEDERATION_KINDS, federation_session
@@ -428,3 +430,81 @@ def shg_cif(group_id: str, session: Session = Depends(get_session), settings: Se
                status=r.status, reason=r.reason, proposal_id=None, disbursed_on=r.disbursed_on, outstanding=0,
                line=phrase(c.cif_line(session, r, vo_view=False)))
         for r in c.cifs_of(session, shg_id=group_id)])
+
+
+# ---- Linking a group to its VO or CLF from the app ------------------------------------------------
+
+class LinkCodeOut(BaseModel):
+    code: str                           # shown once: the VO tells it to the SHG
+    expires_at: datetime
+    line: PhraseOut
+
+
+class LinkCheckIn(BaseModel):
+    code: str = Field(max_length=20)
+
+
+class LinkIn(LinkCheckIn):
+    said: str = Field(default="", max_length=200)   # her answer to the read-back
+
+
+class LinkOut(BaseModel):
+    result: str                         # ready (read back) | linked | dropped | unclear
+    parent_id: str
+    parent_name: str
+    parent_kind: str
+    line: PhraseOut
+
+
+@router.post("/federation/{group_id}/link-codes", response_model=LinkCodeOut)
+def make_link_code(group_id: str, session: Session = Depends(get_session),
+                   person: Person = Depends(current_person)) -> LinkCodeOut:
+    """A one-time code (48 hours) the VO's people tell an SHG, so the SHG can link itself from the app."""
+    federation = session.get(Group, group_id)
+    if federation is None:
+        raise api_error("not_a_federation", "federation_not_found", 404)
+    row, code, line = linking.make_link_code(session, federation, by=person.id)
+    out = LinkCodeOut(code=code, expires_at=row.expires_at, line=phrase(line))
+    session.commit()
+    return out
+
+
+def _with_code(request: Request, group_id: str, work):
+    """Run `work(system, child)` with the system scope (the route's rule already passed in the child).
+    A wrong code counts a try against every open code before it is refused."""
+    with scoped_session(request.app.state.engine, SYSTEM) as system:
+        child = system.get(Group, group_id)
+        if child is None:
+            raise api_error("not_found", "federation_not_found", 404)
+        try:
+            out = work(system, child)
+        except ApiError as exc:
+            system.rollback()
+            if exc.code == "federation_code_wrong":
+                linking.count_wrong_try(system)
+                system.commit()
+            raise
+        system.commit()
+        return out
+
+
+@router.post("/groups/{group_id}/federation-link/check", response_model=LinkOut)
+def check_federation_link(group_id: str, body: LinkCheckIn, request: Request,
+                          person: Person = Depends(current_person)) -> LinkOut:
+    """The VO or CLF a code names, read back. Nothing is linked yet."""
+    def work(system, child):
+        parent, line = linking.check_link_code(system, body.code, child)
+        return LinkOut(result="ready", parent_id=parent.id, parent_name=parent.name, parent_kind=parent.kind,
+                       line=phrase(line))
+    return _with_code(request, group_id, work)
+
+
+@router.post("/groups/{group_id}/federation-link", response_model=LinkOut)
+def link_to_federation_with_code(group_id: str, body: LinkIn, request: Request,
+                                 person: Person = Depends(current_person)) -> LinkOut:
+    """Her answer to the read-back: only "haan" links the group under the VO or CLF."""
+    def work(system, child):
+        result, parent, line = linking.link_with_code(system, body.code, child, body.said, by=person.id)
+        return LinkOut(result=result, parent_id=parent.id, parent_name=parent.name, parent_kind=parent.kind,
+                       line=phrase(line))
+    return _with_code(request, group_id, work)

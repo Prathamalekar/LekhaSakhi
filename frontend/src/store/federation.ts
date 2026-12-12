@@ -2,7 +2,7 @@
 // investment fund (CIF): the SHG asks, the VO's office bearers sign the loan on their own phones,
 // and a repayment counts after the VO's "haan" to its read-back.
 import { call } from '../api/client'
-import type { Advice, EscalatedDispute, CifList, CifLoan, CifPayment, FederationDashboard, Id, MeFederation, SealInbox } from '../api/types'
+import type { Advice, EscalatedDispute, LinkCode, CifList, CifLoan, CifPayment, FederationDashboard, Id, MeFederation, SealInbox } from '../api/types'
 
 export type { CifLoan, FederationDashboard, MeFederation }
 
@@ -54,4 +54,9 @@ export function escalatedDisputes(voId: Id): Promise<EscalatedDispute[]> {
 /** The VO's advice, in its words; the SHG still settles the dispute in its own meeting. */
 export function advise(voId: Id, disputeId: Id, said: string): Promise<Advice> {
   return call('post', '/federation/{group_id}/disputes/{dispute_id}/advice', { path: { group_id: voId, dispute_id: disputeId }, body: { said } })
+}
+
+/** A one-time code (48 hours) the VO's people tell an SHG, so the SHG links itself from the app. */
+export function makeLinkCode(voId: Id): Promise<LinkCode> {
+  return call('post', '/federation/{group_id}/link-codes', { path: { group_id: voId } })
 }

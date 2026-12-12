@@ -60,7 +60,7 @@ export interface ListenPlugin {
 
 export interface FilesPlugin {
   /** A report as base64; Java keeps it in the app's cache and opens the phone's viewer or share sheet. */
-  open(opts: { name: string; mime: 'application/pdf' | 'text/csv'; data: string }): Promise<{ opened: boolean }>
+  open(opts: { name: string; mime: 'application/pdf' | 'text/csv' | 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; data: string }): Promise<{ opened: boolean }>
 }
 
 export const DeviceKeyNative = registerPlugin<DeviceKeyPlugin>('DeviceKey')

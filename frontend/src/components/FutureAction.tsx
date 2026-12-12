@@ -8,6 +8,7 @@ export function FutureAction({ id, variant = 'tile', className = '' }: {
   className?: string
 }) {
   const spec = FUTURE_ACTIONS[id]
+  if (!spec) return null                 // shipped (or never planned): nothing to promise
   const Icon = spec.icon
 
   if (variant === 'row') {

@@ -22,6 +22,8 @@ ReconciliationOut = model_of("ReconciliationOut", Reconciliation, statement_rows
 BalanceCheckOut = model_of("BalanceCheckOut", BalanceCheck, line=PhraseOut)
 BankTaskOut = model_of("BankTaskOut", BankTask)
 UpiRequestOut = model_of("UpiRequestOut", UpiRequest)
+# A payment the bank credited carries its read-back, while it waits for her "haan".
+UpiRequestLineOut = model_of("UpiRequestLineOut", UpiRequest, line=(PhraseOut | None, None))
 
 
 class BankTransactionLineOut(BaseModel):

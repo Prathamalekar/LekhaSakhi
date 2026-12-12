@@ -20,7 +20,8 @@ from ..bank.models import BankStatementLine, BankTask, BankTransaction, UpiReque
 from ..bank.reconcile import check_balance, finish_task, reconcile, tasks_of
 from ..bank.schemas import (BalanceCheckOut, BankAccountBalanceOut, BankAccountViewOut, BankTaskOut,
                             BankTransactionLineOut, BankTransactionOut, ReconciliationOut, ScannedOut,
-                            StatementImportOut, StatementRowOut, UpiLinkOut, UpiMatchOut, UpiRequestOut)
+                            StatementImportOut, StatementRowOut, UpiLinkOut, UpiMatchOut, UpiRequestLineOut,
+                            UpiRequestOut)
 from ..bank.transactions import (book_balance, confirm_bank_transaction, get_bank_transaction, group_account,
                                  read_back, record_bank_transaction, status_of, transactions_of)
 from ..core.errors import api_error, fail
@@ -322,11 +323,19 @@ def new_upi_request(body: UpiRequestIn, session: Session = Depends(get_session),
     return out
 
 
-@router.get("/bank/upi-requests", response_model=list[UpiRequestOut])
+@router.get("/bank/upi-requests", response_model=list[UpiRequestLineOut])
 def list_upi_requests(member_id: str | None = None, session: Session = Depends(get_session),
-                      person: Person = Depends(current_person)) -> list[dict]:
+                      settings: Settings = Depends(get_settings), person: Person = Depends(current_person)) -> list[dict]:
+    """The group's UPI payments, or one member's. One the bank has credited carries its read-back, so she
+    hears what came in before her "haan" counts it."""
     group_id = _group_id(session, person, "read_group")
-    return [_upi_out(r) for r in upi.requests_of(session, group_id, member_id)]
+    out = []
+    for r in upi.requests_of(session, group_id, member_id):
+        row = _upi_out(r)
+        if r.status == upi.HEARD:
+            row["line"] = phrase(upi.read_back(session, r, today(settings))).model_dump()
+        out.append(row)
+    return out
 
 
 @router.post("/bank/upi-credits/match", response_model=UpiMatchOut)

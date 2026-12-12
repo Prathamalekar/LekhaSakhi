@@ -1,6 +1,7 @@
 // Her khata (section 5 & section 11.2): greeting, savings by type, her loan & next instalment
 // (tap any number to hear it aloud), "Bolkar puchhiye" card, recent diary entries, and quick actions.
 import {
+  IndianRupee,
   ArrowRight,
   BookOpen,
   CalendarClock,
@@ -21,7 +22,6 @@ import {
 import { useEffect, useState } from 'react'
 import { Avatar } from '../../components/Avatar'
 import { EntryRow } from '../../components/EntryRow'
-import { FutureAction } from '../../components/FutureAction'
 import { PhoneFrame } from '../../components/PhoneFrame'
 import { ErrorState, LoadingState } from '../../components/States'
 import { SummaryCard } from '../../components/SummaryCard'
@@ -57,6 +57,7 @@ export type MeScreen =
   | 'whats_new'
   | 'messages'
   | 'disputes'
+  | 'pay'
 
 export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
   me: Me
@@ -395,7 +396,7 @@ export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
             <ActionTile icon={Network} label="Gram sangathan" onClick={() => onGo('federation')} />
           )}
           {canScanQr() && <ActionTile icon={QrCode} label="QR se manzoori" onClick={() => onGo('scan')} />}
-          {me.member_id && <FutureAction id="upi_pay" variant="tile" />}
+          {me.member_id && <ActionTile icon={IndianRupee} label="UPI se bhariye" onClick={() => onGo('pay')} />}
         </div>
       </section>
 

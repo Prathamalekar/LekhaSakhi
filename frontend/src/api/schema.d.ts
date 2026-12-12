@@ -340,7 +340,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Upi Requests */
+        /**
+         * List Upi Requests
+         * @description The group's UPI payments, or one member's. One the bank has credited carries its read-back, so she
+         *     hears what came in before her "haan" counts it.
+         */
         get: operations["bank_list_upi_requests"];
         put?: never;
         /**
@@ -907,6 +911,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/federation/{group_id}/link-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Link Code
+         * @description A one-time code (48 hours) the VO's people tell an SHG, so the SHG can link itself from the app.
+         */
+        post: operations["federation_make_link_code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/federation/{group_id}/seals": {
         parameters: {
             query?: never;
@@ -1223,6 +1247,46 @@ export interface paths {
          * @description `request_cif`: the SHG asks its VO for the community investment fund.
          */
         post: operations["federation_request_cif"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{group_id}/federation-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link To Federation With Code
+         * @description Her answer to the read-back: only "haan" links the group under the VO or CLF.
+         */
+        post: operations["federation_link_to_federation_with_code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/groups/{group_id}/federation-link/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Federation Link
+         * @description The VO or CLF a code names, read back. Nothing is linked yet.
+         */
+        post: operations["federation_check_federation_link"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6995,6 +7059,44 @@ export interface components {
             /** Topic */
             topic: string;
         };
+        /** LinkCheckIn */
+        LinkCheckIn: {
+            /** Code */
+            code: string;
+        };
+        /** LinkCodeOut */
+        LinkCodeOut: {
+            /** Code */
+            code: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            line: components["schemas"]["PhraseOut"];
+        };
+        /** LinkIn */
+        LinkIn: {
+            /** Code */
+            code: string;
+            /**
+             * Said
+             * @default
+             */
+            said?: string;
+        };
+        /** LinkOut */
+        LinkOut: {
+            line: components["schemas"]["PhraseOut"];
+            /** Parent Id */
+            parent_id: string;
+            /** Parent Kind */
+            parent_kind: string;
+            /** Parent Name */
+            parent_name: string;
+            /** Result */
+            result: string;
+        };
         /** LoanAccount */
         LoanAccount: {
             /** Closing */
@@ -9701,6 +9803,43 @@ export interface components {
             purpose?: string;
         };
         /**
+         * UpiRequestLineOut
+         * @description A member pays the group by UPI.
+         *
+         *     open ──match_upi_credit──▶ heard ──her "haan"──▶ paid
+         *                                  └──"nahi"──▶ open again
+         */
+        UpiRequestLineOut: {
+            /** Amount */
+            amount: number;
+            /** Bank Account Id */
+            bank_account_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Entry Id */
+            entry_id: string | null;
+            /** Group Id */
+            group_id: string;
+            /** Id */
+            id: string;
+            line?: components["schemas"]["PhraseOut"] | null;
+            /** Member Id */
+            member_id: string;
+            /** Paid At */
+            paid_at: string | null;
+            /** Purpose */
+            purpose: string;
+            /** Statement Line Id */
+            statement_line_id: string | null;
+            /** Status */
+            status: string;
+        };
+        /**
          * UpiRequestOut
          * @description A member pays the group by UPI.
          *
@@ -10631,7 +10770,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UpiRequestOut"][];
+                    "application/json": components["schemas"]["UpiRequestLineOut"][];
                 };
             };
             /** @description Validation Error */
@@ -11588,6 +11727,37 @@ export interface operations {
             };
         };
     };
+    federation_make_link_code: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkCodeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     federation_federation_seals: {
         parameters: {
             query?: never;
@@ -12265,6 +12435,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CifOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    federation_link_to_federation_with_code: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    federation_check_federation_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkOut"];
                 };
             };
             /** @description Validation Error */

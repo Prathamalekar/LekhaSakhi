@@ -12,6 +12,8 @@ import { stageOf } from '../flow/approvals'
 import { phrase } from '../flow/machine'
 import type { Outcome } from '../flow/states'
 import { Ledger } from '../screens/console/Ledger'
+import { Cutoff } from '../screens/console/Cutoff'
+import { GroupProfile } from '../screens/console/GroupProfile'
 import { Members } from '../screens/console/Members'
 import { MessagesLog } from '../screens/meeting/MessagesLog'
 import { Practice } from '../screens/meeting/Practice'
@@ -44,7 +46,7 @@ import { createDiscussionRecorder, type RecorderState } from '../voice/discussio
 import { createPhoneListener, createSpeaker } from '../store/speech'
 
 type Screen = 'loading' | 'setup' | NavTarget | 'officeBearers' | 'quorum' | 'attendance' | 'grid' | 'turn' | 'summary' | 'seal' | 'notes'
-  | 'practice' | 'messages'
+  | 'practice' | 'messages' | 'profile' | 'cutoff'
   | 'agenda' | 'requests' | 'money' | 'attention'
 
 const speaker = createSpeaker()
@@ -467,7 +469,8 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
   if (screen === 'settings') {
     return <Settings group={group} caps={caps} busy={busy} onSaveGroup={saveGroup} onReset={reset} onNav={nav}
       speaker={speaker} voiceSample={phrase(phrases, 'ask_amount', [group.members[0]?.name_devanagari ?? 'सुनीता', group.members[0]?.name_roman ?? 'Sunita'])}
-      onVoiceChanged={(name) => setCaps((c) => ({ ...c, hindiVoice: name }))} />
+      onVoiceChanged={(name) => setCaps((c) => ({ ...c, hindiVoice: name }))}
+      onProfile={() => setScreen('profile')} onCutoff={() => setScreen('cutoff')} />
   }
   if (screen === 'attendance' && meeting) {
     return (
@@ -519,6 +522,12 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
         closing={{ ...closing, interim: closing.active ? rec.interim : '' }} onClosingQuestion={closingQuestion}
         onStopClosing={stopClosing} onTypeClosing={typeClosing} onNotes={() => meeting && openNotes(meeting.id, true)} />
     )
+  }
+  if (screen === 'profile') {
+    return <GroupProfile group={group} speaker={speaker} listener={listener} onNav={nav} />
+  }
+  if (screen === 'cutoff') {
+    return <Cutoff group={group} speaker={speaker} onNav={nav} onDone={() => setScreen('settings')} />
   }
   if (screen === 'practice') {
     return <Practice group={group} speaker={speaker} listener={listener} onNav={nav} onDone={goHome} />

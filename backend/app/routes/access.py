@@ -371,6 +371,11 @@ RULES: dict[str, Rule] = {
     "GET /federation/cif/{cif_id}/schedule": _r(BOOKS, "cif"),
     "GET /federation/{group_id}/disputes": _r(BOOKS, "group"),
     "POST /federation/{group_id}/disputes/{dispute_id}/advice": _r(RUN, "group"),   # the VO's office bearers
+    # Linking from the app: the VO's people make a one-time code; the SHG's people manager redeems it
+    # after her "haan" (federation.linking reads the code with the system scope only after this rule).
+    "POST /federation/{group_id}/link-codes": _r(PEOPLE, "group"),
+    "POST /groups/{group_id}/federation-link/check": _r(PEOPLE, "group"),
+    "POST /groups/{group_id}/federation-link": _r(PEOPLE, "group"),
     "POST /federation/cif/{cif_id}/approve": _r(RUN, "cif"),       # a proposal: the VO's office bearers sign
     "POST /federation/cif/{cif_id}/decline": _r(RUN, "cif"),
     "POST /federation/cif/{cif_id}/payments": _r(RUN, "cif"),

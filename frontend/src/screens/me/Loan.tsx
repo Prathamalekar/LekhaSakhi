@@ -1,8 +1,7 @@
 // Her loans (section 5 & section 11.2): what is left, next instalment, schedule, overdue badge,
-// Loan maangiye request flow, and honest FutureAction for UPI payment.
-import { CalendarClock, ChevronDown, ChevronUp, HandCoins, Volume2 } from 'lucide-react'
+// Loan maangiye request flow, and paying an instalment by UPI.
+import { CalendarClock, ChevronDown, ChevronUp, HandCoins, IndianRupee, Volume2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { FutureAction } from '../../components/FutureAction'
 import { PhoneFrame } from '../../components/PhoneFrame'
 import { EmptyState, ErrorState, LoadingState } from '../../components/States'
 import { SyncBadge } from '../../components/SyncBadge'
@@ -15,12 +14,13 @@ import { dateLine, say } from '../../voice/readback'
 import type { Listener, Speaker } from '../../voice/types'
 import { LoanAsk } from './LoanAsk'
 
-export function Loan({ me, speaker, listener, ask, onBack }: {
+export function Loan({ me, speaker, listener, ask, onBack, onPay }: {
   me: Me
   speaker: Speaker
   listener: Listener | null
   ask: { amount: number | null } | null
   onBack: () => void
+  onPay?: () => void
 }) {
   const [asking, setAsking] = useState(ask !== null)
   const [loans, setLoans] = useState<mine.MyLoan[] | null>(null)
@@ -67,7 +67,7 @@ export function Loan({ me, speaker, listener, ask, onBack }: {
       ) : (
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <Button icon={HandCoins} className="w-full" onClick={() => setAsking(true)}>Loan maangiye</Button>
-          <FutureAction id="upi_pay" variant="tile" className="w-full" />
+          {onPay && <Button kind="secondary" icon={IndianRupee} className="w-full" onClick={onPay}>UPI se bhariye</Button>}
         </div>
       )}
 

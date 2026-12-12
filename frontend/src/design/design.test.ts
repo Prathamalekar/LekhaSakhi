@@ -17,6 +17,7 @@ describe('design tokens', () => {
 describe('future actions registry', () => {
   it('lists every planned feature once, under its own id, with a non-empty Hindi label and icon', () => {
     for (const [key, item] of Object.entries(FUTURE_ACTIONS)) {
+      if (!item) continue
       expect(item.id).toBe(key)
       expect(item.label.trim().length).toBeGreaterThan(0)
       expect(item.icon).toBeDefined()
@@ -26,6 +27,8 @@ describe('future actions registry', () => {
   it('no longer lists what has shipped (a shipped feature is wired, not "Jald")', () => {
     expect(futureActionsFor('me_more')).toEqual([])
     expect(futureActionsFor('group_home')).toEqual([])
+    expect(futureActionsFor('console_ledger')).toEqual([])
+    expect(Object.keys(FUTURE_ACTIONS)).toEqual([])          // all fourteen shipped
   })
 })
 

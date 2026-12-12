@@ -19,14 +19,14 @@ import java.io.IOException;
 import java.util.regex.Pattern;
 
 /**
- * A report the server made (a PDF or a CSV), opened in the phone's own viewer or shared.
+ * A report the server made (a PDF, a CSV or a LokOS workbook), opened in the phone's own viewer or shared.
  * The file goes in the app's private cache, in one folder emptied before each new file, so a
  * passbook never stays on the phone longer than the next one (rule 6).
  */
 @CapacitorPlugin(name = "Files")
 public class FilesPlugin extends Plugin {
     static final Pattern SAFE_NAME = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$");
-    static final String[] TYPES = {"application/pdf", "text/csv"};
+    static final String[] TYPES = {"application/pdf", "text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"};
     static final int MAX_BYTES = 20 * 1024 * 1024;
 
     /** True for a plain file name with no folders, and one of the types this app makes. */

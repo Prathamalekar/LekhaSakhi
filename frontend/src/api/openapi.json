@@ -6540,6 +6540,95 @@
         "title": "LessonOut",
         "type": "object"
       },
+      "LinkCheckIn": {
+        "properties": {
+          "code": {
+            "maxLength": 20,
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "LinkCheckIn",
+        "type": "object"
+      },
+      "LinkCodeOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          }
+        },
+        "required": [
+          "code",
+          "expires_at",
+          "line"
+        ],
+        "title": "LinkCodeOut",
+        "type": "object"
+      },
+      "LinkIn": {
+        "properties": {
+          "code": {
+            "maxLength": 20,
+            "title": "Code",
+            "type": "string"
+          },
+          "said": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Said",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "LinkIn",
+        "type": "object"
+      },
+      "LinkOut": {
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "parent_id": {
+            "title": "Parent Id",
+            "type": "string"
+          },
+          "parent_kind": {
+            "title": "Parent Kind",
+            "type": "string"
+          },
+          "parent_name": {
+            "title": "Parent Name",
+            "type": "string"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result",
+          "parent_id",
+          "parent_name",
+          "parent_kind",
+          "line"
+        ],
+        "title": "LinkOut",
+        "type": "object"
+      },
       "LoanAccount": {
         "properties": {
           "closing": {
@@ -13957,6 +14046,108 @@
         "title": "UpiRequestIn",
         "type": "object"
       },
+      "UpiRequestLineOut": {
+        "description": "A member pays the group by UPI.\n\nopen ──match_upi_credit──▶ heard ──her \"haan\"──▶ paid\n                             └──\"nahi\"──▶ open again",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "bank_account_id": {
+            "title": "Bank Account Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "entry_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Id"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PhraseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "member_id": {
+            "title": "Member Id",
+            "type": "string"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "statement_line_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Line Id"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "group_id",
+          "bank_account_id",
+          "member_id",
+          "amount",
+          "purpose",
+          "status",
+          "statement_line_id",
+          "entry_id",
+          "created_by",
+          "created_at",
+          "paid_at"
+        ],
+        "title": "UpiRequestLineOut",
+        "type": "object"
+      },
       "UpiRequestOut": {
         "description": "A member pays the group by UPI.\n\nopen ──match_upi_credit──▶ heard ──her \"haan\"──▶ paid\n                             └──\"nahi\"──▶ open again",
         "properties": {
@@ -15554,6 +15745,7 @@
     },
     "/api/v1/bank/upi-requests": {
       "get": {
+        "description": "The group's UPI payments, or one member's. One the bank has credited carries its read-back, so she\nhears what came in before her \"haan\" counts it.",
         "operationId": "bank_list_upi_requests",
         "parameters": [
           {
@@ -15579,7 +15771,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/UpiRequestOut"
+                    "$ref": "#/components/schemas/UpiRequestLineOut"
                   },
                   "title": "Response Bank List Upi Requests",
                   "type": "array"
@@ -16872,6 +17064,46 @@
         "summary": "Advise Dispute"
       }
     },
+    "/api/v1/federation/{group_id}/link-codes": {
+      "post": {
+        "description": "A one-time code (48 hours) the VO's people tell an SHG, so the SHG can link itself from the app.",
+        "operationId": "federation_make_link_code",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkCodeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Make Link Code"
+      }
+    },
     "/api/v1/federation/{group_id}/seals": {
       "get": {
         "description": "The seal inbox (`receive_seal`): each SHG's recent seals and whether its books still hold.",
@@ -17822,6 +18054,106 @@
           }
         },
         "summary": "Request Cif"
+      }
+    },
+    "/api/v1/groups/{group_id}/federation-link": {
+      "post": {
+        "description": "Her answer to the read-back: only \"haan\" links the group under the VO or CLF.",
+        "operationId": "federation_link_to_federation_with_code",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Link To Federation With Code"
+      }
+    },
+    "/api/v1/groups/{group_id}/federation-link/check": {
+      "post": {
+        "description": "The VO or CLF a code names, read back. Nothing is linked yet.",
+        "operationId": "federation_check_federation_link",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkCheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Federation Link"
       }
     },
     "/api/v1/groups/{group_id}/lokos-code": {

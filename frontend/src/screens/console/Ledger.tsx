@@ -1,10 +1,9 @@
 // Console Ledger (section 5): dense table on wide screens, cards on mobile,
-// wired PDF/CSV reports, BooksCheckCard, Journal, and honest Console FutureActions.
+// wired PDF/CSV reports, the bank and LokOS tools (BankTools), BooksCheckCard and Journal.
 import { Download, FileText, Landmark, PiggyBank, Users, Vault } from 'lucide-react'
 import { AppShell, PageTitle, type NavTarget } from '../../components/AppShell'
 import { Avatar } from '../../components/Avatar'
 import { BooksCheckCard } from '../../components/BooksCheckCard'
-import { FutureAction } from '../../components/FutureAction'
 import { Journal } from '../../components/Journal'
 import { SaveFile } from '../../components/SaveFile'
 import { EmptyState } from '../../components/States'
@@ -13,6 +12,7 @@ import * as meetingStore from '../../store/meeting'
 import * as reports from '../../store/reports'
 import type { Group, Summary } from '../../store/types'
 import type { Speaker } from '../../voice/types'
+import { BankTools } from './BankTools'
 
 const PRIMARY_FILE =
   'inline-flex min-h-[3.25rem] items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-[1rem] font-semibold text-surface shadow-[var(--shadow-card)] transition hover:bg-primary-deep disabled:opacity-50'
@@ -169,16 +169,7 @@ export function Ledger({ group, summary, onNav, speaker, meetingOpen }: {
         Sirf “haan” se pakki hui entries gini jaati hain. Har sudhaar purani entry ko itihaas mein rakhta hai.
       </p>
 
-      {/* Honest FutureAction items for Bank & LokOS console tools */}
-      <section className="space-y-2.5">
-        <h2 className="text-[1.125rem] font-semibold text-ink">Bank aur LokOS suvidhaayein</h2>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          <FutureAction id="passbook_scan" variant="tile" />
-          <FutureAction id="bank_reconcile" variant="tile" />
-          <FutureAction id="statement_import" variant="tile" />
-          <FutureAction id="lokos_export" variant="tile" />
-        </div>
-      </section>
+      <BankTools speaker={speaker} meetingId={summary?.meeting.id ?? null} />
 
       <BooksCheckCard speaker={speaker} />
       <Journal group={group} speaker={speaker} meetingOpen={meetingOpen} />

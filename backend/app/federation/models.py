@@ -65,3 +65,23 @@ class CifPayment(SQLModel, table=True):
     entry_id: str | None = Field(default=None, max_length=ID_LENGTH)
     created_by: str
     created_at: datetime = Field(default_factory=now, sa_type=DateTime(timezone=True))
+
+
+class LinkCode(SQLModel, table=True):
+    """A one-time code a VO (or CLF) gives an SHG (or VO) so its people can link it from the app.
+
+    Only the hash is kept. It works once, for LIFETIME, and every wrong code counts a try against every
+    open code (as enrolment codes do). Row-level security: the VO's own rows; redeeming reads it with
+    the system scope, after the SHG side's own rule passed.
+    """
+    __tablename__ = "federation_link_code"  # type: ignore[assignment]
+
+    id: str = Field(default_factory=new_id, primary_key=True, max_length=ID_LENGTH)
+    group_id: str = Field(foreign_key="group.id", index=True, max_length=ID_LENGTH)   # the VO or CLF
+    code_hash: str = Field(index=True)
+    created_by: str
+    created_at: datetime = Field(default_factory=now, sa_type=DateTime(timezone=True))
+    expires_at: datetime = Field(sa_type=DateTime(timezone=True))
+    tries: int = 0
+    used_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    used_by_group: str | None = Field(default=None, max_length=ID_LENGTH)              # the group it linked

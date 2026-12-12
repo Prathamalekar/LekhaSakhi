@@ -1,9 +1,8 @@
 // Console Settings (section 5): group rules, browser capabilities, voice picker,
-// server engines status, honest FutureActions (Cut-off sheet, Samooh profile), and reset.
-import { KeyRound, MonitorSmartphone, RotateCcw, Save, Sparkles, Trash2, Users } from 'lucide-react'
+// server engines status, the group profile (with the VO link) and the cut-off sheet, and reset.
+import { Building2, FileSpreadsheet, KeyRound, MonitorSmartphone, RotateCcw, Save, Sparkles, Trash2, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AppShell, PageTitle, type NavTarget } from '../../components/AppShell'
-import { FutureAction } from '../../components/FutureAction'
 import { Badge, Button, Card, ErrorNote, Field, inputClass } from '../../components/ui'
 import { VoicePicker } from '../../components/VoicePicker'
 import * as session from '../../store/session'
@@ -33,7 +32,7 @@ function Status({ value }: { value: string }) {
   return <Badge tone={value === 'ready' ? 'green' : 'stone'}>{value}</Badge>
 }
 
-export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speaker, voiceSample, onVoiceChanged }: {
+export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speaker, voiceSample, onVoiceChanged, onProfile, onCutoff }: {
   group: Group | null
   caps: Capabilities
   busy: boolean
@@ -43,6 +42,8 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speak
   speaker: Speaker
   voiceSample: Line
   onVoiceChanged: (voiceName: string | null) => void
+  onProfile?: () => void
+  onCutoff?: () => void
 }) {
   const [config, setConfig] = useState<Config | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -145,14 +146,23 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speak
           </ul>
         </Card>
 
-        {/* Honest Console FutureActions */}
-        <Card className="space-y-3 lg:col-span-2">
-          <h2 className="text-[1.125rem] font-semibold text-ink">Samooh aur purana hisaab</h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FutureAction id="group_profile" variant="tile" />
-            <FutureAction id="cutoff_sheet" variant="tile" />
-          </div>
-        </Card>
+        {group && (onProfile || onCutoff) && (
+          <Card className="space-y-3 lg:col-span-2">
+            <h2 className="text-[1.125rem] font-semibold text-ink">Samooh aur purana hisaab</h2>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {onProfile && (
+                <Button kind="secondary" icon={Building2} className="w-full justify-start" onClick={onProfile}>
+                  Samooh profile: bank khaata, niyam, VO se jodiye
+                </Button>
+              )}
+              {onCutoff && (
+                <Button kind="secondary" icon={FileSpreadsheet} className="w-full justify-start" onClick={onCutoff}>
+                  Cut-off sheet: purani kitaab ka hisaab
+                </Button>
+              )}
+            </div>
+          </Card>
+        )}
 
         <VoicePicker
           speaker={speaker}

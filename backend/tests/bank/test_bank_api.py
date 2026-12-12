@@ -85,6 +85,8 @@ def test_the_bank_from_deposit_to_reconciliation_and_upi(client):
     csv = f"Date,Narration,Ref No,Debit,Credit,Balance\n{day},UPI CREDIT,UTR555555555555,,100.00,1612.00\n"
     _ok(client.post(f"/api/bank/accounts/{account['id']}/statement", files={"file": ("u.csv", csv.encode(), "text/csv")}))
     heard = _ok(client.post("/api/bank/upi-credits/match", json={"reference": "UTR555555555555"}))
+    waiting = _ok(client.get("/api/bank/upi-requests", params={"member_id": member["id"]}))
+    assert waiting[0]["status"] == "heard" and waiting[0]["line"]["speak"] == heard["line"]["speak"]   # she hears it too
     assert heard["request"]["status"] == "heard" and heard["line"]["speak"].endswith("सही है?")
     paid = _ok(client.post(f"/api/bank/upi-requests/{asked['request']['id']}/answer", json={"said": "haan"}))
     assert paid["status"] == "paid"

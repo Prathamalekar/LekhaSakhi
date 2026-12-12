@@ -2,7 +2,8 @@
 // Goals, schemes and income wait for the planner and livelihoods modules.
 import { call } from '../api/client'
 import { ApiError } from '../api/errors'
-import type { Balance, BalanceCall, Consents, Id, LoanDetail, LoanRequest, LoanRequestLine, LoanRow, Overdue, Position, UpiLink } from '../api/types'
+import { qrMatrix } from '../native/qr'
+import type { Balance, BalanceCall, Consents, Id, LoanDetail, LoanRequest, LoanRequestLine, LoanRow, Overdue, Position, UpiLink, UpiRequest } from '../api/types'
 
 /** An answer, or with no network the last one this phone had ("as of last sync"). */
 export interface Kept<T> {
@@ -68,9 +69,22 @@ export function loans(memberId: Id): Promise<Kept<MyLoan[]>> {
 }
 
 /** A UPI link for her payment; the phone draws the QR or opens a UPI app. */
-export function payByUpi(memberId: Id, amount: number, purpose = ''): Promise<UpiLink> {
+export function payByUpi(memberId: Id, amount: number, purpose: 'savings' | 'repayment' = 'savings'): Promise<UpiLink> {
   return call('post', '/bank/upi-requests', { body: { member_id: memberId, amount, purpose } })
 }
+
+/** Her UPI payments: open, credited and waiting for her "haan" (with the read-back), or paid. */
+export function myUpiPayments(memberId: Id): Promise<UpiRequest[]> {
+  return call('get', '/bank/upi-requests', { query: { member_id: memberId } })
+}
+
+/** Her "haan" to a credited payment posts it; "nahi" puts it back. */
+export function answerUpi(requestId: Id, said: string): Promise<UpiRequest> {
+  return call('post', '/bank/upi-requests/{request_id}/answer', { path: { request_id: requestId }, body: { said } })
+}
+
+/** The payment link as a QR, for paying from another phone: the dark squares, row by row. */
+export const upiQr = (link: string): boolean[][] => qrMatrix(link)
 
 export function myConsents(memberId: Id): Promise<Consents> {
   return call('get', '/members/{member_id}/consents', { path: { member_id: memberId } })

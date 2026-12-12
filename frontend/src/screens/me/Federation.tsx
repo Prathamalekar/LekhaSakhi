@@ -3,6 +3,7 @@
 import { AlertTriangle, BadgeCheck, HandCoins, Network, ShieldAlert, Volume2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { VoDisputes } from './VoDisputes'
+import { VoLinkCode } from './VoLinkCode'
 import { PhoneFrame } from '../../components/PhoneFrame'
 import { EmptyState, ErrorState, LoadingState } from '../../components/States'
 import { Badge, Button, Card, ErrorNote, Field, inputClass, rupees } from '../../components/ui'
@@ -340,6 +341,7 @@ export function Federation({ me, speaker, listener, onBack, onSign }: {
       )}
 
       {here?.kind === 'vo' && chosen && <VoDisputes voId={chosen} speaker={speaker} />}
+      {chosen && <VoLinkCode voId={chosen} speaker={speaker} />}
       {board && <ErrorNote>{error}</ErrorNote>}
     </PhoneFrame>
   )

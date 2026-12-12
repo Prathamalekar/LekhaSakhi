@@ -13,6 +13,7 @@ import { Disputes } from '../screens/me/Disputes'
 import { Learn, WhatsNew } from '../screens/me/Learn'
 import { Loan } from '../screens/me/Loan'
 import { Messages } from '../screens/me/Messages'
+import { PayUpi } from '../screens/me/PayUpi'
 import { More } from '../screens/me/More'
 import { Privacy } from '../screens/me/Privacy'
 import { Reports } from '../screens/me/Reports'
@@ -87,7 +88,7 @@ export function MeApp({ me, onManage }: { me: Me; onManage?: () => void }) {
       view = <More me={me} speaker={speaker} onGo={setScreen} onManage={onManage} />
       break
     case 'loan':
-      view = <Loan me={me} speaker={speaker} listener={listener} ask={ask} onBack={home} />
+      view = <Loan me={me} speaker={speaker} listener={listener} ask={ask} onBack={home} onPay={() => setScreen('pay')} />
       break
     case 'goals':
       view = <Goals me={me} speaker={speaker} listener={listener} onBack={home} />
@@ -106,6 +107,9 @@ export function MeApp({ me, onManage }: { me: Me; onManage?: () => void }) {
       break
     case 'scan':
       view = <ScanToApprove me={me} speaker={speaker} onBack={home} />
+      break
+    case 'pay':
+      view = <PayUpi me={me} speaker={speaker} listener={listener} onBack={home} />
       break
     case 'disputes':
       view = <Disputes me={me} speaker={speaker} listener={listener} onBack={() => setScreen('hisaab')} />

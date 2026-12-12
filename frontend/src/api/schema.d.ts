@@ -1735,6 +1735,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/livelihoods/plans/{plan_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer Plan */
+        post: operations["livelihoods_answer_plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/loans": {
         parameters: {
             query?: never;
@@ -2704,6 +2721,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/members/{member_id}/aajeevika.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Aajeevika Export
+         * @description `aajeevika_export`: her kept diary by month and activity, only with her consent to share with
+         *     LokOS (which keeps the Register). The default period is the last year.
+         */
+        get: operations["livelihoods_aajeevika_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/members/{member_id}/activities": {
         parameters: {
             query?: never;
@@ -2885,6 +2923,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/members/{member_id}/livelihood-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Plans
+         * @description Her kept plans, newest first.
+         */
+        get: operations["livelihoods_my_plans"];
+        put?: never;
+        /**
+         * Draft Plan
+         * @description `livelihood_plan`: a draft, read back; it is kept after her "haan", and nothing is applied for.
+         */
+        post: operations["livelihoods_draft_plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/members/{member_id}/loan-requests": {
         parameters: {
             query?: never;
@@ -2916,6 +2978,30 @@ export interface paths {
         put?: never;
         /** Post Member Code */
         post: operations["registry_post_member_code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/members/{member_id}/message-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preferences
+         * @description Her choices as they count now (the defaults until she chose).
+         */
+        get: operations["notify_preferences"];
+        put?: never;
+        /**
+         * Set Preferences
+         * @description `set_preferences`: her words (or the screen's choices) become a draft, read back to her.
+         */
+        post: operations["notify_set_preferences"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3208,6 +3294,26 @@ export interface paths {
         put?: never;
         /** Resume */
         post: operations["proposals_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notify/preferences/{preference_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Preferences
+         * @description Her "haan" keeps the new choices; "na" keeps the old ones.
+         */
+        post: operations["notify_answer_preferences"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7905,6 +8011,64 @@ export interface components {
             /** Parent Code */
             parent_code: string | null;
         };
+        /** PlanAnswerOut */
+        PlanAnswerOut: {
+            line: components["schemas"]["PhraseOut"];
+            /** Plan Id */
+            plan_id: string;
+            /** Result */
+            result: string;
+            /** Status */
+            status: string;
+        };
+        /** PlanDraftOut */
+        PlanDraftOut: {
+            line: components["schemas"]["PhraseOut"];
+            /** Plan Id */
+            plan_id: string;
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
+        };
+        /** PlanIn */
+        PlanIn: {
+            /** Activity Id */
+            activity_id?: string | null;
+            /** Amount Needed */
+            amount_needed?: number | null;
+            /** Kind */
+            kind?: string | null;
+            /**
+             * Wish
+             * @default
+             */
+            wish?: string;
+        };
+        /** PlanOut */
+        PlanOut: {
+            /** Activity Id */
+            activity_id: string | null;
+            /** Amount Needed */
+            amount_needed: number;
+            /** Kind */
+            kind: string;
+            line: components["schemas"]["PhraseOut"];
+            /** Loan Limit */
+            loan_limit: number | null;
+            /** Plan Id */
+            plan_id: string;
+            /** Schemes */
+            schemes: string[];
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
+            /** Steps */
+            steps: components["schemas"]["PhraseOut"][];
+            /** Wish */
+            wish: string;
+        };
         /** PlanRow */
         PlanRow: {
             /** Amount */
@@ -8015,6 +8179,60 @@ export interface components {
             source?: "browser" | "server" | "sarvam" | "wispr" | "keypad" | "vosk";
             /** Transcript */
             transcript?: string | null;
+        };
+        /** PreferencesAnswerIn */
+        PreferencesAnswerIn: {
+            /**
+             * Alternatives
+             * @default []
+             */
+            alternatives?: string[];
+            /** Decision */
+            decision?: ("yes" | "no") | null;
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+        };
+        /** PreferencesAnswerOut */
+        PreferencesAnswerOut: {
+            line: components["schemas"]["PhraseOut"];
+            /** Result */
+            result: string;
+        };
+        /** PreferencesIn */
+        PreferencesIn: {
+            /** Channel */
+            channel?: ("whatsapp" | "voice_note" | "none") | null;
+            /** Language */
+            language?: string | null;
+            /** Remind Hour */
+            remind_hour?: number | null;
+            /**
+             * Words
+             * @default
+             */
+            words?: string;
+        };
+        /** PreferencesOut */
+        PreferencesOut: {
+            /** Channel */
+            channel: string;
+            /** Id */
+            id: string | null;
+            /** Language */
+            language: string;
+            line: components["schemas"]["PhraseOut"];
+            /**
+             * Lines
+             * @default []
+             */
+            lines?: components["schemas"]["PhraseOut"][];
+            /** Remind Hour */
+            remind_hour: number;
+            /** Status */
+            status: string;
         };
         /** PreviewIn */
         PreviewIn: {
@@ -12916,6 +13134,41 @@ export interface operations {
             };
         };
     };
+    livelihoods_answer_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanAnswerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     loans_list_loans: {
         parameters: {
             query?: {
@@ -14658,6 +14911,40 @@ export interface operations {
             };
         };
     };
+    livelihoods_aajeevika_export: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Her diary by month and activity */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     livelihoods_add_activity: {
         parameters: {
             query?: never;
@@ -15092,6 +15379,72 @@ export interface operations {
             };
         };
     };
+    livelihoods_my_plans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    livelihoods_draft_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     loans_my_request: {
         parameters: {
             query?: never;
@@ -15149,6 +15502,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemberProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notify_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notify_set_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesOut"];
                 };
             };
             /** @description Validation Error */
@@ -15710,6 +16129,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+        };
+    };
+    notify_answer_preferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                preference_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesAnswerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

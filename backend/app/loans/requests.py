@@ -20,7 +20,7 @@ from sqlmodel import Session, func, select
 from ..core.errors import api_error, fail
 from ..core.hashing import canonical_json
 from ..core.ids import new_id
-from ..core.phrases import Line, say
+from ..core.phrases import Line, count_line, say
 from ..core.time import now
 from ..ledger.positions import group_totals, position_of
 from ..meetings.models import Attendance, Meeting
@@ -28,7 +28,8 @@ from ..meetings.states import clean_text, require_open
 from ..models import Member
 from ..registry.bylaws import MAX_LOAN_MONTHS, bylaws_on, history
 from .models import LoanRequest
-from .repayment import member_overdue
+from .repayment import member_loans, member_overdue
+from .schedule import make_schedule, member_rate
 
 DRAFT, REQUESTED, APPRAISED, APPROVED, DECLINED = "draft", "requested", "appraised", "approved", "declined"
 CANCELLED, LAPSED, PROPOSED, DISBURSED = "cancelled", "lapsed", "proposed", "disbursed"
@@ -179,6 +180,62 @@ def attendance_of(session: Session, group_id: str, member_id: str, since: date, 
     return int(held), int(present)
 
 
+def loan_limit(session: Session, group_id: str, member_id: str, day: date) -> int | None:
+    """The most her bylaws let her borrow today: their limit, and their multiple of her savings.
+    None when the bylaws set neither."""
+    rules = bylaws_on(session, group_id, day).rules
+    savings = position_of(session, group_id, member_id).savings_total
+    limits = [x for x in (rules.max_loan, rules.loan_multiple_of_savings * savings) if x]
+    if rules.loan_multiple_of_savings and not savings:
+        limits.append(0)
+    return min(limits) if limits else None
+
+
+def _monthly_due(session: Session, row: LoanRequest, day: date) -> int | None:
+    """This loan's largest monthly instalment on the bylaws' terms, plus what her loans already ask in
+    the coming month. None when the terms cannot make a schedule."""
+    rules = bylaws_on(session, row.group_id, day).rules
+    try:
+        schedule = make_schedule(row.amount, member_rate(rules.loan_interest_percent_per_month),
+                                 months=row.period_months, starts_on=day, method=rules.loan_interest_method,
+                                 frequency="monthly",
+                                 moratorium_months=min(rules.loan_moratorium_months, row.period_months - 1))
+    except (TypeError, ValueError):
+        return None
+    new = max(i.principal + i.interest for i in schedule)
+    month = day + timedelta(days=31)
+    already = sum(s.unpaid for state in member_loans(session, row.group_id, row.member_id, day).loans
+                  for s in state.live_slots() if day < s.due_on <= month)
+    return new + already
+
+
+def repayment_capacity(session: Session, row: LoanRequest, day: date) -> Check:
+    """Can she repay from what her diary says she earns? Only with her consent (`income_for_loans`).
+    The group hears the instalment as a share of her income, never the income itself."""
+    from ..identity.consent import has_consent
+    from ..livelihoods.diary import monthly_net
+    from ..planner.readiness import rules as planner_rules
+
+    key = "repayment_capacity"
+    if not has_consent(session, row.member_id, "income_for_loans"):
+        return Check(key, None, None, None, say("loan_check_capacity_no_consent"))
+    rule = planner_rules()["repayment_capacity"]
+    net, months = monthly_net(session, row.group_id, row.member_id, day)
+    if months < rule["months_needed"]:
+        return Check(key, None, None, None, say("loan_check_capacity_unknown") if not months
+                     else say("loan_check_capacity_few_months", months=count_line(months),
+                                      needed=count_line(rule["months_needed"])))
+    due = _monthly_due(session, row, day)
+    if due is None:
+        return Check(key, None, None, None, say("loan_check_capacity_unknown"))
+    share = rule["share_of_income_percent"]
+    if net <= 0:
+        return Check(key, False, None, share, say("loan_check_capacity_no_income"))
+    percent = -(-due * 100 // net)                      # rounded up: never understated
+    return Check(key, percent <= share, percent, share,
+                 say("loan_check_capacity", percent=count_line(percent), limit=count_line(share)))
+
+
 def appraise(session: Session, request_id: str, *, today: date) -> Appraisal:
     """`appraise`: what the rules say about this request, each said aloud. Saved on the request."""
     row = lapse_if_due(session, get_request(session, request_id), today)
@@ -205,13 +262,10 @@ def appraise(session: Session, request_id: str, *, today: date) -> Appraisal:
     fund = group_totals(session, row.group_id).cash
     checks.append(Check("fund", row.amount <= fund, max(fund, 0), None,
                         say("loan_check_fund", fund=max(fund, 0))))
-    limits = [x for x in (rules.max_loan, rules.loan_multiple_of_savings * position.savings_total) if x]
-    if rules.loan_multiple_of_savings and not position.savings_total:
-        limits.append(0)
-    limit = min(limits) if limits else None
+    limit = loan_limit(session, row.group_id, row.member_id, today)
     checks.append(Check("bylaw_limit", None if limit is None else row.amount <= limit, row.amount, limit,
                         say("loan_check_limit", limit=limit) if limit is not None else say("loan_check_no_limit")))
-    checks.append(Check("repayment_capacity", None, None, None, say("loan_check_capacity_unknown")))
+    checks.append(repayment_capacity(session, row, today))
     result = Appraisal(row.id, row.amount, checks)
     row.appraisal = canonical_json(result.as_dict()).decode("utf-8")
     row.status = APPRAISED

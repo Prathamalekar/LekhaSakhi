@@ -89,17 +89,17 @@ def publish_fingerprint(engine: Engine, settings: Settings, at: datetime) -> dic
             "not_set": sum(p.status == "not_set" for p in done), "failed": sum(p.status == "failed" for p in done)}
 
 
-def meeting_reminders(engine: Engine, settings: Settings, at: datetime) -> dict:
-    """Morning: a WhatsApp reminder to each member who wants one, when her group meets tomorrow."""
-    from ..notify.service import queue_reminders
+def plan_reminders(engine: Engine, settings: Settings, at: datetime) -> dict:
+    """Hourly: at each member's hour (never in quiet hours), a reminder of tomorrow's meeting or her
+    instalment due tomorrow, to each member who wants one. One per need, however often it runs."""
+    from ..notify.service import plan_reminders as plan
 
-    day = at.astimezone(zone(settings.tz)).date()
-    return _each_group(engine, lambda s, g: queue_reminders(s, g, day))
+    return _each_group(engine, lambda s, g: plan(s, settings, g, at))
 
 
 def send_messages(engine: Engine, settings: Settings, at: datetime) -> dict:
-    """Every minute: send the queued receipts and reminders. Counts by status only."""
+    """Every minute: send the queued receipts and reminders (not in quiet hours). Counts by status only."""
     from ..notify.service import send_due
 
     with scoped_session(engine, SYSTEM) as session:
-        return send_due(session, settings, at.astimezone(zone(settings.tz)).date())
+        return send_due(session, settings, at)

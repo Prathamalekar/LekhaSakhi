@@ -131,6 +131,15 @@ def income_summary(session: Session, group_id: str, member_id: str, start: date,
                    sum(r.amount for r in rows if r.direction == OUT), by)
 
 
+def monthly_net(session: Session, group_id: str, member_id: str, day: date) -> tuple[int, int]:
+    """Her average monthly net income over the last year, from the months she recorded, rounded
+    down (never overstated); and how many months that is. For a loan's appraisal, with her consent."""
+    rows = entries_of(session, group_id, member_id, day - timedelta(days=365), day)
+    months = len({(r.day.year, r.day.month) for r in rows})
+    net = sum(r.amount if r.direction == IN else -r.amount for r in rows)
+    return (net // months if months else 0), months
+
+
 def _season(day: date) -> tuple[int, int]:
     return day.year, (day.month - 1) // 3
 

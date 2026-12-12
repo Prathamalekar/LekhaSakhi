@@ -22,7 +22,8 @@ from tests.helpers import WITH_CONSENT
 UNTYPED = {"people_passkey_options", "proposals_signature_options", "meetings_export_csv", "notes_export",
            "lokos_cutoff", "lokos_meeting", "lokos_profiles", "sign_in_sign_out",
            "reports_passbook_pdf", "reports_minutes_pdf", "reports_annual_accounts_pdf",
-           "reports_monthly_pdf", "reports_audit_pack_pdf", "reports_linkage_pack_pdf"}       # files, not JSON
+           "reports_monthly_pdf", "reports_audit_pack_pdf", "reports_linkage_pack_pdf",
+           "livelihoods_aajeevika_export"}                                                   # files, not JSON
 
 
 @pytest.fixture(scope="module")

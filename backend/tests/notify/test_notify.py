@@ -4,7 +4,7 @@ and her balance by phone call, all through a fake Twilio."""
 from __future__ import annotations
 
 import base64
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from urllib.parse import parse_qs
 
 import httpx
@@ -14,6 +14,7 @@ from sqlmodel import select
 
 from app.core.database import SYSTEM, scoped_session
 from app.core.settings import Settings
+from app.core.time import zone
 from app.main import create_app
 from app.meetings.schedule import next_planned
 from app.notify.models import FAILED, LATE, NOT_SET, QUEUED, REMINDER, SENT, Message
@@ -43,6 +44,11 @@ class FakeTwilio:
     @property
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self)
+
+
+def noon(day: date) -> datetime:
+    """Midday in India: outside quiet hours, whenever the test runs."""
+    return datetime.combine(day, time(12), tzinfo=zone())
 
 
 def make_client(fresh_db, **extra):
@@ -119,7 +125,7 @@ def test_her_haan_queues_one_receipt_and_the_worker_sends_her_amounts_without_he
 
     fake = FakeTwilio()
     with scoped_session(engine, SYSTEM) as s:
-        assert send_due(s, settings, queued[0].created_at.date(), transport=fake.transport) == {SENT: 1}
+        assert send_due(s, settings, noon(queued[0].created_at.date()), transport=fake.transport) == {SENT: 1}
     (_, _, form), = fake.sent
     assert form["To"] == "whatsapp:+919876543210"
     assert form["Body"] == ("लेखा सखी: आज की बैठक में आपका बचत ₹100, किस्त ₹150 जमा हुआ। कुल ₹250।\n"
@@ -128,7 +134,7 @@ def test_her_haan_queues_one_receipt_and_the_worker_sends_her_amounts_without_he
     sent = messages(engine)[0]
     assert (sent.status, sent.provider_id, sent.attempts) == (SENT, "SM1", 1) and sent.sent_at is not None
     with scoped_session(engine, SYSTEM) as s:                       # sent once: nothing left to send
-        assert send_due(s, settings, sent.created_at.date(), transport=fake.transport) == {}
+        assert send_due(s, settings, noon(sent.created_at.date()), transport=fake.transport) == {}
     log = c.get("/api/messages").json()
     assert [(m["kind"], m["status"]) for m in log] == [("receipt", "sent")] and "body" not in log[0]
 
@@ -142,7 +148,7 @@ def test_without_twilio_keys_a_receipt_is_marked_not_set(fresh_db):
         c.put(f"/api/meetings/{meeting['id']}/attendance", json={"present_member_ids": [meena]})
         pay(c, meeting["id"], meena, savings=100)
         with scoped_session(engine, SYSTEM) as s:
-            assert send_due(s, settings, messages(engine)[0].created_at.date()) == {NOT_SET: 1}
+            assert send_due(s, settings, noon(messages(engine)[0].created_at.date())) == {NOT_SET: 1}
 
 
 def test_a_passing_failure_is_tried_again_and_a_refused_number_is_not(c):

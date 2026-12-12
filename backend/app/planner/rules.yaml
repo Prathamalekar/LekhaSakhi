@@ -34,6 +34,11 @@ lakhpati:
   yearly_income: 100000
   seasons: 4
 
+repayment_capacity:
+  source: "RBI Master Direction, Regulatory Framework for Microfinance Loans (2022): all loan repayments at most 50% of monthly household income"
+  share_of_income_percent: 50
+  months_needed: 3        # ours: fewer months of her diary say too little about a year
+
 bank_grading:
   source: "NABARD's critical rating index for SHGs, as banks commonly use it before a loan; check against the bank's own form"
   # Each item is scored from the group's own books over the last `months` months: full points at or

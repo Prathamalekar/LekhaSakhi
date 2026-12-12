@@ -3135,5 +3135,317 @@
   "cif_late": {
     "speak": "{amount} रुपये {days} दिन से बकाया हैं।",
     "show": "{amount} {days} din se bakaaya."
+  },
+  "activity_name_farming": {
+    "speak": "खेती",
+    "show": "Kheti"
+  },
+  "activity_name_dairy": {
+    "speak": "डेयरी",
+    "show": "Dairy"
+  },
+  "activity_name_goats": {
+    "speak": "बकरी पालन",
+    "show": "Bakri paalan"
+  },
+  "activity_name_poultry": {
+    "speak": "मुर्गी पालन",
+    "show": "Murgi paalan"
+  },
+  "activity_name_fishery": {
+    "speak": "मछली पालन",
+    "show": "Machhli paalan"
+  },
+  "activity_name_tailoring": {
+    "speak": "सिलाई",
+    "show": "Silaai"
+  },
+  "activity_name_shop": {
+    "speak": "दुकान",
+    "show": "Dukaan"
+  },
+  "activity_name_labour": {
+    "speak": "मज़दूरी",
+    "show": "Mazdoori"
+  },
+  "activity_name_crafts": {
+    "speak": "हस्तशिल्प",
+    "show": "Hastshilp"
+  },
+  "activity_name_food": {
+    "speak": "खाने का काम",
+    "show": "Khaane ka kaam"
+  },
+  "activity_name_services": {
+    "speak": "सेवा का काम",
+    "show": "Seva ka kaam"
+  },
+  "activity_name_other": {
+    "speak": "आपका काम",
+    "show": "Aapka kaam"
+  },
+  "livelihood_step_farming_1": {
+    "speak": "कृषि सखी या कृषि विज्ञान केंद्र से मिट्टी की जाँच करवाइए।",
+    "show": "Krishi sakhi ya Krishi Vigyan Kendra se mitti ki jaanch karvaaiye."
+  },
+  "livelihood_step_farming_2": {
+    "speak": "मौसम के हिसाब से अच्छा बीज चुनिए, और समूह के साथ मिलकर खरीदिए।",
+    "show": "Mausam ke hisaab se achha beej chuniye, aur samooh ke saath milkar khareediye."
+  },
+  "livelihood_step_farming_3": {
+    "speak": "फ़सल बेचने से पहले दो-तीन जगह का भाव पूछिए।",
+    "show": "Fasal bechne se pehle do-teen jagah ka bhaav poochhiye."
+  },
+  "livelihood_step_dairy_1": {
+    "speak": "पशु सखी से हर पशु का टीका और कीड़े की दवा समय पर लगवाइए।",
+    "show": "Pashu sakhi se har pashu ka teeka aur keede ki dawa samay par lagvaaiye."
+  },
+  "livelihood_step_dairy_2": {
+    "speak": "हरा चारा और साफ़ पानी रोज़ दीजिए, दूध बढ़ता है।",
+    "show": "Hara chaara aur saaf paani roz deejiye, doodh badhta hai."
+  },
+  "livelihood_step_dairy_3": {
+    "speak": "गाँव की दूध समिति या डेयरी से जुड़कर रोज़ का दूध बेचिए।",
+    "show": "Gaon ki doodh samiti ya dairy se judkar roz ka doodh bechiye."
+  },
+  "livelihood_step_goats_1": {
+    "speak": "पशु सखी से हर बकरी का टीका और कीड़े की दवा समय पर लगवाइए।",
+    "show": "Pashu sakhi se har bakri ka teeka aur keede ki dawa samay par lagvaaiye."
+  },
+  "livelihood_step_goats_2": {
+    "speak": "बकरियों के लिए सूखा, ऊँचा बाड़ा बनाइए ताकि बारिश में बीमारी न हो।",
+    "show": "Bakriyon ke liye sookha, ooncha baada banaaiye taaki baarish mein beemaari na ho."
+  },
+  "livelihood_step_goats_3": {
+    "speak": "त्योहार से पहले बेचने की तैयारी कीजिए, तब भाव अच्छा मिलता है।",
+    "show": "Tyohaar se pehle bechne ki taiyaari keejiye, tab bhaav achha milta hai."
+  },
+  "livelihood_step_poultry_1": {
+    "speak": "चूज़ों का टीका समय पर लगवाइए, पशु सखी से तारीखें पूछिए।",
+    "show": "Choozon ka teeka samay par lagvaaiye, pashu sakhi se taareekhen poochhiye."
+  },
+  "livelihood_step_poultry_2": {
+    "speak": "दड़बा साफ़ और सूखा रखिए, बीमार मुर्गी को अलग रखिए।",
+    "show": "Dadba saaf aur sookha rakhiye, beemaar murgi ko alag rakhiye."
+  },
+  "livelihood_step_poultry_3": {
+    "speak": "अंडे और मुर्गियाँ बेचने के लिए पास के बाज़ार या होटल से बात कीजिए।",
+    "show": "Ande aur murgiyaan bechne ke liye paas ke baazaar ya hotel se baat keejiye."
+  },
+  "livelihood_step_fishery_1": {
+    "speak": "मत्स्य विभाग से अच्छे बीज और तालाब की देखभाल की सलाह लीजिए।",
+    "show": "Matsya vibhaag se achhe beej aur taalaab ki dekhbhaal ki salaah leejiye."
+  },
+  "livelihood_step_fishery_2": {
+    "speak": "तालाब का पानी साफ़ रखिए और रोज़ एक ही समय पर दाना दीजिए।",
+    "show": "Taalaab ka paani saaf rakhiye aur roz ek hi samay par daana deejiye."
+  },
+  "livelihood_step_fishery_3": {
+    "speak": "पकड़ने से पहले खरीदार से बात तय कर लीजिए।",
+    "show": "Pakadne se pehle khareedaar se baat tay kar leejiye."
+  },
+  "livelihood_step_tailoring_1": {
+    "speak": "स्कूल की वर्दी और त्योहार के कपड़ों के ऑर्डर पहले से लीजिए।",
+    "show": "School ki vardi aur tyohaar ke kapdon ke order pehle se leejiye."
+  },
+  "livelihood_step_tailoring_2": {
+    "speak": "नए डिज़ाइन सीखने के लिए आरसेटी या ब्लॉक के प्रशिक्षण के बारे में पूछिए।",
+    "show": "Naye design seekhne ke liye RSETI ya block ke prashikshan ke baare mein poochhiye."
+  },
+  "livelihood_step_tailoring_3": {
+    "speak": "हर ऑर्डर और कपड़े का हिसाब डायरी में लिखिए।",
+    "show": "Har order aur kapde ka hisaab diary mein likhiye."
+  },
+  "livelihood_step_shop_1": {
+    "speak": "जो सामान सबसे ज़्यादा बिकता है, उसे कभी ख़त्म न होने दीजिए।",
+    "show": "Jo saamaan sabse zyaada bikta hai, use kabhi khatam na hone deejiye."
+  },
+  "livelihood_step_shop_2": {
+    "speak": "उधार किसे दिया, यह रोज़ लिखिए और हर हफ़्ते वसूलिए।",
+    "show": "Udhaar kise diya, yeh roz likhiye aur har hafte vasooliye."
+  },
+  "livelihood_step_shop_3": {
+    "speak": "थोक का सामान समूह की और दीदियों के साथ मिलकर लाइए।",
+    "show": "Thok ka saamaan samooh ki aur deediyon ke saath milkar laaiye."
+  },
+  "livelihood_step_labour_1": {
+    "speak": "मनरेगा जॉब कार्ड बनवाइए और काम की माँग लिखित में दीजिए।",
+    "show": "MGNREGA job card banvaaiye aur kaam ki maang likhit mein deejiye."
+  },
+  "livelihood_step_labour_2": {
+    "speak": "कोई हुनर सीखने के लिए आरसेटी या ब्लॉक के प्रशिक्षण के बारे में पूछिए।",
+    "show": "Koi hunar seekhne ke liye RSETI ya block ke prashikshan ke baare mein poochhiye."
+  },
+  "livelihood_step_labour_3": {
+    "speak": "हर दिन का काम और मिली मज़दूरी डायरी में लिखिए।",
+    "show": "Har din ka kaam aur mili mazdoori diary mein likhiye."
+  },
+  "livelihood_step_crafts_1": {
+    "speak": "मेले और सरस बाज़ार में अपना सामान ले जाने के बारे में सीआरपी से पूछिए।",
+    "show": "Mele aur Saras bazaar mein apna saamaan le jaane ke baare mein CRP se poochhiye."
+  },
+  "livelihood_step_crafts_2": {
+    "speak": "कच्चा माल समूह की और दीदियों के साथ मिलकर खरीदिए।",
+    "show": "Kachcha maal samooh ki aur deediyon ke saath milkar khareediye."
+  },
+  "livelihood_step_crafts_3": {
+    "speak": "अच्छी तस्वीरें खींचकर फ़ोन से ग्राहकों को दिखाइए।",
+    "show": "Achhi tasveeren kheenchkar phone se graahakon ko dikhaaiye."
+  },
+  "livelihood_step_food_1": {
+    "speak": "खाने का काम बढ़ाने से पहले एफ़एसएसएआई का पंजीकरण करवाइए।",
+    "show": "Khaane ka kaam badhaane se pehle FSSAI ka panjeekaran karvaaiye."
+  },
+  "livelihood_step_food_2": {
+    "speak": "साफ़-सफ़ाई रखिए और हर पैकेट पर बनाने की तारीख़ लिखिए।",
+    "show": "Saaf-safaai rakhiye aur har packet par banaane ki taareekh likhiye."
+  },
+  "livelihood_step_food_3": {
+    "speak": "स्कूल, दफ़्तर या दुकानों से रोज़ के ऑर्डर की बात कीजिए।",
+    "show": "School, daftar ya dukaanon se roz ke order ki baat keejiye."
+  },
+  "livelihood_step_services_1": {
+    "speak": "अपने काम की सूची बनाकर गाँव में और फ़ोन पर बताइए।",
+    "show": "Apne kaam ki soochi banaakar gaon mein aur phone par bataaiye."
+  },
+  "livelihood_step_services_2": {
+    "speak": "नया हुनर सीखने के लिए आरसेटी या ब्लॉक के प्रशिक्षण के बारे में पूछिए।",
+    "show": "Naya hunar seekhne ke liye RSETI ya block ke prashikshan ke baare mein poochhiye."
+  },
+  "livelihood_step_services_3": {
+    "speak": "हर काम और मिली कमाई डायरी में लिखिए।",
+    "show": "Har kaam aur mili kamaai diary mein likhiye."
+  },
+  "livelihood_step_other_1": {
+    "speak": "अपने काम में सबसे बड़ी रुकावट क्या है, यह सीआरपी से बात कीजिए।",
+    "show": "Apne kaam mein sabse badi rukaavat kya hai, yeh CRP se baat keejiye."
+  },
+  "livelihood_step_other_2": {
+    "speak": "नया हुनर सीखने के लिए आरसेटी या ब्लॉक के प्रशिक्षण के बारे में पूछिए।",
+    "show": "Naya hunar seekhne ke liye RSETI ya block ke prashikshan ke baare mein poochhiye."
+  },
+  "livelihood_step_other_3": {
+    "speak": "हर दिन की कमाई और खर्च डायरी में लिखिए।",
+    "show": "Har din ki kamaai aur kharch diary mein likhiye."
+  },
+  "livelihood_plan_intro": {
+    "speak": "{work} के लिए {count} कदम।",
+    "show": "{work} ke liye {count} kadam."
+  },
+  "livelihood_plan_amount": {
+    "speak": "आपने कहा इसमें {amount} लगेंगे।",
+    "show": "Aapne kaha ismein {amount} lagenge."
+  },
+  "livelihood_plan_loan": {
+    "speak": "समूह के नियम से आज आप {limit} तक का कर्ज़ माँग सकती हैं; फ़ैसला समूह करेगा।",
+    "show": "Samooh ke niyam se aaj aap {limit} tak ka karz maang sakti hain; faisla samooh karega."
+  },
+  "livelihood_plan_insurance": {
+    "speak": "कमाई की सुरक्षा के लिए बीमा योजनाएँ भी देखिए।",
+    "show": "Kamaai ki suraksha ke liye beema yojanaayein bhi dekhiye."
+  },
+  "livelihood_plan_question": {
+    "speak": "यह योजना रख लें? हाँ या ना बोलिए।",
+    "show": "Yeh yojana rakh lein? Haan ya na boliye."
+  },
+  "livelihood_plan_kept": {
+    "speak": "योजना रख ली। इससे कुछ भी अपने आप आवेदन नहीं होता; हर कदम आप ख़ुद उठाइए।",
+    "show": "Yojana rakh li. Isse kuch bhi apne aap aavedan nahin hota; har kadam aap khud uthaaiye."
+  },
+  "livelihood_plan_dropped": {
+    "speak": "ठीक है, योजना नहीं रखी।",
+    "show": "Theek hai, yojana nahin rakhi."
+  },
+  "livelihood_plan_unknown": {
+    "speak": "यह योजना नहीं मिली।",
+    "show": "Yeh yojana nahin mili."
+  },
+  "loan_check_capacity_no_consent": {
+    "speak": "चुकाने की क्षमता नहीं जाँची: आमदनी की डायरी कर्ज़ के लिए दिखाने की सहमति नहीं है।",
+    "show": "Chukaane ki kshamta nahi jaanchi: aamdani ki diary karz ke liye dikhaane ki sahmati nahin hai."
+  },
+  "loan_check_capacity_few_months": {
+    "speak": "डायरी में अभी {months} महीने ही लिखे हैं, चुकाने की क्षमता के लिए कम से कम {needed} चाहिए।",
+    "show": "Diary mein abhi {months} mahine hi likhe hain, chukaane ki kshamta ke liye kam se kam {needed} chahiye."
+  },
+  "loan_check_capacity_no_income": {
+    "speak": "डायरी के हिसाब से खर्च कमाई से ज़्यादा है, किस्त भारी पड़ सकती है।",
+    "show": "Diary ke hisaab se kharch kamaai se zyaada hai, kisht bhaari pad sakti hai."
+  },
+  "loan_check_capacity": {
+    "speak": "हर महीने की किस्त उनकी डायरी की आमदनी का {percent} प्रतिशत होगी; सीमा {limit} प्रतिशत है।",
+    "show": "Har mahine ki kisht unki diary ki aamdani ka {percent} pratishat hogi; seema {limit} pratishat hai."
+  },
+  "notify_due": {
+    "speak": "लेखा सखी: {date} को आपकी किस्त {amount} देनी है।",
+    "show": "Lekha Sakhi: {date} ko aapki kisht {amount} deni hai."
+  },
+  "notify_reminder_due": {
+    "speak": "उस दिन आपकी किस्त {amount} है।",
+    "show": "Us din aapki kisht {amount} hai."
+  },
+  "notify_voice_note_gone": {
+    "speak": "यह संदेश अब नहीं मिलता।",
+    "show": "Yeh sandesh ab nahin milta."
+  },
+  "notify_channel_whatsapp": {
+    "speak": "लिखा हुआ संदेश",
+    "show": "likha hua sandesh"
+  },
+  "notify_channel_voice_note": {
+    "speak": "आवाज़ वाला संदेश",
+    "show": "awaaz wala sandesh"
+  },
+  "notify_channel_none": {
+    "speak": "कोई संदेश नहीं",
+    "show": "koi sandesh nahin"
+  },
+  "notify_language_hi": {
+    "speak": "हिंदी",
+    "show": "Hindi"
+  },
+  "notify_language_mr": {
+    "speak": "मराठी",
+    "show": "Marathi"
+  },
+  "notify_hour_morning": {
+    "speak": "सुबह {hour} बजे",
+    "show": "subah {hour} baje"
+  },
+  "notify_hour_afternoon": {
+    "speak": "दोपहर {hour} बजे",
+    "show": "dopahar {hour} baje"
+  },
+  "notify_hour_evening": {
+    "speak": "शाम {hour} बजे",
+    "show": "shaam {hour} baje"
+  },
+  "notify_pref_line": {
+    "speak": "आपके संदेश: {channel}, {language} में। याद दिलाने का समय {hour}।",
+    "show": "Aapke sandesh: {channel}, {language} mein. Yaad dilaane ka samay {hour}."
+  },
+  "notify_pref_question": {
+    "speak": "सही है?",
+    "show": "Sahi hai?"
+  },
+  "notify_pref_unclear": {
+    "speak": "समझ नहीं आया। ऐसे बोलिए: आवाज़ वाला संदेश, मराठी में, शाम छह बजे।",
+    "show": "Samajh nahin aaya. Aise boliye: awaaz wala sandesh, Marathi mein, shaam chhah baje."
+  },
+  "notify_pref_quiet": {
+    "speak": "रात नौ बजे से सुबह आठ बजे तक कोई संदेश नहीं जाता। सुबह आठ से रात आठ बजे के बीच का समय बोलिए।",
+    "show": "Raat nau baje se subah aath baje tak koi sandesh nahin jaata. Subah aath se raat aath baje ke beech ka samay boliye."
+  },
+  "notify_pref_kept": {
+    "speak": "ठीक है, आगे से संदेश ऐसे ही आएँगे।",
+    "show": "Theek hai, aage se sandesh aise hi aayenge."
+  },
+  "notify_pref_dropped": {
+    "speak": "ठीक है, पहले जैसा ही रहेगा।",
+    "show": "Theek hai, pehle jaisa hi rahega."
+  },
+  "notify_pref_unknown": {
+    "speak": "यह बदलाव नहीं मिला, या पहले ही तय हो चुका है।",
+    "show": "Yeh badlaav nahin mila, ya pehle hi tay ho chuka hai."
   }
 }

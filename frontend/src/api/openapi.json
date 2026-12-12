@@ -9394,6 +9394,187 @@
         "title": "PlaceOut",
         "type": "object"
       },
+      "PlanAnswerOut": {
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "plan_id": {
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_id",
+          "result",
+          "status",
+          "line"
+        ],
+        "title": "PlanAnswerOut",
+        "type": "object"
+      },
+      "PlanDraftOut": {
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "plan_id": {
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_id",
+          "status",
+          "source",
+          "line"
+        ],
+        "title": "PlanDraftOut",
+        "type": "object"
+      },
+      "PlanIn": {
+        "properties": {
+          "activity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Id"
+          },
+          "amount_needed": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Needed"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "wish": {
+            "default": "",
+            "title": "Wish",
+            "type": "string"
+          }
+        },
+        "title": "PlanIn",
+        "type": "object"
+      },
+      "PlanOut": {
+        "properties": {
+          "activity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Id"
+          },
+          "amount_needed": {
+            "title": "Amount Needed",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "loan_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loan Limit"
+          },
+          "plan_id": {
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "schemes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Schemes",
+            "type": "array"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PhraseOut"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "wish": {
+            "title": "Wish",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_id",
+          "activity_id",
+          "kind",
+          "wish",
+          "amount_needed",
+          "loan_limit",
+          "steps",
+          "schemes",
+          "source",
+          "status",
+          "line"
+        ],
+        "title": "PlanOut",
+        "type": "object"
+      },
       "PlanRow": {
         "properties": {
           "amount": {
@@ -9664,6 +9845,162 @@
           "member_id"
         ],
         "title": "PracticeTurnIn",
+        "type": "object"
+      },
+      "PreferencesAnswerIn": {
+        "properties": {
+          "alternatives": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "yes",
+                  "no"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "title": "PreferencesAnswerIn",
+        "type": "object"
+      },
+      "PreferencesAnswerOut": {
+        "properties": {
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "result": {
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result",
+          "line"
+        ],
+        "title": "PreferencesAnswerOut",
+        "type": "object"
+      },
+      "PreferencesIn": {
+        "properties": {
+          "channel": {
+            "anyOf": [
+              {
+                "enum": [
+                  "whatsapp",
+                  "voice_note",
+                  "none"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "maxLength": 8,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "remind_hour": {
+            "anyOf": [
+              {
+                "maximum": 23.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remind Hour"
+          },
+          "words": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "title": "PreferencesIn",
+        "type": "object"
+      },
+      "PreferencesOut": {
+        "properties": {
+          "channel": {
+            "title": "Channel",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "lines": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PhraseOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "remind_hour": {
+            "title": "Remind Hour",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "channel",
+          "language",
+          "remind_hour",
+          "status",
+          "line"
+        ],
+        "title": "PreferencesOut",
         "type": "object"
       },
       "PreviewIn": {
@@ -18802,6 +19139,55 @@
         "summary": "Answer Entry"
       }
     },
+    "/api/v1/livelihoods/plans/{plan_id}/answer": {
+      "post": {
+        "operationId": "livelihoods_answer_plan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntryAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanAnswerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer Plan"
+      }
+    },
     "/api/v1/loans": {
       "get": {
         "operationId": "loans_list_loans",
@@ -21234,6 +21620,76 @@
         "summary": "Post Aadhaar Check"
       }
     },
+    "/api/v1/members/{member_id}/aajeevika.csv": {
+      "get": {
+        "description": "`aajeevika_export`: her kept diary by month and activity, only with her consent to share with\nLokOS (which keeps the Register). The default period is the last year.",
+        "operationId": "livelihoods_aajeevika_export",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "Her diary by month and activity"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Aajeevika Export"
+      }
+    },
     "/api/v1/members/{member_id}/activities": {
       "post": {
         "operationId": "livelihoods_add_activity",
@@ -21838,6 +22294,98 @@
         "summary": "Log Income"
       }
     },
+    "/api/v1/members/{member_id}/livelihood-plans": {
+      "get": {
+        "description": "Her kept plans, newest first.",
+        "operationId": "livelihoods_my_plans",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlanOut"
+                  },
+                  "title": "Response Livelihoods My Plans",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Plans"
+      },
+      "post": {
+        "description": "`livelihood_plan`: a draft, read back; it is kept after her \"haan\", and nothing is applied for.",
+        "operationId": "livelihoods_draft_plan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanDraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Draft Plan"
+      }
+    },
     "/api/v1/members/{member_id}/loan-requests": {
       "post": {
         "description": "`request_loan` from her own phone: the same draft and read-back; the group decides in its meeting.",
@@ -21935,6 +22483,94 @@
           }
         },
         "summary": "Post Member Code"
+      }
+    },
+    "/api/v1/members/{member_id}/message-preferences": {
+      "get": {
+        "description": "Her choices as they count now (the defaults until she chose).",
+        "operationId": "notify_preferences",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preferences"
+      },
+      "post": {
+        "description": "`set_preferences`: her words (or the screen's choices) become a draft, read back to her.",
+        "operationId": "notify_set_preferences",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Preferences"
       }
     },
     "/api/v1/members/{member_id}/name-variants": {
@@ -22743,6 +23379,56 @@
           }
         },
         "summary": "Resume"
+      }
+    },
+    "/api/v1/notify/preferences/{preference_id}/answer": {
+      "post": {
+        "description": "Her \"haan\" keeps the new choices; \"na\" keeps the old ones.",
+        "operationId": "notify_answer_preferences",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "preference_id",
+            "required": true,
+            "schema": {
+              "title": "Preference Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesAnswerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer Preferences"
       }
     },
     "/api/v1/office-bearers": {

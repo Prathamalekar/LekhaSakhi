@@ -18,6 +18,7 @@ from .providers.base import ProviderError
 
 MAX_TEXT = 500                 # one spoken line; Sarvam allows 2,500
 CACHE_SIZE = 256
+MIMES = {"wav": "audio/wav", "mp3": "audio/mpeg"}    # mp3: a WhatsApp voice note
 MIN_PACE, MAX_PACE = 0.5, 2.0
 log = logging.getLogger("lekhasakhi.voice")
 
@@ -40,8 +41,8 @@ def clear_cache() -> None:
 
 
 def speak(text: str, language: str = "hi", voice: str | None = None, *, speaker, fixed: bool = False,
-          pace: float = 1.0) -> Spoken:
-    """Line, language and voice -> WAV audio. `fixed` marks a fixed prompt that may be cached."""
+          pace: float = 1.0, codec: str = "wav") -> Spoken:
+    """Line, language and voice -> audio (WAV, or MP3). `fixed` marks a fixed prompt that may be cached."""
     pack = language_pack(language)
     text = " ".join((text or "").split())
     if not text:
@@ -54,16 +55,19 @@ def speak(text: str, language: str = "hi", voice: str | None = None, *, speaker,
     settings = pack.voice(name).get("sarvam")
     if not settings:
         fail("voice_unknown", "voice_unknown", 422)
-    key = (pack.code, name, round(pace, 2), text)
+    mime = MIMES[codec]
+    key = (pack.code, name, round(pace, 2), codec, text)
     if fixed:
         with _lock:
             if key in _cache:
                 _cache.move_to_end(key)
-                return Spoken(_cache[key], "audio/wav", "cache", name, True)
+                return Spoken(_cache[key], mime, "cache", name, True)
     if speaker is None:
         raise api_error("key_not_set", "voice_speak_not_set", 503)
     try:
-        audio = speaker.synthesize(text, pack.speech_code, settings["model"], settings["speaker"], pace)
+        audio = (speaker.synthesize(text, pack.speech_code, settings["model"], settings["speaker"], pace)
+                 if codec == "wav" else
+                 speaker.synthesize(text, pack.speech_code, settings["model"], settings["speaker"], pace, codec=codec))
     except ProviderError as exc:
         log.warning("speak: the voice provider failed (%s)", exc.kind)
         fail("speak_failed", "voice_speak_failed", 502)
@@ -72,4 +76,4 @@ def speak(text: str, language: str = "hi", voice: str | None = None, *, speaker,
             _cache[key] = audio
             while len(_cache) > CACHE_SIZE:
                 _cache.popitem(last=False)
-    return Spoken(audio, "audio/wav", speaker.name, name, False)
+    return Spoken(audio, mime, speaker.name, name, False)

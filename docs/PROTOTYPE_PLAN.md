@@ -95,6 +95,8 @@ key that is already set. Set a usage alert there if it offers one.
    - `TWILIO_AUTH_TOKEN` (same page, "Auth Token")
    - `TWILIO_WHATSAPP_FROM`: `whatsapp:` followed by the sandbox number, for example `whatsapp:+14155238886`
    - `TWILIO_CALL_FROM`: your Twilio number, for example `+1...`
+   - `PUBLIC_URL`: the server's own address, for example `https://lekhasakhi.onera.in`. Twilio
+     fetches a voice note's audio from it (voice notes also need `SARVAM_API_KEY`)
 5. **Try it**: in Sadasya, tap a member's WhatsApp button, type her mobile (the phone that
    joined the sandbox) and tick her "haan". Her next confirmed turn sends a receipt within a
    minute (the worker's `send_messages` job); "Call karke bataiye" on her own phone rings her
@@ -102,9 +104,13 @@ key that is already set. Set a usage alert there if it offers one.
    its reason, `not_set` when a key is missing), never its words.
 
 How it works (`backend/app/notify/`): a receipt is queued in the same transaction as her
-"haan" (so a synced turn queues it too, once), reminders are queued at 09:00 India time for
-tomorrow's planned meeting, and the worker sends them. The words are built from the books
-when sent; the queue holds only ids. The sandbox sends free text only to numbers that joined
+"haan" (so a synced turn queues it too, once), reminders are queued hourly at her chosen hour
+(09:00 India time unless she changed it) for tomorrow's planned meeting or an instalment due
+tomorrow, one per need, and the worker sends them; nothing goes between 21:00 and 08:00. She
+chooses a written message, a voice note or none, and her language, by voice (`set_preferences`).
+A voice note is the same message as WhatsApp audio: Twilio fetches it from `PUBLIC_URL` with a
+one-off token, and it is spoken from the books in her language when fetched, never stored. The
+words are built from the books when sent; the queue holds only ids. The sandbox sends free text only to numbers that joined
 it; a real pilot needs an approved WhatsApp sender and message templates, and an Indian
 telephony provider for calls (rule 6).
 

@@ -81,7 +81,7 @@ def test_the_real_jobs_run_against_a_group(c):
     engine, settings = c.app.state.engine, c.app.state.settings
     assert database_ready(engine, settings)
     assert [j.name for j in schedule(settings)] == ["expire_proposals", "anomaly_scan", "sync_health",
-                                                    "verify_chains", "publish_fingerprint", "meeting_reminders",
+                                                    "verify_chains", "publish_fingerprint", "plan_reminders",
                                                     "send_messages"]
     assert "expire_proposals" not in [j.name for j in schedule(Settings(proposal_expiry_seconds=0))]
     done = {r.job: r for r in run_due(engine, settings)}

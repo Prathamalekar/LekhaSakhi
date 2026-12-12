@@ -28,8 +28,9 @@ from ..identity.roles import can, own_members
 from ..ledger.models import Seal
 from ..loans.models import GroupLoan, Loan, LoanRequest
 from ..meetings.models import GroupTransaction, PracticeMeeting, Turn
-from ..livelihoods.models import IncomeEntry
+from ..livelihoods.models import IncomeEntry, LivelihoodPlan
 from ..models import Group, Meeting, Member, Transaction
+from ..notify.models import Preference
 from ..planner.models import Goal
 from ..registry.models import BankAccount, CutoffSheet
 from ..trust.models import Dispute, TrustFlag
@@ -67,6 +68,8 @@ RECORDS: dict[str, tuple[type, str]] = {
     "dispute": (Dispute, "dispute_id"),
     "goal": (Goal, "goal_id"),
     "income_entry": (IncomeEntry, "entry_id"),
+    "livelihood_plan": (LivelihoodPlan, "plan_id"),
+    "notify_preference": (Preference, "preference_id"),
     "cif": (CifLoan, "cif_id"),                     # its group is the VO that lends
     "cif_payment": (CifPayment, "payment_id"),
 }
@@ -163,6 +166,9 @@ RULES: dict[str, Rule] = {
     "GET /members/{member_id}/balance": _r(BOOKS, "member", own="member"),
     "POST /members/{member_id}/balance-call": _r(BOOKS, "member", own="member"),   # rings her own phone only
     "GET /messages": _r(READ),                          # ids and statuses, never the words
+    "GET /members/{member_id}/message-preferences": _r(PEOPLE, "member", own="member"),
+    "POST /members/{member_id}/message-preferences": _r(PEOPLE, "member", own="member"),   # she, or helped
+    "POST /notify/preferences/{preference_id}/answer": _r(PEOPLE, "notify_preference", own="notify_preference"),
     "GET /members/{member_id}/passbook": _r(BOOKS, "member", own="member"),
     "GET /members/{member_id}/passbook.pdf": _r(BOOKS, "member", own="member"),
     "GET /meetings/{meeting_id}/minutes.pdf": _r(BOOKS, "meeting"),
@@ -349,6 +355,10 @@ RULES: dict[str, Rule] = {
     "POST /members/{member_id}/activities": _r(OWN, "member", own="member"),
     "POST /members/{member_id}/income": _r(OWN, "member", own="member"),
     "POST /livelihoods/entries/{entry_id}/answer": _r(OWN, "income_entry", own="income_entry"),
+    "GET /members/{member_id}/livelihood-plans": _r(OWN, "member", own="member"),
+    "POST /members/{member_id}/livelihood-plans": _r(OWN, "member", own="member"),
+    "POST /livelihoods/plans/{plan_id}/answer": _r(OWN, "livelihood_plan", own="livelihood_plan"),
+    "GET /members/{member_id}/aajeevika.csv": _r(OWN, "member", own="member"),   # with her consent to share with LokOS
 
     # Ask Sakhi: every tool checks her role itself (assistant/sakhi_tools.py); row-level security holds
     "POST /sakhi/ask": _r(SIGNED_IN),

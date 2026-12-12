@@ -15,8 +15,8 @@ from .core.idempotency import IdempotencyMiddleware
 from .core.language import LanguageMiddleware
 from .core.settings import APP_VERSION, Settings, get_settings
 from .routes import (assistant, bank, books, config, demo, federation, group, health, identity, ledger, livelihoods,
-                     loans, lokos, meetings, members, notes, notify, people, planner, proposals, registry, reports,
-                     sakhi, sign_in, speech, sync, transactions, trust, understand, utterances)
+                     loans, lokos, meetings, members, notes, notify, notify_media, people, planner, proposals,
+                     registry, reports, sakhi, sign_in, speech, sync, transactions, trust, understand, utterances)
 from .routes import help as help_routes
 from .routes.access import check_access
 from .seed import seed_if_empty
@@ -27,7 +27,8 @@ log = logging.getLogger("lekhasakhi")
 
 
 LOCAL_SITES = ("localhost", "127.0.0.1")
-# Every routes module behind sign-in and routes.access (health and sign_in are not).
+# Every routes module behind sign-in and routes.access (health, sign_in and notify_media are not:
+# Twilio fetches a voice note's audio with a one-off token in its address).
 API_MODULES = (config, group, meetings, understand, transactions, members, speech, demo, utterances, notes,
                assistant, people, proposals, books, ledger, loans, bank, identity, registry, lokos, sync, trust, notify,
                reports, planner, livelihoods, sakhi, federation, help_routes)
@@ -86,8 +87,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # token, so it cannot need one. /api/v1 is the contract (in the OpenAPI spec, each operation
     # named <module>_<function>); /api is the same routes for the web app until it moves.
     for prefix, documented in (("/api/v1", True), ("/api", False)):
-        for module in (health, *API_MODULES, sign_in):
-            guarded = module not in (health, sign_in)
+        for module in (health, *API_MODULES, sign_in, notify_media):
+            guarded = module not in (health, sign_in, notify_media)
             app.include_router(module.router, prefix=prefix, include_in_schema=documented,
                                dependencies=[Depends(check_access)] if guarded else None,
                                generate_unique_id_function=operation_id(module.__name__))

@@ -1,12 +1,13 @@
-"""livelihoods: her activities, her income and cost diary, and her Lakhpati Didi progress. Her own
-record: only she can call these (routes/access.py's OWN rule)."""
+"""livelihoods: her activities, her income and cost diary, her Lakhpati Didi progress, her plans to
+grow her income and her record for the Digital Aajeevika Register. Her own record: only she can call
+these (routes/access.py's OWN rule)."""
 
 from __future__ import annotations
 
 from datetime import date, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
@@ -14,10 +15,11 @@ from ..core.errors import api_error
 from ..core.phrases import say
 from ..core.settings import Settings
 from ..identity import Person, current_person
-from ..livelihoods import diary
+from ..livelihoods import aajeevika, diary, plan
 from ..livelihoods.models import ACTIVITY_KINDS
 from ..models import Member
 from ..schemas import PhraseOut
+from ..voice import services
 from ..voice.parse.intents import yes_no
 from .common import get_session, get_settings, phrase, today
 
@@ -158,3 +160,109 @@ def answer_entry(entry_id: str, body: EntryAnswerIn, session: Session = Depends(
     session.commit()
     return out
 
+
+
+# ---- Her plan to grow her income ---------------------------------------------------------------
+
+def get_drafter(settings: Settings = Depends(get_settings)):
+    """The model drafts the plan's steps whenever its key is set; without it, the checked template."""
+    return services.router_for(settings)
+
+
+class PlanIn(BaseModel):
+    activity_id: str | None = None      # one of her activities, or
+    kind: str | None = None             # a kind of work she has not added yet
+    wish: str = ""                      # her words: what she wants to grow
+    amount_needed: int | None = Field(default=None, strict=True, ge=0)   # what she said it needs
+
+
+class PlanDraftOut(BaseModel):
+    plan_id: str
+    status: str
+    source: str                         # model | template
+    line: PhraseOut
+
+
+class PlanOut(BaseModel):
+    plan_id: str
+    activity_id: str | None
+    kind: str
+    wish: str
+    amount_needed: int
+    loan_limit: int | None
+    steps: list[PhraseOut]
+    schemes: list[str]
+    source: str
+    status: str
+    line: PhraseOut
+
+
+class PlanAnswerOut(BaseModel):
+    plan_id: str
+    result: str                         # kept | dropped | unclear | already
+    status: str
+    line: PhraseOut
+
+
+def _plan_out(session: Session, row) -> PlanOut:
+    return PlanOut(plan_id=row.id, activity_id=row.activity_id, kind=row.kind, wish=row.wish,
+                   amount_needed=row.amount_needed, loan_limit=row.loan_limit,
+                   steps=[phrase(s) for s in plan.steps_of(row)], schemes=plan.schemes_of(row), source=row.source,
+                   status=row.status, line=phrase(plan.read_back(session, row)))
+
+
+@router.post("/members/{member_id}/livelihood-plans", response_model=PlanDraftOut)
+def draft_plan(member_id: str, body: PlanIn, session: Session = Depends(get_session),
+               settings: Settings = Depends(get_settings), drafter=Depends(get_drafter),
+               person: Person = Depends(current_person)):
+    """`livelihood_plan`: a draft, read back; it is kept after her "haan", and nothing is applied for."""
+    member = _member(session, member_id)
+    row = plan.livelihood_plan(session, member, activity_id=body.activity_id, kind=body.kind, wish=body.wish,
+                               amount_needed=body.amount_needed, drafter=drafter, day=today(settings),
+                               created_by=person.id)
+    out = PlanDraftOut(plan_id=row.id, status=row.status, source=row.source, line=phrase(plan.read_back(session, row)))
+    session.commit()
+    return out
+
+
+@router.get("/members/{member_id}/livelihood-plans", response_model=list[PlanOut])
+def my_plans(member_id: str, session: Session = Depends(get_session)):
+    """Her kept plans, newest first."""
+    member = _member(session, member_id)
+    return [_plan_out(session, row) for row in plan.plans_of(session, member.group_id, member.id)]
+
+
+@router.post("/livelihoods/plans/{plan_id}/answer", response_model=PlanAnswerOut)
+def answer_plan(plan_id: str, body: EntryAnswerIn, session: Session = Depends(get_session),
+                person: Person = Depends(current_person)):
+    row = plan.get_plan(session, plan_id)
+    decision = body.decision or next((d for d in (yes_no(t) for t in [body.text, *body.alternatives] if t) if d), None)
+    result = plan.answer_plan(session, row, decision, person.id)
+    line = {"kept": say("livelihood_plan_kept"), "dropped": say("livelihood_plan_dropped"),
+            "unclear": say("goal_say_yes_no")}.get(result, say("livelihood_plan_unknown"))
+    out = PlanAnswerOut(plan_id=row.id, result=result, status=row.status, line=phrase(line))
+    session.commit()
+    return out
+
+
+# ---- Her record for the Digital Aajeevika Register ----------------------------------------------
+
+@router.get("/members/{member_id}/aajeevika.csv", response_class=Response,
+            responses={200: {"content": {"text/csv": {}}, "description": "Her diary by month and activity"}})
+def aajeevika_export(member_id: str, start: date | None = None, end: date | None = None,
+                     session: Session = Depends(get_session), settings: Settings = Depends(get_settings),
+                     person: Person = Depends(current_person)) -> Response:
+    """`aajeevika_export`: her kept diary by month and activity, only with her consent to share with
+    LokOS (which keeps the Register). The default period is the last year."""
+    from ..core.audit import audit
+
+    member = _member(session, member_id)
+    end = end or today(settings)
+    start = start or end - timedelta(days=365)
+    if start > end:
+        raise api_error("bad_period", "report_bad_period", 422)
+    rows = aajeevika.aajeevika_rows(session, member, start, end)
+    audit(session, "aajeevika_exported", person.id, member.id, {"rows": len(rows)})
+    session.commit()
+    return Response(content=aajeevika.aajeevika_csv(member, rows), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="aajeevika-{start}-{end}.csv"'})

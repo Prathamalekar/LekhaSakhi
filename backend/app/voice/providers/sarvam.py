@@ -42,9 +42,10 @@ class Sarvam:
             raise ProviderError(NAME, "invalid", "sarvam: no transcript in the answer")
         return [Alternative(text.strip(), 0.0)] if text.strip() else []
 
-    def synthesize(self, text: str, speech_code: str, model: str, speaker: str, pace: float = 1.0) -> bytes:
+    def synthesize(self, text: str, speech_code: str, model: str, speaker: str, pace: float = 1.0,
+                   codec: str = "wav") -> bytes:
         body = {"text": text, "language_code": speech_code, "model": model, "speaker": speaker,
-                "pace": pace, "output_audio_codec": "wav"}
+                "pace": pace, "output_audio_codec": codec}
         with client(self._timeout, self._transport) as http:
             response = call(NAME, lambda: http.post(f"{BASE_URL}/text-to-speech", headers=self._headers, json=body))
         audios = json_of(NAME, response).get("audios")

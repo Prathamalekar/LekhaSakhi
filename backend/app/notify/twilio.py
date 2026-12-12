@@ -1,4 +1,4 @@
-"""Twilio's REST API: a WhatsApp message and a phone call that reads out a sentence.
+"""Twilio's REST API: a WhatsApp message (with a voice note) and a phone call that reads out a sentence.
 
 Two calls, with the account SID and auth token as basic auth. Every failure becomes a
 ProviderError naming its kind only: never the number, the text or the key.
@@ -46,10 +46,14 @@ def _post(settings: Settings, resource: str, form: dict[str, str], transport: ht
     return sid
 
 
-def send_whatsapp(settings: Settings, to: str, body: str, *, transport: httpx.BaseTransport | None = None) -> str:
-    """Send one WhatsApp text from TWILIO_WHATSAPP_FROM. Returns Twilio's message SID."""
-    return _post(settings, "Messages", {"From": _whatsapp(settings.twilio_whatsapp_from), "To": _whatsapp(to),
-                                        "Body": body}, transport)
+def send_whatsapp(settings: Settings, to: str, body: str, *, media_url: str | None = None,
+                  transport: httpx.BaseTransport | None = None) -> str:
+    """Send one WhatsApp message from TWILIO_WHATSAPP_FROM, with an audio file Twilio fetches from
+    `media_url` (a voice note) if given. Returns Twilio's message SID."""
+    form = {"From": _whatsapp(settings.twilio_whatsapp_from), "To": _whatsapp(to), "Body": body}
+    if media_url:
+        form["MediaUrl"] = media_url
+    return _post(settings, "Messages", form, transport)
 
 
 def twiml(sentence: str, *, repeat: int = 2) -> str:

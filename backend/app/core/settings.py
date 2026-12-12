@@ -138,6 +138,9 @@ class Settings:
     twilio_auth_token: str = field(default="", repr=False)
     twilio_whatsapp_from: str = ""          # e.g. whatsapp:+14155238886 (the sandbox number)
     twilio_call_from: str = ""              # the Twilio phone number calls come from, +1...
+    # This server's own public address (https://...), for what an outside service fetches from it:
+    # Twilio fetches a voice note's audio here. Empty: voice notes are "not set".
+    public_url: str = ""
     # Razorpay (test mode for the prototype): UPI payment links and the "paid" notification.
     razorpay_key_id: str = ""
     razorpay_key_secret: str = field(default="", repr=False)
@@ -197,6 +200,7 @@ class Settings:
             twilio_auth_token=secrets["TWILIO_AUTH_TOKEN"],
             twilio_whatsapp_from=_env("TWILIO_WHATSAPP_FROM", ""),
             twilio_call_from=_env("TWILIO_CALL_FROM", ""),
+            public_url=_env("PUBLIC_URL", "").rstrip("/"),
             razorpay_key_id=_env("RAZORPAY_KEY_ID", ""),
             razorpay_key_secret=secrets["RAZORPAY_KEY_SECRET"],
             razorpay_webhook_secret=secrets["RAZORPAY_WEBHOOK_SECRET"],
@@ -244,6 +248,9 @@ class Settings:
             return READY if self.twilio_account_sid and self.twilio_auth_token and self.twilio_whatsapp_from else KEY_NOT_SET
         if provider == "twilio_call":
             return READY if self.twilio_account_sid and self.twilio_auth_token and self.twilio_call_from else KEY_NOT_SET
+        if provider == "voice_note":       # a WhatsApp audio message: Twilio, Sarvam's voice, our address
+            ready = self.status("twilio_whatsapp") == READY and self.sarvam_api_key and self.public_url
+            return READY if ready else KEY_NOT_SET
         if provider == "razorpay":
             return READY if self.razorpay_key_id and self.razorpay_key_secret else KEY_NOT_SET
         return NOT_RUNNING
@@ -280,6 +287,7 @@ class Settings:
             "ocr": self._service(("ocr_server", "google_vision"), "phone"),
             "whatsapp": self._service(("twilio_whatsapp",), "none"),
             "calls": self._service(("twilio_call",), "none"),
+            "voice_notes": self._service(("voice_note",), "none"),
             # UPI: a Razorpay payment link that confirms itself, else the plain UPI link (her "haan").
             "upi": self._service(("razorpay",), "upi_link"),
         }

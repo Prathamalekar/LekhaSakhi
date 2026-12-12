@@ -135,6 +135,13 @@ def close_goal(goal_id: str, body: GoalCloseIn, session: Session = Depends(get_s
 
 # ---- schemes ----------------------------------------------------------------------------------
 
+class RateOut(BaseModel):
+    tenths: int                         # tenths of a percent per year: 71 is 7.1%
+    from_date: str                      # the quarter it was notified for
+    to_date: str
+    source: str
+
+
 class SchemeOut(BaseModel):
     id: str
     name: str
@@ -155,6 +162,7 @@ class SchemeOut(BaseModel):
     where_to_apply: list[str]
     source: str
     checked: bool                       # a person has read it against its source
+    rate: RateOut | None = None         # this quarter's checked rate (refresh_rates); None: ask the bank
 
 
 class MatchOut(SchemeOut):

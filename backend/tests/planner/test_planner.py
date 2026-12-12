@@ -145,3 +145,17 @@ def test_a_referral_says_where_to_go_what_to_take_and_links_the_official_page(cl
     assert "डाकघर या बैंक की शाखा" in body["line"]["speak"] and "आधार कार्ड, पैन कार्ड, फ़ोटो" in body["line"]["speak"]
     assert "daakghar ya bank ki shaakha" in body["line"]["show"] and "faisla bank ya daftar" in body["line"]["show"]
     assert client.get("/api/schemes/nothing/referral").status_code == 404
+
+
+def test_a_rate_shows_only_in_its_quarter_and_only_once_a_person_checked_it():
+    from app.planner.rates import Quarter, quarters, rate_for
+
+    checked = Quarter(date(2026, 10, 1), date(2026, 12, 31), "https://example.gov.in/notification", "Asha", {"ppf": 71})
+    unchecked = Quarter(date(2027, 1, 1), date(2027, 3, 31), "https://example.gov.in/next", "", {"ppf": 70})
+    known = (checked, unchecked)
+    assert rate_for("ppf", date(2026, 11, 15), known=known) == {
+        "tenths": 71, "from_date": "2026-10-01", "to_date": "2026-12-31", "source": "https://example.gov.in/notification"}
+    assert rate_for("ppf", date(2027, 2, 1), known=known) is None          # not checked yet
+    assert rate_for("ppf", date(2027, 5, 1), known=known) is None          # no quarter: ask the bank
+    assert rate_for("ssy", date(2026, 11, 15), known=known) is None        # not in that notification
+    assert isinstance(quarters(), tuple)                                   # the shipped file loads

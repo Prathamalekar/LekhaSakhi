@@ -1,0 +1,15 @@
+# Small savings interest rates (`refresh_rates`). The Government of India sets them each quarter, in a
+# Ministry of Finance notification. One entry per quarter; a rate is shown only inside its quarter, and
+# only after a person read it against the notification and wrote their name in checked_by. Rates are kept
+# in tenths of a percent per year (71 means 7.1%), so no fractions are stored. Scheme ids are those of
+# planner/schemes/ (ppf, ssy, rd for the 5-year recurring deposit).
+#
+# To add a quarter, copy this shape, fill it from the notification, and have someone check it:
+#
+#   - from: 2026-10-01
+#     to: 2026-12-31
+#     source: https://...            # the notification itself
+#     checked_on: 2026-10-01
+#     checked_by: ""                 # a person's name, after reading the source
+#     tenths: {ppf: 0, ssy: 0, rd: 0}
+quarters: []

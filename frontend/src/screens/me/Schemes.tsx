@@ -152,6 +152,13 @@ export function Schemes({ me, speaker, onBack }: { me: Me; speaker: Speaker; onB
           </div>
           <p className="text-[1rem] text-ink">{s.benefit}</p>
           {cost(s) && <p className="text-[1rem] font-semibold text-primary-deep">{cost(s)}</p>}
+          {s.kind === 'savings' && (
+            <p className="text-[0.9375rem] text-ink-soft">
+              {s.rate
+                ? <>Byaaj <b className="text-ink">{(s.rate.tenths / 10).toFixed(1)}% saal</b> ({s.rate.from_date} se {s.rate.to_date} tak; sarkar har teen mahine tay karti hai)</>
+                : 'Byaaj sarkar har teen mahine tay karti hai: abhi ka byaaj bank ya daakghar se poochhiye.'}
+            </p>
+          )}
           <div className="space-y-1 rounded-xl bg-ivory p-3 text-[0.9375rem] text-ink-soft">
             <p><b className="text-ink">Kaagaz:</b> {s.documents.map((d) => PAPER[d] ?? d).join(', ')}</p>
             <p><b className="text-ink">Kahan:</b> {s.where_to_apply.map((w) => WHERE[w] ?? w).join(', ')}</p>

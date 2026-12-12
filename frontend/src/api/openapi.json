@@ -7431,6 +7431,16 @@
             ],
             "title": "Pay By"
           },
+          "rate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/app__routes__planner__RateOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "reasons": {
             "items": {
               "type": "string"
@@ -10273,7 +10283,7 @@
             "type": "string"
           },
           "rate": {
-            "$ref": "#/components/schemas/RateOut"
+            "$ref": "#/components/schemas/app__loans__schemas__RateOut"
           },
           "source": {
             "title": "Source",
@@ -10607,34 +10617,6 @@
           "options"
         ],
         "title": "ProviderOut",
-        "type": "object"
-      },
-      "RateOut": {
-        "properties": {
-          "bp_per_year": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Bp Per Year"
-          },
-          "percent_per_month": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Percent Per Month"
-          }
-        },
-        "title": "RateOut",
         "type": "object"
       },
       "ReadbackItemOut": {
@@ -12239,6 +12221,16 @@
               }
             ],
             "title": "Pay By"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/app__routes__planner__RateOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "source": {
             "title": "Source",
@@ -14876,6 +14868,34 @@
         "title": "ConsentIn",
         "type": "object"
       },
+      "app__loans__schemas__RateOut": {
+        "properties": {
+          "bp_per_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bp Per Year"
+          },
+          "percent_per_month": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent Per Month"
+          }
+        },
+        "title": "RateOut",
+        "type": "object"
+      },
       "app__registry__schemas__NoteIn": {
         "properties": {
           "note": {
@@ -14967,6 +14987,34 @@
           "start"
         ],
         "title": "PeriodIn",
+        "type": "object"
+      },
+      "app__routes__planner__RateOut": {
+        "properties": {
+          "from_date": {
+            "title": "From Date",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "tenths": {
+            "title": "Tenths",
+            "type": "integer"
+          },
+          "to_date": {
+            "title": "To Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenths",
+          "from_date",
+          "to_date",
+          "source"
+        ],
+        "title": "RateOut",
         "type": "object"
       },
       "app__routes__trust__NoteIn": {

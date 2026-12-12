@@ -7458,6 +7458,7 @@ export interface components {
             needs: string[];
             /** Pay By */
             pay_by: string | null;
+            rate?: components["schemas"]["app__routes__planner__RateOut"] | null;
             /** Reasons */
             reasons: string[];
             /** Source */
@@ -8466,7 +8467,7 @@ export interface components {
             multiple_of_savings?: number | null;
             /** Product */
             product: string;
-            rate: components["schemas"]["RateOut"];
+            rate: components["schemas"]["app__loans__schemas__RateOut"];
             /** Source */
             source: string;
         };
@@ -8604,13 +8605,6 @@ export interface components {
             options: {
                 [key: string]: string;
             };
-        };
-        /** RateOut */
-        RateOut: {
-            /** Bp Per Year */
-            bp_per_year?: number | null;
-            /** Percent Per Month */
-            percent_per_month?: number | null;
         };
         /** ReadbackItemOut */
         ReadbackItemOut: {
@@ -9195,6 +9189,7 @@ export interface components {
             needs: string[];
             /** Pay By */
             pay_by: string | null;
+            rate?: components["schemas"]["app__routes__planner__RateOut"] | null;
             /** Source */
             source: string;
             /** Where To Apply */
@@ -10194,6 +10189,13 @@ export interface components {
             /** Said */
             said: string;
         };
+        /** RateOut */
+        app__loans__schemas__RateOut: {
+            /** Bp Per Year */
+            bp_per_year?: number | null;
+            /** Percent Per Month */
+            percent_per_month?: number | null;
+        };
         /** NoteIn */
         app__registry__schemas__NoteIn: {
             /** Note */
@@ -10239,6 +10241,17 @@ export interface components {
              * Format: date
              */
             start: string;
+        };
+        /** RateOut */
+        app__routes__planner__RateOut: {
+            /** From Date */
+            from_date: string;
+            /** Source */
+            source: string;
+            /** Tenths */
+            tenths: number;
+            /** To Date */
+            to_date: string;
         };
         /** NoteIn */
         app__routes__trust__NoteIn: {

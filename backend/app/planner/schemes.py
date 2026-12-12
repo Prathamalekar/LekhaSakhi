@@ -66,7 +66,15 @@ class Scheme:
                 "needs": list(self.needs), "amount": self.amount, "every": self.every, "how": self.how,
                 "at_most_per_year": self.at_most_per_year, "cover_from": self.cover_from, "pay_by": self.pay_by,
                 "benefit": self.benefit, "documents": list(self.documents),
-                "where_to_apply": list(self.where_to_apply), "source": self.source, "checked": self.checked}
+                "where_to_apply": list(self.where_to_apply), "source": self.source, "checked": self.checked,
+                "rate": self.rate()}
+
+    def rate(self) -> dict[str, Any] | None:
+        """This quarter's checked interest rate (planner.rates), or None: the bank or post office tells."""
+        from ..core.time import today
+        from .rates import rate_for
+
+        return rate_for(self.id, today()) if self.kind == "savings" else None
 
 
 def _int(value: Any) -> int | None:

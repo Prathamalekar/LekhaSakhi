@@ -13,8 +13,9 @@ export function updateProfile(groupId: Id, body: { address?: string; formation_d
   return call('patch', '/groups/{group_id}', { path: { group_id: groupId }, body })
 }
 
-export function bylawsNow(groupId: Id): Promise<Bylaws> {
-  return call('get', '/groups/{group_id}/bylaws/on', { path: { group_id: groupId } })
+/** The rules in force today (the route needs the day: rules change by date). */
+export function bylawsNow(groupId: Id, day = new Date().toISOString().slice(0, 10)): Promise<Bylaws> {
+  return call('get', '/groups/{group_id}/bylaws/on', { path: { group_id: groupId }, query: { day } })
 }
 
 export function bankAccounts(groupId: Id): Promise<GroupBankAccount[]> {

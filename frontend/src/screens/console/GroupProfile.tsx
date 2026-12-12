@@ -17,9 +17,11 @@ const FIELD: Record<string, string> = {
   address: 'Pata', lgd_code: 'Gaon (LGD)', lokos_code: 'LokOS code', status: 'Sthiti', parent_id: 'VO',
 }
 const RULE: Record<string, string> = {
-  compulsory_savings: 'Har baithak bachat (₹)', loan_interest_percent_per_month: 'Byaaj (% mahina)',
-  meetings_per_month: 'Mahine mein baithak', max_loan: 'Sabse bada loan (₹)', loan_period_months: 'Loan ki avadhi (mahine)',
+  meeting_frequency: 'Baithak kitni baar', compulsory_savings: 'Har baithak bachat (₹)',
+  loan_interest_percent_per_month: 'Byaaj (% mahina)', max_loan: 'Sabse bada loan (₹, 0: koi seema nahi)',
+  loan_period_months: 'Loan ki avadhi (mahine)', large_loan_from: 'Teeno padadhikari ki manzoori (₹ se)', late_fine: 'Der ka jurmana (₹)',
 }
+const FREQUENCY: Record<string, string> = { weekly: 'Har hafte', fortnightly: 'Har do hafte', monthly: 'Har mahine' }
 const EMPTY_ACCOUNT = { bank_name: '', branch: '', ifsc: '', number: '' }
 
 function VoLink({ groupId, linkedTo, speaker, listener, onLinked }: {
@@ -179,7 +181,7 @@ export function GroupProfile({ group, speaker, listener, onNav }: {
                   {Object.entries(RULE).filter(([k]) => bylaws.rules[k] !== undefined && bylaws.rules[k] !== null).map(([k, label]) => (
                     <div key={k} className="flex justify-between gap-4 py-2">
                       <dt className="text-ink-soft">{label}</dt>
-                      <dd className="font-semibold tabular-nums text-ink">{String(bylaws.rules[k])}</dd>
+                      <dd className="font-semibold tabular-nums text-ink">{k === 'meeting_frequency' ? FREQUENCY[String(bylaws.rules[k])] ?? String(bylaws.rules[k]) : String(bylaws.rules[k])}</dd>
                     </div>
                   ))}
                 </dl>

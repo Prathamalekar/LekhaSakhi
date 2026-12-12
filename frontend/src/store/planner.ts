@@ -1,7 +1,7 @@
 // Her goals and the schemes she may join (planner), and the group's readiness for a bank loan.
 // A goal is drafted, read back by the server, and kept only after her "haan".
 import { call } from '../api/client'
-import type { Goal, GoalAnswer, GoalDraft, Goals, Id, MySchemes, Readiness } from '../api/types'
+import type { Goal, GoalAnswer, GoalDraft, Goals, Id, MySchemes, Readiness, Referral } from '../api/types'
 
 export type { Goal }
 
@@ -32,4 +32,9 @@ export function recordEnrolment(memberId: Id, schemeId: string, status: 'interes
 
 export function readiness(want: number | null): Promise<Readiness> {
   return call('get', '/planner/readiness', { query: want ? { want } : {} })
+}
+
+/** `refer`: where to go, what to take and what to say there, said aloud; and the scheme's official page. */
+export function referral(schemeId: string): Promise<Referral> {
+  return call('get', '/schemes/{scheme_id}/referral', { path: { scheme_id: schemeId } })
 }

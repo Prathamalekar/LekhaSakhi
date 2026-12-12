@@ -226,3 +226,18 @@ def explain_sip(monthly: int, years: int) -> dict[str, int]:
 def per_period(total: int, periods: int) -> int:
     """Whole rupees each period, rounded up so the goal is met."""
     return -(-total // periods) if periods > 0 else total
+
+
+def refer(scheme: Scheme) -> "Line":
+    """`refer`: which desk to go to, what to take, and what to say there, in her language. The bank
+    or office decides; this only points her to the right place."""
+    from ..core.phrases import Line, phrases, say
+
+    def joined(lines: list[Line], sep: Line) -> Line:
+        return Line(f" {sep.speak} ".join(x.speak for x in lines), f" {sep.show} ".join(x.show for x in lines))
+
+    known = phrases()
+    where = [say(f"scheme_where_{w}") for w in scheme.where_to_apply if f"scheme_where_{w}" in known]
+    papers = [say(f"scheme_paper_{d}") for d in scheme.documents if f"scheme_paper_{d}" in known]
+    return say("scheme_referral", name=(scheme.name_hi, scheme.name), where=joined(where, say("scheme_or")),
+               papers=Line(", ".join(x.speak for x in papers), ", ".join(x.show for x in papers)))

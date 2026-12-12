@@ -1,6 +1,6 @@
 // Schemes for me (section 5 & section 11.2): government schemes she may qualify for,
 // with cost, deadline, required papers, and where to apply.
-import { CalendarClock, CheckCircle2, Landmark, TriangleAlert } from 'lucide-react'
+import { CalendarClock, CheckCircle2, ExternalLink, Landmark, MapPin, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { PhoneFrame } from '../../components/PhoneFrame'
 import { EmptyState, ErrorState, LoadingState } from '../../components/States'
@@ -52,6 +52,16 @@ export function Schemes({ me, speaker, onBack }: { me: Me; speaker: Speaker; onB
     }
     return () => { alive = false }
   }, [me.member_id, daughter, reloadKey])
+
+  async function where(s: SchemeMatch) {
+    try {
+      const r = await planner.referral(s.id)
+      speaker.cancel()
+      void speaker.speak(r.line)
+    } catch (err) {
+      setError(shown(err))
+    }
+  }
 
   async function want(s: SchemeMatch) {
     if (!me.member_id) return
@@ -145,6 +155,15 @@ export function Schemes({ me, speaker, onBack }: { me: Me; speaker: Speaker; onB
           <div className="space-y-1 rounded-xl bg-ivory p-3 text-[0.9375rem] text-ink-soft">
             <p><b className="text-ink">Kaagaz:</b> {s.documents.map((d) => PAPER[d] ?? d).join(', ')}</p>
             <p><b className="text-ink">Kahan:</b> {s.where_to_apply.map((w) => WHERE[w] ?? w).join(', ')}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button kind="secondary" icon={MapPin} onClick={() => void where(s)}>Kahan jaaun? Suniye</Button>
+            {s.source && (
+              <a href={s.source} target="_blank" rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-2xl px-3 text-[0.9375rem] font-semibold text-primary hover:bg-sage/40">
+                <ExternalLink className="size-4" aria-hidden /> Sarkari page
+              </a>
+            )}
           </div>
           {!s.checked && (
             <p className="flex items-start gap-2 rounded-xl bg-turmeric-soft px-3 py-2 text-[0.875rem] text-ink">

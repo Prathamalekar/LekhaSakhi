@@ -135,3 +135,13 @@ def test_her_schemes_with_the_crps_help_and_the_groups_readiness(client, people)
     assert loan["dose"] == 1 and loan["likely_loan"] >= 150_000 and loan["estimate"] is True
     assert {c["name"] for c in ready.json()["funds"]["panchasutra"]} == {
         "meetings", "savings", "lending", "repayment", "accounts"}
+
+
+def test_a_referral_says_where_to_go_what_to_take_and_links_the_official_page(client):  # noqa: F811
+    r = client.get("/api/schemes/ppf/referral")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["source"].startswith("https://www.indiapost.gov.in/") and body["checked"] is False
+    assert "डाकघर या बैंक की शाखा" in body["line"]["speak"] and "आधार कार्ड, पैन कार्ड, फ़ोटो" in body["line"]["speak"]
+    assert "daakghar ya bank ki shaakha" in body["line"]["show"] and "faisla bank ya daftar" in body["line"]["show"]
+    assert client.get("/api/schemes/nothing/referral").status_code == 404

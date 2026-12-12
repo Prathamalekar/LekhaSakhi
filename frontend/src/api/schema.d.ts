@@ -4130,6 +4130,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/schemes/{scheme_id}/referral": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Scheme Referral
+         * @description `refer`: the desk to go to, the papers to take and what to say there, in her language, with the
+         *     scheme's official page. The bank or office decides; the app only points the way.
+         */
+        get: operations["planner_scheme_referral"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sessions": {
         parameters: {
             query?: never;
@@ -8782,6 +8803,16 @@ export interface components {
         ReferenceIn: {
             /** Reference */
             reference: string;
+        };
+        /** ReferralOut */
+        ReferralOut: {
+            /** Checked */
+            checked: boolean;
+            line: components["schemas"]["PhraseOut"];
+            /** Scheme Id */
+            scheme_id: string;
+            /** Source */
+            source: string;
         };
         /** RefreshIn */
         RefreshIn: {
@@ -17618,6 +17649,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SchemeOut"][];
+                };
+            };
+        };
+    };
+    planner_scheme_referral: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scheme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferralOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

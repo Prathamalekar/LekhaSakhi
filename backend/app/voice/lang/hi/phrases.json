@@ -3479,5 +3479,57 @@
   "federation_code_locked": {
     "speak": "बहुत बार गलत कोड डाला गया, इसलिए यह कोड बंद है। संगठन से नया कोड लीजिए।",
     "show": "Bahut baar galat code daala gaya, isliye yeh code band hai. Sangathan se naya code lijiye."
+  },
+  "scheme_referral": {
+    "speak": "{name} के लिए {where} जाइए। साथ ले जाइए: {papers}। वहाँ कहिए: मुझे {name} में जुड़ना है। आख़िरी फ़ैसला बैंक या दफ़्तर करेगा।",
+    "show": "{name} ke liye {where} jaaiye. Saath le jaaiye: {papers}. Wahan kahiye: mujhe {name} mein judna hai. Aakhri faisla bank ya daftar karega."
+  },
+  "scheme_where_bank_branch": {
+    "speak": "बैंक की शाखा",
+    "show": "bank ki shaakha"
+  },
+  "scheme_where_bank_mitra": {
+    "speak": "बैंक सखी या बैंक मित्र",
+    "show": "Bank Sakhi ya Bank Mitra"
+  },
+  "scheme_where_post_office": {
+    "speak": "डाकघर",
+    "show": "daakghar"
+  },
+  "scheme_or": {
+    "speak": "या",
+    "show": "ya"
+  },
+  "scheme_paper_aadhaar_card": {
+    "speak": "आधार कार्ड",
+    "show": "Aadhaar card"
+  },
+  "scheme_paper_address_proof": {
+    "speak": "पते का प्रमाण",
+    "show": "pate ka pramaan"
+  },
+  "scheme_paper_bank_passbook": {
+    "speak": "बैंक पासबुक",
+    "show": "bank passbook"
+  },
+  "scheme_paper_daughter_birth_certificate": {
+    "speak": "बेटी का जन्म प्रमाण पत्र",
+    "show": "beti ka janm pramaan patra"
+  },
+  "scheme_paper_mobile_number": {
+    "speak": "मोबाइल नंबर",
+    "show": "mobile number"
+  },
+  "scheme_paper_nominee_name": {
+    "speak": "नॉमिनी का नाम",
+    "show": "nominee ka naam"
+  },
+  "scheme_paper_pan_card": {
+    "speak": "पैन कार्ड",
+    "show": "PAN card"
+  },
+  "scheme_paper_photos": {
+    "speak": "फ़ोटो",
+    "show": "photo"
   }
 }

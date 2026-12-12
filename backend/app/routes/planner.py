@@ -19,7 +19,7 @@ from ..models import Member
 from ..planner import goals as g
 from ..planner.models import GOAL_KINDS, Enrolment
 from ..planner.readiness import fund_readiness, loan_readiness
-from ..planner.schemes import all_schemes, match_schemes, premium_calendar, scheme_rules
+from ..planner.schemes import all_schemes, match_schemes, premium_calendar, refer, scheme_rules
 from ..registry.members import update_member
 from ..schemas import PhraseOut
 from ..voice.parse.intents import yes_no
@@ -194,6 +194,21 @@ class SchemeEnrolmentOut(BaseModel):
 def schemes() -> list[dict[str, Any]]:
     """Every scheme's facts, from the checked files in planner/schemes/."""
     return [s.facts() for s in all_schemes().values()]
+
+
+class ReferralOut(BaseModel):
+    scheme_id: str
+    line: PhraseOut                     # where to go, what to take, what to say there
+    source: str                         # the scheme's official page (scheme_links)
+    checked: bool                       # a person matched the facts to that page
+
+
+@router.get("/schemes/{scheme_id}/referral", response_model=ReferralOut)
+def scheme_referral(scheme_id: str) -> ReferralOut:
+    """`refer`: the desk to go to, the papers to take and what to say there, in her language, with the
+    scheme's official page. The bank or office decides; the app only points the way."""
+    scheme = scheme_rules(scheme_id)
+    return ReferralOut(scheme_id=scheme.id, line=phrase(refer(scheme)), source=scheme.source, checked=scheme.checked)
 
 
 def _enrolments(session: Session, member_id: str) -> list[Enrolment]:

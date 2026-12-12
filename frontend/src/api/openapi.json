@@ -11253,6 +11253,33 @@
         "title": "ReferenceIn",
         "type": "object"
       },
+      "ReferralOut": {
+        "properties": {
+          "checked": {
+            "title": "Checked",
+            "type": "boolean"
+          },
+          "line": {
+            "$ref": "#/components/schemas/PhraseOut"
+          },
+          "scheme_id": {
+            "title": "Scheme Id",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scheme_id",
+          "line",
+          "source",
+          "checked"
+        ],
+        "title": "ReferralOut",
+        "type": "object"
+      },
       "RefreshIn": {
         "properties": {
           "challenge": {
@@ -25377,6 +25404,46 @@
           }
         },
         "summary": "Schemes"
+      }
+    },
+    "/api/v1/schemes/{scheme_id}/referral": {
+      "get": {
+        "description": "`refer`: the desk to go to, the papers to take and what to say there, in her language, with the\nscheme's official page. The bank or office decides; the app only points the way.",
+        "operationId": "planner_scheme_referral",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scheme_id",
+            "required": true,
+            "schema": {
+              "title": "Scheme Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferralOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Scheme Referral"
       }
     },
     "/api/v1/sessions": {

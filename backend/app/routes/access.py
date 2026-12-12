@@ -348,6 +348,7 @@ RULES: dict[str, Rule] = {
     "POST /planner/goals/{goal_id}/answer": _r(OWN, "goal", own="goal"),
     "POST /planner/goals/{goal_id}/close": _r(OWN, "goal", own="goal"),
     "GET /schemes": _r(SIGNED_IN),                      # the scheme files: public facts
+    "GET /schemes/{scheme_id}/referral": _r(SIGNED_IN),  # where to go and what to take: public facts
     "GET /members/{member_id}/schemes": _r(PEOPLE, "member", own="member"),
     "POST /members/{member_id}/schemes/{scheme_id}": _r(PEOPLE, "member", own="member"),
     "GET /planner/readiness": _r(READ),

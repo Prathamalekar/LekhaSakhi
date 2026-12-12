@@ -1,31 +1,61 @@
-// Closing the meeting: say the expected total, then the treasurer counts (by voice, a typed total, or
-// the note counter) and the server compares. A difference needs its reason; waiting proposals must be
-// decided; then the meeting closes and the seal comes next.
-// Listen or speak, never both: the mic is aborted before each sentence and opens MIC_DELAY_MS after it.
+// Closing the meeting & cash count (section 5): expected cash total, voice/typed/note-counter count,
+// difference explanation, closing question, and hand-off to Seal.
+import {
+  ArrowLeft,
+  BookOpen,
+  Bot,
+  CircleCheck,
+  CircleStop,
+  Coins,
+  House,
+  MessageSquareText,
+  Mic,
+  RotateCcw,
+  Scale,
+  Stamp,
+  TriangleAlert,
+} from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import * as meetingStore from '../../store/meeting'
-import { ApiError } from '../../store/types'
-import type { Alternative, CashCount, Group, NoteCounts, Source, Summary as SummaryData } from '../../store/types'
-import { ArrowLeft, BookOpen, Bot, CircleCheck, CircleStop, Coins, House, Mic, MessageSquareText, RotateCcw, Scale, Stamp, TriangleAlert } from 'lucide-react'
 import { AppShell, PageTitle } from '../../components/AppShell'
 import { MicButton } from '../../components/MicButton'
 import { NoteCounter } from '../../components/NoteCounter'
 import { ProposalsPanel } from '../../components/ProposalsPanel'
 import { SpokenLine } from '../../components/SpokenLine'
 import { TryWithoutMic } from '../../components/TryWithoutMic'
-import { Badge, Button, Card, ErrorNote, inputClass, rupees } from '../../components/ui'
+import { Badge, Button, Card, ErrorNote, inputClass, rupees, type BadgeTone } from '../../components/ui'
 import { afterCount, counted as notesCounted, notesTotal } from '../../flow/cashCount'
 import { LISTEN_MS, MIC_DELAY_MS, type Status } from '../../flow/states'
+import * as meetingStore from '../../store/meeting'
+import type { Alternative, CashCount, Group, NoteCounts, Source, Summary as SummaryData } from '../../store/types'
+import { ApiError } from '../../store/types'
 import { chime } from '../../voice/chime'
 import type { Listener, Speaker } from '../../voice/types'
 
-const STATUS: Record<string, [string, 'green' | 'sky' | 'stone' | 'amber']> = {
-  confirmed: ['Ho gaya ✓', 'green'], pending: ['Adhoora', 'sky'], waiting: ['Baaki', 'stone'],
-  recheck: ['Dobara dekhein', 'amber'], absent: ['Nahi aayi', 'stone'],
+const STATUS: Record<string, [string, BadgeTone]> = {
+  confirmed: ['Ho gaya ✓', 'green'],
+  pending: ['Adhoora', 'primary'],
+  waiting: ['Baaki', 'stone'],
+  recheck: ['Dobara dekhein', 'amber'],
+  absent: ['Nahi aayi', 'stone'],
 }
 
-export function Summary({ summary, group, listener, speaker, demoHelper, onCounted, onBack, onLedger, onHome, onSeal,
-  closing, onClosingQuestion, onStopClosing, onTypeClosing, onNotes }: {
+export function Summary({
+  summary,
+  group,
+  listener,
+  speaker,
+  demoHelper,
+  onCounted,
+  onBack,
+  onLedger,
+  onHome,
+  onSeal,
+  closing,
+  onClosingQuestion,
+  onStopClosing,
+  onTypeClosing,
+  onNotes,
+}: {
   summary: SummaryData
   group: Group
   listener: Listener | null
@@ -102,7 +132,6 @@ export function Summary({ summary, group, listener, speaker, demoHelper, onCount
     }
   }
 
-  /** Send the count: a total, the note counter's notes (or both), and why it differs if it does. */
   async function count(counted: number, counted_notes?: NoteCounts, why = '') {
     setStatus('thinking')
     last.current = { counted, notes: counted_notes }
@@ -113,7 +142,6 @@ export function Summary({ summary, group, listener, speaker, demoHelper, onCount
       onCounted(res)
       chime(res.matches || res.explained ? 'ok' : 'error')
       await say(res.line, false)
-      // Always ask once after the cash check: "आज की कोई और बात?" and listen for up to 60 seconds.
       if (alive.current && !asked.current) {
         asked.current = true
         await onClosingQuestion()
@@ -146,36 +174,51 @@ export function Summary({ summary, group, listener, speaker, demoHelper, onCount
   const noteTotal = notesTotal(notes)
 
   return (
-    <AppShell groupName={group.name}>
-      <PageTitle title="Nakad ka milaan" subtitle={`Meeting · ${summary.meeting.date}`}
-        actions={!closed ? <Button kind="ghost" icon={ArrowLeft} onClick={onBack}>Wapas</Button> : undefined} />
+    <AppShell
+      groupName={group.name}
+      meetingBar={{
+        back: !closed ? { label: 'Wapas', onClick: onBack } : { label: 'Home', onClick: onHome },
+        next: closed && summary.meeting.status !== 'sealed'
+          ? { label: 'Muhar lagaiye', icon: Stamp, onClick: onSeal }
+          : undefined,
+      }}
+    >
+      <PageTitle title="Nakad ka milaan" subtitle={`Baithak · ${summary.meeting.date}`} />
 
       <SpokenLine line={line} speaking={status === 'speaking'} />
 
       {pending.length > 0 && !closed && (
-        <p className="flex items-start gap-2 rounded-2xl bg-amber-50 p-4 text-amber-950 ring-1 ring-amber-200">
-          <TriangleAlert className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden />
-          {pending.map((m) => m.name_roman).join(', ')}: entry pakki nahi hui, isliye ginti mein nahi hai.
+        <p className="flex items-start gap-2.5 rounded-2xl border border-turmeric/60 bg-turmeric-soft p-4 text-[1rem] text-ink">
+          <TriangleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <span>{pending.map((m) => m.name_roman).join(', ')}: entry pakki nahi hui, isliye ginti mein nahi hai.</span>
         </p>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card className="overflow-x-auto">
-          <table className="w-full text-left text-lg">
-            <thead className="text-sm uppercase tracking-wide text-stone-500">
-              <tr><th className="pb-2">Didi</th><th className="pb-2 text-right">Bachat</th><th className="pb-2 text-right">Kisht</th><th className="pb-2 text-right">Jurmana</th><th className="pb-2 pl-3">Sthiti</th></tr>
+          <table className="w-full text-left text-[1rem]">
+            <thead className="text-[0.875rem] uppercase tracking-wide text-ink-soft">
+              <tr>
+                <th className="pb-2.5">Didi</th>
+                <th className="pb-2.5 text-right">Bachat</th>
+                <th className="pb-2.5 text-right">Kisht</th>
+                <th className="pb-2.5 text-right">Jurmana</th>
+                <th className="pb-2.5 pl-3">Sthiti</th>
+              </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-line">
               {present.map((m) => {
-                const [label, tone] = STATUS[m.status] ?? [m.status, 'stone']
+                const [label, tone] = STATUS[m.status] ?? [m.status, 'stone' as const]
                 const flagged = result?.recheck_member_ids.includes(m.member_id)
                 return (
-                  <tr key={m.member_id} className={`border-t border-stone-100 ${flagged ? 'bg-amber-50' : ''}`}>
-                    <td className="py-2.5 font-semibold">{m.name_roman}</td>
-                    <td className="text-right tabular-nums">{rupees(m.savings)}</td>
-                    <td className="text-right tabular-nums">{rupees(m.repayment)}</td>
-                    <td className="text-right tabular-nums">{rupees(m.fine)}</td>
-                    <td className="pl-3"><Badge tone={flagged ? 'amber' : tone}>{flagged ? 'Dobara dekhein' : label}</Badge></td>
+                  <tr key={m.member_id} className={flagged ? 'bg-turmeric-soft/50' : ''}>
+                    <td className="py-2.5 font-semibold text-ink">{m.name_roman}</td>
+                    <td className="text-right tabular-nums text-ink">{rupees(m.savings)}</td>
+                    <td className="text-right tabular-nums text-ink">{rupees(m.repayment)}</td>
+                    <td className="text-right tabular-nums text-ink">{rupees(m.fine)}</td>
+                    <td className="pl-3">
+                      <Badge tone={flagged ? 'amber' : tone}>{flagged ? 'Dobara dekhein' : label}</Badge>
+                    </td>
                   </tr>
                 )
               })}
@@ -184,34 +227,50 @@ export function Summary({ summary, group, listener, speaker, demoHelper, onCount
         </Card>
 
         <div className="space-y-4">
-          <div className="rounded-3xl bg-gradient-to-br from-emerald-700 to-teal-900 p-6 text-white shadow-xl">
-            <p className="text-emerald-100">Hona chahiye</p>
-            <p className="text-5xl font-black tabular-nums">{rupees(summary.expected_cash)}</p>
+          <div className="rounded-[1.25rem] bg-primary p-6 text-surface shadow-[var(--shadow-card)]">
+            <p className="text-[0.9375rem] text-sage">Hona chahiye (kul nakad)</p>
+            <p className="mt-1 text-[2.5rem] font-bold leading-none tabular-nums">{rupees(summary.expected_cash)}</p>
           </div>
 
           {result && (result.matches ? (
-            <div className="animate-pop rounded-3xl bg-emerald-50 p-6 text-emerald-950 ring-2 ring-emerald-400">
-              <p className="flex items-center gap-2 text-3xl font-bold"><CircleCheck className="size-8 text-emerald-600" aria-hidden /> Hisaab mil gaya</p>
-              <p className="mt-1 text-lg">Gina: {rupees(result.counted)}.{result.closed ? ' Meeting band ho gayi.' : ''}</p>
+            <div className="animate-pop rounded-[1.25rem] border-2 border-in bg-in-soft p-5 text-in">
+              <p className="flex items-center gap-2 text-[1.5rem] font-bold">
+                <CircleCheck className="size-7 shrink-0" aria-hidden /> Hisaab mil gaya
+              </p>
+              <p className="mt-1 text-[1.0625rem] text-ink">
+                Gina: <b className="tabular-nums">{rupees(result.counted)}</b>.{result.closed ? ' Meeting band ho gayi.' : ''}
+              </p>
             </div>
           ) : (
-            <div className="animate-pop rounded-3xl bg-amber-50 p-6 text-amber-950 ring-2 ring-amber-400">
-              <p className="flex items-center gap-2 text-2xl font-bold"><Scale className="size-7 text-amber-600" aria-hidden />
-                <span>Antar {rupees(Math.abs(result.difference))} {result.difference > 0 ? 'kam' : 'zyada'}</span></p>
-              <p className="mt-1 text-lg">Hona chahiye {rupees(result.expected)}, gina {rupees(result.counted)}.
-                {result.explained ? ' Kaaran likh liya.' : ''}{result.closed ? ' Meeting band ho gayi.' : ''}</p>
+            <div className="animate-pop rounded-[1.25rem] border-2 border-turmeric bg-turmeric-soft p-5 text-ink">
+              <p className="flex items-center gap-2 text-[1.375rem] font-bold">
+                <Scale className="size-6 shrink-0" aria-hidden />
+                <span>Antar {rupees(Math.abs(result.difference))} {result.difference > 0 ? 'kam' : 'zyada'}</span>
+              </p>
+              <p className="mt-1 text-[1rem]">
+                Hona chahiye <b className="tabular-nums">{rupees(result.expected)}</b>, gina <b className="tabular-nums">{rupees(result.counted)}</b>.
+                {result.explained ? ' Kaaran likh liya.' : ''}{result.closed ? ' Meeting band ho gayi.' : ''}
+              </p>
               {result.recheck_member_ids.length > 0 && (
-                <p className="mt-1 text-lg">Dobara dekhein: <b>{result.recheck_member_ids.map((id) => names.get(id)).join(', ')}</b> (inki entry badli gayi thi)</p>
+                <p className="mt-1.5 text-[1rem]">
+                  Dobara dekhein: <b>{result.recheck_member_ids.map((id) => names.get(id)).join(', ')}</b> (inki entry badli gayi thi)
+                </p>
               )}
             </div>
           ))}
 
           {next === 'reason' && !closed && (
-            <Card className="space-y-3 ring-amber-200">
-              <p className="text-lg font-semibold">Antar kyun hai? Kaaran boliye ya likhiye, ya phir se giniye.</p>
-              <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (reason.trim()) void count(last.current.counted, last.current.notes, reason.trim()) }}>
-                <input lang="hi" value={reason} onChange={(e) => setReason(e.target.value)} disabled={busy}
-                  placeholder="Jaise: das rupaye ka sikka gir gaya" className={inputClass} />
+            <Card className="space-y-3 border-turmeric">
+              <p className="text-[1.0625rem] font-semibold text-ink">Antar kyun hai? Kaaran boliye ya likhiye, ya phir se giniye.</p>
+              <form className="flex flex-col gap-2.5" onSubmit={(e) => { e.preventDefault(); if (reason.trim()) void count(last.current.counted, last.current.notes, reason.trim()) }}>
+                <input
+                  lang="hi"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  disabled={busy}
+                  placeholder="Jaise: das rupaye ka sikka gir gaya"
+                  className={inputClass}
+                />
                 <div className="flex flex-wrap gap-2">
                   {listener && <Button kind="secondary" icon={Mic} disabled={busy} onClick={() => void sayReason()}>Boliye</Button>}
                   <Button kind="accent" type="submit" disabled={busy || !reason.trim()}>Kaaran ke saath band karein</Button>
@@ -221,34 +280,56 @@ export function Summary({ summary, group, listener, speaker, demoHelper, onCount
           )}
 
           {next === 'decide' && !closed && (
-            <Card className="space-y-3 ring-sky-200">
-              <p className="text-lg">Nakad gin liya. Neeche ke prastaav par padadhikari faisla karein, phir baithak band hogi.</p>
-              <Button kind="secondary" icon={RotateCcw} disabled={busy}
-                onClick={() => void count(last.current.counted, last.current.notes, result?.explained ? reason.trim() : '')}>Phir se milaaiye</Button>
+            <Card className="space-y-3 border-primary/40 bg-sage/40">
+              <p className="text-[1rem] text-ink">Nakad gin liya. Neeche ke prastaav par padadhikari faisla karein, phir baithak band hogi.</p>
+              <Button
+                kind="secondary"
+                icon={RotateCcw}
+                disabled={busy}
+                onClick={() => void count(last.current.counted, last.current.notes, result?.explained ? reason.trim() : '')}
+              >
+                Phir se milaaiye
+              </Button>
             </Card>
           )}
 
           {closed && summary.meeting.status !== 'sealed' && (
-            <Button kind="accent" icon={Stamp} className="w-full py-5 text-xl" onClick={onSeal}>Muhar lagaiye (teenon ka angootha)</Button>
+            <Button kind="accent" icon={Stamp} className="w-full min-h-[3.75rem] text-[1.125rem]" onClick={onSeal}>
+              Muhar lagaiye (teenon ka angootha)
+            </Button>
           )}
 
           <ErrorNote>{note}</ErrorNote>
 
           {!closed && next !== 'decide' && (
             <Card className="space-y-4">
-              <MicButton status={status} disabled={!listener} onClick={() => void listen()} />
-              {heard && <p className="text-center text-xl text-stone-700">Suna: <span lang="hi" className="font-semibold">“{heard}”</span></p>}
+              <MicButton status={status} disabled={!listener} prompt="Gini hui rakam boliye" onClick={() => void listen()} />
+              {heard && (
+                <p className="rounded-xl bg-ivory px-3.5 py-2 text-center text-[1.0625rem] text-ink">
+                  Maine suna: <span lang="hi" className="font-semibold">“{heard}”</span>
+                </p>
+              )}
               <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (typedOk) void count(Number(typed.trim())) }}>
-                <input inputMode="numeric" pattern="[0-9]*" value={typed} onChange={(e) => setTyped(e.target.value)} disabled={busy}
-                  placeholder="Gini hui rakam (₹)" className={`${inputClass} min-w-0 flex-1 text-2xl tabular-nums`} />
+                <input
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={typed}
+                  onChange={(e) => setTyped(e.target.value)}
+                  disabled={busy}
+                  placeholder="Gini hui rakam (₹)"
+                  className={`${inputClass} min-w-0 flex-1 text-[1.375rem] font-bold tabular-nums`}
+                />
                 <Button type="submit" disabled={busy || !typedOk}>Milaaiye</Button>
               </form>
-              <details className="rounded-2xl bg-stone-50 p-3 ring-1 ring-stone-200">
-                <summary className="flex cursor-pointer items-center gap-2 text-lg font-semibold"><Coins className="size-5 text-amber-600" aria-hidden /> Note ginkar milaaiye</summary>
-                <div className="mt-3 space-y-3">
+              <details className="rounded-2xl border border-line bg-ivory p-3.5">
+                <summary className="flex cursor-pointer items-center gap-2 text-[1.0625rem] font-semibold text-ink">
+                  <Coins className="size-5 text-primary" aria-hidden /> Note ginkar milaaiye
+                </summary>
+                <div className="mt-3.5 space-y-3">
                   <NoteCounter notes={notes} onChange={setNotes} disabled={busy} />
-                  <Button className="w-full" disabled={busy || noteTotal === 0}
-                    onClick={() => void count(noteTotal, notesCounted(notes))}>{rupees(noteTotal)} se milaaiye</Button>
+                  <Button className="w-full" disabled={busy || noteTotal === 0} onClick={() => void count(noteTotal, notesCounted(notes))}>
+                    {rupees(noteTotal)} se milaaiye
+                  </Button>
                 </div>
               </details>
             </Card>
@@ -256,44 +337,68 @@ export function Summary({ summary, group, listener, speaker, demoHelper, onCount
         </div>
       </div>
 
-      {!closed && <ProposalsPanel meetingId={meetingId} speaker={speaker} refreshKey={proposalsKey}
-        skip={['meeting_open', 'meeting_seal']}
-        onDecided={() => setProposalsKey((k) => k + 1)} />}
+      {!closed && (
+        <ProposalsPanel
+          meetingId={meetingId}
+          speaker={speaker}
+          refreshKey={proposalsKey}
+          skip={['meeting_open', 'meeting_seal']}
+          onDecided={() => setProposalsKey((k) => k + 1)}
+        />
+      )}
 
       {!closed && (demoHelper || !listener) && (
         <TryWithoutMic expect="cash_count" disabled={busy} onSend={(t) => void understand([{ text: t, confidence: 0 }], 'keypad')} />
       )}
 
       {result && (
-        <Card className="space-y-3 ring-violet-200">
-          <h2 className="flex items-center gap-2 text-xl font-bold"><MessageSquareText className="size-5 text-violet-700" aria-hidden /> Aaj ki koi aur baat?</h2>
-          <p className="text-stone-600">Faisle, naye loan ki maang, ya koi samasya. Yeh baithak ke notes mein jaayegi.</p>
+        <Card className="space-y-3 border-primary/30">
+          <h2 className="flex items-center gap-2 text-[1.25rem] font-semibold text-ink">
+            <MessageSquareText className="size-5 text-primary" aria-hidden /> Aaj ki koi aur baat?
+          </h2>
+          <p className="text-[0.9375rem] text-ink-soft">Faisle, naye loan ki maang, ya koi samasya. Yeh baithak ke notes mein jaayegi.</p>
           {closing.active && (
-            <div className="flex items-center gap-3 rounded-2xl bg-rose-50 p-3 text-rose-900 ring-1 ring-rose-200">
-              <span className="size-3 animate-pulse rounded-full bg-rose-600" />
-              <p className="flex-1" lang="hi">{closing.interim ? `“${closing.interim}”` : 'Sun rahi hoon… (60 second tak)'}</p>
+            <div className="flex items-center gap-3 rounded-2xl border border-turmeric bg-turmeric-soft p-3.5 text-ink">
+              <span className="size-3 shrink-0 animate-pulse rounded-full bg-out" />
+              <p className="flex-1 text-[1rem]" lang="hi">
+                {closing.interim ? `“${closing.interim}”` : 'Sun rahi hoon… (60 second tak)'}
+              </p>
               <Button kind="secondary" icon={CircleStop} onClick={onStopClosing}>Bas, ho gaya</Button>
             </div>
           )}
           {closing.saved.length > 0 && (
-            <ul className="space-y-1 text-stone-700">{closing.saved.map((t, i) => <li key={i} lang="hi">• {t}</li>)}</ul>
+            <ul className="space-y-1 text-[1rem] text-ink">
+              {closing.saved.map((t, i) => <li key={i} lang="hi">• {t}</li>)}
+            </ul>
           )}
-          <form className="flex gap-2" onSubmit={(e) => {
-            e.preventDefault()
-            if (closingTyped.trim()) { void onTypeClosing(closingTyped.trim()); setClosingTyped('') }
-          }}>
-            <input lang="hi" value={closingTyped} onChange={(e) => setClosingTyped(e.target.value)}
-              placeholder="Ya yahan likhiye" className={`${inputClass} min-w-0 flex-1`} />
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (closingTyped.trim()) { void onTypeClosing(closingTyped.trim()); setClosingTyped('') }
+            }}
+          >
+            <input
+              lang="hi"
+              value={closingTyped}
+              onChange={(e) => setClosingTyped(e.target.value)}
+              placeholder="Ya yahan likhiye"
+              className={`${inputClass} min-w-0 flex-1`}
+            />
             <Button kind="secondary" type="submit" disabled={!closingTyped.trim()}>Jodiye</Button>
           </form>
-          <Button kind="accent" icon={Bot} className="w-full py-4 text-xl" onClick={onNotes}>Baithak ke notes banaiye aur suniye</Button>
+          <Button kind="accent" icon={Bot} className="w-full text-[1.125rem]" onClick={onNotes}>
+            Baithak ke notes banaiye aur suniye
+          </Button>
         </Card>
       )}
 
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-2.5">
         {!result && <Button kind="secondary" icon={Bot} onClick={onNotes}>Baithak ke notes banaiye</Button>}
         <Button kind="secondary" icon={BookOpen} onClick={onLedger}>Ledger aur CSV</Button>
-        {!closed && result && !result.matches && <Button kind="secondary" icon={ArrowLeft} onClick={onBack}>Member list par wapas</Button>}
+        {!closed && result && !result.matches && (
+          <Button kind="secondary" icon={ArrowLeft} onClick={onBack}>Member list par wapas</Button>
+        )}
         {closed && <Button icon={House} onClick={onHome}>Home</Button>}
       </div>
     </AppShell>

@@ -1,9 +1,9 @@
-// "Hisaab jaanchiye": anyone can ask the app to prove the books are as they were written.
+// "Hisaab jaanchiye" (section 7): proves the hash chain, seals, and signatures check out.
 import { ShieldAlert, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import * as books from '../store/console/books'
-import { ApiError } from '../store/types'
 import type { BooksCheck } from '../store/types'
+import { ApiError } from '../store/types'
 import type { Speaker } from '../voice/types'
 import { Button, Card, ErrorNote } from './ui'
 
@@ -27,20 +27,35 @@ export function BooksCheckCard({ speaker }: { speaker: Speaker }) {
   }
 
   return (
-    <Card className="space-y-3">
+    <Card className="space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-stone-900">Hisaab jaanchiye</h2>
-          <p className="text-stone-600">Har entry, har muhar aur har angoothe ki dobara jaanch.</p>
+          <h2 className="text-[1.25rem] font-semibold text-ink">Hisaab jaanchiye</h2>
+          <p className="text-[0.9375rem] text-ink-soft">Har entry, har muhar aur har angoothe ki dobara jaanch.</p>
         </div>
-        <Button icon={ShieldCheck} disabled={busy} onClick={() => void check()}>{busy ? 'Jaanch rahe hain…' : 'Hisaab jaanchiye'}</Button>
+        <Button icon={ShieldCheck} disabled={busy} onClick={() => void check()}>
+          {busy ? 'Jaanch rahe hain…' : 'Hisaab jaanchiye'}
+        </Button>
       </div>
+
       {result && (
-        <div className={`animate-pop flex items-start gap-3 rounded-2xl p-4 ring-2 ${result.ok ? 'bg-emerald-50 text-emerald-950 ring-emerald-400' : 'bg-rose-50 text-rose-950 ring-rose-400'}`}>
-          {result.ok ? <ShieldCheck className="size-8 shrink-0 text-emerald-600" aria-hidden /> : <ShieldAlert className="size-8 shrink-0 text-rose-600" aria-hidden />}
-          <div>
-            <p className="text-xl font-bold">{result.line.show}</p>
-            <p lang="hi" className="text-stone-600">{result.line.speak}</p>
+        <div
+          className={`animate-pop flex items-start gap-3 rounded-2xl border-2 p-4 ${
+            result.ok
+              ? 'border-in bg-in-soft text-in'
+              : 'border-out bg-out-soft text-out'
+          }`}
+        >
+          {result.ok ? (
+            <ShieldCheck className="size-8 shrink-0" aria-hidden />
+          ) : (
+            <ShieldAlert className="size-8 shrink-0" aria-hidden />
+          )}
+          <div className="min-w-0">
+            <p className="text-[1.125rem] font-bold">{result.line.show}</p>
+            {result.line.speak && (
+              <p lang="hi" className="mt-1 text-[0.9375rem] text-ink">{result.line.speak}</p>
+            )}
           </div>
         </div>
       )}

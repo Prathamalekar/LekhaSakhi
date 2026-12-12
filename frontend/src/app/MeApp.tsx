@@ -1,14 +1,18 @@
-// Her own phone (section 11.2): Khata first, then Loan (and Loan maangiye), Goals, Schemes, Income,
-// Approvals, Scan to approve, Privacy, Language and voice, and her VO's or CLF's view (Gram sangathan). The Sakhi button (App) sits on every
-// screen: when she says "… kholo", the place comes through voice/sakhiBus and opens here.
+// Her own phone (section 11.2): Home (Khata), Hisaab, Reports, More, plus Loan (and Loan maangiye),
+// Goals, Schemes, Income, Approvals, Scan to approve, Privacy, Language and voice, and Gram sangathan.
+// The single centre mic (BottomBar + SakhiButton) stays in the middle of the bottom bar on every screen.
 import { useEffect, useState } from 'react'
+import { MeNavContext, type MeTab } from '../components/meNav'
 import { Approvals } from '../screens/me/Approvals'
 import { Federation } from '../screens/me/Federation'
 import { Goals } from '../screens/me/Goals'
+import { Hisaab } from '../screens/me/Hisaab'
 import { Income } from '../screens/me/Income'
 import { Khata, type MeScreen } from '../screens/me/Khata'
 import { Loan } from '../screens/me/Loan'
+import { More } from '../screens/me/More'
 import { Privacy } from '../screens/me/Privacy'
+import { Reports } from '../screens/me/Reports'
 import { ScanToApprove } from '../screens/me/ScanToApprove'
 import { Schemes } from '../screens/me/Schemes'
 import { Settings } from '../screens/me/Settings'
@@ -27,11 +31,19 @@ function sayFrom(work: Promise<{ line: Line }>): void {
   })
 }
 
+function activeTabFor(screen: MeScreen): MeTab {
+  if (screen === 'hisaab' || screen === 'income') return 'hisaab'
+  if (screen === 'reports') return 'reports'
+  if (['more', 'settings', 'privacy', 'schemes', 'approvals', 'scan', 'federation'].includes(screen)) return 'more'
+  return 'khata'
+}
+
 export function MeApp({ me, onManage }: { me: Me; onManage?: () => void }) {
   // Someone who serves only a VO or CLF starts on its screen; everyone else on her khata.
   const start: MeScreen = me.roles.length === 0 && me.federations?.length ? 'federation' : 'khata'
   const [screen, setScreen] = useState<MeScreen>(start)
   const [ask, setAsk] = useState<{ amount: number | null } | null>(null)
+  const [pendingApprovals, setPendingApprovals] = useState(0)
   const bus = useSakhiBus()
   const home = () => { setAsk(null); setScreen(start) }
 
@@ -40,7 +52,7 @@ export function MeApp({ me, onManage }: { me: Me; onManage?: () => void }) {
       switch (o.place) {
         case 'loan_request': setAsk({ amount: o.amount }); setScreen('loan'); break
         case 'khata': case 'call': case 'passbook': {
-          setScreen('khata')
+          setScreen(o.place === 'passbook' ? 'reports' : 'khata')
           const id = me.member_id
           if (!id) break
           if (o.place === 'khata') sayFrom(mine.sayBalance(id, 'savings'))
@@ -54,17 +66,57 @@ export function MeApp({ me, onManage }: { me: Me; onManage?: () => void }) {
     })
   }, [bus.opening, me.member_id])
 
-  switch (screen) {
-    case 'loan': return <Loan me={me} speaker={speaker} listener={listener} ask={ask} onBack={home} />
-    case 'goals': return <Goals me={me} speaker={speaker} listener={listener} onBack={home} />
-    case 'schemes': return <Schemes me={me} speaker={speaker} onBack={home} />
-    case 'income': return <Income me={me} speaker={speaker} listener={listener} onBack={home} />
-    case 'settings': return <Settings me={me} speaker={speaker} onBack={home} />
-    case 'approvals': return <Approvals me={me} speaker={speaker} onBack={home} />
-    case 'scan': return <ScanToApprove me={me} speaker={speaker} onBack={home} />
-    case 'privacy': return <Privacy me={me} speaker={speaker} onBack={home} />
-    case 'federation': return <Federation me={me} speaker={speaker} listener={listener}
-      onBack={start === 'federation' ? undefined : home} onSign={() => setScreen('approvals')} />
-    default: return <Khata me={me} speaker={speaker} onGo={setScreen} onManage={onManage} />
+  const onTab = (tab: MeTab) => {
+    setAsk(null)
+    setScreen(tab)
   }
+
+  let view: React.ReactNode
+  switch (screen) {
+    case 'hisaab':
+      view = <Hisaab me={me} speaker={speaker} onGo={setScreen} />
+      break
+    case 'reports':
+      view = <Reports me={me} speaker={speaker} onGo={setScreen} />
+      break
+    case 'more':
+      view = <More me={me} speaker={speaker} onGo={setScreen} onManage={onManage} />
+      break
+    case 'loan':
+      view = <Loan me={me} speaker={speaker} listener={listener} ask={ask} onBack={home} />
+      break
+    case 'goals':
+      view = <Goals me={me} speaker={speaker} listener={listener} onBack={home} />
+      break
+    case 'schemes':
+      view = <Schemes me={me} speaker={speaker} onBack={() => setScreen('more')} />
+      break
+    case 'income':
+      view = <Income me={me} speaker={speaker} listener={listener} onBack={home} />
+      break
+    case 'settings':
+      view = <Settings me={me} speaker={speaker} listener={listener} onBack={() => setScreen('more')} />
+      break
+    case 'approvals':
+      view = <Approvals me={me} speaker={speaker} onBack={home} />
+      break
+    case 'scan':
+      view = <ScanToApprove me={me} speaker={speaker} onBack={home} />
+      break
+    case 'privacy':
+      view = <Privacy me={me} speaker={speaker} onBack={() => setScreen('more')} />
+      break
+    case 'federation':
+      view = <Federation me={me} speaker={speaker} listener={listener}
+        onBack={start === 'federation' ? undefined : () => setScreen('more')} onSign={() => setScreen('approvals')} />
+      break
+    default:
+      view = <Khata me={me} speaker={speaker} onGo={setScreen} onManage={onManage} onPendingCount={setPendingApprovals} />
+  }
+
+  return (
+    <MeNavContext.Provider value={{ active: activeTabFor(screen), onTab, pendingApprovals }}>
+      {view}
+    </MeNavContext.Provider>
+  )
 }

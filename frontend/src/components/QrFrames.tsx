@@ -1,9 +1,7 @@
-// qr.show (section 6): a payload's frames as QR codes, one after another, so a long ask or answer
-// fits on a phone screen. The other phone keeps reading until it has every frame, in any order.
 import { useEffect, useMemo, useState } from 'react'
 import { qrMatrix } from '../store/offlineApproval'
 
-const QUIET = 4   // modules of white around the code, as the QR standard asks
+const QUIET = 4
 
 function pathOf(matrix: boolean[][]): string {
   let d = ''
@@ -27,13 +25,20 @@ export function QrFrames({ frames, label, intervalMs = 800 }: { frames: string[]
   const side = now.size + QUIET * 2
   return (
     <figure className="mx-auto w-full max-w-md">
-      <svg viewBox={`0 0 ${side} ${side}`} role="img" aria-label={label} shapeRendering="crispEdges"
-        className="aspect-square w-full rounded-xl bg-white ring-1 ring-stone-200">
-        <rect width={side} height={side} fill="#fff" />
-        <path d={now.d} fill="#000" />
+      <svg
+        viewBox={`0 0 ${side} ${side}`}
+        role="img"
+        aria-label={label}
+        shapeRendering="crispEdges"
+        className="aspect-square w-full rounded-2xl border border-line bg-surface"
+      >
+        <rect width={side} height={side} fill="var(--color-surface)" />
+        <path d={now.d} fill="var(--color-ink)" />
       </svg>
       {frames.length > 1 && (
-        <figcaption className="mt-1 text-center text-stone-500 tabular-nums">{shown + 1} / {frames.length}</figcaption>
+        <figcaption className="mt-1.5 text-center text-[0.9375rem] tabular-nums text-ink-soft">
+          {shown + 1} / {frames.length}
+        </figcaption>
       )}
     </figure>
   )

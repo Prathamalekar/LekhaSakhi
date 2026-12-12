@@ -1,10 +1,10 @@
-// Her phone, with no network (S3, A5): scan the group phone's ask, hear it, say haan or nahi (with a
-// reason), touch her fingerprint, and show her answer for the group phone to scan. Her yes is a
-// signature only she can make; the server checks it against the proposal when the group phone syncs.
-import { Check, Fingerprint, RotateCcw, Volume2, X } from 'lucide-react'
+// Her phone, with no network (S3, A5): scan the group phone's ask, hear it, say haan or nahi
+// (with a reason), touch her fingerprint, and show her answer QR for the group phone to scan.
+import { Check, Fingerprint, QrCode, RotateCcw, Volume2, X } from 'lucide-react'
 import { useEffect, useReducer, useState } from 'react'
 import { PhoneFrame } from '../../components/PhoneFrame'
 import { QrFrames } from '../../components/QrFrames'
+import { SyncBadge } from '../../components/SyncBadge'
 import { Button, Card, ErrorNote, inputClass } from '../../components/ui'
 import { signer, signerStep } from '../../flow/offlineApproval'
 import * as qr from '../../store/offlineApproval'
@@ -59,46 +59,71 @@ export function ScanToApprove({ me, speaker, onBack }: { me: Me; speaker: Speake
   }
 
   return (
-    <PhoneFrame title="QR se manzoori" who={me.name} online={null} speaker={speaker} help={say('me_help_approvals')}
-      sayOnOpen={false} onBack={onBack}>
-      <p className="text-stone-600">Bina internet: samooh ke phone ka QR scan kijiye.</p>
+    <PhoneFrame
+      title="QR se manzoori"
+      who={me.name}
+      online={null}
+      speaker={speaker}
+      help={say('me_help_approvals')}
+      sayOnOpen={false}
+      onBack={onBack}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <SyncBadge state="saved_phone" />
+        <p className="text-[0.9375rem] text-ink-soft">Bina internet: samooh ke phone ka QR scan kijiye.</p>
+      </div>
 
-      {s.phase === 'scanning' && <Card><p className="text-lg text-stone-700">Camera khul raha hai…</p></Card>}
+      {s.phase === 'scanning' && (
+        <Card className="flex items-center gap-3">
+          <QrCode className="size-6 shrink-0 text-primary" aria-hidden />
+          <p className="text-[1rem] font-medium text-ink">Camera khul raha hai…</p>
+        </Card>
+      )}
 
       {s.line && (s.phase === 'reading' || s.phase === 'deciding' || s.phase === 'signing') && (
         <Card className="space-y-4">
-          <p className="text-2xl font-semibold leading-snug text-stone-900">{s.line.show}</p>
-          <Button kind="ghost" icon={Volume2} disabled={s.phase !== 'deciding'} onClick={() => void speaker.speak(s.line!)}>Phir se suniye</Button>
-          {s.phase === 'reading' && <p className="text-stone-500">Sunaaya ja raha hai…</p>}
+          <p className="text-[1.25rem] font-semibold leading-snug text-ink">{s.line.show}</p>
+          <Button kind="secondary" icon={Volume2} disabled={s.phase !== 'deciding'} onClick={() => void speaker.speak(s.line!)}>
+            Phir se suniye
+          </Button>
+          {s.phase === 'reading' && <p className="text-[0.9375rem] text-ink-soft">Sunaaya ja raha hai…</p>}
           {s.phase === 'deciding' && (
             <div className="space-y-3">
-              <Button kind="accent" icon={Check} className="w-full" onClick={() => send({ type: 'YES' })}>Haan, manzoor</Button>
-              <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); send({ type: 'NO', reason }) }}>
-                <input lang="hi" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Nahi ka kaaran"
-                  className={inputClass} />
-                <Button kind="secondary" type="submit" icon={X}>Nahi</Button>
+              <Button icon={Check} className="w-full" onClick={() => send({ type: 'YES' })}>Haan, manzoor</Button>
+              <form className="flex flex-col gap-2.5" onSubmit={(e) => { e.preventDefault(); send({ type: 'NO', reason }) }}>
+                <input
+                  lang="hi"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Nahi ka kaaran"
+                  className={inputClass}
+                />
+                <Button kind="danger" type="submit" icon={X}>Nahi, mana karein</Button>
               </form>
             </div>
           )}
           {s.phase === 'signing' && (
-            <p className="flex items-center gap-2 text-lg text-sky-900"><Fingerprint className="size-6" aria-hidden /> Angootha lagaiye…</p>
+            <p className="flex items-center gap-2.5 rounded-2xl bg-sage px-4 py-3 text-[1rem] font-semibold text-primary-deep">
+              <Fingerprint className="size-6 shrink-0" aria-hidden />
+              <span>Angootha lagaiye…</span>
+            </p>
           )}
         </Card>
       )}
 
       {s.phase === 'answering' && s.answer && (
-        <Card className="space-y-3">
-          <p className="text-lg text-stone-800">
+        <Card className="space-y-4">
+          <p className="text-[1.0625rem] font-semibold text-ink">
             {s.decision === 'approve' ? 'Aapne haan kaha.' : 'Aapne nahi kaha.'} Ab samooh ka phone yeh QR scan kare.
           </p>
           <QrFrames frames={s.answer} label="Mera jawab" />
-          <Button icon={Check} onClick={onBack}>Ho gaya</Button>
+          <Button icon={Check} className="w-full" onClick={onBack}>Ho gaya</Button>
         </Card>
       )}
 
       {s.phase === 'failed' && (
         <Card className="space-y-3">
-          <Button icon={RotateCcw} onClick={again}>Dobara scan kijiye</Button>
+          <Button icon={RotateCcw} className="w-full" onClick={again}>Dobara scan kijiye</Button>
         </Card>
       )}
 

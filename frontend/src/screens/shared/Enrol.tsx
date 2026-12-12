@@ -1,7 +1,4 @@
-// A new phone (section 12.1): the 8-digit code a CRP or an office bearer made for her (S4), and
-// whose phone this is. The phone's key is made here, the code binds it, and it signs in.
-// The code works once, for 15 minutes; a wrong one counts against it, so the reason is said plainly.
-// Saying the code aloud comes with on-device listening (A6); until then it is typed.
+// Shared Enrol (section 5): one clear task per step, big steps, plain reason for device binding.
 import { KeyRound, Smartphone, Users } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { AppShell, PageTitle } from '../../components/AppShell'
@@ -43,36 +40,75 @@ export function Enrol({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <AppShell>
-      <PageTitle title="Phone jodiye" subtitle="CRP ya padadhikari se mila 8 ankon ka code daaliye." />
-      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-5">
-        <Card className="flex flex-col gap-4">
-          <Field label="Code" hint="Code 15 minute tak, ek hi baar chalta hai.">
-            <input
-              className={`${inputClass} text-center font-mono text-3xl tracking-[0.4em]`}
-              inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} aria-label="Code"
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
-            />
-          </Field>
-        </Card>
-        <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Kiska phone">
-          {KINDS.map(([value, title, line, Icon]) => (
-            <button key={value} type="button" role="radio" aria-checked={kind === value} onClick={() => setKind(value)}
-              className={`flex items-center gap-4 rounded-3xl p-5 text-left ring-2 transition
-                ${kind === value ? 'bg-emerald-50 ring-emerald-600' : 'bg-white ring-stone-200'}`}>
-              <Icon className="size-8 shrink-0 text-emerald-700" aria-hidden />
-              <span>
-                <span className="block text-xl font-semibold text-stone-900">{title}</span>
-                <span className="block text-stone-500">{line}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-        <ErrorNote>{error}</ErrorNote>
-        <Button type="submit" icon={KeyRound} disabled={busy || code.length !== 8} className="py-4 text-xl">
-          {busy ? 'Jod rahe hain...' : 'Phone jodiye'}
-        </Button>
-      </form>
+    <AppShell micDisabled>
+      <div className="mx-auto w-full max-w-xl space-y-5">
+        <PageTitle
+          title="Phone jodiye"
+          subtitle="CRP ya padadhikari se mila 8 ankon ka code daaliye."
+        />
+
+        <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-5">
+          <Card className="space-y-4">
+            <p className="inline-flex items-center gap-2 text-[0.875rem] font-semibold uppercase tracking-wide text-primary">
+              Kadam 1 · 8 ankon ka code
+            </p>
+            <Field label="Code" hint="Code 15 minute tak, ek hi baar chalta hai.">
+              <input
+                className={`${inputClass} text-center font-mono text-[2rem] font-bold tracking-[0.3em] tabular-nums`}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={8}
+                value={code}
+                aria-label="Code"
+                placeholder="00000000"
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+              />
+            </Field>
+          </Card>
+
+          <Card className="space-y-3">
+            <p className="text-[0.875rem] font-semibold uppercase tracking-wide text-primary">
+              Kadam 2 · Yeh kiska phone hai?
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Kiska phone">
+              {KINDS.map(([value, title, line, Icon]) => {
+                const selected = kind === value
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => setKind(value)}
+                    className={`flex min-h-[5rem] items-center gap-3.5 rounded-2xl border-2 p-4 text-left transition ${
+                      selected
+                        ? 'border-primary bg-sage/55'
+                        : 'border-line bg-ivory hover:border-primary/40'
+                    }`}
+                  >
+                    <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${selected ? 'bg-primary text-surface' : 'bg-surface text-primary'}`}>
+                      <Icon className="size-6" aria-hidden />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[1.0625rem] font-semibold text-ink">{title}</span>
+                      <span className="block text-[0.875rem] text-ink-soft">{line}</span>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+            <p className="text-[0.875rem] text-ink-soft">
+              Is phone par ek key banegi taaki aapki entries aur hastakshar aap hi ke phone se pakke hon. Mic aur camera ki ijaazat tabhi maangi jaayegi jab aap bolengi ya QR scan karengi.
+            </p>
+          </Card>
+
+          <ErrorNote>{error}</ErrorNote>
+
+          <Button type="submit" icon={KeyRound} disabled={busy || code.length !== 8} className="min-h-[3.5rem] text-[1.125rem]">
+            {busy ? 'Jod rahe hain…' : 'Phone jodiye'}
+          </Button>
+        </form>
+      </div>
     </AppShell>
   )
 }

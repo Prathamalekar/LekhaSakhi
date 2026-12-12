@@ -1,10 +1,10 @@
-// Schemes for me (section 11.2): government schemes she may be able to join, from what she has
-// shared, each with its cost, its deadline, the papers and where to go. "You may be eligible; the
-// bank or office decides." A scheme file a person has not yet checked says so.
-import { CalendarClock, Landmark } from 'lucide-react'
+// Schemes for me (section 5 & section 11.2): government schemes she may qualify for,
+// with cost, deadline, required papers, and where to apply.
+import { CalendarClock, CheckCircle2, Landmark, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { PhoneFrame } from '../../components/PhoneFrame'
-import { ErrorNote, rupees } from '../../components/ui'
+import { EmptyState, ErrorState, LoadingState } from '../../components/States'
+import { Badge, Button, Card, ErrorNote, rupees } from '../../components/ui'
 import * as planner from '../../store/planner'
 import type { Me, MySchemes, SchemeMatch } from '../../store/types'
 import { shown } from '../../store/types'
@@ -15,26 +15,43 @@ import type { Speaker } from '../../voice/types'
 const EVERY: Record<string, string> = { year: 'har saal', month: 'har mahine', once: 'ek baar' }
 const WHERE: Record<string, string> = { bank_branch: 'Bank shaakha', bank_mitra: 'Bank Sakhi / BC', post_office: 'Daakghar' }
 const PAPER: Record<string, string> = {
-  bank_passbook: 'Bank passbook', aadhaar_card: 'Aadhaar card', nominee_name: 'Nominee ka naam', mobile_number: 'Mobile number',
-  daughter_birth_certificate: 'Beti ka janm praman patra', address_proof: 'Pate ka praman', photos: 'Photo', pan_card: 'PAN card',
+  bank_passbook: 'Bank passbook',
+  aadhaar_card: 'Aadhaar card',
+  nominee_name: 'Nominee ka naam',
+  mobile_number: 'Mobile number',
+  daughter_birth_certificate: 'Beti ka janm praman patra',
+  address_proof: 'Pate ka praman',
+  photos: 'Photo',
+  pan_card: 'PAN card',
 }
 
 function cost(s: SchemeMatch): string {
   const chart = Object.entries(s.contribution_at_her_age)
-  if (chart.length) return chart.map(([pension, monthly]) => `${rupees(monthly)} ${EVERY.month} (pension ${rupees(Number(pension))})`).join(' ya ')
-  return s.amount === null ? '' : `${rupees(s.amount)} ${EVERY[s.every] ?? ''}${s.at_most_per_year ? ` (zyada se zyada ${rupees(s.at_most_per_year)} saal mein)` : ''}`
+  if (chart.length) {
+    return chart.map(([pension, monthly]) => `${rupees(monthly)} ${EVERY.month} (pension ${rupees(Number(pension))})`).join(' ya ')
+  }
+  return s.amount === null
+    ? ''
+    : `${rupees(s.amount)} ${EVERY[s.every] ?? ''}${s.at_most_per_year ? ` (zyada se zyada ${rupees(s.at_most_per_year)} saal mein)` : ''}`
 }
 
 export function Schemes({ me, speaker, onBack }: { me: Me; speaker: Speaker; onBack: () => void }) {
   const [daughter, setDaughter] = useState<boolean | null>(null)
   const [out, setOut] = useState<MySchemes | null>(null)
+  const [loading, setLoading] = useState(Boolean(me.member_id))
   const [error, setError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let alive = true
-    if (me.member_id) planner.mySchemes(me.member_id, daughter).then((o) => { if (alive) setOut(o) }, (e) => { if (alive) setError(shown(e)) })
+    if (me.member_id) {
+      planner.mySchemes(me.member_id, daughter).then(
+        (o) => { if (alive) { setOut(o); setLoading(false) } },
+        (e) => { if (alive) { setError(shown(e)); setLoading(false) } },
+      )
+    }
     return () => { alive = false }
-  }, [me.member_id, daughter])
+  }, [me.member_id, daughter, reloadKey])
 
   async function want(s: SchemeMatch) {
     if (!me.member_id) return
@@ -49,49 +66,105 @@ export function Schemes({ me, speaker, onBack }: { me: Me; speaker: Speaker; onB
   }
 
   return (
-    <PhoneFrame title="Meri yojanaayein" who={me.name} online={null} speaker={speaker} help={say('me_help_schemes')} onBack={onBack}
-      onMic={() => askSakhi(true)}>
-      <div className="space-y-2 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200">
-        <p>Kya aapki 10 saal se chhoti beti hai?</p>
-        <div className="grid grid-cols-2 gap-2">
+    <PhoneFrame
+      title="Meri yojanaayein"
+      who={me.name}
+      online={null}
+      speaker={speaker}
+      help={say('me_help_schemes')}
+      onBack={onBack}
+      onMic={() => askSakhi(true)}
+    >
+      <Card className="space-y-3">
+        <p className="text-[1rem] font-semibold text-ink">Kya aapki 10 saal se chhoti beti hai?</p>
+        <div className="grid grid-cols-2 gap-2.5">
           {([true, false] as const).map((v) => (
-            <button key={String(v)} type="button" onClick={() => setDaughter(v)}
-              className={`min-h-12 rounded-xl ring-1 ${daughter === v ? 'bg-emerald-700 text-white ring-emerald-700' : 'bg-white ring-stone-300'}`}>
+            <button
+              key={String(v)}
+              type="button"
+              aria-pressed={daughter === v}
+              onClick={() => setDaughter(v)}
+              className={`min-h-12 rounded-2xl border font-semibold transition ${
+                daughter === v
+                  ? 'border-primary bg-primary text-surface shadow-[var(--shadow-card)]'
+                  : 'border-line bg-ivory text-ink hover:bg-sage/45'
+              }`}
+            >
               {v ? 'Haan' : 'Nahi'}
             </button>
           ))}
         </div>
-      </div>
-      {out && out.calendar.length > 0 && (
-        <div className="space-y-1 rounded-2xl bg-sky-50 p-4 ring-1 ring-sky-200">
-          <p className="flex items-center gap-2 font-bold"><CalendarClock className="size-5" aria-hidden /> Paise kab taiyaar rakhne hain</p>
-          {out.calendar.map((d) => <p key={d.scheme}>{d.scheme.toUpperCase()}: {d.amount !== null ? rupees(d.amount) : ''} {d.on ? `${d.on} se pehle` : EVERY[d.every]}</p>)}
-        </div>
+      </Card>
+
+      {loading && <LoadingState label="Yojanaayein khoj rahe hain…" />}
+      {!loading && error && !out && (
+        <ErrorState message={error} onRetry={() => { setError(null); setLoading(true); setReloadKey((k) => k + 1) }} />
       )}
+
+      {out && out.calendar.length > 0 && (
+        <Card className="space-y-2 border-primary/25 bg-sage/45">
+          <p className="flex items-center gap-2 text-[1rem] font-semibold text-primary-deep">
+            <CalendarClock className="size-5 shrink-0" aria-hidden />
+            Paise kab taiyaar rakhne hain
+          </p>
+          <ul className="space-y-1 text-[0.9375rem] text-ink">
+            {out.calendar.map((d) => (
+              <li key={d.scheme}>
+                <b>{d.scheme.toUpperCase()}:</b> {d.amount !== null ? rupees(d.amount) : ''}{' '}
+                {d.on ? `${d.on} se pehle` : EVERY[d.every]}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {!loading && out && out.schemes.length === 0 && (
+        <EmptyState
+          icon={Landmark}
+          title="Abhi koi yojana nahi mili"
+          message="Apne CRP ya Bank Sakhi se yojanaon ki jaankaari poochh sakti hain."
+        />
+      )}
+
       {out?.schemes.map((s) => (
-        <div key={s.id} className="space-y-2 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200">
+        <Card key={s.id} className="space-y-3">
           <div className="flex items-start gap-3">
-            <Landmark className="mt-1 size-7 text-emerald-700" aria-hidden />
-            <div className="min-w-0 flex-1">
-              <p lang="hi" className="text-xl font-bold">{s.name_hi}</p>
-              <p className="text-stone-500">{s.name}</p>
-            </div>
-            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-sm text-emerald-800">
-              {s.status === 'joined' ? 'Jud chuki' : s.status === 'may' ? 'Shaayad jud sakti hain' : 'Poochhna hai'}
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sage text-primary">
+              <Landmark className="size-6" aria-hidden />
             </span>
+            <div className="min-w-0 flex-1">
+              <p lang="hi" className="text-[1.125rem] font-semibold text-ink leading-snug">{s.name_hi}</p>
+              <p className="text-[0.875rem] text-ink-soft">{s.name}</p>
+            </div>
+            <Badge tone={s.status === 'joined' ? 'green' : s.status === 'may' ? 'primary' : 'amber'}>
+              {s.status === 'joined' ? 'Jud chuki' : s.status === 'may' ? 'Shaayad jud sakti hain' : 'Poochhna hai'}
+            </Badge>
           </div>
-          <p>{s.benefit}</p>
-          {cost(s) && <p className="font-semibold">{cost(s)}</p>}
-          <p className="text-stone-600">Kaagaz: {s.documents.map((d) => PAPER[d] ?? d).join(', ')}</p>
-          <p className="text-stone-600">Kahan: {s.where_to_apply.map((w) => WHERE[w] ?? w).join(', ')}</p>
-          {!s.checked && <p className="text-sm text-amber-800">Yeh jaankaari abhi kisi ne sarkari page se nahi milaayi: bank ya daftar se pakka kijiye.</p>}
-          {s.status !== 'joined' && out.enrolled[s.id] !== 'interested' && (
-            <button type="button" onClick={() => void want(s)} className="min-h-12 w-full rounded-xl bg-emerald-700 text-white">Main judna chahti hoon</button>
+          <p className="text-[1rem] text-ink">{s.benefit}</p>
+          {cost(s) && <p className="text-[1rem] font-semibold text-primary-deep">{cost(s)}</p>}
+          <div className="space-y-1 rounded-xl bg-ivory p-3 text-[0.9375rem] text-ink-soft">
+            <p><b className="text-ink">Kaagaz:</b> {s.documents.map((d) => PAPER[d] ?? d).join(', ')}</p>
+            <p><b className="text-ink">Kahan:</b> {s.where_to_apply.map((w) => WHERE[w] ?? w).join(', ')}</p>
+          </div>
+          {!s.checked && (
+            <p className="flex items-start gap-2 rounded-xl bg-turmeric-soft px-3 py-2 text-[0.875rem] text-ink">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>Yeh jaankaari abhi kisi ne sarkari page se nahi milaayi: bank ya daftar se pakka kijiye.</span>
+            </p>
           )}
-          {out.enrolled[s.id] === 'interested' && <p className="text-emerald-800">Likh liya: CRP ya Bank Sakhi aapki madad karengi.</p>}
-        </div>
+          {s.status !== 'joined' && out.enrolled[s.id] !== 'interested' && (
+            <Button className="w-full" onClick={() => void want(s)}>Main judna chahti hoon</Button>
+          )}
+          {out.enrolled[s.id] === 'interested' && (
+            <p className="flex items-center gap-2 rounded-xl bg-in-soft px-3.5 py-2.5 text-[0.9375rem] font-semibold text-in">
+              <CheckCircle2 className="size-5 shrink-0" aria-hidden />
+              <span>Likh liya: CRP ya Bank Sakhi aapki madad karengi.</span>
+            </p>
+          )}
+        </Card>
       ))}
-      <ErrorNote>{error}</ErrorNote>
+
+      {out && <ErrorNote>{error}</ErrorNote>}
     </PhoneFrame>
   )
 }

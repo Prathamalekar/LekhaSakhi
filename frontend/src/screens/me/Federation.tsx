@@ -1,11 +1,11 @@
-// The VO's or CLF's view, on an office bearer's own phone: each group under it in totals (never a
-// member's name or balance), the alerts with what to do next, the seal inbox, and the community
-// investment fund: an SHG's request is sent to the VO's office bearers to sign (Manzoori), or
-// refused with a reason; a repayment is read back and counts after "haan".
-import { AlertTriangle, BadgeCheck, HandCoins, Network, ShieldAlert } from 'lucide-react'
+// Gram sangathan (VO / CLF) view on an office bearer's phone: each group under it in totals
+// (never a member's name or balance), alerts, seal inbox, CIF loans, and honest FutureAction "VO ko bhejiye".
+import { AlertTriangle, BadgeCheck, HandCoins, Network, ShieldAlert, Volume2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { FutureAction } from '../../components/FutureAction'
 import { PhoneFrame } from '../../components/PhoneFrame'
-import { Button, ErrorNote, inputClass, rupees } from '../../components/ui'
+import { EmptyState, ErrorState, LoadingState } from '../../components/States'
+import { Badge, Button, Card, ErrorNote, Field, inputClass, rupees } from '../../components/ui'
 import * as fed from '../../store/federation'
 import type { CifLoan, FederationDashboard, Line, Me, SealInbox } from '../../store/types'
 import { shown } from '../../store/types'
@@ -14,17 +14,21 @@ import { askSakhi } from '../../voice/sakhiBus'
 import type { Listener, Speaker } from '../../voice/types'
 import { HaanCard } from './HaanCard'
 
-const CIF_STATUS: Record<string, string> = {
-  requested: 'Maang aayi hai', proposed: 'Hastakshar baaki', active: 'Chalu', declined: 'Mana kiya', closed: 'Poora lauta',
-}
-
-function Card({ children }: { children: React.ReactNode }) {
-  return <div className="space-y-2 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200">{children}</div>
+const CIF_STATUS: Record<string, [string, 'stone' | 'green' | 'amber' | 'primary' | 'rose']> = {
+  requested: ['Maang aayi hai', 'amber'],
+  proposed: ['Hastakshar baaki', 'amber'],
+  active: ['Chalu', 'primary'],
+  declined: ['Mana kiya', 'rose'],
+  closed: ['Poora lauta', 'green'],
 }
 
 /** One CIF loan or request, and what the VO can do with it now. */
 function CifRow({ loan, speaker, listener, onChanged, onSign }: {
-  loan: CifLoan; speaker: Speaker; listener: Listener | null; onChanged: () => void; onSign: () => void
+  loan: CifLoan
+  speaker: Speaker
+  listener: Listener | null
+  onChanged: () => void
+  onSign: () => void
 }) {
   const [rate, setRate] = useState('12')
   const [reason, setReason] = useState('')
@@ -69,38 +73,72 @@ function CifRow({ loan, speaker, listener, onChanged, onSign }: {
     }
   }
 
+  const [statusLabel, statusTone] = CIF_STATUS[loan.status] ?? [loan.status, 'stone' as const]
+
   return (
-    <Card>
-      <button type="button" onClick={() => tell(loan.line)} className="w-full space-y-1 text-left">
-        <p className="flex items-center justify-between gap-2">
-          <span className="text-lg font-bold">{loan.shg_name}</span>
-          <span className="rounded-full bg-stone-100 px-3 py-1 text-sm">{CIF_STATUS[loan.status] ?? loan.status}</span>
+    <Card className="space-y-3">
+      <button type="button" aria-label={loan.line.speak} onClick={() => tell(loan.line)} className="w-full space-y-1.5 text-left">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[1.125rem] font-semibold text-ink">{loan.shg_name}</span>
+          <Badge tone={statusTone}>{statusLabel}</Badge>
+        </div>
+        <p className="text-[1.5rem] font-bold tabular-nums text-ink">
+          {rupees(loan.amount)}{' '}
+          <span className="text-[0.9375rem] font-normal text-ink-soft">{loan.period_months} mahine</span>
         </p>
-        <p className="text-2xl font-bold tabular-nums">{rupees(loan.amount)}
-          <span className="ml-2 text-base font-normal text-stone-500">{loan.period_months} mahine</span></p>
-        {loan.purpose && <p className="text-stone-600">{loan.purpose}</p>}
-        {loan.status === 'active' && <p className="text-stone-600">Baaki: <b className="tabular-nums">{rupees(loan.outstanding)}</b></p>}
+        {loan.purpose && <p className="text-[0.9375rem] text-ink-soft">{loan.purpose}</p>}
+        {loan.status === 'active' && (
+          <p className="text-[0.9375rem] text-ink-soft">
+            Baaki: <b className="tabular-nums text-ink">{rupees(loan.outstanding)}</b>
+          </p>
+        )}
       </button>
+
       {loan.status === 'requested' && (
-        <div className="space-y-2">
-          <label className="block">Saalana byaaj (%)
-            <input className={inputClass} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} /></label>
-          <Button onClick={() => void run(() => fed.approveCif(loan.cif_id, Number(rate)))}>Padadhikariyon ko bhejiye</Button>
-          <label className="block">Mana karne ka kaaran
-            <input className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
-          <Button kind="secondary" disabled={!reason.trim()} onClick={() => void run(() => fed.declineCif(loan.cif_id, reason))}>Mana kijiye</Button>
+        <div className="space-y-3 border-t border-line pt-3">
+          <Field label="Saalana byaaj (%)">
+            <input className={inputClass} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />
+          </Field>
+          <Button className="w-full" onClick={() => void run(() => fed.approveCif(loan.cif_id, Number(rate)))}>
+            Padadhikariyon ko bhejiye
+          </Button>
+          <Field label="Mana karne ka kaaran">
+            <input className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+          <Button kind="danger" className="w-full" disabled={!reason.trim()} onClick={() => void run(() => fed.declineCif(loan.cif_id, reason))}>
+            Mana kijiye
+          </Button>
         </div>
       )}
-      {loan.status === 'proposed' && <Button onClick={onSign}>Manzoori: hastakshar kijiye</Button>}
+
+      {loan.status === 'proposed' && (
+        <Button className="w-full" onClick={onSign}>Manzoori: hastakshar kijiye</Button>
+      )}
+
       {loan.status === 'active' && !asking && (
-        <div className="grid grid-cols-2 gap-2">
-          <label>Moondhan<input className={inputClass} inputMode="numeric" value={paid.principal}
-            onChange={(e) => setPaid({ ...paid, principal: e.target.value.replace(/\D/g, '') })} /></label>
-          <label>Byaaj<input className={inputClass} inputMode="numeric" value={paid.interest}
-            onChange={(e) => setPaid({ ...paid, interest: e.target.value.replace(/\D/g, '') })} /></label>
-          <Button className="col-span-2" icon={HandCoins} onClick={() => void readBack()}>Vaapsi likhiye</Button>
+        <div className="grid grid-cols-2 gap-2.5 border-t border-line pt-3">
+          <Field label="Moondhan (₹)">
+            <input
+              className={`${inputClass} tabular-nums`}
+              inputMode="numeric"
+              value={paid.principal}
+              onChange={(e) => setPaid({ ...paid, principal: e.target.value.replace(/\D/g, '') })}
+            />
+          </Field>
+          <Field label="Byaaj (₹)">
+            <input
+              className={`${inputClass} tabular-nums`}
+              inputMode="numeric"
+              value={paid.interest}
+              onChange={(e) => setPaid({ ...paid, interest: e.target.value.replace(/\D/g, '') })}
+            />
+          </Field>
+          <Button className="col-span-2" icon={HandCoins} onClick={() => void readBack()}>
+            Vaapsi likhiye
+          </Button>
         </div>
       )}
+
       {asking && <HaanCard line={asking.line} speaker={speaker} listener={listener} onAnswer={answer} />}
       <ErrorNote>{error}</ErrorNote>
     </Card>
@@ -108,11 +146,16 @@ function CifRow({ loan, speaker, listener, onChanged, onSign }: {
 }
 
 export function Federation({ me, speaker, listener, onBack, onSign }: {
-  me: Me; speaker: Speaker; listener: Listener | null; onBack?: () => void; onSign: () => void
+  me: Me
+  speaker: Speaker
+  listener: Listener | null
+  onBack?: () => void
+  onSign: () => void
 }) {
   const places = me.federations ?? []
   const [chosen, setChosen] = useState(places[0]?.group_id ?? null)
   const [board, setBoard] = useState<FederationDashboard | null>(null)
+  const [loading, setLoading] = useState(Boolean(places[0]))
   const [loans, setLoans] = useState<CifLoan[]>([])
   const [inbox, setInbox] = useState<SealInbox | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -123,95 +166,181 @@ export function Federation({ me, speaker, listener, onBack, onSign }: {
   useEffect(() => {
     if (!chosen) return
     let alive = true
-    Promise.all([fed.dashboard(chosen), here?.kind === 'vo' ? fed.cifLoans(chosen) : Promise.resolve({ loans: [] }),
-      here?.kind === 'vo' ? fed.seals(chosen) : Promise.resolve(null)])
-      .then(([b, c, s]) => { if (alive) { setBoard(b); setLoans(c.loans); setInbox(s); setError(null) } },
-        (e) => { if (alive) setError(shown(e)) })
+    Promise.all([
+      fed.dashboard(chosen),
+      here?.kind === 'vo' ? fed.cifLoans(chosen) : Promise.resolve({ loans: [] }),
+      here?.kind === 'vo' ? fed.seals(chosen) : Promise.resolve(null),
+    ]).then(
+      ([b, c, s]) => { if (alive) { setBoard(b); setLoans(c.loans); setInbox(s); setError(null); setLoading(false) } },
+      (e) => { if (alive) { setError(shown(e)); setLoading(false) } },
+    )
     return () => { alive = false }
   }, [chosen, here?.kind, version])
 
   const tell = (line: Line) => { speaker.cancel(); void speaker.speak(line) }
 
   return (
-    <PhoneFrame title={here?.name ?? 'Gram sangathan'} who={me.name} online={board ? true : null} speaker={speaker}
-      help={say('me_help_federation')} onBack={onBack} onMic={() => askSakhi(true)}>
+    <PhoneFrame
+      title={here?.name ?? 'Gram sangathan'}
+      who={me.name}
+      online={board ? true : null}
+      speaker={speaker}
+      help={say('me_help_federation')}
+      onBack={onBack}
+      onMic={() => askSakhi(true)}
+    >
       {places.length > 1 && (
         <div className="flex flex-wrap gap-2">
           {places.map((f) => (
-            <button key={f.group_id} type="button" onClick={() => setChosen(f.group_id)}
-              className={`min-h-12 rounded-full px-4 ring-1 ${f.group_id === chosen ? 'bg-emerald-800 text-white' : 'bg-white ring-stone-300'}`}>
+            <button
+              key={f.group_id}
+              type="button"
+              aria-pressed={f.group_id === chosen}
+              onClick={() => { setChosen(f.group_id); setLoading(true) }}
+              className={`min-h-12 rounded-full border px-4 text-[0.9375rem] font-semibold transition ${
+                f.group_id === chosen
+                  ? 'border-primary bg-primary text-surface'
+                  : 'border-line bg-surface text-ink hover:bg-sage/40'
+              }`}
+            >
               {f.name}
             </button>
           ))}
         </div>
       )}
+
+      {loading && <LoadingState label="Gram sangathan ka haal load ho raha hai…" />}
+      {!loading && error && !board && (
+        <ErrorState message={error} onRetry={() => { setError(null); setLoading(true); reload() }} />
+      )}
+
+      {!loading && places.length === 0 && (
+        <EmptyState icon={Network} title="Koi sangathan juda nahi" message="Aap abhi kisi VO ya CLF se judi nahi hain." />
+      )}
+
       {board && (
-        <button type="button" onClick={() => tell(board.line)} className="grid grid-cols-2 gap-3 text-left">
-          <span className="rounded-2xl bg-emerald-900 p-4 text-white">
-            <span className="block text-emerald-100">{board.kind === 'clf' ? 'Gram sangathan' : 'Samooh'}</span>
-            <span className="block text-4xl font-bold tabular-nums">{board.totals.groups}</span>
+        <button
+          type="button"
+          aria-label={board.line.speak}
+          onClick={() => tell(board.line)}
+          className="grid grid-cols-2 gap-3 text-left"
+        >
+          <span className="rounded-[1.125rem] bg-primary p-4 text-surface shadow-[var(--shadow-card)]">
+            <span className="flex items-center justify-between text-[0.875rem] text-sage">
+              <span>{board.kind === 'clf' ? 'Gram sangathan' : 'Samooh'}</span>
+              <Volume2 className="size-4" aria-hidden />
+            </span>
+            <span className="mt-1 block text-[2rem] font-bold tabular-nums">{board.totals.groups}</span>
           </span>
-          <span className="rounded-2xl bg-white p-4 ring-1 ring-stone-200">
-            <span className="block text-stone-500">Kul bachat</span>
-            <span className="block text-2xl font-bold tabular-nums">{rupees(board.totals.savings)}</span>
+          <span className="rounded-[1.125rem] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+            <span className="block text-[0.875rem] text-ink-soft">Kul bachat</span>
+            <span className="mt-1 block text-[1.5rem] font-bold tabular-nums text-in">{rupees(board.totals.savings)}</span>
           </span>
-          <span className="rounded-2xl bg-white p-4 ring-1 ring-stone-200">
-            <span className="block text-stone-500">Sadasyon par karz</span>
-            <span className="block text-2xl font-bold tabular-nums">{rupees(board.totals.loans_out)}</span>
+          <span className="rounded-[1.125rem] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+            <span className="block text-[0.875rem] text-ink-soft">Sadasyon par karz</span>
+            <span className="mt-1 block text-[1.5rem] font-bold tabular-nums text-ink">{rupees(board.totals.loans_out)}</span>
           </span>
-          <span className="rounded-2xl bg-white p-4 ring-1 ring-stone-200">
-            <span className="block text-stone-500">Bakaaya</span>
-            <span className="block text-2xl font-bold tabular-nums">{rupees(board.totals.overdue)}</span>
+          <span className="rounded-[1.125rem] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+            <span className="block text-[0.875rem] text-ink-soft">Bakaaya</span>
+            <span className="mt-1 block text-[1.5rem] font-bold tabular-nums text-out">{rupees(board.totals.overdue)}</span>
           </span>
         </button>
       )}
+
       {board && board.alerts.length > 0 && (
-        <Card>
-          <p className="flex items-center gap-2 text-lg font-bold text-amber-800"><AlertTriangle className="size-6" aria-hidden /> Chetaavniyaan</p>
-          <ul className="divide-y divide-stone-100">
+        <Card className="space-y-2 border-turmeric/60 bg-turmeric-soft/50">
+          <p className="flex items-center gap-2 text-[1.0625rem] font-semibold text-ink">
+            <AlertTriangle className="size-5 shrink-0" aria-hidden />
+            Chetaavniyaan
+          </p>
+          <ul className="divide-y divide-line">
             {board.alerts.map((a) => (
               <li key={`${a.group_id}-${a.rule}`}>
-                <button type="button" onClick={() => tell(a.line)} className="min-h-12 w-full py-2 text-left">{a.line.show}</button>
+                <button
+                  type="button"
+                  aria-label={a.line.speak}
+                  onClick={() => tell(a.line)}
+                  className="flex min-h-12 w-full items-center justify-between gap-2 py-2.5 text-left text-[1rem] text-ink"
+                >
+                  <span>{a.line.show}</span>
+                  <Volume2 className="size-4 shrink-0 text-primary" aria-hidden />
+                </button>
               </li>
             ))}
           </ul>
         </Card>
       )}
+
       {board?.groups.map((g) => (
-        <Card key={g.group_id}>
-          <p className="flex items-center gap-2 text-lg font-bold"><Network className="size-5 text-emerald-700" aria-hidden /> {g.name}</p>
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-stone-700">
-            <dt>Sadasya</dt><dd className="text-right tabular-nums">{g.members}</dd>
-            <dt>Bachat</dt><dd className="text-right tabular-nums">{rupees(g.savings)}</dd>
-            <dt>Karz baaki</dt><dd className="text-right tabular-nums">{rupees(g.loans_out)}</dd>
-            <dt>Der se chukaane wale</dt><dd className="text-right tabular-nums">{g.late_borrowers}</dd>
-            <dt>Pichhli baithak</dt><dd className="text-right">{g.days_since_meeting === null || g.days_since_meeting === undefined ? (g.last_meeting_on ?? '—') : `${g.days_since_meeting} din pehle`}</dd>
-            {board.kind === 'vo' && <><dt>Panchasutra</dt><dd className="text-right tabular-nums">{g.panchasutra_ok}/5</dd></>}
-            {g.cif_outstanding > 0 && <><dt>CIF baaki</dt><dd className="text-right tabular-nums">{rupees(g.cif_outstanding)}</dd></>}
+        <Card key={g.group_id} className="space-y-3">
+          <p className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink">
+            <Network className="size-5 text-primary" aria-hidden />
+            {g.name}
+          </p>
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[0.9375rem]">
+            <dt className="text-ink-soft">Sadasya</dt><dd className="text-right font-semibold tabular-nums text-ink">{g.members}</dd>
+            <dt className="text-ink-soft">Bachat</dt><dd className="text-right font-semibold tabular-nums text-in">{rupees(g.savings)}</dd>
+            <dt className="text-ink-soft">Karz baaki</dt><dd className="text-right font-semibold tabular-nums text-ink">{rupees(g.loans_out)}</dd>
+            <dt className="text-ink-soft">Der se chukaane wale</dt><dd className="text-right font-semibold tabular-nums text-out">{g.late_borrowers}</dd>
+            <dt className="text-ink-soft">Pichhli baithak</dt>
+            <dd className="text-right font-semibold text-ink">
+              {g.days_since_meeting === null || g.days_since_meeting === undefined ? (g.last_meeting_on ?? '—') : `${g.days_since_meeting} din pehle`}
+            </dd>
+            {board.kind === 'vo' && (
+              <>
+                <dt className="text-ink-soft">Panchasutra</dt>
+                <dd className="text-right font-semibold tabular-nums text-ink">{g.panchasutra_ok}/5</dd>
+              </>
+            )}
+            {g.cif_outstanding > 0 && (
+              <>
+                <dt className="text-ink-soft">CIF baaki</dt>
+                <dd className="text-right font-semibold tabular-nums text-ink">{rupees(g.cif_outstanding)}</dd>
+              </>
+            )}
           </dl>
         </Card>
       ))}
+
       {here?.kind === 'vo' && (
-        <>
-          <h2 className="pt-2 text-xl font-bold">Samudayik nivesh kosh (CIF)</h2>
-          {loans.length === 0 && <p className="text-stone-600">Abhi koi maang nahin.</p>}
-          {loans.map((l) => <CifRow key={l.cif_id} loan={l} speaker={speaker} listener={listener} onChanged={reload} onSign={onSign} />)}
-        </>
+        <section className="space-y-3">
+          <h2 className="pt-1 text-[1.25rem] font-semibold text-ink">Samudayik nivesh kosh (CIF)</h2>
+          {loans.length === 0 && (
+            <Card className="text-[0.9375rem] text-ink-soft">Abhi koi maang nahin.</Card>
+          )}
+          {loans.map((l) => (
+            <CifRow key={l.cif_id} loan={l} speaker={speaker} listener={listener} onChanged={reload} onSign={onSign} />
+          ))}
+        </section>
       )}
+
       {inbox && inbox.groups.length > 0 && (
-        <>
-          <h2 className="pt-2 text-xl font-bold">Muhar (seal)</h2>
+        <section className="space-y-2.5">
+          <h2 className="pt-1 text-[1.25rem] font-semibold text-ink">Muhar (seal)</h2>
           {inbox.groups.map((g) => (
-            <button key={g.group_id} type="button" onClick={() => tell(g.line)}
-              className="flex min-h-14 items-center gap-3 rounded-2xl bg-white px-4 text-left shadow-sm ring-1 ring-stone-200">
-              {g.books_ok ? <BadgeCheck className="size-6 text-emerald-700" aria-hidden /> : <ShieldAlert className="size-6 text-red-700" aria-hidden />}
-              <span className="flex-1">{g.name}</span>
-              <span className="tabular-nums text-stone-600">{g.seals.length} muhar</span>
+            <button
+              key={g.group_id}
+              type="button"
+              aria-label={g.line.speak}
+              onClick={() => tell(g.line)}
+              className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-left shadow-[var(--shadow-card)] transition hover:border-primary/40"
+            >
+              {g.books_ok ? (
+                <BadgeCheck className="size-6 shrink-0 text-in" aria-hidden />
+              ) : (
+                <ShieldAlert className="size-6 shrink-0 text-out" aria-hidden />
+              )}
+              <span className="min-w-0 flex-1 font-semibold text-ink">{g.name}</span>
+              <Badge tone={g.books_ok ? 'green' : 'rose'}>
+                {g.books_ok ? `${g.seals.length} muhar · theek` : 'Jaanch karein'}
+              </Badge>
             </button>
           ))}
-        </>
+        </section>
       )}
-      <ErrorNote>{error}</ErrorNote>
+
+      <FutureAction id="vo_escalate" variant="row" />
+      {board && <ErrorNote>{error}</ErrorNote>}
     </PhoneFrame>
   )
 }

@@ -186,6 +186,12 @@ export type IncomeEntry = S['DiaryEntryOut']
 export type EntryDraft = S['EntryDraftOut']
 export type EntryAnswer = S['EntryAnswerOut']
 export type Activity = S['ActivityOut']
+export type PlanDraft = S['PlanDraftOut']
+export type Plan = S['PlanOut']
+export type PlanAnswer = S['PlanAnswerOut']
+export type MessagePreferences = S['PreferencesOut']
+export type MessagePreferencesAnswer = S['PreferencesAnswerOut']
+export type MessageChannel = 'whatsapp' | 'voice_note' | 'none'
 export type SakhiOut = S['SakhiOut']
 
 // Federation: a VO's or CLF's view of its groups, and the community investment fund

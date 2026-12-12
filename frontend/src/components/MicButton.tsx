@@ -1,46 +1,95 @@
-import { LoaderCircle, Mic, MicOff, Volume2 } from 'lucide-react'
+// Task-level microphone button (Turn, Cash Count, Notes read-back) styled to section 6 voice states:
+// idle/waiting (teal), listening (turmeric pulsing ring + waveform), thinking (spinner),
+// speaking (speaker icon, mic disabled), disabled/no-mic (clear message).
+import { CircleStop, LoaderCircle, Mic, MicOff, Volume2 } from 'lucide-react'
 import type { Status } from '../flow/states'
+import { Waveform } from './Waveform'
 
 const LABEL: Record<Status, string> = {
   speaking: 'App bol rahi hai… mic band',
   listening: 'Sun rahi hoon… boliye',
   thinking: 'Samajh rahi hoon…',
-  waiting: 'Bolne ke liye mic dabaiye',
+  waiting: 'Boliye: mic dabakar rakam bataiye',
   finished: '',
 }
 
 /** Shows whether the app is speaking or listening (never both). Tap to listen again. */
-export function MicButton({ status, onClick, disabled }: { status: Status; onClick: () => void; disabled?: boolean }) {
+export function MicButton({ status, onClick, disabled, prompt, onStop }: {
+  status: Status
+  onClick: () => void
+  disabled?: boolean
+  prompt?: string
+  onStop?: () => void
+}) {
   const listening = status === 'listening'
   const speaking = status === 'speaking'
   const thinking = status === 'thinking'
   const Icon = disabled ? MicOff : speaking ? Volume2 : thinking ? LoaderCircle : Mic
+
+  const ariaLabel = listening
+    ? 'Sun rahi hai, boliye'
+    : thinking
+      ? 'Samajh rahi hoon'
+      : speaking
+        ? 'App bol rahi hai'
+        : disabled
+          ? 'Mic band hai'
+          : prompt ?? LABEL[status] ?? 'Mic'
+
   return (
-    <div className="flex flex-col items-center gap-3">
+    <div className="flex flex-col items-center gap-3.5 py-2">
       <div className="relative flex size-36 items-center justify-center">
-        {(listening || speaking) && (
+        {listening && (
           <>
-            <span className={`absolute inset-4 rounded-full animate-ring ${listening ? 'bg-rose-400' : 'bg-sky-400'}`} />
-            <span className={`absolute inset-4 rounded-full animate-ring [animation-delay:0.8s] ${listening ? 'bg-rose-400' : 'bg-sky-400'}`} />
+            <span aria-hidden className="absolute inset-2 rounded-full bg-turmeric/45 animate-ring" />
+            <span aria-hidden className="absolute inset-2 rounded-full bg-turmeric/25 animate-ring [animation-delay:0.75s]" />
           </>
+        )}
+        {speaking && (
+          <span aria-hidden className="absolute inset-3 rounded-full bg-sage animate-ring" />
         )}
         <button
           type="button"
-          aria-label={LABEL[status] || 'Mic'}
+          aria-label={ariaLabel}
           onClick={onClick}
           disabled={disabled || speaking || thinking || listening}
-          className={`relative flex size-28 items-center justify-center rounded-full text-white shadow-xl transition
-            ${listening ? 'scale-105 bg-gradient-to-br from-rose-500 to-rose-700 shadow-rose-900/30'
-              : speaking ? 'bg-gradient-to-br from-sky-500 to-indigo-600 shadow-sky-900/30'
-              : thinking ? 'bg-gradient-to-br from-stone-400 to-stone-500'
-              : disabled ? 'bg-stone-300'
-              : 'bg-gradient-to-br from-emerald-500 to-emerald-800 shadow-emerald-900/30 hover:scale-105'}
+          className={`relative flex size-28 items-center justify-center rounded-full shadow-[var(--shadow-mic)] transition duration-150 ease-out
+            ${listening
+              ? 'scale-105 bg-primary text-surface ring-4 ring-turmeric'
+              : speaking
+                ? 'bg-primary-deep text-surface ring-4 ring-sage'
+                : thinking
+                  ? 'bg-primary-deep text-surface'
+                  : disabled
+                    ? 'bg-sage text-ink-soft shadow-none'
+                    : 'bg-primary text-surface hover:bg-primary-deep hover:scale-[1.03]'
+            }
             disabled:cursor-default`}
         >
           <Icon className={`size-12 ${thinking ? 'animate-spin' : ''}`} aria-hidden />
         </button>
       </div>
-      <p className="text-lg font-medium text-stone-600">{disabled && status === 'waiting' ? 'Mic band hai: neeche ke button use kijiye' : LABEL[status]}</p>
+
+      {listening && <Waveform active size="lg" tone="primary" />}
+
+      <p className="max-w-sm text-center text-[1.0625rem] font-semibold text-ink">
+        {disabled && status === 'waiting'
+          ? 'Mic ki ijaazat nahi mili: neeche keypad ya button use kijiye'
+          : status === 'waiting' && prompt
+            ? prompt
+            : LABEL[status]}
+      </p>
+
+      {listening && onStop && (
+        <button
+          type="button"
+          onClick={onStop}
+          className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-out px-5 py-2.5 text-[1rem] font-semibold text-surface shadow-[var(--shadow-card)] hover:brightness-95"
+        >
+          <CircleStop className="size-5" aria-hidden />
+          <span>Rokiye</span>
+        </button>
+      )}
     </div>
   )
 }

@@ -1,43 +1,144 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Noto Sans Devanagari", "Kohinoor Devanagari", sans-serif;
-  --animate-fade-up: fade-up 0.35s ease-out both;
-  --animate-pop: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  --animate-ring: ring 1.6s ease-out infinite;
+/* Self-hosted Noto Sans & Noto Sans Devanagari (SIL OFL 1.1 in /fonts/OFL.txt).
+ * No external font requests: works completely offline. */
+@font-face {
+  font-family: "Noto Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/noto-sans-latin-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Noto Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/noto-sans-latin-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Noto Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/noto-sans-latin-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/noto-sans-devanagari-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/noto-sans-devanagari-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/noto-sans-devanagari-700.woff2") format("woff2");
+}
 
-  @keyframes fade-up {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
+@theme {
+  /* Palette (contrast-verified, section 3.1) */
+  --color-primary: #176B63;
+  --color-primary-deep: #124F4A;
+  --color-ivory: #F7F8F4;
+  --color-surface: #FFFFFF;
+  --color-sage: #DCEBE5;
+  --color-turmeric: #E9A23B;
+  --color-turmeric-soft: #FDF3E1;
+  --color-ink: #1E302C;
+  --color-ink-soft: #5F6B66;
+  --color-line: #E4E9E5;
+  --color-in: #2E7D5B;
+  --color-in-soft: #E8F4EE;
+  --color-out: #B84A4A;
+  --color-out-soft: #FAEBEB;
+
+  /* Typography */
+  --font-sans: "Noto Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Elevation & shape */
+  --shadow-card: 0 2px 10px -2px rgba(30, 48, 44, 0.06), 0 1px 2px rgba(30, 48, 44, 0.04);
+  --shadow-mic: 0 10px 24px -4px rgba(23, 107, 99, 0.36), 0 3px 8px rgba(18, 79, 74, 0.22);
+  --radius-card: 1.125rem;
+  --radius-input: 0.875rem;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes ring {
+  from { transform: scale(1); opacity: 0.5; }
+  to { transform: scale(1.65); opacity: 0; }
+}
+
+@keyframes wave-bar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-fade-up {
+    animation: fade-up 200ms ease-out both;
   }
-  @keyframes pop {
-    from { opacity: 0; transform: scale(0.9); }
-    to { opacity: 1; transform: scale(1); }
+  .animate-pop {
+    animation: pop 220ms ease-out both;
   }
-  @keyframes ring {
-    from { transform: scale(1); opacity: 0.55; }
-    to { transform: scale(1.9); opacity: 0; }
+  .animate-ring {
+    animation: ring 1.5s ease-out infinite;
+  }
+  .animate-wave-bar {
+    animation: wave-bar 900ms ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
 html {
-  background: #fbf7ef;
+  background-color: var(--color-ivory);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
 }
 
 body {
   min-height: 100vh;
-  color: #1c1917;
-  background:
-    radial-gradient(1200px 500px at 10% -10%, rgba(16, 185, 129, 0.10), transparent 60%),
-    radial-gradient(900px 500px at 110% 0%, rgba(245, 158, 11, 0.12), transparent 55%),
-    #fbf7ef;
+  background-color: var(--color-ivory);
+  color: var(--color-ink);
+  font-size: 1rem;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-[lang="hi"] {
-  font-family: "Noto Sans Devanagari", "Kohinoor Devanagari", "Mangal", var(--font-sans);
+[lang="hi"],
+[lang="mr"] {
+  font-family: "Noto Sans Devanagari", "Noto Sans", "Kohinoor Devanagari", "Mangal", sans-serif;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+/* Visible accessible focus ring everywhere */
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }

@@ -1,9 +1,12 @@
-// Her loans (section 11.2): what is left, the next instalment, and how late if late; the whole
-// card is spoken when she taps it, only to her. "Loan maangiye" asks the group for a new one.
-import { HandCoins } from 'lucide-react'
+// Her loans (section 5 & section 11.2): what is left, next instalment, schedule, overdue badge,
+// Loan maangiye request flow, and honest FutureAction for UPI payment.
+import { CalendarClock, ChevronDown, ChevronUp, HandCoins, Volume2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { FutureAction } from '../../components/FutureAction'
 import { PhoneFrame } from '../../components/PhoneFrame'
-import { Badge, Button, ErrorNote, rupees } from '../../components/ui'
+import { EmptyState, ErrorState, LoadingState } from '../../components/States'
+import { SyncBadge } from '../../components/SyncBadge'
+import { Badge, Button, Card, ErrorNote, rupees } from '../../components/ui'
 import { joined, loanLines, nextInstalment, openingLoan } from '../../flow/myBooks'
 import * as mine from '../../store/me'
 import type { Me } from '../../store/types'
@@ -16,75 +19,171 @@ export function Loan({ me, speaker, listener, ask, onBack }: {
   me: Me
   speaker: Speaker
   listener: Listener | null
-  ask: { amount: number | null } | null     // from her voice home: open the request, amount filled
+  ask: { amount: number | null } | null
   onBack: () => void
 }) {
   const [asking, setAsking] = useState(ask !== null)
   const [loans, setLoans] = useState<mine.MyLoan[] | null>(null)
   const [stale, setStale] = useState(false)
+  const [loading, setLoading] = useState(Boolean(me.member_id))
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [khataLoan, setKhataLoan] = useState<number | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let alive = true
     if (me.member_id) {
-      mine.loans(me.member_id).then((k) => { if (alive) { setLoans(k.value); setStale(k.stale) } },
-        (err) => { if (alive) setError(shown(err)) })
+      mine.loans(me.member_id).then(
+        (k) => { if (alive) { setLoans(k.value); setStale(k.stale); setLoading(false) } },
+        (err) => { if (alive) { setError(shown(err)); setLoading(false) } },
+      )
       mine.khata(me.member_id).then((k) => { if (alive) setKhataLoan(k.value.loan) }, () => null)
     }
     return () => { alive = false }
-  }, [me.member_id])
+  }, [me.member_id, reloadKey])
 
   const active = (loans ?? []).filter((l) => l.loan.status === 'active')
   const opening = loans && khataLoan !== null ? openingLoan(khataLoan, loans.map((l) => l.loan)) : null
 
   return (
-    <PhoneFrame title="Mera loan" who={me.name} online={loans ? !stale : null} speaker={speaker} help={say('me_help_loan')} onBack={onBack}>
-      {stale && <p className="rounded-2xl bg-amber-50 p-3 text-amber-900">{say('me_offline').show}</p>}
-      {asking
-        ? <LoanAsk me={me} speaker={speaker} listener={listener} amount={ask?.amount ?? null} onClose={() => setAsking(false)} />
-        : <Button icon={HandCoins} onClick={() => setAsking(true)}>Loan maangiye</Button>}
+    <PhoneFrame
+      title="Mera loan"
+      who={me.name}
+      online={loans ? !stale : null}
+      speaker={speaker}
+      help={say('me_help_loan')}
+      onBack={onBack}
+    >
+      {stale && (
+        <div role="status" className="flex flex-wrap items-center gap-2 rounded-2xl border border-turmeric/50 bg-turmeric-soft px-4 py-3 text-[0.9375rem] text-ink">
+          <SyncBadge state="stale" />
+          <span>{say('me_offline').show}</span>
+        </div>
+      )}
+
+      {asking ? (
+        <LoanAsk me={me} speaker={speaker} listener={listener} amount={ask?.amount ?? null} onClose={() => setAsking(false)} />
+      ) : (
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <Button icon={HandCoins} className="w-full" onClick={() => setAsking(true)}>Loan maangiye</Button>
+          <FutureAction id="upi_pay" variant="tile" className="w-full" />
+        </div>
+      )}
+
+      {loading && <LoadingState label="Loan ki jaankaari load ho rahi hai…" />}
+      {!loading && error && !loans && (
+        <ErrorState
+          message={error}
+          onRetry={() => { setError(null); setLoading(true); setReloadKey((k) => k + 1) }}
+        />
+      )}
+
       {opening && (
-        <button type="button" onClick={() => { speaker.cancel(); void speaker.speak(opening.line) }}
-          className="space-y-1 rounded-2xl bg-white p-4 text-left shadow-sm ring-1 ring-stone-200">
-          <p className="text-stone-500">Purane hisaab ka loan</p>
-          <p className="text-4xl font-bold tabular-nums text-stone-900">{rupees(opening.amount)} <span className="text-lg font-normal text-stone-500">baaki</span></p>
-          <p className="text-base text-stone-600">Iski kishtein abhi app mein nahi hain.</p>
+        <button
+          type="button"
+          aria-label={opening.line.speak}
+          onClick={() => { speaker.cancel(); void speaker.speak(opening.line) }}
+          className="space-y-1.5 rounded-[1.125rem] border border-line bg-surface p-5 text-left shadow-[var(--shadow-card)] transition hover:border-primary/40"
+        >
+          <p className="flex items-center justify-between text-[0.9375rem] font-medium text-ink-soft">
+            <span>Purane hisaab ka loan</span>
+            <Volume2 className="size-5 text-primary" aria-hidden />
+          </p>
+          <p className="text-[2rem] font-bold tabular-nums text-ink">
+            {rupees(opening.amount)} <span className="text-[1rem] font-normal text-ink-soft">baaki</span>
+          </p>
+          <p className="text-[0.9375rem] text-ink-soft">Iski kishtein abhi app mein nahi hain.</p>
         </button>
       )}
-      {loans && active.length === 0 && !opening && <p className="rounded-2xl bg-white p-4 ring-1 ring-stone-200">Abhi koi loan nahi chal raha.</p>}
+
+      {!loading && loans && active.length === 0 && !opening && (
+        <EmptyState
+          icon={HandCoins}
+          title="Abhi koi loan nahi chal raha"
+          message={say('sakhi_no_loan').show}
+          line={say('sakhi_no_loan')}
+          speaker={speaker}
+        />
+      )}
+
       {active.map(({ loan }) => {
         const next = nextInstalment(loan)
+        const spoken = joined(loanLines(loan))
+        const expanded = open === loan.id
         return (
-          <section key={loan.id} className="space-y-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-stone-200">
-            <button type="button" className="w-full space-y-1 text-left" onClick={() => { speaker.cancel(); void speaker.speak(joined(loanLines(loan))) }}>
-              <p className="text-stone-500">Loan {rupees(loan.amount)} · {dateLine(loan.disbursed_on).show}</p>
-              <p className="text-4xl font-bold tabular-nums text-stone-900">{rupees(loan.outstanding)} <span className="text-lg font-normal text-stone-500">baaki</span></p>
-              {next && <p className="text-xl">Agli kisht <b>{dateLine(next.dueOn).show}</b> ko, <b className="tabular-nums">{rupees(next.amount)}</b></p>}
-              {loan.overdue.days_late > 0 && <Badge tone="rose">{loan.overdue.days_late} din der · {rupees(loan.overdue.amount)} bakaaya</Badge>}
+          <Card key={loan.id} className="space-y-4">
+            <button
+              type="button"
+              aria-label={spoken.speak}
+              className="w-full space-y-2 text-left"
+              onClick={() => { speaker.cancel(); void speaker.speak(spoken) }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[0.9375rem] text-ink-soft">
+                  Loan {rupees(loan.amount)} · {dateLine(loan.disbursed_on).show}
+                </p>
+                <Volume2 className="size-5 shrink-0 text-primary" aria-hidden />
+              </div>
+              <p className="text-[2rem] font-bold leading-tight tabular-nums text-ink">
+                {rupees(loan.outstanding)}{' '}
+                <span className="text-[1rem] font-normal text-ink-soft">baaki</span>
+              </p>
+              {next && (
+                <div className="flex items-center gap-2 rounded-2xl bg-sage/55 px-3.5 py-2.5 text-[1rem] text-ink">
+                  <CalendarClock className="size-5 shrink-0 text-primary" aria-hidden />
+                  <span>
+                    Agli kisht <b>{dateLine(next.dueOn).show}</b> ko,{' '}
+                    <b className="tabular-nums">{rupees(next.amount)}</b>
+                  </span>
+                </div>
+              )}
+              {loan.overdue.days_late > 0 && (
+                <Badge tone="rose">
+                  {loan.overdue.days_late} din der · {rupees(loan.overdue.amount)} bakaaya
+                </Badge>
+              )}
             </button>
-            <button type="button" className="min-h-12 text-base font-medium text-emerald-800 underline-offset-2 hover:underline"
-              onClick={() => setOpen(open === loan.id ? null : loan.id)}>{open === loan.id ? 'Kishtein band karein' : 'Saari kishtein dekhiye'}</button>
-            {open === loan.id && (
-              <table className="w-full text-base tabular-nums">
-                <thead><tr className="text-left text-stone-500"><th>#</th><th>Tareekh</th><th className="text-right">Kisht</th><th className="text-right">Diya</th></tr></thead>
-                <tbody>
-                  {loan.current.map((i) => (
-                    <tr key={i.number} className="border-t border-stone-100">
-                      <td className="py-1.5">{i.number}</td>
-                      <td>{dateLine(i.due_on).show}</td>
-                      <td className="text-right">{rupees(i.principal + i.interest)}</td>
-                      <td className="text-right">{rupees(i.paid_principal + i.paid_interest)}</td>
+
+            <button
+              type="button"
+              onClick={() => setOpen(expanded ? null : loan.id)}
+              aria-expanded={expanded}
+              className="flex min-h-12 w-full items-center justify-between rounded-xl border border-line bg-ivory px-3.5 text-[0.9375rem] font-semibold text-primary hover:bg-sage/40"
+            >
+              <span>{expanded ? 'Kishtein band karein' : 'Saari kishtein dekhiye'}</span>
+              {expanded ? <ChevronUp className="size-5" aria-hidden /> : <ChevronDown className="size-5" aria-hidden />}
+            </button>
+
+            {expanded && (
+              <div className="overflow-x-auto rounded-2xl border border-line">
+                <table className="w-full text-[0.9375rem] tabular-nums">
+                  <thead className="bg-ivory text-left text-[0.875rem] text-ink-soft">
+                    <tr>
+                      <th className="px-3 py-2.5">#</th>
+                      <th className="px-3 py-2.5">Tareekh</th>
+                      <th className="px-3 py-2.5 text-right">Kisht</th>
+                      <th className="px-3 py-2.5 text-right">Diya</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {loan.current.map((i) => (
+                      <tr key={i.number}>
+                        <td className="px-3 py-2.5 text-ink-soft">{i.number}</td>
+                        <td className="px-3 py-2.5 text-ink">{dateLine(i.due_on).show}</td>
+                        <td className="px-3 py-2.5 text-right font-semibold text-ink">{rupees(i.principal + i.interest)}</td>
+                        <td className="px-3 py-2.5 text-right font-semibold text-in">{rupees(i.paid_principal + i.paid_interest)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
-          </section>
+          </Card>
         )
       })}
-      <ErrorNote>{error}</ErrorNote>
+
+      {loans && <ErrorNote>{error}</ErrorNote>}
     </PhoneFrame>
   )
 }

@@ -164,10 +164,10 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
     return () => { alive = false }
   }, [screen])
 
-  // The Sakhi button: its mic waits while a turn, the cash count or the notes read-back is listening.
+  // The Sakhi button: its mic waits only while recording or a task-mic screen (turn, cash count, notes) is active.
   useEffect(() => {
     setAssistant({
-      micBusy: rec.state !== 'off' || closing.active || !['home', 'members', 'ledger', 'settings', 'grid', 'attendance'].includes(screen),
+      micBusy: rec.state !== 'off' || closing.active || ['turn', 'summary', 'notes'].includes(screen),
       meetingId: meeting?.id ?? meetings[0]?.id ?? null,
       listener,
       speaker,
@@ -424,8 +424,11 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
 
   if (screen === 'loading') {
     return (
-      <div className="flex min-h-screen items-center justify-center text-emerald-700">
-        <LoaderCircle className="size-10 animate-spin" aria-label="Loading" />
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-ivory text-primary">
+        <span aria-hidden className="flex size-16 items-center justify-center rounded-2xl bg-primary text-[1.75rem] font-bold text-surface shadow-[var(--shadow-card)]">
+          ले
+        </span>
+        <LoaderCircle className="size-8 animate-spin" aria-label="Load ho raha hai" />
       </div>
     )
   }
@@ -439,7 +442,7 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
     )
   }
   if (screen === 'members') {
-    return <Members group={group} onAdd={addMember} onRemove={removeMember} onNav={nav}
+    return <Members group={group} speaker={speaker} listener={listener} onAdd={addMember} onRemove={removeMember} onNav={nav}
       onOfficeBearers={() => setScreen('officeBearers')} />
   }
   if (screen === 'officeBearers') {

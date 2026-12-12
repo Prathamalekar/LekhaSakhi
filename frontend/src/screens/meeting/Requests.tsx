@@ -1,11 +1,10 @@
-// Requests (docs/ANDROID_APP.md section 11.1): a member asks for a loan or a withdrawal. Her
-// request is read back until she says "haan"; for a loan the rules' checks are each said aloud,
-// the group raises hands, and an approved loan goes to the office bearers to sign. Nothing here
-// moves money: a disbursement or a withdrawal is a proposal.
-import { ArrowLeft, Check, CircleHelp, HandCoins, Send, ThumbsDown, ThumbsUp, Volume2, X } from 'lucide-react'
+// Requests (docs/ANDROID_APP.md section 11.1): loan and withdrawal requests read back until
+// her "haan", rules appraisal spoken, hands counted, approved loan sent to office bearers to sign.
+import { Check, CircleHelp, HandCoins, Send, ThumbsDown, ThumbsUp, Volume2, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { AppShell, PageTitle } from '../../components/AppShell'
-import { Badge, Button, Card, ErrorNote, Field, inputClass, rupees } from '../../components/ui'
+import { EmptyState } from '../../components/States'
+import { Badge, Button, Card, ErrorNote, Field, inputClass, rupees, type BadgeTone } from '../../components/ui'
 import * as loans from '../../store/loans'
 import * as meetingStore from '../../store/meeting'
 import type { Appraisal, Id, LoanRequest, Member } from '../../store/types'
@@ -13,10 +12,16 @@ import { shown } from '../../store/types'
 import { readBackRequest, type Line } from '../../voice/readback'
 import type { Speaker } from '../../voice/types'
 
-const STATUS: Record<string, [string, 'stone' | 'green' | 'amber' | 'sky' | 'rose']> = {
-  draft: ['haan baaki', 'amber'], requested: ['nayi', 'sky'], appraised: ['jaanch hui', 'sky'],
-  approved: ['manzoor', 'green'], declined: ['naamanzoor', 'rose'], proposed: ['dastakhat baaki', 'amber'],
-  disbursed: ['diya gaya', 'green'], cancelled: ['radd', 'stone'], lapsed: ['samay khatm', 'stone'],
+const STATUS: Record<string, [string, BadgeTone]> = {
+  draft: ['haan baaki', 'amber'],
+  requested: ['nayi', 'primary'],
+  appraised: ['jaanch hui', 'primary'],
+  approved: ['manzoor', 'green'],
+  declined: ['naamanzoor', 'rose'],
+  proposed: ['dastakhat baaki', 'amber'],
+  disbursed: ['diya gaya', 'green'],
+  cancelled: ['radd', 'stone'],
+  lapsed: ['samay khatm', 'stone'],
 }
 const OPEN = new Set(['draft', 'requested', 'appraised', 'approved'])
 
@@ -32,7 +37,7 @@ export function Requests({ groupName, meetingId, members, speaker, onBack, onPro
   members: Member[]
   speaker: Speaker
   onBack: () => void
-  onProposed: () => void            // a proposal was made: reload the waiting list
+  onProposed: () => void
 }) {
   const [list, setList] = useState<LoanRequest[]>([])
   const [draft, setDraft] = useState<Draft>(EMPTY)
@@ -52,8 +57,10 @@ export function Requests({ groupName, meetingId, members, speaker, onBack, onPro
   }, [])
   useEffect(() => {
     let alive = true
-    loans.requests().then((rows) => { if (alive) setList(rows.filter((r) => OPEN.has(r.status))) },
-      (err) => { if (alive) setError(shown(err)) })
+    loans.requests().then(
+      (rows) => { if (alive) setList(rows.filter((r) => OPEN.has(r.status))) },
+      (err) => { if (alive) setError(shown(err)) },
+    )
     return () => { alive = false }
   }, [])
 
@@ -65,13 +72,18 @@ export function Requests({ groupName, meetingId, members, speaker, onBack, onPro
 
   const ready = draft.member && whole(draft.amount) && (draft.kind === 'withdrawal' || (whole(draft.months) && draft.purpose.trim()))
 
-  /** Step 1: read her request back. A loan is saved as a draft first; a withdrawal is read on the phone. */
   const readBack = () => run(async () => {
     const m = nameOf(draft.member)
     if (!m) return
     if (draft.kind === 'loan') {
-      const out = await loans.newRequest({ member_id: m.id, amount: Number(draft.amount), purpose: draft.purpose.trim(),
-        period_months: Number(draft.months), category: 'income', utterance: '' })
+      const out = await loans.newRequest({
+        member_id: m.id,
+        amount: Number(draft.amount),
+        purpose: draft.purpose.trim(),
+        period_months: Number(draft.months),
+        category: 'income',
+        utterance: '',
+      })
       setAsking({ line: out.line, requestId: out.request.id })
       speak(out.line)
     } else {
@@ -81,7 +93,6 @@ export function Requests({ groupName, meetingId, members, speaker, onBack, onPro
     }
   })
 
-  /** Step 2: her answer. "haan" sends it on; "nahi" cancels it. */
   const answer = (said: 'haan' | 'nahi') => run(async () => {
     if (!asking) return
     if (asking.requestId) {
@@ -106,8 +117,13 @@ export function Requests({ groupName, meetingId, members, speaker, onBack, onPro
 
   const decide = (decision: 'approved' | 'declined') => run(async () => {
     if (!open) return
-    const out = await loans.decide(open.id, { meeting_id: meetingId, decision, yes: count(hands.yes), no: count(hands.no),
-      abstain: count(hands.abstain) })
+    const out = await loans.decide(open.id, {
+      meeting_id: meetingId,
+      decision,
+      yes: count(hands.yes),
+      no: count(hands.no),
+      abstain: count(hands.abstain),
+    })
     speak(out.line)
     setOpen(out.request)
     await reload()
@@ -123,104 +139,146 @@ export function Requests({ groupName, meetingId, members, speaker, onBack, onPro
   })
 
   return (
-    <AppShell groupName={groupName}>
-      <PageTitle title="Loan aur nikaasi ki arzi" subtitle="Padh kar sunaya jaata hai; samooh faisla karta hai"
-        actions={<Button kind="ghost" icon={ArrowLeft} onClick={() => { speaker.cancel(); onBack() }}>Wapas</Button>} />
-      {note && <Card className="mb-4 bg-emerald-50 ring-emerald-300"><p className="text-lg">{note}</p></Card>}
+    <AppShell groupName={groupName} meetingBar={{ back: { label: 'Wapas', onClick: () => { speaker.cancel(); onBack() } } }}>
+      <PageTitle title="Loan aur nikaasi ki arzi" subtitle="Padh kar sunaya jaata hai; samooh faisla karta hai" />
+      {note && (
+        <Card className="border-in/40 bg-in-soft">
+          <p className="text-[1.0625rem] font-semibold text-in">{note}</p>
+        </Card>
+      )}
       <ErrorNote>{error}</ErrorNote>
-      <div className="grid gap-5 lg:grid-cols-2">
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card className="h-fit space-y-4">
-          <h2 className="flex items-center gap-2 text-xl font-bold"><HandCoins className="size-5 text-emerald-700" aria-hidden /> Nayi arzi</h2>
+          <h2 className="flex items-center gap-2 text-[1.25rem] font-semibold text-ink">
+            <HandCoins className="size-5 text-primary" aria-hidden /> Nayi arzi
+          </h2>
           <Field label="Kaun si didi">
             <select value={draft.member} onChange={(e) => { setDraft({ ...draft, member: e.target.value }); setAsking(null) }} className={inputClass}>
               <option value="">Chuniye</option>
               {members.map((m) => <option key={m.id} value={m.id}>{m.name_roman}</option>)}
             </select>
           </Field>
-          <div className="flex gap-2">
+          <div className="grid grid-cols-2 gap-2.5">
             {(['loan', 'withdrawal'] as const).map((k) => (
               <Button key={k} kind={draft.kind === k ? 'primary' : 'secondary'} onClick={() => { setDraft({ ...draft, kind: k }); setAsking(null) }}>
                 {k === 'loan' ? 'Loan' : 'Bachat se nikaasi'}
               </Button>
             ))}
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Kitne rupaye">
-              <input inputMode="numeric" value={draft.amount} onChange={(e) => { setDraft({ ...draft, amount: e.target.value }); setAsking(null) }}
-                className={`${inputClass} tabular-nums`} placeholder="0" />
+          <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
+            <Field label="Kitne rupaye (₹)">
+              <input
+                inputMode="numeric"
+                value={draft.amount}
+                onChange={(e) => { setDraft({ ...draft, amount: e.target.value }); setAsking(null) }}
+                className={`${inputClass} tabular-nums`}
+                placeholder="0"
+              />
             </Field>
             {draft.kind === 'loan' && (
               <Field label="Kitne mahine mein lautayengi">
-                <input inputMode="numeric" value={draft.months} onChange={(e) => setDraft({ ...draft, months: e.target.value })}
-                  className={`${inputClass} tabular-nums`} />
+                <input
+                  inputMode="numeric"
+                  value={draft.months}
+                  onChange={(e) => setDraft({ ...draft, months: e.target.value })}
+                  className={`${inputClass} tabular-nums`}
+                />
               </Field>
             )}
           </div>
           {draft.kind === 'loan' && (
             <Field label="Kis kaam ke liye">
-              <input value={draft.purpose} onChange={(e) => setDraft({ ...draft, purpose: e.target.value })} className={inputClass}
-                placeholder="Jaise: bakri khareedna" />
+              <input
+                value={draft.purpose}
+                onChange={(e) => setDraft({ ...draft, purpose: e.target.value })}
+                className={inputClass}
+                placeholder="Jaise: bakri khareedna"
+              />
             </Field>
           )}
           {asking ? (
-            <div className="space-y-3 rounded-2xl bg-amber-50 p-4">
-              <p lang="hi" className="text-xl">{asking.line.speak}</p>
-              <div className="flex flex-wrap gap-3">
+            <div className="space-y-3 rounded-2xl border-2 border-turmeric bg-turmeric-soft/60 p-4">
+              <p lang="hi" className="text-[1.125rem] font-semibold text-ink">{asking.line.speak}</p>
+              <div className="flex flex-wrap gap-2.5">
                 <Button icon={Check} disabled={busy} onClick={() => void answer('haan')}>Didi ne kaha haan</Button>
-                <Button kind="secondary" icon={X} disabled={busy} onClick={() => void answer('nahi')}>Nahi</Button>
+                <Button kind="danger" icon={X} disabled={busy} onClick={() => void answer('nahi')}>Nahi</Button>
               </div>
             </div>
           ) : (
-            <Button icon={Volume2} disabled={!ready || busy} onClick={() => void readBack()}>Padh kar sunaiye</Button>
+            <Button icon={Volume2} className="w-full" disabled={!ready || busy} onClick={() => void readBack()}>
+              Padh kar sunaiye
+            </Button>
           )}
         </Card>
 
         <div className="space-y-3">
-          {list.length === 0 && <Card className="text-stone-500">Abhi koi khuli arzi nahi.</Card>}
+          {list.length === 0 && (
+            <EmptyState icon={HandCoins} title="Abhi koi khuli arzi nahi" message="Nayi arzi baayein form se darj karein." />
+          )}
           {list.map((r) => {
-            const [label, tone] = STATUS[r.status] ?? [r.status, 'stone']
+            const [label, tone] = STATUS[r.status] ?? [r.status, 'stone' as const]
             const isOpen = open?.id === r.id
             return (
               <Card key={r.id} className="space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-lg font-semibold">{nameOf(r.member_id)?.name_roman ?? 'Didi'} · {rupees(r.amount)}
-                    <span className="ml-2 font-normal text-stone-500">{r.period_months} mahine · {r.purpose}</span></p>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-[1.125rem] font-semibold text-ink">
+                      {nameOf(r.member_id)?.name_roman ?? 'Didi'} · <span className="tabular-nums">{rupees(r.amount)}</span>
+                    </p>
+                    <p className="text-[0.9375rem] text-ink-soft">{r.period_months} mahine · {r.purpose}</p>
+                  </div>
                   <Badge tone={tone}>{label}</Badge>
                 </div>
                 {(r.status === 'requested' || r.status === 'appraised') && !isOpen && (
-                  <Button kind="secondary" icon={CircleHelp} disabled={busy} onClick={() => void check(r)}>Niyam jaanchiye, phir haath uthaiye</Button>
+                  <Button kind="secondary" icon={CircleHelp} className="w-full" disabled={busy} onClick={() => void check(r)}>
+                    Niyam jaanchiye, phir haath uthaiye
+                  </Button>
                 )}
                 {isOpen && appraisal && (
                   <ul className="space-y-2">
                     {appraisal.checks.map((c) => (
                       <li key={c.key}>
-                        <button type="button" onClick={() => speak({ speak: c.speak, show: c.show })}
-                          className="flex w-full items-center gap-3 rounded-xl bg-stone-50 px-3 py-2 text-left">
-                          <Badge tone={c.ok === false ? 'rose' : c.ok ? 'green' : 'stone'}>{c.ok === false ? 'dhyaan' : c.ok ? 'theek' : 'socho'}</Badge>
-                          <span>{c.show}</span>
+                        <button
+                          type="button"
+                          aria-label={c.speak}
+                          onClick={() => speak({ speak: c.speak, show: c.show })}
+                          className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-line bg-ivory px-3.5 py-2.5 text-left"
+                        >
+                          <Badge tone={c.ok === false ? 'rose' : c.ok ? 'green' : 'stone'}>
+                            {c.ok === false ? 'dhyaan' : c.ok ? 'theek' : 'socho'}
+                          </Badge>
+                          <span className="text-[0.9375rem] text-ink">{c.show}</span>
                         </button>
                       </li>
                     ))}
                   </ul>
                 )}
                 {isOpen && (open.status === 'requested' || open.status === 'appraised') && (
-                  <div className="space-y-3">
-                    <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-3 border-t border-line pt-3">
+                    <div className="grid grid-cols-3 gap-2.5">
                       {(['yes', 'no', 'abstain'] as const).map((k) => (
-                        <Field key={k} label={k === 'yes' ? 'Haan (haath)' : k === 'no' ? 'Nahi' : 'Chup'}>
-                          <input inputMode="numeric" value={hands[k]} onChange={(e) => setHands({ ...hands, [k]: e.target.value })}
-                            className={`${inputClass} tabular-nums`} placeholder="0" />
+                        <Field key={k} label={k === 'yes' ? 'Haan' : k === 'no' ? 'Nahi' : 'Chup'}>
+                          <input
+                            inputMode="numeric"
+                            value={hands[k]}
+                            onChange={(e) => setHands({ ...hands, [k]: e.target.value })}
+                            className={`${inputClass} tabular-nums`}
+                            placeholder="0"
+                          />
                         </Field>
                       ))}
                     </div>
-                    <div className="flex flex-wrap gap-3">
+                    <div className="flex flex-wrap gap-2.5">
                       <Button icon={ThumbsUp} disabled={busy} onClick={() => void decide('approved')}>Samooh ne manzoor kiya</Button>
-                      <Button kind="secondary" icon={ThumbsDown} disabled={busy} onClick={() => void decide('declined')}>Naamanzoor</Button>
+                      <Button kind="danger" icon={ThumbsDown} disabled={busy} onClick={() => void decide('declined')}>Naamanzoor</Button>
                     </div>
                   </div>
                 )}
                 {r.status === 'approved' && (
-                  <Button icon={Send} disabled={busy} onClick={() => void sendOn(r)}>Padadhikariyon ko dastakhat ke liye bhejiye</Button>
+                  <Button icon={Send} className="w-full" disabled={busy} onClick={() => void sendOn(r)}>
+                    Padadhikariyon ko dastakhat ke liye bhejiye
+                  </Button>
                 )}
               </Card>
             )

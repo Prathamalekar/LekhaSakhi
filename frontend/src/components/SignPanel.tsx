@@ -1,26 +1,28 @@
-// One proposal: what is being decided (read aloud first), a ring for each office bearer, and her
-// fingerprint. The phone signs a challenge that carries the proposal's hash; the server checks it.
+// One proposal: read aloud first, three rings with names filling as office bearers sign,
+// and fingerprint confirmation.
 import { Check, CircleHelp, Fingerprint, Lock, Play, RotateCcw, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import * as approvals from '../store/approvals'
-import { ApiError } from '../store/types'
-import type { Line, Proposal } from '../store/types'
 import { KIND_TITLE, phaseOf, rings, ROLE_LABEL, type Ring } from '../flow/approvals'
+import * as approvals from '../store/approvals'
+import type { Line, Proposal } from '../store/types'
+import { ApiError } from '../store/types'
 import { chime } from '../voice/chime'
 import type { Speaker } from '../voice/types'
 import { SpokenLine } from './SpokenLine'
-import { Badge, Button, Card, ErrorNote, inputClass } from './ui'
+import { Badge, Button, Card, ErrorNote, inputClass, type BadgeTone } from './ui'
 
-const PHASE_BADGE = {
-  signing: ['Manzoori chal rahi hai', 'sky'], held: ['Manzoor, ruka hua', 'amber'],
-  done: ['Ho gaya ✓', 'green'], stopped: ['Ruk gaya', 'rose'],
-} as const
+const PHASE_BADGE: Record<'signing' | 'held' | 'done' | 'stopped', [string, BadgeTone]> = {
+  signing: ['Manzoori chal rahi hai', 'primary'],
+  held: ['Manzoor, ruka hua', 'amber'],
+  done: ['Ho gaya ✓', 'green'],
+  stopped: ['Ruk gaya', 'rose'],
+}
 
 const RING_LOOK: Record<Ring['state'], string> = {
-  signed: 'bg-emerald-600 text-white ring-emerald-300',
-  refused: 'bg-rose-600 text-white ring-rose-300',
-  ready: 'bg-white text-emerald-800 ring-emerald-400 animate-pulse',
-  blocked: 'bg-stone-100 text-stone-400 ring-stone-200',
+  signed: 'bg-in text-surface ring-in-soft',
+  refused: 'bg-out text-surface ring-out-soft',
+  ready: 'bg-surface text-primary ring-turmeric animate-pulse',
+  blocked: 'bg-ivory text-ink-soft ring-line',
 }
 
 function message(err: unknown): string {
@@ -34,13 +36,12 @@ export function SignPanel({ proposal, speaker, onChange, speakFirst = true, titl
   onChange: (next: Proposal) => void
   speakFirst?: boolean
   title?: string
-  /** On her own phone: only her ring can be signed; the others only show their state. */
   only?: string
 }) {
   const p = proposal
   const [line, setLine] = useState<Line>(p.read_back)
   const [speaking, setSpeaking] = useState(speakFirst)
-  const [busy, setBusy] = useState<string | null>(null)       // whose fingerprint is being asked for
+  const [busy, setBusy] = useState<string | null>(null)
   const [refusing, setRefusing] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -98,42 +99,76 @@ export function SignPanel({ proposal, speaker, onChange, speakFirst = true, titl
   return (
     <Card className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold text-stone-900">{title ?? KIND_TITLE[p.kind]}</h2>
+        <h2 className="text-[1.25rem] font-semibold text-ink">{title ?? KIND_TITLE[p.kind]}</h2>
         <Badge tone={tone}>{label}</Badge>
       </div>
 
       <SpokenLine line={line} speaking={speaking} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {rings(p).map((r) => ({ ...r, state: only && r.personId !== only && r.state === 'ready' ? 'blocked' as const : r.state })).map((r) => (
-          <div key={r.personId} className="flex flex-col items-center gap-2 rounded-2xl bg-stone-50 p-4 text-center ring-1 ring-stone-200">
-            <span className={`flex size-16 items-center justify-center rounded-full ring-4 ${RING_LOOK[r.state]}`}>
-              {r.state === 'signed' ? <Check className="size-8" aria-hidden />
-                : r.state === 'refused' ? <X className="size-8" aria-hidden />
-                : r.state === 'ready' ? <Fingerprint className="size-8" aria-hidden />
-                : <Lock className="size-7" aria-hidden />}
-            </span>
-            <p className="text-lg font-bold text-stone-900">{r.name}</p>
-            <p className="text-sm text-stone-500">{ROLE_LABEL[r.role]}{r.note ? ` · ${r.note}` : ''}</p>
-            {r.state === 'ready' && refusing !== r.personId && (
-              <div className="flex w-full flex-col gap-1.5">
-                <Button kind="yes" icon={Fingerprint} disabled={busy !== null || !canPasskey} onClick={() => void sign(r.personId, 'approve')}>
-                  {busy === r.personId ? 'Angootha…' : 'Haan, angootha'}
-                </Button>
-                <button type="button" disabled={busy !== null} onClick={() => { setRefusing(r.personId); setReason('') }}
-                  className="text-sm font-medium text-rose-700 underline-offset-2 hover:underline disabled:opacity-50">Nahi, mana karein</button>
-              </div>
-            )}
-            {r.state === 'ready' && refusing === r.personId && (
-              <form className="flex w-full flex-col gap-1.5" onSubmit={(e) => { e.preventDefault(); void sign(r.personId, 'reject') }}>
-                <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Kaaran (kyun nahi)"
-                  className={`${inputClass} text-base`} />
-                <Button kind="no" type="submit" icon={Fingerprint} disabled={busy !== null || !canPasskey}>Mana, angootha</Button>
-                <button type="button" onClick={() => setRefusing(null)} className="text-sm text-stone-500">Wapas</button>
-              </form>
-            )}
-          </div>
-        ))}
+        {rings(p)
+          .map((r) => ({ ...r, state: only && r.personId !== only && r.state === 'ready' ? ('blocked' as const) : r.state }))
+          .map((r) => (
+            <div key={r.personId} className="flex flex-col items-center gap-2.5 rounded-2xl border border-line bg-ivory/75 p-4 text-center">
+              <span className={`flex size-16 items-center justify-center rounded-full ring-4 transition ${RING_LOOK[r.state]}`}>
+                {r.state === 'signed' ? (
+                  <Check className="size-8" aria-hidden />
+                ) : r.state === 'refused' ? (
+                  <X className="size-8" aria-hidden />
+                ) : r.state === 'ready' ? (
+                  <Fingerprint className="size-8" aria-hidden />
+                ) : (
+                  <Lock className="size-7" aria-hidden />
+                )}
+              </span>
+              <p className="text-[1.0625rem] font-semibold text-ink">{r.name}</p>
+              <p className="text-[0.875rem] text-ink-soft">
+                {ROLE_LABEL[r.role]}{r.note ? ` · ${r.note}` : ''}
+              </p>
+
+              {r.state === 'ready' && refusing !== r.personId && (
+                <div className="flex w-full flex-col gap-2 pt-1">
+                  <Button
+                    kind="yes"
+                    icon={Fingerprint}
+                    disabled={busy !== null || !canPasskey}
+                    onClick={() => void sign(r.personId, 'approve')}
+                  >
+                    {busy === r.personId ? 'Angootha…' : 'Haan, angootha'}
+                  </Button>
+                  <button
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={() => { setRefusing(r.personId); setReason('') }}
+                    className="min-h-11 rounded-xl text-[0.9375rem] font-semibold text-out hover:bg-out-soft disabled:opacity-50"
+                  >
+                    Nahi, mana karein
+                  </button>
+                </div>
+              )}
+
+              {r.state === 'ready' && refusing === r.personId && (
+                <form className="flex w-full flex-col gap-2 pt-1" onSubmit={(e) => { e.preventDefault(); void sign(r.personId, 'reject') }}>
+                  <input
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    placeholder="Kaaran (kyun nahi)"
+                    className={inputClass}
+                  />
+                  <Button kind="no" type="submit" icon={Fingerprint} disabled={busy !== null || !canPasskey}>
+                    Mana, angootha
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => setRefusing(null)}
+                    className="min-h-10 rounded-xl text-[0.9375rem] font-medium text-ink-soft hover:bg-sage/40"
+                  >
+                    Wapas
+                  </button>
+                </form>
+              )}
+            </div>
+          ))}
       </div>
 
       {!canPasskey && phase === 'signing' && (

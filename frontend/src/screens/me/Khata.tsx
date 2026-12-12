@@ -1,42 +1,131 @@
-// Her khata (section 11.2): savings by type, her loan, and what she owes, each number spoken when
-// she taps it and only to her. With no network, the last answer this phone had, marked so.
-import { BookOpen, CircleCheck, HandCoins, Landmark, Mic, Network, PhoneCall, PiggyBank, QrCode, Settings2, ShieldCheck, UsersRound, Wallet } from 'lucide-react'
+// Her khata (section 5 & section 11.2): greeting, savings by type, her loan & next instalment
+// (tap any number to hear it aloud), "Bolkar puchhiye" card, recent diary entries, and quick actions.
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarClock,
+  CircleCheck,
+  HandCoins,
+  Landmark,
+  Mic,
+  Network,
+  PhoneCall,
+  PiggyBank,
+  QrCode,
+  Settings2,
+  ShieldCheck,
+  UsersRound,
+  Volume2,
+  Wallet,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Avatar } from '../../components/Avatar'
+import { EntryRow } from '../../components/EntryRow'
+import { FutureAction } from '../../components/FutureAction'
 import { PhoneFrame } from '../../components/PhoneFrame'
-import { ErrorNote, rupees } from '../../components/ui'
-import { khataFigures } from '../../flow/myBooks'
+import { ErrorState, LoadingState } from '../../components/States'
+import { SummaryCard } from '../../components/SummaryCard'
+import { SyncBadge } from '../../components/SyncBadge'
+import { Card, ErrorNote, rupees } from '../../components/ui'
+import { khataFigures, nextInstalment } from '../../flow/myBooks'
 import * as approvals from '../../store/approvals'
+import * as diary from '../../store/livelihoods'
 import * as mine from '../../store/me'
-import * as reports from '../../store/reports'
 import { canScanQr } from '../../store/offlineApproval'
-import type { Involved, Me, Position } from '../../store/types'
+import * as reports from '../../store/reports'
+import type { IncomeEntry, Involved, Me, Position } from '../../store/types'
 import { shown } from '../../store/types'
-import { say } from '../../voice/readback'
+import { dateLine, say, toWords } from '../../voice/readback'
 import { askSakhi } from '../../voice/sakhiBus'
 import type { Speaker } from '../../voice/types'
 
-export type MeScreen = 'khata' | 'loan' | 'goals' | 'schemes' | 'income' | 'settings' | 'approvals' | 'scan' | 'privacy' | 'federation'
+export type MeScreen =
+  | 'khata'
+  | 'hisaab'
+  | 'reports'
+  | 'more'
+  | 'loan'
+  | 'goals'
+  | 'schemes'
+  | 'income'
+  | 'settings'
+  | 'approvals'
+  | 'scan'
+  | 'privacy'
+  | 'federation'
 
-export function Khata({ me, speaker, onGo, onManage }: {
+export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
   me: Me
   speaker: Speaker
   onGo: (to: MeScreen) => void
-  onManage?: () => void      // the CRP, bookkeeper and office bearers: the group's screens
+  onManage?: () => void
+  onPendingCount?: (count: number) => void
 }) {
   const [position, setPosition] = useState<Position | null>(null)
   const [stale, setStale] = useState(false)
+  const [loading, setLoading] = useState(Boolean(me.member_id))
+  const [nextDue, setNextDue] = useState<ReturnType<typeof nextInstalment>>(null)
+  const [recentDiary, setRecentDiary] = useState<IncomeEntry[]>([])
   const [asked, setAsked] = useState<Involved[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let alive = true
     if (me.member_id) {
-      mine.khata(me.member_id).then((k) => { if (alive) { setPosition(k.value); setStale(k.stale) } },
-        (err) => { if (alive) { setError(shown(err)); setStale(true) } })
+      mine.khata(me.member_id).then(
+        (k) => {
+          if (alive) {
+            setPosition(k.value)
+            setStale(k.stale)
+            setLoading(false)
+          }
+        },
+        (err) => {
+          if (alive) {
+            setError(shown(err))
+            setStale(true)
+            setLoading(false)
+          }
+        },
+      )
+      mine.loans(me.member_id).then(
+        (k) => {
+          if (!alive) return
+          const active = k.value.find((l) => l.loan.status === 'active')
+          setNextDue(active ? nextInstalment(active.loan) : null)
+        },
+        () => {
+          if (alive) setNextDue(null)
+        },
+      )
+      diary.income(me.member_id).then(
+        (inc) => {
+          if (alive) setRecentDiary(inc.recent.slice(0, 3))
+        },
+        () => {
+          if (alive) setRecentDiary([])
+        },
+      )
     }
-    approvals.mine().then((list) => { if (alive) setAsked(list) }, () => { if (alive) setAsked([]) })
+    approvals.mine().then(
+      (list) => {
+        if (!alive) return
+        setAsked(list)
+        const count = list.filter(
+          (a) => a.as === 'signer' || (a.as === 'member' && a.proposal.needs_consent && !a.proposal.consented),
+        ).length
+        onPendingCount?.(count)
+      },
+      () => {
+        if (alive) {
+          setAsked([])
+          onPendingCount?.(0)
+        }
+      },
+    )
     return () => { alive = false }
-  }, [me.member_id])
+  }, [me.member_id, reloadKey, onPendingCount])
 
   async function sayTotal(kind: 'savings' | 'loan') {
     if (!me.member_id) return
@@ -87,98 +176,259 @@ export function Khata({ me, speaker, onGo, onManage }: {
     ? { label: `Manzoori dijiye (${toSign.length})`, icon: CircleCheck, onClick: () => onGo('approvals') }
     : canScanQr() ? { label: 'QR se manzoori', icon: QrCode, onClick: () => onGo('scan') } : undefined
 
+  const figures = position ? khataFigures(position) : []
+
   return (
-    <PhoneFrame title="Mera khata" who={me.name} online={position ? !stale : null} speaker={speaker}
-      help={say('me_help_khata')} action={action} onMic={() => askSakhi(true)}>
-      <button type="button" onClick={() => askSakhi(true)}
-        className="flex items-center gap-4 rounded-2xl bg-emerald-900 p-4 text-left text-white shadow-sm">
-        <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-white text-emerald-800"><Mic className="size-8" aria-hidden /></span>
-        <span className="space-y-1">
-          <span className="block text-xl font-bold">Sakhi se boliye</span>
-          <span className="block text-emerald-100">Jaise: "meri bachat batao", "loan chahiye", "yojanaayein kholo"</span>
-        </span>
-      </button>
-      {stale && position && <p className="rounded-2xl bg-amber-50 p-3 text-amber-900">{say('me_offline').show}</p>}
-      {position && (
-        <div className="grid grid-cols-2 gap-3">
-          <button type="button" onClick={() => void sayTotal('savings')} className="min-h-28 rounded-2xl bg-white p-4 text-left shadow-sm ring-1 ring-stone-200">
-            <p className="text-stone-500">Kul bachat</p>
-            <p className="text-4xl font-bold tabular-nums text-emerald-800">{rupees(position.savings_total)}</p>
-          </button>
-          <button type="button" onClick={() => void sayTotal('loan')} className="min-h-28 rounded-2xl bg-white p-4 text-left shadow-sm ring-1 ring-stone-200">
-            <p className="text-stone-500">Baaki loan</p>
-            <p className="text-4xl font-bold tabular-nums text-stone-900">{rupees(position.loan)}</p>
-          </button>
+    <PhoneFrame
+      title="Mera khata"
+      who={me.name}
+      online={position ? !stale : null}
+      speaker={speaker}
+      help={say('me_help_khata')}
+      action={action}
+      onMic={() => askSakhi(true)}
+    >
+      {/* Greeting row */}
+      <div className="flex items-center justify-between gap-3 animate-fade-up">
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-[1.5rem] font-semibold leading-tight text-ink">
+            Namaste, {me.name}!
+          </h2>
+          <p className="mt-0.5 text-[0.9375rem] text-ink-soft">
+            Kisi bhi rakam ko chhookar suniye — yeh sirf aapka khata hai.
+          </p>
+        </div>
+        <Avatar name={me.name} size="md" />
+      </div>
+
+      {/* Honest offline banner */}
+      {stale && position && (
+        <div role="status" className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-turmeric/50 bg-turmeric-soft px-4 py-3 text-[0.9375rem] text-ink">
+          <SyncBadge state="stale" />
+          <span className="flex-1">{say('me_offline').show}</span>
         </div>
       )}
-      {position && (
-        <ul className="divide-y divide-stone-100 rounded-2xl bg-white shadow-sm ring-1 ring-stone-200">
-          {khataFigures(position).map((f) => (
-            <li key={f.key}>
-              <button type="button" onClick={() => { speaker.cancel(); void speaker.speak(f.line) }}
-                className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left">
-                <span>{f.label}</span>
-                <span className="text-2xl font-bold tabular-nums">{rupees(f.amount)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+
+      {/* Loading / error states */}
+      {loading && <LoadingState label="Aapka khata load ho raha hai…" />}
+      {!loading && error && !position && (
+        <ErrorState
+          message={error}
+          onRetry={() => { setError(null); setLoading(true); setReloadKey((k) => k + 1) }}
+        />
       )}
-      <div className="grid grid-cols-2 gap-3">
-        <button type="button" onClick={() => onGo('loan')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
-          <HandCoins className="size-7 text-emerald-700" aria-hidden /> Mera loan
-        </button>
-        <button type="button" onClick={() => onGo('approvals')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
-          <CircleCheck className="size-7 text-emerald-700" aria-hidden /> Manzoori
-        </button>
-        {me.member_id && (
-          <button type="button" disabled={calling} onClick={() => void callMe()} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200 disabled:opacity-60">
-            <PhoneCall className="size-7 text-emerald-700" aria-hidden /> {calling ? 'Call lag rahi hai…' : 'Call karke bataiye'}
-          </button>
-        )}
-        {me.member_id && (
-          <button type="button" disabled={reading} onClick={() => void openPassbook()} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200 disabled:opacity-60">
-            <BookOpen className="size-7 text-emerald-700" aria-hidden /> {reading ? 'Ban rahi hai…' : 'Paasbook'}
-          </button>
-        )}
-        {me.member_id && (
-          <button type="button" onClick={() => onGo('goals')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
-            <PiggyBank className="size-7 text-emerald-700" aria-hidden /> Mere lakshya
-          </button>
-        )}
-        {me.member_id && (
-          <button type="button" onClick={() => onGo('schemes')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
-            <Landmark className="size-7 text-emerald-700" aria-hidden /> Yojanaayein
-          </button>
-        )}
-        {me.member_id && (
-          <button type="button" onClick={() => onGo('income')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
-            <Wallet className="size-7 text-emerald-700" aria-hidden /> Meri kamaai
-          </button>
-        )}
-        <button type="button" onClick={() => onGo('settings')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
-          <Settings2 className="size-7 text-emerald-700" aria-hidden /> Bhasha aur awaaz
-        </button>
-        <button type="button" onClick={() => onGo('privacy')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
-          <ShieldCheck className="size-7 text-emerald-700" aria-hidden /> Meri jaankaari
-        </button>
-        {onManage && (
-          <button type="button" onClick={onManage} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
-            <UsersRound className="size-7 text-emerald-700" aria-hidden /> Samooh sambhaliye
-          </button>
-        )}
-        {Boolean(me.federations?.length) && (
-          <button type="button" onClick={() => onGo('federation')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
-            <Network className="size-7 text-emerald-700" aria-hidden /> Gram sangathan
-          </button>
-        )}
-        {canScanQr() && (
-          <button type="button" onClick={() => onGo('scan')} className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 shadow-sm ring-1 ring-stone-200">
-            <QrCode className="size-7 text-emerald-700" aria-hidden /> QR se manzoori
-          </button>
-        )}
-      </div>
-      <ErrorNote>{error}</ErrorNote>
+
+      {/* Summary card: savings by type, loan left, next instalment */}
+      {position && (
+        <SummaryCard
+          title="Kul bachat"
+          period={stale ? 'Aakhri sync' : 'Aaj tak'}
+          mainAmount={position.savings_total}
+          mainSubtitle="Rakam sunne ke liye chhuiye"
+          mainAriaLabel={`कुल बचत ${toWords(position.savings_total)} रुपये`}
+          onSpeakMain={() => void sayTotal('savings')}
+          metrics={[
+            {
+              label: 'Kul bachat',
+              amount: position.savings_total,
+              direction: 'in',
+              wordLabel: 'Jama',
+              ariaLabel: `कुल बचत ${toWords(position.savings_total)} रुपये`,
+              onSpeak: () => void sayTotal('savings'),
+            },
+            {
+              label: 'Baaki loan',
+              amount: position.loan,
+              direction: position.loan > 0 ? 'out' : 'neutral',
+              wordLabel: position.loan > 0 ? 'Baaki' : 'Koi loan nahi',
+              ariaLabel: `बाकी लोन ${toWords(position.loan)} रुपये`,
+              onSpeak: () => void sayTotal('loan'),
+            },
+          ]}
+          footer={
+            <div className="space-y-3 border-t border-line pt-3">
+              {figures.length > 0 && (
+                <ul className="divide-y divide-line">
+                  {figures.map((f) => (
+                    <li key={f.key}>
+                      <button
+                        type="button"
+                        aria-label={f.line.speak}
+                        onClick={() => { speaker.cancel(); void speaker.speak(f.line) }}
+                        className="flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left transition hover:text-primary"
+                      >
+                        <span className="flex items-center gap-2 text-[1rem] text-ink">
+                          <Volume2 className="size-4 shrink-0 text-primary/75" aria-hidden />
+                          <span>{f.label}</span>
+                        </span>
+                        <span className="text-[1.125rem] font-bold tabular-nums text-ink">{rupees(f.amount)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {nextDue && (
+                <button
+                  type="button"
+                  aria-label={nextDue.line.speak}
+                  onClick={() => { speaker.cancel(); void speaker.speak(nextDue.line) }}
+                  className="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl bg-sage/55 px-3.5 py-2.5 text-left transition hover:bg-sage"
+                >
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <CalendarClock className="size-5 shrink-0 text-primary" aria-hidden />
+                    <span className="min-w-0">
+                      <span className="block text-[0.875rem] font-semibold text-primary-deep">Agli kisht</span>
+                      <span className="block truncate text-[0.9375rem] text-ink">{dateLine(nextDue.dueOn).show}</span>
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-[1.25rem] font-bold tabular-nums text-ink">{rupees(nextDue.amount)}</span>
+                </button>
+              )}
+            </div>
+          }
+        />
+      )}
+
+      {/* Voice CTA card ("Bolkar puchhiye", matching reference) */}
+      <button
+        type="button"
+        onClick={() => askSakhi(true)}
+        className="flex flex-col items-center gap-3 rounded-[1.25rem] bg-primary p-5 text-center text-surface shadow-[var(--shadow-card)] transition duration-150 hover:bg-primary-deep active:scale-[0.99]"
+      >
+        <span className="flex size-14 items-center justify-center rounded-full bg-surface text-primary shadow-sm">
+          <Mic className="size-7" aria-hidden />
+        </span>
+        <span className="space-y-1">
+          <span className="block text-[1.25rem] font-semibold">Bolkar puchhiye</span>
+          <span className="block text-[0.9375rem] text-sage">
+            Boliye: “meri bachat batao”, “loan chahiye”, “aaj 1200 sabzi bechkar mile”
+          </span>
+        </span>
+        <span className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-5 py-2 text-[0.9375rem] font-semibold text-primary">
+          Sakhi se baat karein
+          <ArrowRight className="size-4" aria-hidden />
+        </span>
+      </button>
+
+      {/* Recent entries preview (from real diary data only) */}
+      {me.member_id && (
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-[1.125rem] font-semibold text-ink">Haal ki entries</h3>
+            <button
+              type="button"
+              onClick={() => onGo('hisaab')}
+              className="min-h-11 rounded-xl px-2.5 text-[0.9375rem] font-semibold text-primary hover:bg-sage/50"
+            >
+              Sab dekhiye
+            </button>
+          </div>
+          {recentDiary.length > 0 ? (
+            <div className="space-y-2.5">
+              {recentDiary.map((r) => (
+                <EntryRow
+                  key={r.id}
+                  title={r.note || (r.direction === 'in' ? 'Kamaai' : 'Kharch')}
+                  subtitle="Kamaai diary"
+                  date={r.day}
+                  amount={r.amount}
+                  direction={r.direction === 'in' ? 'in' : 'out'}
+                  directionWord={r.direction === 'in' ? 'Jama' : 'Kharch'}
+                  onClick={() => onGo('hisaab')}
+                />
+              ))}
+            </div>
+          ) : (
+            <Card className="flex items-center justify-between gap-3 py-4">
+              <p className="text-[0.9375rem] text-ink-soft">Abhi diary mein koi entry nahi hai.</p>
+              <button
+                type="button"
+                onClick={() => onGo('income')}
+                className="min-h-11 shrink-0 rounded-xl bg-sage px-3.5 text-[0.9375rem] font-semibold text-primary hover:bg-sage/80"
+              >
+                Likhiye
+              </button>
+            </Card>
+          )}
+        </section>
+      )}
+
+      {/* Tidy action grid */}
+      <section className="space-y-2.5">
+        <h3 className="text-[1.125rem] font-semibold text-ink">Aapki suvidhaayein</h3>
+        <div className="grid grid-cols-2 gap-3">
+          <ActionTile icon={HandCoins} label="Mera loan" onClick={() => onGo('loan')} />
+          <ActionTile
+            icon={CircleCheck}
+            label="Manzoori"
+            badge={toSign.length > 0 ? String(toSign.length) : undefined}
+            onClick={() => onGo('approvals')}
+          />
+          {me.member_id && <ActionTile icon={PiggyBank} label="Mere lakshya" onClick={() => onGo('goals')} />}
+          {me.member_id && <ActionTile icon={Wallet} label="Meri kamaai" onClick={() => onGo('income')} />}
+          {me.member_id && <ActionTile icon={Landmark} label="Yojanaayein" onClick={() => onGo('schemes')} />}
+          {me.member_id && (
+            <ActionTile
+              icon={BookOpen}
+              label={reading ? 'Ban rahi hai…' : 'Paasbook PDF'}
+              disabled={reading}
+              onClick={() => void openPassbook()}
+            />
+          )}
+          {me.member_id && (
+            <ActionTile
+              icon={PhoneCall}
+              label={calling ? 'Call lag rahi…' : 'Phone par suniye'}
+              disabled={calling}
+              onClick={() => void callMe()}
+            />
+          )}
+          <ActionTile icon={ShieldCheck} label="Meri jaankaari" onClick={() => onGo('privacy')} />
+          <ActionTile icon={Settings2} label="Bhasha aur awaaz" onClick={() => onGo('settings')} />
+          {onManage && <ActionTile icon={UsersRound} label="Samooh sambhaliye" onClick={onManage} />}
+          {Boolean(me.federations?.length) && (
+            <ActionTile icon={Network} label="Gram sangathan" onClick={() => onGo('federation')} />
+          )}
+          {canScanQr() && <ActionTile icon={QrCode} label="QR se manzoori" onClick={() => onGo('scan')} />}
+          {me.member_id && <FutureAction id="upi_pay" variant="tile" />}
+        </div>
+      </section>
+
+      {position && <ErrorNote>{error}</ErrorNote>}
     </PhoneFrame>
+  )
+}
+
+function ActionTile({
+  icon: Icon,
+  label,
+  badge,
+  disabled,
+  onClick,
+}: {
+  icon: typeof HandCoins
+  label: string
+  badge?: string
+  disabled?: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className="flex min-h-[4rem] items-center gap-2.5 rounded-2xl border border-line bg-surface px-3.5 py-3 text-left text-ink shadow-[var(--shadow-card)] transition duration-150 hover:border-primary/40 hover:bg-sage/30 active:scale-[0.99] disabled:opacity-55"
+    >
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sage text-primary">
+        <Icon className="size-5" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1 text-[0.9375rem] font-semibold leading-snug break-words">{label}</span>
+      {badge && (
+        <span className="shrink-0 rounded-full bg-turmeric px-2 py-0.5 text-[0.75rem] font-bold text-ink">
+          {badge}
+        </span>
+      )}
+    </button>
   )
 }

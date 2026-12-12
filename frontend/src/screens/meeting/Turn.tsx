@@ -1,5 +1,7 @@
-import { ArrowLeft, Check, Clock, Keyboard, Mic, X } from 'lucide-react'
-import type { Id, Member, Phrases } from '../../store/types'
+// One member's turn (section 5 & section 6): her photo, StepTracker at top, her dues spoken,
+// task mic (centre mic disabled while Turn listens), read-back with highlighted field during fix,
+// Keypad with "Mic se phir boliye", and Haan confirmation.
+import { Check, Clock, Keyboard, Mic, Pencil, X } from 'lucide-react'
 import { AmountCard } from '../../components/AmountCard'
 import { AppShell } from '../../components/AppShell'
 import { Avatar } from '../../components/Avatar'
@@ -12,10 +14,21 @@ import { Button, ErrorNote, rupees } from '../../components/ui'
 import type { Outcome } from '../../flow/states'
 import { useTurn } from '../../flow/useMeetingFlow'
 import * as meetingStore from '../../store/meeting'
+import type { Id, Member, Phrases } from '../../store/types'
 import type { Listener, Speaker } from '../../voice/types'
 
-/** One member's turn: ask, listen, read back, "haan", saved. */
-export function Turn({ groupName, meetingId, member, phrases, listener, speaker, usualSavings, demoHelper, onFinish, today }: {
+export function Turn({
+  groupName,
+  meetingId,
+  member,
+  phrases,
+  listener,
+  speaker,
+  usualSavings,
+  demoHelper,
+  onFinish,
+  today,
+}: {
   groupName: string
   meetingId: Id
   member: Member
@@ -25,7 +38,7 @@ export function Turn({ groupName, meetingId, member, phrases, listener, speaker,
   usualSavings: number
   demoHelper: boolean
   onFinish: (outcome: Outcome) => void
-  today?: { savings: number; repayment: number; fine: number }   // already confirmed in this meeting
+  today?: { savings: number; repayment: number; fine: number }
 }) {
   const paidToday = today && today.savings + today.repayment + today.fine > 0
   const { state, dispatch, interim } = useTurn({ meetingId, member, phrases, listener, speaker, calls: meetingStore, onFinish })
@@ -34,63 +47,129 @@ export function Turn({ groupName, meetingId, member, phrases, listener, speaker,
   const showPending = state.pending && (state.mode === 'readback' || state.mode === 'which_field' || state.mode === 'correct_amount')
 
   return (
-    <AppShell groupName={groupName}>
-      <div className="flex items-center gap-4 animate-fade-up">
+    <AppShell
+      groupName={groupName}
+      meetingBar={{
+        back: { label: 'Wapas', onClick: () => dispatch({ type: 'CANCEL' }) },
+        next:
+          state.mode !== 'done'
+            ? {
+                label: 'Baad mein',
+                icon: Clock,
+                onClick: () => dispatch({ type: 'SKIP' }),
+              }
+            : undefined,
+      }}
+    >
+      {/* Progress tracker stays at the top */}
+      <StepTracker mode={state.mode} hasPending={Boolean(state.pending)} />
+
+      {/* Member header */}
+      <div className="flex items-center gap-4 rounded-[1.125rem] border border-line bg-surface p-4 shadow-[var(--shadow-card)] animate-fade-up">
         <Avatar name={member.name_roman} size="lg" />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-3xl font-bold sm:text-4xl">{member.name_roman}</h1>
-          <p className="text-stone-500">
-            {member.name_devanagari !== member.name_roman && <span lang="hi" className="mr-2">{member.name_devanagari}</span>}
-            Bachat {rupees(member.savings_total)}{member.loan_principal > 0 && ` · Loan ${rupees(member.loan_principal)}`}
+          <h1 className="truncate text-[1.75rem] font-bold leading-tight text-ink sm:text-[2rem]">
+            {member.name_roman}
+          </h1>
+          <p className="mt-0.5 text-[1rem] text-ink-soft">
+            {member.name_devanagari !== member.name_roman && (
+              <span lang="hi" className="mr-2 font-medium text-ink">{member.name_devanagari}</span>
+            )}
+            Bachat <b className="tabular-nums text-ink">{rupees(member.savings_total)}</b>
+            {member.loan_principal > 0 && (
+              <> · Loan <b className="tabular-nums text-ink">{rupees(member.loan_principal)}</b></>
+            )}
           </p>
         </div>
-        <Button kind="ghost" icon={ArrowLeft} onClick={() => dispatch({ type: 'CANCEL' })}>Wapas</Button>
       </div>
 
       {paidToday && (
-        <p className="rounded-2xl bg-emerald-50 p-3 text-emerald-900 ring-1 ring-emerald-200">
-          Aaj pehle se jama: bachat {rupees(today!.savings)}{today!.repayment ? `, kisht ${rupees(today!.repayment)}` : ''}{today!.fine ? `, jurmana ${rupees(today!.fine)}` : ''}.
-          Yeh nayi rakam usme judegi.
+        <p className="rounded-2xl border border-in/30 bg-in-soft p-3.5 text-[1rem] font-medium text-in">
+          Aaj pehle se jama: bachat {rupees(today!.savings)}
+          {today!.repayment ? `, kisht ${rupees(today!.repayment)}` : ''}
+          {today!.fine ? `, jurmana ${rupees(today!.fine)}` : ''}. Yeh nayi rakam usme judegi.
         </p>
       )}
-      <StepTracker mode={state.mode} hasPending={Boolean(state.pending)} />
 
       <SpokenLine line={state.line} speaking={state.status === 'speaking'} />
       <ErrorNote>{state.error}</ErrorNote>
 
-      <div className={`grid gap-5 ${showPending ? 'lg:grid-cols-2 lg:items-center' : ''}`}>
-        {showPending && state.pending && <AmountCard tx={state.pending} />}
+      <div className={`grid gap-5 ${showPending ? 'lg:grid-cols-2 lg:items-start' : ''}`}>
+        {showPending && state.pending && (
+          <AmountCard tx={state.pending} highlightField={state.mode === 'correct_amount' ? state.field : null} />
+        )}
 
         {state.mode !== 'keypad' && state.mode !== 'done' && (
-          <div className="flex flex-col items-center gap-3">
-            <MicButton status={state.status} disabled={!listener} onClick={() => dispatch({ type: 'LISTEN_AGAIN' })} />
+          <div className="flex flex-col items-center gap-3 rounded-[1.125rem] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+            <MicButton
+              status={state.status}
+              disabled={!listener}
+              prompt={
+                state.mode === 'readback' || state.mode === 'confirm_guess'
+                  ? '“Haan” ya “Nahi” boliye'
+                  : state.mode === 'which_field'
+                    ? 'Boliye: Bachat, Kisht, ya Jurmana'
+                    : state.mode === 'correct_amount'
+                      ? 'Sahi rakam boliye'
+                      : 'Boliye: kitna jama kiya'
+              }
+              onClick={() => dispatch({ type: 'LISTEN_AGAIN' })}
+            />
             {(interim || state.heard) && (
-              <p className="animate-fade-up rounded-2xl bg-white px-4 py-2 text-center text-xl text-stone-700 shadow-sm ring-1 ring-stone-200">
-                Suna: <span lang="hi" className="font-semibold">“{interim || state.heard}”</span>
-              </p>
+              <div className="w-full animate-fade-up rounded-2xl border border-line bg-ivory px-4 py-3 text-center">
+                <span className="block text-[0.8125rem] font-semibold uppercase tracking-wide text-ink-soft">Maine suna</span>
+                <p lang="hi" className="mt-0.5 text-[1.25rem] font-semibold text-ink">“{interim || state.heard}”</p>
+              </div>
             )}
           </div>
         )}
       </div>
 
       {state.mode === 'done' && (
-        <div className="flex animate-pop flex-col items-center gap-3 py-4 text-emerald-700">
-          <span className="flex size-24 items-center justify-center rounded-full bg-emerald-100"><Check className="size-14" aria-hidden /></span>
-          <p className="text-2xl font-bold">Darj ho gaya</p>
+        <div className="flex animate-pop flex-col items-center gap-3 rounded-[1.25rem] border-2 border-in bg-in-soft py-8 text-center text-in">
+          <span className="flex size-20 items-center justify-center rounded-full bg-in text-surface">
+            <Check className="size-12" aria-hidden />
+          </span>
+          <p className="text-[1.75rem] font-bold">Jud gaya · Darj ho gaya</p>
+          {state.pending && (
+            <p className="text-[1.5rem] font-bold tabular-nums text-ink">{rupees(state.pending.total)}</p>
+          )}
         </div>
       )}
 
       {yesNo && (
         <div className="grid grid-cols-2 gap-3 animate-fade-up">
-          <Button kind="yes" icon={Check} className="py-6 text-2xl" disabled={state.status === 'thinking'} onClick={() => dispatch({ type: 'TAP_YES' })}>Haan</Button>
-          <Button kind="no" icon={X} className="py-6 text-2xl" disabled={state.status === 'thinking'} onClick={() => dispatch({ type: 'TAP_NO' })}>Nahi</Button>
+          <Button
+            kind="yes"
+            icon={Check}
+            className="min-h-[4rem] text-[1.375rem]"
+            disabled={state.status === 'thinking'}
+            onClick={() => dispatch({ type: 'TAP_YES' })}
+          >
+            Haan
+          </Button>
+          <Button
+            kind={state.mode === 'readback' ? 'secondary' : 'no'}
+            icon={state.mode === 'readback' ? Pencil : X}
+            className="min-h-[4rem] text-[1.375rem]"
+            disabled={state.status === 'thinking'}
+            onClick={() => dispatch({ type: 'TAP_NO' })}
+          >
+            {state.mode === 'readback' ? 'Badliye' : 'Nahi'}
+          </Button>
         </div>
       )}
 
       {state.mode === 'which_field' && (
         <div className="grid grid-cols-3 gap-3 animate-fade-up">
           {(['savings', 'repayment', 'fine'] as const).map((f) => (
-            <Button key={f} kind="secondary" className="py-5" disabled={busy} onClick={() => dispatch({ type: 'TAP_FIELD', field: f })}>
+            <Button
+              key={f}
+              kind="secondary"
+              className="min-h-[3.75rem] text-[1.125rem]"
+              disabled={busy}
+              onClick={() => dispatch({ type: 'TAP_FIELD', field: f })}
+            >
               {{ savings: 'Bachat', repayment: 'Kisht', fine: 'Jurmana' }[f]}
             </Button>
           ))}
@@ -98,20 +177,36 @@ export function Turn({ groupName, meetingId, member, phrases, listener, speaker,
       )}
 
       {state.mode === 'keypad' && (
-        <Keypad usualSavings={usualSavings} hasLoan={member.loan_principal > 0} disabled={state.status === 'thinking'}
-          onSubmit={(amounts) => dispatch({ type: 'KEYPAD_SUBMIT', amounts })} />
+        <Keypad
+          usualSavings={usualSavings}
+          hasLoan={member.loan_principal > 0}
+          disabled={state.status === 'thinking'}
+          onSubmit={(amounts) => dispatch({ type: 'KEYPAD_SUBMIT', amounts })}
+          onBackToMic={listener ? () => dispatch({ type: 'LISTEN_AGAIN' }) : undefined}
+        />
       )}
 
       {(demoHelper || !listener) && state.mode !== 'done' && (
-        <TryWithoutMic expect={state.mode === 'keypad' ? 'amounts' : state.expect} disabled={busy}
-          onSend={(text) => dispatch({ type: 'TYPED', text })} />
+        <TryWithoutMic
+          expect={state.mode === 'keypad' ? 'amounts' : state.expect}
+          disabled={busy}
+          onSend={(text) => dispatch({ type: 'TYPED', text })}
+        />
       )}
 
       {state.mode !== 'done' && (
-        <div className="flex flex-wrap justify-center gap-2 pt-1">
-          {state.mode !== 'keypad'
-            ? <Button kind="secondary" icon={Keyboard} disabled={busy} onClick={() => dispatch({ type: 'OPEN_KEYPAD' })}>Keypad</Button>
-            : listener && <Button kind="secondary" icon={Mic} disabled={busy} onClick={() => dispatch({ type: 'LISTEN_AGAIN' })}>Phir se boliye</Button>}
+        <div className="flex flex-wrap justify-center gap-2.5 pt-1">
+          {state.mode !== 'keypad' ? (
+            <Button kind="secondary" icon={Keyboard} disabled={busy} onClick={() => dispatch({ type: 'OPEN_KEYPAD' })}>
+              Keypad se likhiye
+            </Button>
+          ) : (
+            listener && (
+              <Button kind="secondary" icon={Mic} disabled={busy} onClick={() => dispatch({ type: 'LISTEN_AGAIN' })}>
+                Mic se phir boliye
+              </Button>
+            )
+          )}
           <Button kind="ghost" icon={Clock} onClick={() => dispatch({ type: 'SKIP' })}>Baad mein</Button>
         </div>
       )}

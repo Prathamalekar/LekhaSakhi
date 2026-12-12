@@ -20,22 +20,36 @@ export function TryWithoutMic({ expect, onSend, disabled }: {
   const samples = SAMPLES[expect ?? 'amounts'] ?? []
   const send = (t: string) => { onSend(t); setText('') }
   return (
-    <div className="animate-fade-up rounded-3xl border border-dashed border-violet-300 bg-violet-50/80 p-4">
-      <p className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-violet-800">
+    <div className="animate-fade-up rounded-[1.125rem] border border-dashed border-primary/40 bg-sage/45 p-4">
+      <p className="mb-3 flex items-center gap-2 text-[0.875rem] font-semibold uppercase tracking-wide text-primary-deep">
         <Sparkles className="size-4" aria-hidden /> Demo: bina mic ke try karein
       </p>
       <div className="mb-3 flex flex-wrap gap-2">
         {samples.map((s) => (
-          <button key={s} type="button" disabled={disabled} onClick={() => send(s)}
-            className="rounded-full bg-white px-3.5 py-1.5 text-lg shadow-sm ring-1 ring-violet-200 transition hover:bg-violet-100 disabled:opacity-50">
+          <button
+            key={s}
+            type="button"
+            disabled={disabled}
+            onClick={() => send(s)}
+            lang="hi"
+            className="min-h-11 rounded-full border border-line bg-surface px-4 py-1.5 text-[1rem] font-medium text-ink shadow-[var(--shadow-card)] transition hover:bg-sage disabled:opacity-50"
+          >
             {s}
           </button>
         ))}
       </div>
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) send(text) }}>
-        <input value={text} onChange={(e) => setText(e.target.value)} disabled={disabled}
-          placeholder="Jo bolna hai woh likhiye" className={`${inputClass} min-w-0 flex-1 py-2.5`} />
-        <Button kind="secondary" type="submit" icon={MessageSquareText} disabled={disabled || !text.trim()}>Bhejiye</Button>
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          disabled={disabled}
+          placeholder="Jo bolna hai woh likhiye"
+          aria-label="Demo vaakya likhiye"
+          className={`${inputClass} min-w-0 flex-1`}
+        />
+        <Button kind="secondary" type="submit" icon={MessageSquareText} disabled={disabled || !text.trim()}>
+          Bhejiye
+        </Button>
       </form>
     </div>
   )

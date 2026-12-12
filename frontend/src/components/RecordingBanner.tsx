@@ -11,22 +11,37 @@ export function RecordingBanner({ state, interim, lastSaved, speaker, error, onS
   onStop: () => void
 }) {
   return (
-    <div role="status" className="sticky top-16 z-10 animate-fade-up overflow-hidden rounded-3xl bg-gradient-to-r from-rose-600 to-rose-700 p-4 text-white shadow-lg shadow-rose-900/25">
+    <div
+      role="status"
+      className="sticky top-16 z-10 animate-fade-up rounded-[1.125rem] border border-out bg-out p-4 text-surface shadow-[var(--shadow-card)]"
+    >
       <div className="flex items-center gap-3">
-        <span className="relative flex size-10 shrink-0 items-center justify-center">
-          {state === 'listening' && <span className="absolute inset-0 animate-ring rounded-full bg-white/40" />}
-          <span className="relative flex size-10 items-center justify-center rounded-full bg-white/20"><Mic className="size-5" aria-hidden /></span>
+        <span className="relative flex size-11 shrink-0 items-center justify-center">
+          {state === 'listening' && <span aria-hidden className="absolute inset-0 animate-ring rounded-full bg-surface/40" />}
+          <span className="relative flex size-10 items-center justify-center rounded-full bg-surface/20">
+            <Mic className="size-5" aria-hidden />
+          </span>
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-bold" lang="hi">
-            {state === 'error' ? `Recording ruk gayi (${error ?? 'error'})` : state === 'paused' ? 'Recording ruki hai (app bol rahi hai)' : 'बातचीत रिकॉर्ड हो रही है'}
+          <p className="font-semibold" lang="hi">
+            {state === 'error'
+              ? `Recording ruk gayi (${error ?? 'error'})`
+              : state === 'paused'
+                ? 'Recording ruki hai (app bol rahi hai)'
+                : 'बातचीत रिकॉर्ड हो रही है'}
           </p>
-          <p className="truncate text-rose-100" lang="hi">
+          <p className="truncate text-[0.9375rem] text-surface/90" lang="hi">
             {interim ? `“${interim}”` : lastSaved ? `Save hua: “${lastSaved}”` : 'Sirf text save hota hai, awaaz nahi.'}
           </p>
-          {speaker && <p className="text-sm text-rose-100">Bol rahi hain: <b className="text-white">{speaker}</b> (tile dabakar badlein)</p>}
+          {speaker && (
+            <p className="text-[0.875rem] text-surface/90">
+              Bol rahi hain: <b className="text-surface">{speaker}</b> (tile dabakar badlein)
+            </p>
+          )}
         </div>
-        <Button kind="secondary" icon={CircleStop} className="shrink-0 !text-rose-700" onClick={onStop}>Band</Button>
+        <Button kind="secondary" icon={CircleStop} className="shrink-0 text-out" onClick={onStop}>
+          Band
+        </Button>
       </div>
     </div>
   )

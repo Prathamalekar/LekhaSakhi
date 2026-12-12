@@ -1,18 +1,28 @@
-// A bound phone that could not sign in and has nothing kept from before (section 5.3). Offline
-// with a kept "me" the app never comes here: it runs, and signs in when the network is back.
-import { RotateCw } from 'lucide-react'
+// Shared SignIn (section 5): calm retry screen when a bound phone has no cached profile yet.
+import { RotateCw, WifiOff } from 'lucide-react'
 import { AppShell, PageTitle } from '../../components/AppShell'
 import { Button, Card } from '../../components/ui'
 
 export function SignIn({ reason, onRetry }: { reason: string | null; onRetry: () => void }) {
   return (
-    <AppShell>
-      <PageTitle title="Sign in nahi ho paaya" />
-      <Card className="flex flex-col gap-3">
-        <p className="text-xl">{reason ?? 'Internet dekhiye aur dobara koshish kijiye.'}</p>
-        <p className="text-stone-500">Phone band kiya gaya ho to CRP se baat kijiye.</p>
-      </Card>
-      <Button icon={RotateCw} onClick={onRetry} className="py-4 text-xl">Dobara koshish kijiye</Button>
+    <AppShell micDisabled>
+      <div className="mx-auto w-full max-w-xl space-y-5">
+        <PageTitle title="Sign in nahi ho paaya" subtitle="Phone ko server se jod kar dobara koshish kijiye." />
+        <Card className="space-y-3">
+          <span className="flex size-12 items-center justify-center rounded-2xl bg-turmeric-soft text-ink">
+            <WifiOff className="size-6" aria-hidden />
+          </span>
+          <p className="text-[1.125rem] font-semibold text-ink">
+            {reason ?? 'Internet dekhiye aur dobara koshish kijiye.'}
+          </p>
+          <p className="text-[0.9375rem] text-ink-soft">
+            Ek baar sign in hone ke baad app bina internet bhi chalta hai. Agar phone band kiya gaya ho to CRP se baat kijiye.
+          </p>
+        </Card>
+        <Button icon={RotateCw} onClick={onRetry} className="w-full min-h-[3.5rem] text-[1.125rem]">
+          Dobara koshish kijiye
+        </Button>
+      </div>
     </AppShell>
   )
 }

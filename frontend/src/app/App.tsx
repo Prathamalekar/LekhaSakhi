@@ -102,8 +102,11 @@ export default function App() {
 
   if (!started) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-emerald-700">
-        <LoaderCircle className="size-10 animate-spin" aria-label="Loading" />
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-ivory text-primary">
+        <span aria-hidden className="flex size-16 items-center justify-center rounded-2xl bg-primary text-[1.75rem] font-bold text-surface shadow-[var(--shadow-card)]">
+          ले
+        </span>
+        <LoaderCircle className="size-8 animate-spin" aria-label="Load ho raha hai" />
       </div>
     )
   }
@@ -122,7 +125,7 @@ export default function App() {
     return (
       <NavTargets.Provider value={navFor('console')}>
         <button type="button" onClick={() => setManaging(false)}
-          className="fixed bottom-24 left-4 z-50 flex min-h-12 items-center gap-2 rounded-full bg-emerald-800 px-4 text-white shadow-lg">
+          className="fixed bottom-24 left-4 z-40 flex min-h-12 items-center gap-2 rounded-full bg-primary-deep px-4 text-[0.9375rem] font-semibold text-surface shadow-lg hover:bg-primary md:left-72">
           <ArrowLeft className="size-5" aria-hidden /> Mera khata
         </button>
         <GroupApp mode="console" phrases={phrases} />

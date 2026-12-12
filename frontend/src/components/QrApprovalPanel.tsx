@@ -1,8 +1,5 @@
-// The group phone's half of approvals by QR (S3, A5): it shows the ask, each office bearer scans it
-// on her own phone, hears it, touches her fingerprint and shows her answer, which this phone scans
-// into its log. With three yeses the phone goes on ("manzoor, jaanch baaki"); the server checks
-// every signature when the phone next syncs, and a bad one is refused there.
-import { QrCode, ScanLine } from 'lucide-react'
+// The group phone's half of approvals by QR (S3, A5).
+import { QrCode, ScanLine, Volume2 } from 'lucide-react'
 import { useEffect, useReducer, useState } from 'react'
 import { asker, askerStep } from '../flow/offlineApproval'
 import * as qr from '../store/offlineApproval'
@@ -61,7 +58,7 @@ export function QrApprovalPanel({ meetingId, subject, speaker, startOpen, onDone
   if (!opened) {
     return (
       <Card className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-lg text-stone-700">Internet nahi hai? Padadhikari QR se manzoori de sakti hain.</p>
+        <p className="text-[1rem] text-ink">Internet nahi hai? Padadhikari QR se manzoori de sakti hain.</p>
         <Button kind="secondary" icon={QrCode} onClick={() => setOpened(true)}>QR se manzoori</Button>
       </Card>
     )
@@ -70,21 +67,30 @@ export function QrApprovalPanel({ meetingId, subject, speaker, startOpen, onDone
   return (
     <Card className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold text-stone-900">QR se manzoori</h2>
-        <Badge tone={s.phase === 'done' ? 'green' : 'sky'}>{s.approved.length} / {s.needed} ne haan kaha · jaanch baaki</Badge>
+        <h2 className="text-[1.25rem] font-semibold text-ink">QR se manzoori</h2>
+        <Badge tone={s.phase === 'done' ? 'green' : 'primary'}>
+          {s.approved.length} / {s.needed} ne haan kaha · jaanch baaki
+        </Badge>
       </div>
       {open && (
         <>
-          <button type="button" className="w-full text-left text-lg text-stone-800" onClick={() => void speaker.speak(open.line)}>{open.line.show}</button>
+          <button
+            type="button"
+            className="flex w-full items-start justify-between gap-2 rounded-2xl bg-ivory p-3.5 text-left text-[1rem] font-medium text-ink border border-line"
+            onClick={() => void speaker.speak(open.line)}
+          >
+            <span>{open.line.show}</span>
+            <Volume2 className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+          </button>
           <QrFrames frames={open.frames} label="Manzoori ka QR" />
-          <ol className="list-decimal space-y-1 pl-6 text-stone-700">
-            <li>Padadhikari apne phone par "QR se manzoori" kholkar yeh QR scan karein.</li>
+          <ol className="list-decimal space-y-1.5 pl-6 text-[0.9375rem] text-ink-soft">
+            <li>Padadhikari apne phone par “QR se manzoori” kholkar yeh QR scan karein.</li>
             <li>Woh sunkar haan ya nahi kahein aur angootha lagayein.</li>
             <li>Phir unke phone ka jawab QR yahan scan kijiye.</li>
           </ol>
-          {s.rejected.length > 0 && <p className="text-rose-700">{s.rejected.length} ne nahi kaha.</p>}
-          {s.note && <p className="text-amber-800">{NOTE[s.note] ?? s.note}</p>}
-          <Button icon={ScanLine} disabled={s.phase !== 'showing'} onClick={() => { setError(null); send({ type: 'SCAN' }) }}>
+          {s.rejected.length > 0 && <p className="font-medium text-out">{s.rejected.length} ne nahi kaha.</p>}
+          {s.note && <p className="rounded-xl bg-turmeric-soft px-3 py-2 text-[0.9375rem] text-ink">{NOTE[s.note] ?? s.note}</p>}
+          <Button icon={ScanLine} className="w-full" disabled={s.phase !== 'showing'} onClick={() => { setError(null); send({ type: 'SCAN' }) }}>
             {s.phase === 'checking' ? 'Jaanch rahe hain…' : 'Jawab scan kijiye'}
           </Button>
         </>

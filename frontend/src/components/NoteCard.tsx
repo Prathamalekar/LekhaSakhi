@@ -1,4 +1,14 @@
-import { CircleCheck, CircleHelp, Gavel, HandCoins, ListTodo, MessageSquareText, TriangleAlert, CalendarDays, type LucideIcon } from 'lucide-react'
+import {
+  CalendarDays,
+  CircleCheck,
+  CircleHelp,
+  Gavel,
+  HandCoins,
+  ListTodo,
+  MessageSquareText,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react'
 import type { ReadbackSection } from '../store/types'
 import { Badge } from './ui'
 
@@ -23,26 +33,53 @@ export function NoteCard({ section, active, pickable, chosen, onPick }: {
   const look = LOOK[section.key] ?? { title: section.key, icon: MessageSquareText }
   const Icon = look.icon
   const approved = section.status === 'approved'
+
   return (
-    <section className={`animate-fade-up rounded-3xl bg-white p-5 shadow-sm ring-2 transition
-      ${active ? 'scale-[1.01] ring-sky-400 shadow-lg shadow-sky-900/10' : approved ? 'ring-emerald-300' : 'ring-stone-200/70'}`}>
+    <section
+      className={`animate-fade-up rounded-[1.125rem] border-2 bg-surface p-5 shadow-[var(--shadow-card)] transition duration-150 ${
+        active
+          ? 'border-primary ring-2 ring-primary/20'
+          : approved
+            ? 'border-in/45'
+            : 'border-line'
+      }`}
+    >
       <header className="mb-3 flex items-center gap-3">
-        <span className={`flex size-10 items-center justify-center rounded-2xl ${section.kind === 'uncertain' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>
+        <span
+          className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
+            section.kind === 'uncertain' ? 'bg-turmeric-soft text-ink' : 'bg-sage text-primary'
+          }`}
+        >
           <Icon className="size-5" aria-hidden />
         </span>
-        <h3 className="flex-1 text-xl font-bold">{look.title}</h3>
-        {approved ? <Badge tone="green"><CircleCheck className="size-4" aria-hidden /> Haan</Badge>
-          : active ? <Badge tone="sky">Padh rahe hain…</Badge> : <Badge>Baaki</Badge>}
+        <h3 className="min-w-0 flex-1 text-[1.125rem] font-semibold text-ink">{look.title}</h3>
+        {approved ? (
+          <Badge tone="green"><CircleCheck className="size-4" aria-hidden /> Haan</Badge>
+        ) : active ? (
+          <Badge tone="primary">Padh rahe hain…</Badge>
+        ) : (
+          <Badge>Baaki</Badge>
+        )}
       </header>
       <ol className="space-y-2">
         {section.items.map((item) => (
           <li key={item.id}>
-            <button type="button" disabled={!pickable} onClick={() => onPick(item.number)}
-              className={`flex w-full items-start gap-3 rounded-2xl p-2 text-left transition
-                ${chosen === item.number ? 'bg-amber-100 ring-2 ring-amber-400' : pickable ? 'hover:bg-stone-50 ring-1 ring-stone-200' : ''}
-                disabled:cursor-default`}>
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-stone-100 text-sm font-bold text-stone-600">{item.number}</span>
-              <span lang="hi" className="text-lg leading-snug text-stone-800">{item.show}</span>
+            <button
+              type="button"
+              disabled={!pickable}
+              onClick={() => onPick(item.number)}
+              className={`flex min-h-12 w-full items-start gap-3 rounded-2xl p-2.5 text-left transition ${
+                chosen === item.number
+                  ? 'border-2 border-turmeric bg-turmeric-soft'
+                  : pickable
+                    ? 'border border-line hover:bg-sage/35'
+                    : ''
+              } disabled:cursor-default`}
+            >
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ivory text-[0.875rem] font-bold text-ink-soft border border-line">
+                {item.number}
+              </span>
+              <span lang="hi" className="text-[1rem] leading-snug text-ink">{item.show}</span>
             </button>
           </li>
         ))}

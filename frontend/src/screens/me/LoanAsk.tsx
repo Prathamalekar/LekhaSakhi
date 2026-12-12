@@ -1,9 +1,10 @@
-// Loan maangiye: her own loan request from her own phone. She fills (or her voice home fills) the
-// amount, the months and what for; the server reads it back to her, and only her "haan" (spoken or
-// tapped) sends it to the group, which decides in its next meeting. Nothing moves money here.
-import { Check, HandCoins, Mic, Volume2, X } from 'lucide-react'
+// Loan maangiye: her own loan request from her own phone. Read back before her "haan" (voice or tap);
+// claims local mic while listening so two mics never listen simultaneously.
+import { Check, CircleCheck, HandCoins, Hourglass, Mic, Pencil, Volume2, X } from 'lucide-react'
 import { useState } from 'react'
-import { Button, ErrorNote } from '../../components/ui'
+import { Button, Card, ErrorNote, Field, inputClass, rupees as formatMoney } from '../../components/ui'
+import { Waveform } from '../../components/Waveform'
+import { claimLocalMic } from '../../design/sakhiUi'
 import * as mine from '../../store/me'
 import type { Line, Me } from '../../store/types'
 import { shown } from '../../store/types'
@@ -11,17 +12,16 @@ import { yesNo } from '../../voice/parse/intents'
 import { say } from '../../voice/readback'
 import type { Listener, Speaker } from '../../voice/types'
 
-const input = 'w-full min-h-12 rounded-xl border border-stone-300 bg-white px-3 text-xl tabular-nums'
-
 export function LoanAsk({ me, speaker, listener, amount, onClose }: {
   me: Me
   speaker: Speaker
   listener: Listener | null
-  amount: number | null          // what she said to the voice home, heard by our own parser
+  amount: number | null
   onClose: () => void
 }) {
   const [draft, setDraft] = useState({ amount: amount ? String(amount) : '', months: '12', purpose: '' })
   const [asking, setAsking] = useState<{ id: string; line: Line } | null>(null)
+  const [listening, setListening] = useState(false)
   const [done, setDone] = useState<Line | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -30,17 +30,21 @@ export function LoanAsk({ me, speaker, listener, amount, onClose }: {
   const months = Number(draft.months)
   const ready = Number.isInteger(rupees) && rupees > 0 && Number.isInteger(months) && months > 0 && draft.purpose.trim() !== ''
 
-  async function answer(said: 'haan' | 'nahi') {
+  async function answer(said: 'haan' | 'nahi', keepEditing = false) {
     if (!asking) return
+    listener?.abort()
+    setListening(false)
     setBusy(true)
     setError(null)
     try {
       const row = await mine.answerLoan(asking.id, said)
-      const line = say(row.status === 'requested' ? 'me_loan_ask_sent' : 'me_loan_ask_dropped')
       setAsking(null)
-      setDone(line)
-      speaker.cancel()
-      void speaker.speak(line)
+      if (!keepEditing) {
+        const line = say(row.status === 'requested' ? 'me_loan_ask_sent' : 'me_loan_ask_dropped')
+        setDone(line)
+        speaker.cancel()
+        void speaker.speak(line)
+      }
     } catch (err) {
       setError(shown(err))
     } finally {
@@ -51,10 +55,19 @@ export function LoanAsk({ me, speaker, listener, amount, onClose }: {
   /** Her "haan" or "nahi" by voice, after the read-back. Taps work too. */
   async function hear() {
     if (!listener) return
-    const heard = await listener.listen({ timeoutMs: 7000 })
-    if (heard.kind !== 'heard') return
-    const said = heard.alternatives.map((a) => yesNo(a.text)).find(Boolean)
-    if (said) await answer(said === 'yes' ? 'haan' : 'nahi')
+    const release = claimLocalMic()
+    setListening(true)
+    try {
+      const heard = await listener.listen({ timeoutMs: 7000 })
+      setListening(false)
+      release()
+      if (heard.kind !== 'heard') return
+      const said = heard.alternatives.map((a) => yesNo(a.text)).find(Boolean)
+      if (said) await answer(said === 'yes' ? 'haan' : 'nahi')
+    } finally {
+      setListening(false)
+      release()
+    }
   }
 
   async function readBack() {
@@ -78,42 +91,112 @@ export function LoanAsk({ me, speaker, listener, amount, onClose }: {
 
   const edit = (change: Partial<typeof draft>) => {
     setDraft({ ...draft, ...change })
-    setAsking(null)        // a changed amount is read back again before her "haan"
+    setAsking(null) // a changed amount is read back again before her "haan"
   }
 
   return (
-    <section className="space-y-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-emerald-300">
-      <h2 className="flex items-center gap-2 text-xl font-bold"><HandCoins className="size-5 text-emerald-700" aria-hidden /> Loan maangiye</h2>
-      <label className="block space-y-1">
-        <span className="text-stone-600">Kitne rupaye</span>
-        <input inputMode="numeric" value={draft.amount} onChange={(e) => edit({ amount: e.target.value.replace(/\D/g, '') })}
-          className={input} placeholder="0" />
-      </label>
-      <label className="block space-y-1">
-        <span className="text-stone-600">Kitne mahine mein lautayengi</span>
-        <input inputMode="numeric" value={draft.months} onChange={(e) => edit({ months: e.target.value.replace(/\D/g, '') })} className={input} />
-      </label>
-      <label className="block space-y-1">
-        <span className="text-stone-600">Kis kaam ke liye</span>
-        <input value={draft.purpose} onChange={(e) => edit({ purpose: e.target.value })} className={input} placeholder="Jaise: bakri khareedna" />
-      </label>
+    <Card className="space-y-4 border-primary/35 animate-fade-up">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-[1.25rem] font-semibold text-ink">
+          <HandCoins className="size-5 text-primary" aria-hidden />
+          Loan maangiye
+        </h2>
+        <button
+          type="button"
+          onClick={() => { speaker.cancel(); listener?.abort(); onClose() }}
+          className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2.5 text-[0.9375rem] font-semibold text-ink-soft hover:bg-sage/40"
+        >
+          <X className="size-4" aria-hidden />
+          <span>Band</span>
+        </button>
+      </div>
+
+      <Field label="Kitne rupaye (₹)">
+        <input
+          inputMode="numeric"
+          value={draft.amount}
+          onChange={(e) => edit({ amount: e.target.value.replace(/\D/g, '') })}
+          className={`${inputClass} text-[1.375rem] font-bold tabular-nums`}
+          placeholder="0"
+        />
+      </Field>
+
+      <Field label="Kitne mahine mein lautayengi">
+        <input
+          inputMode="numeric"
+          value={draft.months}
+          onChange={(e) => edit({ months: e.target.value.replace(/\D/g, '') })}
+          className={`${inputClass} tabular-nums`}
+        />
+      </Field>
+
+      <Field label="Kis kaam ke liye">
+        <input
+          value={draft.purpose}
+          onChange={(e) => edit({ purpose: e.target.value })}
+          className={inputClass}
+          placeholder="Jaise: bakri khareedna"
+        />
+      </Field>
+
       {asking ? (
-        <div className="space-y-3 rounded-2xl bg-amber-50 p-4">
-          <p lang="hi" className="text-xl">{asking.line.show}</p>
-          <div className="flex flex-wrap gap-3">
-            <Button icon={Check} disabled={busy} onClick={() => void answer('haan')}>Haan</Button>
-            <Button kind="secondary" icon={X} disabled={busy} onClick={() => void answer('nahi')}>Nahi</Button>
-            {listener && <Button kind="ghost" icon={Mic} disabled={busy} onClick={() => void hear()}>Bolkar</Button>}
+        <div className="animate-pop space-y-4 rounded-2xl border-2 border-turmeric bg-turmeric-soft/50 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-turmeric px-3 py-0.5 text-[0.875rem] font-semibold text-ink">
+              <Hourglass className="size-4" aria-hidden />
+              {busy ? 'Padh kar suna rahe hain…' : 'Haan ka intezaar'}
+            </span>
+            <span className="text-[1.125rem] font-bold tabular-nums text-ink">{formatMoney(rupees)}</span>
           </div>
+
+          <div className="rounded-xl border border-line bg-surface p-3.5">
+            <p className="text-[0.8125rem] font-semibold uppercase tracking-wide text-ink-soft">Maine suna</p>
+            <p lang="hi" className="mt-1 text-[1.125rem] font-semibold text-ink">{asking.line.show}</p>
+          </div>
+
+          {listening && (
+            <div className="flex items-center justify-center gap-3 rounded-xl bg-surface px-3 py-2 text-[0.9375rem] font-semibold text-ink">
+              <Waveform active size="sm" tone="primary" />
+              <span>Sun rahi hoon… “Haan” ya “Nahi” boliye</span>
+            </div>
+          )}
+
+          <div className="space-y-2.5">
+            <Button icon={Check} className="w-full" disabled={busy} onClick={() => void answer('haan')}>
+              Haan, arzi bhejiye
+            </Button>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Button kind="secondary" icon={Pencil} disabled={busy} onClick={() => void answer('nahi', true)}>
+                Badliye
+              </Button>
+              <Button kind="danger" icon={X} disabled={busy} onClick={() => void answer('nahi')}>
+                Radd
+              </Button>
+            </div>
+            {listener && (
+              <Button kind="ghost" icon={Mic} className="w-full" disabled={busy || listening} onClick={() => void hear()}>
+                Bolkar “Haan” kahiye
+              </Button>
+            )}
+          </div>
+          <p className="text-center text-[0.875rem] text-ink-soft">Aapke “haan” ke bina arzi nahi bheji jaati.</p>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-3">
-          <Button icon={Volume2} disabled={!ready || busy} onClick={() => void readBack()}>Padh kar sunaiye</Button>
+        <div className="flex flex-wrap gap-2.5">
+          <Button icon={Volume2} className="flex-1" disabled={!ready || busy} onClick={() => void readBack()}>
+            Padh kar sunaiye
+          </Button>
           <Button kind="ghost" onClick={() => { speaker.cancel(); onClose() }}>Band karein</Button>
         </div>
       )}
-      {done && <p className="rounded-2xl bg-emerald-50 p-3 text-lg text-emerald-900">{done.show}</p>}
+
+      {done && (
+        <div className="animate-pop flex items-center gap-3 rounded-2xl border border-in/30 bg-in-soft p-4 text-[1rem] font-medium text-in">
+          <CircleCheck className="size-6 shrink-0" aria-hidden />
+          <span>{done.show}</span>
+        </div>
+      )}
       <ErrorNote>{error}</ErrorNote>
-    </section>
+    </Card>
   )
 }

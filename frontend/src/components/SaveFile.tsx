@@ -1,6 +1,3 @@
-// A button that fetches a file through the store (so the token goes with it) and saves it, or on
-// the phone opens it in the phone's own viewer.
-// A plain link cannot carry the token a phone signs in with.
 import { useState, type ReactNode } from 'react'
 import { keepFile } from '../store/files'
 
@@ -26,10 +23,15 @@ export function SaveFile({ load, name, className, children }: {
   }
 
   return (
-    <button type="button" disabled={busy} onClick={() => void save()} className={className}
-      title={failed ? 'File nahi mil paayi. Dobara koshish kijiye.' : undefined}>
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => void save()}
+      className={className}
+      title={failed ? 'File nahi mil paayi. Dobara koshish kijiye.' : undefined}
+    >
       {children}
-      {failed && <span className="text-rose-600"> !</span>}
+      {failed && <span className="font-bold text-out"> !</span>}
     </button>
   )
 }

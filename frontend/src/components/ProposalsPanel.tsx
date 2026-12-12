@@ -1,18 +1,18 @@
-// Requests made in this meeting that still wait for the office bearers' fingerprints. A meeting
-// cannot close while any waits, so they are shown on the member grid and at the cash count.
+// Requests made in this meeting that still wait for the office bearers' fingerprints.
 import { useCallback, useEffect, useState } from 'react'
+import { phaseOf } from '../flow/approvals'
 import * as approvals from '../store/approvals'
 import type { Id, Proposal } from '../store/types'
-import { phaseOf } from '../flow/approvals'
 import type { Speaker } from '../voice/types'
 import { SignPanel } from './SignPanel'
+import { Badge } from './ui'
 
 export function ProposalsPanel({ meetingId, speaker, refreshKey = 0, onDecided, skip = [] }: {
   meetingId: Id
   speaker: Speaker
   refreshKey?: number
   onDecided?: () => void
-  skip?: string[]          // kinds shown elsewhere (the opening on its own screen)
+  skip?: string[]
 }) {
   const [list, setList] = useState<Proposal[]>([])
   const [open, setOpen] = useState<Id | null>(null)
@@ -32,22 +32,31 @@ export function ProposalsPanel({ meetingId, speaker, refreshKey = 0, onDecided, 
     setList((all) => all.map((p) => (p.id === next.id ? next : p)))
     if (phaseOf(next) !== 'signing') {
       onDecided?.()
-      setTimeout(() => void load(), 2500)       // let her hear the result, then tidy the list
+      setTimeout(() => void load(), 2500)
     }
   }
 
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-bold text-stone-800">Manzoori baaki ({shown.length})</h2>
-      {shown.map((p) => open === p.id ? (
-        <SignPanel key={p.id} proposal={p} speaker={speaker} onChange={changed} />
-      ) : (
-        <button key={p.id} type="button" onClick={() => setOpen(p.id)}
-          className="flex w-full items-center justify-between gap-3 rounded-2xl bg-amber-50 p-4 text-left ring-1 ring-amber-200 hover:bg-amber-100">
-          <span className="text-lg font-semibold text-amber-950">{p.read_back.show}</span>
-          <span className="shrink-0 text-amber-800">{p.status_line.show}</span>
-        </button>
-      ))}
+      <h2 className="flex items-center gap-2 text-[1.25rem] font-semibold text-ink">
+        <span>Manzoori baaki</span>
+        <Badge tone="amber">{shown.length}</Badge>
+      </h2>
+      {shown.map((p) =>
+        open === p.id ? (
+          <SignPanel key={p.id} proposal={p} speaker={speaker} onChange={changed} />
+        ) : (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => setOpen(p.id)}
+            className="flex min-h-14 w-full flex-wrap items-center justify-between gap-2 rounded-2xl border border-turmeric/60 bg-turmeric-soft px-4 py-3.5 text-left transition hover:brightness-95"
+          >
+            <span className="text-[1.0625rem] font-semibold text-ink">{p.read_back.show}</span>
+            <span className="shrink-0 text-[0.9375rem] font-medium text-ink-soft">{p.status_line.show}</span>
+          </button>
+        ),
+      )}
     </section>
   )
 }

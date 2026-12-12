@@ -1,27 +1,30 @@
-// Shared building blocks: buttons, cards, badges, stats, and rupee formatting (display only).
-import type { LucideIcon } from 'lucide-react'
+// Shared UI primitives built strictly on design tokens (src/index.css @theme & src/design/tokens.ts).
+import { AlertCircle, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { formatRupees } from '../voice/readback'
 
-const inr = new Intl.NumberFormat('en-IN')
-
-/** 150000 -> "₹1,50,000" (display only; all maths happens on the server). */
+/** 150000 -> "₹1,50,000" (display only; Indian grouping via voice/readback.formatRupees). */
 export function rupees(n: number | null | undefined): string {
-  return `₹${inr.format(n ?? 0)}`
+  const value = typeof n === 'number' && Number.isFinite(n) ? Math.trunc(n) : 0
+  return formatRupees(value)
 }
+
+export const inputClass =
+  'w-full min-h-12 rounded-[0.875rem] border border-line bg-surface px-3.5 py-2.5 text-[1rem] text-ink placeholder:text-ink-soft/75 transition duration-150 ease-out focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none disabled:bg-ivory disabled:text-ink-soft'
 
 type Kind = 'primary' | 'secondary' | 'yes' | 'no' | 'ghost' | 'danger' | 'accent'
 
 const KIND: Record<Kind, string> = {
-  primary: 'bg-emerald-700 text-white shadow-lg shadow-emerald-900/20 hover:bg-emerald-800',
-  accent: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-lg shadow-orange-900/20 hover:from-amber-600 hover:to-orange-600',
-  secondary: 'bg-white text-stone-800 ring-1 ring-stone-200 shadow-sm hover:bg-stone-50',
-  yes: 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/20 hover:bg-emerald-700',
-  no: 'bg-rose-600 text-white shadow-lg shadow-rose-900/20 hover:bg-rose-700',
-  ghost: 'text-stone-600 hover:bg-stone-900/5',
-  danger: 'bg-white text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50',
+  primary: 'bg-primary text-surface shadow-[var(--shadow-card)] hover:bg-primary-deep active:bg-primary-deep',
+  accent: 'bg-turmeric text-ink shadow-[var(--shadow-card)] hover:brightness-95 active:brightness-90',
+  secondary: 'bg-surface text-ink border border-line shadow-[var(--shadow-card)] hover:bg-sage/40 active:bg-sage/70',
+  yes: 'bg-in text-surface shadow-[var(--shadow-card)] hover:bg-primary-deep active:bg-primary-deep',
+  no: 'bg-out text-surface shadow-[var(--shadow-card)] hover:brightness-95 active:brightness-90',
+  ghost: 'text-ink-soft hover:bg-sage/50 hover:text-ink active:bg-sage',
+  danger: 'bg-surface text-out border border-out/35 hover:bg-out-soft active:bg-out-soft',
 }
 
-export function Button({ children, onClick, kind = 'primary', icon: Icon, disabled, className = '', type = 'button' }: {
+export function Button({ children, onClick, kind = 'primary', icon: Icon, disabled, className = '', type = 'button', ariaLabel }: {
   children?: ReactNode
   onClick?: () => void
   kind?: Kind
@@ -29,14 +32,16 @@ export function Button({ children, onClick, kind = 'primary', icon: Icon, disabl
   disabled?: boolean
   className?: string
   type?: 'button' | 'submit'
+  ariaLabel?: string
 }) {
   return (
     <button
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-lg font-semibold transition
-        active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${KIND[kind]} ${className}`}
+      aria-label={ariaLabel}
+      className={`inline-flex min-h-[3.25rem] items-center justify-center gap-2 rounded-2xl px-5 py-3 text-[1.0625rem] font-semibold transition duration-150 ease-out
+        active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${KIND[kind]} ${className}`}
     >
       {Icon && <Icon className="size-5 shrink-0" aria-hidden />}
       {children}
@@ -45,18 +50,35 @@ export function Button({ children, onClick, kind = 'primary', icon: Icon, disabl
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-3xl bg-white/90 p-5 shadow-sm ring-1 ring-stone-200/70 backdrop-blur ${className}`}>{children}</div>
+  return (
+    <div className={`min-w-0 rounded-[1.125rem] border border-line bg-surface p-5 shadow-[var(--shadow-card)] ${className}`}>
+      {children}
+    </div>
+  )
 }
 
-export function Badge({ children, tone = 'stone' }: { children: ReactNode; tone?: 'stone' | 'green' | 'amber' | 'sky' | 'rose' }) {
-  const tones = {
-    stone: 'bg-stone-100 text-stone-700',
-    green: 'bg-emerald-100 text-emerald-800',
-    amber: 'bg-amber-100 text-amber-900',
-    sky: 'bg-sky-100 text-sky-800',
-    rose: 'bg-rose-100 text-rose-800',
-  }
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-semibold ${tones[tone]}`}>{children}</span>
+export type BadgeTone = 'stone' | 'green' | 'amber' | 'sky' | 'rose' | 'primary' | 'turmeric'
+
+const BADGE_TONES: Record<BadgeTone, string> = {
+  stone: 'bg-ivory text-ink-soft border border-line',
+  green: 'bg-in-soft text-in',
+  primary: 'bg-sage text-primary',
+  amber: 'bg-turmeric-soft text-ink border border-turmeric/40',
+  turmeric: 'bg-turmeric text-ink',
+  sky: 'bg-sage text-primary-deep',
+  rose: 'bg-out-soft text-out',
+}
+
+export function Badge({ children, tone = 'stone', className = '' }: {
+  children: ReactNode
+  tone?: BadgeTone
+  className?: string
+}) {
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.875rem] font-semibold leading-snug ${BADGE_TONES[tone]} ${className}`}>
+      {children}
+    </span>
+  )
 }
 
 export function Stat({ label, value, icon: Icon, tone = 'emerald' }: {
@@ -66,19 +88,22 @@ export function Stat({ label, value, icon: Icon, tone = 'emerald' }: {
   tone?: 'emerald' | 'amber' | 'sky' | 'violet'
 }) {
   const tones = {
-    emerald: 'bg-emerald-100 text-emerald-700',
-    amber: 'bg-amber-100 text-amber-700',
-    sky: 'bg-sky-100 text-sky-700',
-    violet: 'bg-violet-100 text-violet-700',
+    emerald: 'bg-sage text-primary',
+    amber: 'bg-turmeric-soft text-ink',
+    sky: 'bg-in-soft text-in',
+    violet: 'bg-sage text-primary-deep',
   }
   return (
-    <Card className="flex items-center gap-3 p-4 sm:gap-4 sm:p-5">
-      <span className={`flex size-10 shrink-0 items-center justify-center rounded-2xl sm:size-12 ${tones[tone]}`}>
-        <Icon className="size-5 sm:size-6" aria-hidden />
-      </span>
+    <Card className="flex flex-col gap-2 p-3.5 sm:flex-row sm:items-center sm:gap-4 sm:p-5">
+      <div className="flex items-center gap-2.5 sm:contents">
+        <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl sm:size-12 sm:rounded-2xl ${tones[tone]}`}>
+          <Icon className="size-5 sm:size-6" aria-hidden />
+        </span>
+        <p className="min-w-0 flex-1 text-[0.875rem] font-medium leading-snug text-ink-soft sm:hidden">{label}</p>
+      </div>
       <div className="min-w-0">
-        <p className="text-sm text-stone-500">{label}</p>
-        <p className="truncate text-xl font-bold tabular-nums text-stone-900 sm:text-2xl">{value}</p>
+        <p className="hidden text-[0.875rem] font-normal text-ink-soft sm:block">{label}</p>
+        <p className="text-[1.375rem] font-bold leading-tight tabular-nums text-ink sm:text-[1.5rem]">{value}</p>
       </div>
     </Card>
   )
@@ -87,17 +112,19 @@ export function Stat({ label, value, icon: Icon, tone = 'emerald' }: {
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="font-medium text-stone-700">{label}</span>
+      <span className="text-[1rem] font-semibold text-ink">{label}</span>
       {children}
-      {hint && <span className="text-sm text-stone-500">{hint}</span>}
+      {hint && <span className="text-[0.875rem] leading-normal text-ink-soft">{hint}</span>}
     </label>
   )
 }
 
-export const inputClass =
-  'w-full rounded-xl border border-stone-300 bg-white px-3.5 py-3 text-lg outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15'
-
 export function ErrorNote({ children }: { children: ReactNode }) {
   if (!children) return null
-  return <p role="alert" className="animate-fade-up rounded-2xl bg-rose-50 p-4 text-rose-900 ring-1 ring-rose-200">{children}</p>
+  return (
+    <div role="alert" className="animate-fade-up flex items-start gap-2.5 rounded-2xl border border-out/30 bg-out-soft p-4 text-[1rem] text-out">
+      <AlertCircle className="mt-0.5 size-5 shrink-0" aria-hidden />
+      <p className="min-w-0 flex-1">{children}</p>
+    </div>
+  )
 }

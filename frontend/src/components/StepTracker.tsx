@@ -1,3 +1,4 @@
+// Turn progress bar at top of meeting turn (section 2 & section 5).
 import { Check } from 'lucide-react'
 import type { Mode } from '../flow/states'
 
@@ -10,22 +11,33 @@ function current(mode: Mode, hasPending: boolean): number {
   return 0
 }
 
-/** Where this member's turn is: speak → read back → "haan" → saved. */
+/** Where this member's turn is: speak -> read back -> "haan" -> saved. */
 export function StepTracker({ mode, hasPending }: { mode: Mode; hasPending: boolean }) {
   const at = current(mode, hasPending)
   return (
-    <ol className="flex items-center gap-1.5 sm:gap-3" aria-label="Turn progress">
+    <ol className="flex items-center gap-1.5 sm:gap-3" aria-label="Baari ke charan">
       {STEPS.map((label, i) => {
         const done = i < at
         const now = i === at
         return (
-          <li key={label} className="flex flex-1 items-center gap-1.5 sm:gap-3">
-            <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold transition
-              ${done ? 'bg-emerald-600 text-white' : now ? 'bg-amber-400 text-amber-950 ring-4 ring-amber-200' : 'bg-stone-200 text-stone-500'}`}>
+          <li key={label} className="flex flex-1 items-center gap-1.5 sm:gap-2.5">
+            <span
+              className={`flex size-8 shrink-0 items-center justify-center rounded-full text-[0.875rem] font-bold transition ${
+                done
+                  ? 'bg-primary text-surface'
+                  : now
+                    ? 'bg-turmeric text-ink ring-4 ring-turmeric-soft'
+                    : 'border border-line bg-surface text-ink-soft'
+              }`}
+            >
               {done ? <Check className="size-4" aria-hidden /> : i + 1}
             </span>
-            <span className={`hidden text-sm font-medium md:inline ${now ? 'text-stone-900' : 'text-stone-500'}`}>{label}</span>
-            {i < STEPS.length - 1 && <span className={`h-0.5 flex-1 rounded ${done ? 'bg-emerald-500' : 'bg-stone-200'}`} />}
+            <span className={`hidden text-[0.875rem] font-semibold md:inline ${now ? 'text-ink' : 'text-ink-soft'}`}>
+              {label}
+            </span>
+            {i < STEPS.length - 1 && (
+              <span className={`h-0.5 flex-1 rounded ${done ? 'bg-primary' : 'bg-line'}`} />
+            )}
           </li>
         )
       })}

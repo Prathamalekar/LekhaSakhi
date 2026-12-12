@@ -3,9 +3,12 @@ import { TriangleAlert } from 'lucide-react'
 export function StatusBanner({ messages }: { messages: string[] }) {
   if (!messages.length) return null
   return (
-    <div role="status" className="animate-fade-up space-y-1.5 rounded-2xl bg-amber-50 px-4 py-3 text-amber-950 ring-1 ring-amber-200">
+    <div role="status" className="animate-fade-up space-y-2 rounded-2xl border border-turmeric/50 bg-turmeric-soft px-4 py-3.5 text-[0.9375rem] text-ink">
       {messages.map((m) => (
-        <p key={m} className="flex items-start gap-2"><TriangleAlert className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden /> {m}</p>
+        <p key={m} className="flex items-start gap-2.5">
+          <TriangleAlert className="mt-0.5 size-5 shrink-0 text-ink" aria-hidden />
+          <span>{m}</span>
+        </p>
       ))}
     </div>
   )

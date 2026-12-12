@@ -58,6 +58,8 @@ def test_the_bank_from_deposit_to_reconciliation_and_upi(client):
     page = _ok(client.post(f"/api/bank/accounts/{account['id']}/passbook-text",
                            json={"text": f"{day} BY CASH 2,000.00 2,000.00\n{day} INT 12.00 2,012.00"}))
     assert [r["status"] for r in page["rows"]] == ["candidate", "candidate"] and "line" in page["rows"][0]
+    waiting = _ok(client.get(f"/api/bank/accounts/{account['id']}/rows", params={"status": "candidate"}))
+    assert [w["line"]["speak"] for w in waiting] == [r["line"]["speak"] for r in page["rows"]]   # read back from the list too
     for row in page["rows"]:
         assert _ok(client.post(f"/api/bank/rows/{row['id']}/answer", json={"said": "haan"}))["status"] == "open"
 

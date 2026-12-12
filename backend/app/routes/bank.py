@@ -251,7 +251,8 @@ async def statement_file(account_id: str, file: UploadFile = File(...), session:
 def rows(account_id: str, status: str | None = None, session: Session = Depends(get_session),
          person: Person = Depends(current_person)) -> list[dict]:
     account = group_account(session, _group_id(session, person, "read_group"), account_id)
-    return [_row_out(r) for r in statements.lines_of(session, account, status)]
+    # A passbook row still waiting for her "haan" carries its read-back, so the phone can say it first.
+    return [_row_out(r, with_line=r.status == passbook_scan.CANDIDATE) for r in statements.lines_of(session, account, status)]
 
 
 # ---- Reconciliation, balance, tasks ---------------------------------------------------------------

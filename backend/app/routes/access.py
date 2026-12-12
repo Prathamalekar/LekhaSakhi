@@ -32,7 +32,7 @@ from ..livelihoods.models import IncomeEntry, LivelihoodPlan
 from ..models import Group, Meeting, Member, Transaction
 from ..notify.models import Preference
 from ..planner.models import Goal
-from ..registry.models import BankAccount, CutoffSheet
+from ..registry.models import BankAccount, CutoffSheet, ProfileConflict
 from ..trust.models import Dispute, TrustFlag
 from .common import get_session, the_group
 
@@ -70,6 +70,7 @@ RECORDS: dict[str, tuple[type, str]] = {
     "income_entry": (IncomeEntry, "entry_id"),
     "livelihood_plan": (LivelihoodPlan, "plan_id"),
     "notify_preference": (Preference, "preference_id"),
+    "profile_conflict": (ProfileConflict, "conflict_id"),
     "cif": (CifLoan, "cif_id"),                     # its group is the VO that lends
     "cif_payment": (CifPayment, "payment_id"),
 }
@@ -310,6 +311,8 @@ RULES: dict[str, Rule] = {
     "POST /bank-accounts/{account_id}/primary": _r(PEOPLE, "bank_account"),
     "GET /members/{member_id}/profile": _r(PEOPLE, "member", own="member"),
     "PATCH /members/{member_id}/profile": _r(PEOPLE, "member"),
+    "GET /profile-conflicts": _r(PEOPLE),                # two edits to one field: a person chooses
+    "POST /profile-conflicts/{conflict_id}/resolve": _r(PEOPLE, "profile_conflict"),
     "POST /members/{member_id}/status": _r(PEOPLE, "member"),
     "POST /members/{member_id}/name-variants": _r(PEOPLE, "member"),
     "POST /members/{member_id}/lokos-code": _r(PEOPLE, "member"),

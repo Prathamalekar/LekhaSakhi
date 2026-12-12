@@ -246,7 +246,8 @@ def record_enrolment(member_id: str, scheme_id: str, body: SchemeEnrolmentIn, se
     session.add(row)
     if body.status == "active" and scheme.lokos_insurance:
         update_member(session, member, {"insurance_type": scheme.lokos_insurance,
-                                        "insurance_valid_until": body.valid_until}, settings=settings)
+                                        "insurance_valid_until": body.valid_until}, settings=settings,
+                      changed_by=person.id)
     audit(session, "scheme_enrolment", person.id, row.id, {"scheme": scheme.id, "status": body.status})
     out = SchemeEnrolmentOut(scheme=scheme.id, status=row.status,
                        line=phrase(say("scheme_saved", scheme=Line(scheme.name_hi, scheme.name))))

@@ -2499,6 +2499,19 @@
         "title": "ConfirmTurnIn",
         "type": "object"
       },
+      "ConflictChoiceIn": {
+        "properties": {
+          "keep": {
+            "title": "Keep",
+            "type": "string"
+          }
+        },
+        "required": [
+          "keep"
+        ],
+        "title": "ConflictChoiceIn",
+        "type": "object"
+      },
       "ConsentAnswer": {
         "description": "Her answer to the consent notice, as heard, before anything about her is saved.",
         "properties": {
@@ -8099,6 +8112,17 @@
             ],
             "title": "Age Years"
           },
+          "base_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Version"
+          },
           "cadre_category": {
             "anyOf": [
               {
@@ -8363,6 +8387,17 @@
             "title": "Cadre Role",
             "type": "string"
           },
+          "conflict_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conflict Id"
+          },
           "date_of_birth": {
             "anyOf": [
               {
@@ -8510,6 +8545,11 @@
           "status_reason": {
             "title": "Status Reason",
             "type": "string"
+          },
+          "version": {
+            "default": 1,
+            "title": "Version",
+            "type": "integer"
           }
         },
         "required": [
@@ -10252,6 +10292,54 @@
           "source"
         ],
         "title": "ProductOut",
+        "type": "object"
+      },
+      "ProfileConflictOut": {
+        "properties": {
+          "base_version": {
+            "title": "Base Version",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "fields": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Fields",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "member_id": {
+            "title": "Member Id",
+            "type": "string"
+          },
+          "member_name": {
+            "title": "Member Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "member_id",
+          "member_name",
+          "base_version",
+          "fields",
+          "status",
+          "created_at"
+        ],
+        "title": "ProfileConflictOut",
         "type": "object"
       },
       "ProfileOut": {
@@ -24432,6 +24520,101 @@
           }
         },
         "summary": "Practice Turn"
+      }
+    },
+    "/api/v1/profile-conflicts": {
+      "get": {
+        "description": "Two edits to the same field of a member's profile, waiting for a person to choose.",
+        "operationId": "registry_list_profile_conflicts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "title": "Status",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProfileConflictOut"
+                  },
+                  "title": "Response Registry List Profile Conflicts",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Profile Conflicts"
+      }
+    },
+    "/api/v1/profile-conflicts/{conflict_id}/resolve": {
+      "post": {
+        "description": "`resolve_conflict`: keep the current values, or take the proposed ones (a new version, with history).",
+        "operationId": "registry_resolve_profile_conflict",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conflict_id",
+            "required": true,
+            "schema": {
+              "title": "Conflict Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConflictChoiceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resolve Profile Conflict"
       }
     },
     "/api/v1/proposals": {

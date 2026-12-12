@@ -3531,5 +3531,25 @@
   "scheme_paper_photos": {
     "speak": "फ़ोटो",
     "show": "photo"
+  },
+  "profile_bad_version": {
+    "speak": "प्रोफ़ाइल का संस्करण सही नहीं है। प्रोफ़ाइल फिर से खोलिए।",
+    "show": "Profile ka sanskaran sahi nahin hai. Profile phir se kholiye."
+  },
+  "profile_conflict_settled": {
+    "speak": "यह टकराव पहले ही सुलझ चुका है।",
+    "show": "Yeh takraav pehle hi sulajh chuka hai."
+  },
+  "profile_conflict_choice": {
+    "speak": "अभी वाला रखें या नया, यह चुनिए।",
+    "show": "Abhi wala rakhein ya naya, yeh chuniye."
+  },
+  "profile_conflict_sealed": {
+    "speak": "छिपा हुआ पहचान नंबर दोबारा डालना होगा, उसे कॉपी नहीं किया जाता।",
+    "show": "Chhipa hua pehchaan number dobara daalna hoga, use copy nahin kiya jaata."
+  },
+  "profile_conflict_unknown": {
+    "speak": "यह टकराव नहीं मिला।",
+    "show": "Yeh takraav nahin mila."
   }
 }

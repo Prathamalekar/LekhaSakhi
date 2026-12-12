@@ -143,7 +143,7 @@ def data_request(session: Session, member: Member, kind: str, said: str, *, requ
         if kind == "nominee" and not " ".join(str(clean.get("nominee_name", "")).split()):
             fail("nominee_needed", "data_nominee_needed", 422)
         names = {k: clean.pop(k) for k in ("name_roman", "name_devanagari") if k in clean}
-        changed = update_member(session, member, clean, settings=settings, **names)
+        changed = update_member(session, member, clean, settings=settings, changed_by=requested_by, **names)
         row = _record(session, member, kind, words, DONE, requested_by, {"fields": changed})
         if kind == "nominee":
             nominee = member.nominee_name

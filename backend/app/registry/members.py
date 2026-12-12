@@ -133,9 +133,15 @@ def add_member(session: Session, group_id: str, name_roman: str, *, consent: dic
 
 
 def update_member(session: Session, member: Member, changes: dict[str, Any], *, settings: Settings | None = None,
-                  name_roman: str | None = None, name_devanagari: str | None = None) -> list[str]:
-    """Change her profile. Returns the changed field names (for the audit row, without values)."""
+                  name_roman: str | None = None, name_devanagari: str | None = None,
+                  changed_by: str = "system") -> list[str]:
+    """Change her profile. Returns the changed field names (for the audit row, without values). What
+    changed becomes the profile's next version, with its history (registry.profile_versions)."""
+    from .profile_versions import record_change, snapshot
+
     _check_profile(changes)
+    before = snapshot(member, [*changes, *(n for n, v in (("name_roman", name_roman),
+                                                           ("name_devanagari", name_devanagari)) if v is not None)])
     changed = _apply(member, changes, settings)
     if name_roman is not None:
         roman = " ".join(name_roman.split())
@@ -152,6 +158,7 @@ def update_member(session: Session, member: Member, changes: dict[str, Any], *, 
         changed.append("name_devanagari")
     session.add(member)
     session.flush()
+    record_change(session, member, before, by=changed_by)
     return changed
 
 

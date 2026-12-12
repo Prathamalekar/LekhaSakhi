@@ -3,7 +3,7 @@
 // cut-off sheet that brings in an existing group's balances (each row read back; nothing reaches the
 // books until the CRP and two office bearers sign).
 import { call } from '../../api/client'
-import type { BankAccountIn, Bylaws, Cutoff, FederationLink, GroupBankAccount, GroupProfile, Id, Proposal } from '../../api/types'
+import type { BankAccountIn, Bylaws, MemberProfile, ProfileConflict, Cutoff, FederationLink, GroupBankAccount, GroupProfile, Id, Proposal } from '../../api/types'
 
 export function profile(groupId: Id): Promise<GroupProfile> {
   return call('get', '/groups/{group_id}', { path: { group_id: groupId } })
@@ -50,4 +50,14 @@ export function submitCutoff(sheetId: Id): Promise<Proposal> {
 
 export function cancelCutoff(sheetId: Id): Promise<unknown> {
   return call('post', '/cutoff-sheets/{sheet_id}/cancel', { path: { sheet_id: sheetId } })
+}
+
+/** Two edits to the same field of a member's profile, waiting for a person to choose. */
+export function conflicts(): Promise<ProfileConflict[]> {
+  return call('get', '/profile-conflicts')
+}
+
+/** Keep the current value, or take the proposed one (saved as a new version, with history). */
+export function resolveConflict(conflictId: Id, keep: 'current' | 'proposed'): Promise<MemberProfile> {
+  return call('post', '/profile-conflicts/{conflict_id}/resolve', { path: { conflict_id: conflictId }, body: { keep } })
 }

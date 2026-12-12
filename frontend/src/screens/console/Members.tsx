@@ -12,8 +12,9 @@ import { spaced } from '../../flow/meetingExtras'
 import { indianMobile } from '../../flow/phone'
 import * as notify from '../../store/console/notify'
 import * as phones from '../../store/console/phones'
+import * as registry from '../../store/console/registry'
 import * as session from '../../store/session'
-import type { ConsentNotice, Enrolment, Group, Id, MemberIn } from '../../store/types'
+import type { ConsentNotice, Enrolment, Group, Id, MemberIn, ProfileConflict } from '../../store/types'
 import { ApiError } from '../../store/types'
 import { say } from '../../voice/readback'
 import type { Listener, Speaker } from '../../voice/types'
@@ -35,13 +36,15 @@ function CodeCard({ made, onClose }: { made: { code: Enrolment; forWhom: string 
   )
 }
 
-function ReceiptsCard({ member, notice, speaker, listener, onClose }: {
+function ReceiptsCard({ member, notice, speaker, listener, onClose, onChanged }: {
   member: { id: Id; name_roman: string }
   notice: ConsentNotice | null
   speaker: Speaker
   listener: Listener | null
   onClose: () => void
+  onChanged?: () => void
 }) {
+  const [version, setVersion] = useState<number | undefined>(undefined)
   const [phone, setPhone] = useState('')
   const [saidYes, setSaidYes] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -50,7 +53,7 @@ function ReceiptsCard({ member, notice, speaker, listener, onClose }: {
 
   useEffect(() => {
     let alive = true
-    notify.phoneOf(member.id).then((p) => { if (alive) setPhone(p) }, () => { if (alive) setPhone('') })
+    notify.phoneOf(member.id).then((p) => { if (alive) { setPhone(p.phone); setVersion(p.version) } }, () => { if (alive) setPhone('') })
     return () => { alive = false }
   }, [member.id])
 
@@ -60,8 +63,10 @@ function ReceiptsCard({ member, notice, speaker, listener, onClose }: {
     setBusy(true)
     setError(null)
     try {
-      await notify.saveReceipts(member.id, number, saidYes, notice.version)
-      setSaved(true)
+      const held = await notify.saveReceipts(member.id, number, saidYes, notice.version, version)
+      if (held) setError('Isi beech kisi aur ne bhi number badla. Upar “Do badlaav takraaye” mein chuniye kaunsa rakhein.')
+      setSaved(!held)
+      onChanged?.()
     } catch (err) {
       setError(err instanceof ApiError ? err.show : 'Save nahi ho paaya.')
     } finally {
@@ -107,6 +112,57 @@ function ReceiptsCard({ member, notice, speaker, listener, onClose }: {
   )
 }
 
+const FIELD_NAME: Record<string, string> = {
+  phones: 'Mobile', name_roman: 'Naam', name_devanagari: 'Naam (Hindi)', nominee_name: 'Nominee', nominee_relation: 'Nominee se rishta',
+  relation_name: 'Pati / pita ka naam', date_of_birth: 'Janm tithi', language: 'Bhasha', kyc_id_number: 'Pehchaan number',
+}
+const valueOf = (v: unknown) => (Array.isArray(v) ? v.join(', ') : v === null || v === '' || v === undefined ? '—' : String(v))
+
+/** `resolve_conflict`: two edits changed the same field of a member's profile; a person chooses. */
+function ConflictsCard({ version }: { version: number }) {
+  const [rows, setRows] = useState<ProfileConflict[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [mine, setMine] = useState(0)
+
+  useEffect(() => {
+    let alive = true
+    registry.conflicts().then((r) => { if (alive) setRows(r) }, () => { if (alive) setRows([]) })
+    return () => { alive = false }
+  }, [version, mine])
+
+  async function choose(id: Id, keep: 'current' | 'proposed') {
+    setError(null)
+    try {
+      await registry.resolveConflict(id, keep)
+      setMine((v) => v + 1)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.show : 'Nahi ho paaya.')
+    }
+  }
+
+  if (!rows.length) return null
+  return (
+    <Card className="space-y-3 border-turmeric/60 bg-turmeric-soft">
+      <p className="text-[1.125rem] font-semibold text-ink">Do badlaav takraaye: kaunsa rakhein?</p>
+      {rows.map((c) => (
+        <div key={c.id} className="space-y-2 rounded-2xl border border-line bg-surface p-3">
+          <p className="font-semibold text-ink">{c.member_name}</p>
+          {Object.entries(c.fields).map(([field, v]) => (
+            <p key={field} className="text-[0.9375rem] text-ink">
+              {FIELD_NAME[field] ?? field}: abhi <b>{valueOf(v.current)}</b>, naya <b>{valueOf(v.proposed)}</b>
+            </p>
+          ))}
+          <div className="flex flex-wrap gap-2">
+            <Button kind="secondary" onClick={() => void choose(c.id, 'current')}>Abhi wala rakhein</Button>
+            <Button onClick={() => void choose(c.id, 'proposed')}>Naya rakhein</Button>
+          </div>
+        </div>
+      ))}
+      <ErrorNote>{error}</ErrorNote>
+    </Card>
+  )
+}
+
 export function Members({ group, speaker, listener, onAdd, onRemove, onNav, onOfficeBearers }: {
   group: Group
   speaker: Speaker
@@ -126,6 +182,7 @@ export function Members({ group, speaker, listener, onAdd, onRemove, onNav, onOf
   const [receiptsFor, setReceiptsFor] = useState<{ id: Id; name_roman: string } | null>(null)
   const [removing, setRemoving] = useState<{ id: Id; name: string } | null>(null)
   const opened = useRef<HTMLDivElement>(null)
+  const [conflictsVersion, setConflictsVersion] = useState(0)
 
   useEffect(() => {
     if (made || receiptsFor) opened.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -207,13 +264,15 @@ export function Members({ group, speaker, listener, onAdd, onRemove, onNav, onOf
         }
       />
 
+      <ConflictsCard version={conflictsVersion} />
+
       {/* A card opened from a member's row (her phone code, her WhatsApp) shows here, at the top: the
           page scrolls to it, or on a phone it would open far above where she tapped. */}
       <div ref={opened} className="scroll-mt-28 space-y-5 empty:hidden">
         {made && <CodeCard made={made} onClose={() => setMade(null)} />}
         {receiptsFor && (
           <ReceiptsCard key={receiptsFor.id} member={receiptsFor} notice={notice} speaker={speaker} listener={listener}
-            onClose={() => setReceiptsFor(null)} />
+            onClose={() => setReceiptsFor(null)} onChanged={() => setConflictsVersion((v) => v + 1)} />
         )}
       </div>
 

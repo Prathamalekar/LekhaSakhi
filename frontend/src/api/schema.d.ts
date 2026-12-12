@@ -3664,6 +3664,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profile-conflicts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Profile Conflicts
+         * @description Two edits to the same field of a member's profile, waiting for a person to choose.
+         */
+        get: operations["registry_list_profile_conflicts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profile-conflicts/{conflict_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Profile Conflict
+         * @description `resolve_conflict`: keep the current values, or take the proposed ones (a new version, with history).
+         */
+        post: operations["registry_resolve_profile_conflict"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/proposals": {
         parameters: {
             query?: never;
@@ -5522,6 +5562,11 @@ export interface components {
         ConfirmTurnIn: {
             /** Said */
             said?: string | null;
+        };
+        /** ConflictChoiceIn */
+        ConflictChoiceIn: {
+            /** Keep */
+            keep: string;
         };
         /**
          * ConsentAnswer
@@ -7662,6 +7707,8 @@ export interface components {
         MemberProfileIn: {
             /** Age Years */
             age_years?: number | null;
+            /** Base Version */
+            base_version?: number | null;
             /** Cadre Category */
             cadre_category?: string | null;
             /** Cadre Role */
@@ -7711,6 +7758,8 @@ export interface components {
             cadre_category: string;
             /** Cadre Role */
             cadre_role: string;
+            /** Conflict Id */
+            conflict_id?: string | null;
             /** Date Of Birth */
             date_of_birth: string | null;
             /** Gender */
@@ -7759,6 +7808,11 @@ export interface components {
             status: string;
             /** Status Reason */
             status_reason: string;
+            /**
+             * Version
+             * @default 1
+             */
+            version?: number;
         };
         /** MemberStatusIn */
         MemberStatusIn: {
@@ -8415,6 +8469,30 @@ export interface components {
             rate: components["schemas"]["RateOut"];
             /** Source */
             source: string;
+        };
+        /** ProfileConflictOut */
+        ProfileConflictOut: {
+            /** Base Version */
+            base_version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Fields */
+            fields: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Id */
+            id: string;
+            /** Member Id */
+            member_id: string;
+            /** Member Name */
+            member_name: string;
+            /** Status */
+            status: string;
         };
         /** ProfileOut */
         ProfileOut: {
@@ -16927,6 +17005,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PracticeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    registry_list_profile_conflicts: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileConflictOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    registry_resolve_profile_conflict: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conflict_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConflictChoiceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberProfileOut"];
                 };
             };
             /** @description Validation Error */

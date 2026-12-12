@@ -111,7 +111,40 @@ class Member(SQLModel, table=True):
     settlement_pending: bool = False          # she left or died: ledger.settle_member must run
     lokos_code: str | None = None             # LokOS member code, generated after block approval
     lokos_code_on: date | None = None
+    version: int = 1                          # each profile change adds one (registry.profile_versions)
     # Spoken name variants are rows of name_variant; her money is computed from the ledger.
+
+
+class MemberChange(SQLModel, table=True):
+    """One change to her profile: which fields went from what to what, and who changed them. The
+    history behind "profile edits keep the latest version" (an encrypted ID is noted, never copied)."""
+    __tablename__ = "member_change"  # type: ignore[assignment]
+    __table_args__ = (UniqueConstraint("member_id", "version", name="member_change_once"),)
+
+    id: str = _id()
+    group_id: str = _ref("group")
+    member_id: str = _ref("member")
+    version: int                              # the profile's version after this change
+    fields: str                               # JSON {field: {"from": ..., "to": ...}}
+    changed_by: str
+    created_at: datetime = _stamp()
+
+
+class ProfileConflict(SQLModel, table=True):
+    """Two edits to the same field of her profile, the later one made without seeing the earlier
+    (`resolve_conflict`): held for a person to choose. Her other fields were saved as usual."""
+    __tablename__ = "profile_conflict"  # type: ignore[assignment]
+
+    id: str = _id()
+    group_id: str = _ref("group")
+    member_id: str = _ref("member")
+    base_version: int                         # the version the later edit started from
+    fields: str                               # JSON {field: {"current": ..., "proposed": ...}}
+    proposed_by: str
+    created_at: datetime = _stamp()
+    status: str = "open"                      # open | kept_current | took_proposed
+    resolved_by: str | None = None
+    resolved_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
 
 
 class NameVariant(SQLModel, table=True):

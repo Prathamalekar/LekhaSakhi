@@ -107,6 +107,7 @@ class BankAccountOut(BaseModel):
 
 
 class MemberProfileIn(BaseModel):
+    base_version: int | None = None  # the version this edit started from: a clash with a later edit is held
     name_roman: str | None = Field(default=None, max_length=60)
     name_devanagari: str | None = Field(default=None, max_length=60)
     relation_name: str | None = Short
@@ -131,6 +132,8 @@ class MemberProfileIn(BaseModel):
 
 class MemberProfileOut(BaseModel):
     id: str
+    version: int = 1                 # each change adds one (registry.profile_versions)
+    conflict_id: str | None = None   # this edit clashed with a later one on some fields: held for a person
     name_roman: str
     name_devanagari: str
     relation_name: str
@@ -216,3 +219,17 @@ class CutoffOut(BaseModel):
 
 class SaidIn(BaseModel):
     said: str = Field(min_length=1, max_length=200)
+
+
+class ProfileConflictOut(BaseModel):
+    id: str
+    member_id: str
+    member_name: str
+    base_version: int
+    fields: dict[str, dict[str, Any]]    # field -> {"current": ..., "proposed": ...}
+    status: str
+    created_at: datetime
+
+
+class ConflictChoiceIn(BaseModel):
+    keep: str                            # current | proposed

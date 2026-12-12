@@ -25,8 +25,9 @@ from ..registry.bylaws import bylaws_on, history, set_bylaws
 from ..registry.locations import chain, find_location
 from ..registry.members import (add_name_variant, member_directory, set_member_status, update_member,
                                 variants_by_member)
-from ..registry.models import BankAccount, Group, Member
-from ..registry.schemas import (BankAccountIn, BankAccountOut, BylawsIn, BylawsOut, CutoffIn, CutoffOut, CutoffRowOut,
+from ..registry import profile_versions
+from ..registry.models import BankAccount, Group, Member, ProfileConflict
+from ..registry.schemas import (BankAccountIn, ConflictChoiceIn, ProfileConflictOut, BankAccountOut, BylawsIn, BylawsOut, CutoffIn, CutoffOut, CutoffRowOut,
                                 DirectoryEntryOut, DirectoryOut, GroupCreateIn, GroupUpdateIn, LokosCodeIn,
                                 MemberProfileIn, MemberProfileOut, MemberStatusIn, NoteIn, ParentIn, PlaceOut,
                                 ProfileOut, SaidIn, VariantIn, VersionOut)
@@ -241,7 +242,7 @@ def _member_profile(session: Session, m: Member) -> MemberProfileOut:
 
     check = aadhaar_status(session, m.id)
     return MemberProfileOut(
-        id=m.id, name_roman=m.name_roman, name_devanagari=person_from_row(m).name_devanagari,
+        id=m.id, version=m.version, name_roman=m.name_roman, name_devanagari=person_from_row(m).name_devanagari,
         relation_name=m.relation_name, relation_type=m.relation_type, gender=m.gender, date_of_birth=m.date_of_birth,
         age_years=m.age_years, language=m.language, phones=json.loads(m.phones or "[]"),
         kyc_document_type=m.kyc_document_type, kyc_id_type=m.kyc_id_type,
@@ -271,10 +272,56 @@ def patch_member(member_id: str, body: MemberProfileIn, session: Session = Depen
                  settings: Settings = Depends(get_settings),
                  person: Person = Depends(current_person)) -> MemberProfileOut:
     member = _member(session, person, member_id)
-    changes = body.model_dump(exclude_none=True, exclude={"name_roman", "name_devanagari"})
-    changed = update_member(session, member, changes, settings=settings, name_roman=body.name_roman,
-                            name_devanagari=body.name_devanagari)
-    audit(session, "member_updated", person.id, member.id, {"fields": sorted(changed)})
+    changes = body.model_dump(exclude_none=True, exclude={"name_roman", "name_devanagari", "base_version"})
+    names = {k: v for k, v in (("name_roman", body.name_roman), ("name_devanagari", body.name_devanagari)) if v is not None}
+    held = profile_versions.held_fields(session, member, {**changes, **names}, body.base_version)
+    conflict = profile_versions.hold(session, member, held, body.base_version or 0, by=person.id) if held else None
+    changed = _save_profile(session, settings, member, {k: v for k, v in changes.items() if k not in held},
+                            {k: v for k, v in names.items() if k not in held}, by=person.id)
+    audit(session, "member_updated", person.id, member.id, {"fields": sorted(changed), "held": sorted(held)})
+    session.commit()
+    out = _member_profile(session, member)
+    out.conflict_id = conflict.id if conflict else None
+    return out
+
+
+def _save_profile(session: Session, settings: Settings, member, changes: dict, names: dict, *, by: str) -> list[str]:
+    """Save: what changed becomes the next version, with its history (registry.profile_versions)."""
+    return update_member(session, member, changes, settings=settings, name_roman=names.get("name_roman"),
+                         name_devanagari=names.get("name_devanagari"), changed_by=by)
+
+
+@router.get("/profile-conflicts", response_model=list[ProfileConflictOut])
+def list_profile_conflicts(status: str = "open", session: Session = Depends(get_session),
+                           person: Person = Depends(current_person)) -> list[ProfileConflictOut]:
+    """Two edits to the same field of a member's profile, waiting for a person to choose."""
+    group = the_group(session)
+    require(session, person, "manage_people", group.id)
+    out = []
+    for c in profile_versions.conflicts_of(session, group.id, None if status == "all" else status):
+        m = session.get(Member, c.member_id)
+        out.append(ProfileConflictOut(id=c.id, member_id=c.member_id, member_name=m.name_roman if m else "",
+                                      base_version=c.base_version, fields=json.loads(c.fields), status=c.status,
+                                      created_at=c.created_at))
+    return out
+
+
+@router.post("/profile-conflicts/{conflict_id}/resolve", response_model=MemberProfileOut)
+def resolve_profile_conflict(conflict_id: str, body: ConflictChoiceIn, session: Session = Depends(get_session),
+                             settings: Settings = Depends(get_settings),
+                             person: Person = Depends(current_person)) -> MemberProfileOut:
+    """`resolve_conflict`: keep the current values, or take the proposed ones (a new version, with history)."""
+    conflict = session.get(ProfileConflict, conflict_id)
+    if conflict is None:
+        raise api_error("not_found", "profile_conflict_unknown", 404)
+    require(session, person, "manage_people", conflict.group_id)
+
+    def apply(member, values: dict) -> None:
+        names = {k: values.pop(k) for k in ("name_roman", "name_devanagari") if k in values}
+        _save_profile(session, settings, member, values, names, by=person.id)
+
+    profile_versions.resolve(session, conflict, body.keep, by=person.id, apply=apply)
+    member = session.get(Member, conflict.member_id)
     session.commit()
     return _member_profile(session, member)
 

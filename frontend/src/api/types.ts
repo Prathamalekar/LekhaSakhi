@@ -114,6 +114,8 @@ export type BankAccountIn = S['BankAccountIn']
 export type Cutoff = S['CutoffOut']
 export type LinkCode = S['LinkCodeOut']
 export type FederationLink = S['LinkOut']
+export type ProfileConflict = S['ProfileConflictOut']
+export type MemberProfile = S['MemberProfileOut']
 export type BalanceCall = S['BalanceCallOut']
 export type PassbookSummary = S['PassbookOut']
 

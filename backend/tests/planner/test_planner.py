@@ -70,6 +70,8 @@ def test_a_goal_is_read_back_kept_after_haan_and_hers_alone(client, people):  # 
         "kind": "education", "amount": 50_000, "target_date": "2031-12-01", "title": "beti ki padhai"})
     assert asked.status_code == 200, asked.text
     assert "हाँ" in asked.json()["line"]["speak"] and asked.json()["status"] == "draft"
+    # five years away: she hears the year too, not just "एक दिसंबर"
+    assert "दो हज़ार इकतीस" in asked.json()["line"]["speak"] and "1 Dec 2031" in asked.json()["line"]["show"]
     assert client.get(f"/api/members/{mine}/goals", headers=h).json()["goals"] == []      # not yet
     unclear = client.post(f"/api/planner/goals/{asked.json()['goal_id']}/answer", headers=h, json={"text": "pata nahi"})
     assert unclear.json()["result"] == "unclear"

@@ -36,7 +36,7 @@ class Passbook:
     tz: str = INDIA_TZ
 
     def line(self) -> Line:
-        return say("report_passbook", name=self.name, start=date_line(self.start), end=date_line(self.end),
+        return say("report_passbook", name=self.name, start=date_line(self.start, year=True), end=date_line(self.end, year=True),
                    savings=self.savings, loan=self.loan, interest=self.interest_paid, fine=self.fines_paid)
 
 

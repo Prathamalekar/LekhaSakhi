@@ -99,14 +99,18 @@ MONTHS_HI = ["जनवरी", "फ़रवरी", "मार्च", "अप
 MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
-def date_line(day: date | str) -> Line:
-    """A date as she hears it ("आठ दिसंबर") and sees it ("8 Dec")."""
+def date_line(day: date | str, *, year: bool = False) -> Line:
+    """A date as she hears it ("आठ दिसंबर") and sees it ("8 Dec"); with `year`, for a date that may
+    fall in another year (a goal's target, a cut-off), "आठ दिसंबर दो हज़ार उनतीस" and "8 Dec 2029"."""
     from ..core.language import current
 
     d = date.fromisoformat(day) if isinstance(day, str) else day
     lang = current()
-    return Line(f"{to_words(d.day, lang)} {_words(lang)['dev_months'][d.month - 1]}",
-                f"{d.day} {MONTHS_EN[d.month - 1]}")
+    speak = f"{to_words(d.day, lang)} {_words(lang)['dev_months'][d.month - 1]}"
+    show = f"{d.day} {MONTHS_EN[d.month - 1]}"
+    if year:
+        speak, show = f"{speak} {to_words(d.year, lang)}", f"{show} {d.year}"
+    return Line(speak, show)
 
 
 def month_line(day: date) -> Line:

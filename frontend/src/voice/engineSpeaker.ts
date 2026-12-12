@@ -75,15 +75,22 @@ export function createEngineSpeaker(engine: SpeechEngine, opts: { label?: (v: En
     async speak(line: Line) {
       await init()
       const voice = pick()
+      const estimate = Math.max(1500, line.speak.length * 85)
       if (!voice) {
         chime('ok')
-        await wait(Math.max(1500, line.speak.length * 85))
+        await wait(estimate)
         return
       }
+      // An engine that never says it finished must not hold her "haan" back: stop waiting after
+      // twice the time the line takes, as the browser speaker does.
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const guard = new Promise<void>((r) => { timer = setTimeout(r, estimate * 2 + 3000) })
       try {
-        await engine.speak(line.speak, voice.id, speechRate())
+        await Promise.race([engine.speak(line.speak, voice.id, speechRate()), guard])
       } catch {
         chime('ok')                       // the engine failed: the line is on screen
+      } finally {
+        clearTimeout(timer)
       }
     },
   }

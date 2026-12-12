@@ -513,7 +513,7 @@ def describe(session: Session, p: Proposal) -> Line:
         totals = data["totals"]
         return say("proposal_cutoff", members=_count(totals["members"]), savings=totals["savings"],
                    loan=totals["loan_outstanding"], earnings=totals["earnings"],
-                   date=date_line(data["cutoff_date"]))
+                   date=date_line(data["cutoff_date"], year=True))
     if kind in ("revoke_device", "recovery"):
         return say(f"proposal_{kind}", name=_person_name(session, data.get("person_id")),
                    reason=Line(data.get("reason", ""), data.get("reason", "")))

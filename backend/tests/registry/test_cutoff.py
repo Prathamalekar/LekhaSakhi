@@ -53,7 +53,7 @@ def test_a_cut_off_sheet_reads_back_and_reaches_the_books_with_the_same_totals(c
     expected = {"members": 4, "savings": 9020, "loans": 2, "loan_outstanding": 8500, "loan_overdue": 1000,
                 "earnings": 1250, "savings_by_type": {"compulsory": 8600, "health_savings": 120, "voluntary": 300}}
     assert body["totals"] == expected
-    assert body["totals_line"]["show"] == ("30 Nov tak: 4 sadasya, kul bachat ₹9,020, loan baaki ₹8,500, "
+    assert body["totals_line"]["show"] == ("30 Nov 2026 tak: 4 sadasya, kul bachat ₹9,020, loan baaki ₹8,500, "
                                            "pehle ki kamai ₹1,250.")
     assert body["rows"][1]["line"]["show"] == "Bimla ji: bachat ₹2,520, 1 loan, baaki ₹6,000. Sahi hai?"
     # Read back: each row's own line sums to the sheet's totals.

@@ -187,7 +187,7 @@ def totals_line(sheet: CutoffSheet) -> Line:
     from ..voice.readback import date_line
 
     return say("cutoff_totals", members=count_line(t.members), savings=t.savings, loan=t.loan_outstanding,
-               earnings=t.earnings, date=date_line(sheet.cutoff_date))
+               earnings=t.earnings, date=date_line(sheet.cutoff_date, year=True))
 
 
 def confirm_row(session: Session, sheet: CutoffSheet, row: int, said: str) -> CutoffSheet:

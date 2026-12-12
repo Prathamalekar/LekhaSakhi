@@ -203,7 +203,7 @@ def read_back(session: Session, goal: Goal, day: date) -> Line:
     """What she hears before her "haan": the goal, the date and the amount at each meeting."""
     plan = goal_plan(session, goal, day)
     return say("goal_readback", title=Line(goal.title, goal.title), amount=goal.amount,
-               date=date_line(goal.target_date), per_meeting=plan.per_meeting)
+               date=date_line(goal.target_date, year=True), per_meeting=plan.per_meeting)
 
 
 def progress_line(p: Progress) -> Line:

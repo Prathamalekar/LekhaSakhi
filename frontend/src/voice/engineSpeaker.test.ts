@@ -52,4 +52,16 @@ describe('the phone\'s own speech engine', () => {
     expect(e.said).toEqual([])
     expect(speaker.voiceName()).toBeNull()
   })
+
+  it('an engine that never says it finished does not hold her "haan" back', async () => {
+    vi.useFakeTimers()
+    const e = { ...engine([{ id: 'hi-x', lang: 'hi-IN', quality: 400 }]), speak: () => new Promise<void>(() => undefined) }
+    const speaker = createEngineSpeaker(e)
+    let done = false
+    void speaker.speak(LINE).then(() => { done = true })
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(done).toBe(false)                 // still reading, as far as anyone can tell
+    await vi.advanceTimersByTimeAsync(2500)  // twice the line's time, and three seconds more
+    expect(done).toBe(true)
+  })
 })

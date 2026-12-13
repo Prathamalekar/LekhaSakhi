@@ -3,7 +3,7 @@ import { KeyRound, Smartphone, Users } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { AppShell, PageTitle } from '../../components/AppShell'
 import { Button, Card, ErrorNote, Field, inputClass } from '../../components/ui'
-import { APP_VERSION } from '../../store/device'
+import { APP_VERSION, enrolThisBrowser } from '../../store/device'
 import * as session from '../../store/session'
 import { shown } from '../../store/types'
 import { t as tt } from '../../i18n'
@@ -31,7 +31,8 @@ export function Enrol({ onDone, browser = false }: { onDone: () => void; browser
     setBusy(true)
     setError(null)
     try {
-      await session.enrol(code, kind, APP_VERSION)
+      if (browser) await enrolThisBrowser(code)
+      else await session.enrol(code, kind, APP_VERSION)
       await session.signIn()
       onDone()
     } catch (err) {

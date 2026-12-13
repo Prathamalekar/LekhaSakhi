@@ -67,6 +67,20 @@ export function useThisBrowser(deviceKey: DeviceKey = browserDeviceKey(), store:
   session.useDevice(deviceKey, onlyTheBinding(keptIn(store)))
 }
 
+/** A code in a browser. If this browser's key already belongs to someone else (another person
+ *  used this browser before), it makes a new key and tries once more: the code is still open. */
+export async function enrolThisBrowser(code: string, appVersion: string = APP_VERSION): Promise<void> {
+  try {
+    await session.enrol(code, 'personal', appVersion)
+  } catch (err) {
+    if (!(err instanceof ApiError && err.code === 'device_known')) throw err
+    await indexedDbShelf.remove()
+    key = browserDeviceKey()
+    session.useDevice(key, onlyTheBinding(keptIn(browserSessionStore())))
+    await session.enrol(code, 'personal', appVersion)
+  }
+}
+
 /** A browser that can no longer sign in forgets its binding and key; a new code binds it again. */
 export async function forgetThisBrowser(store: SecureStore = browserSessionStore()): Promise<void> {
   await store.remove('session')

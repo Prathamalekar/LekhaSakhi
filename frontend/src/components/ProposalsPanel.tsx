@@ -3,13 +3,14 @@ import { useCallback, useEffect, useState } from 'react'
 import { phaseOf } from '../flow/approvals'
 import * as approvals from '../store/approvals'
 import type { Id, Proposal } from '../store/types'
-import type { Speaker } from '../voice/types'
+import type { Listener, Speaker } from '../voice/types'
 import { SignPanel } from './SignPanel'
 import { Badge } from './ui'
 
-export function ProposalsPanel({ meetingId, speaker, refreshKey = 0, onDecided, skip = [] }: {
+export function ProposalsPanel({ meetingId, speaker, listener = null, refreshKey = 0, onDecided, skip = [] }: {
   meetingId: Id
   speaker: Speaker
+  listener?: Listener | null
   refreshKey?: number
   onDecided?: () => void
   skip?: string[]
@@ -44,7 +45,7 @@ export function ProposalsPanel({ meetingId, speaker, refreshKey = 0, onDecided, 
       </h2>
       {shown.map((p) =>
         open === p.id ? (
-          <SignPanel key={p.id} proposal={p} speaker={speaker} onChange={changed} />
+          <SignPanel key={p.id} proposal={p} speaker={speaker} listener={listener} onChange={changed} />
         ) : (
           <button
             key={p.id}

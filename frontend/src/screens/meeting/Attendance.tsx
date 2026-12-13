@@ -5,10 +5,17 @@ import { AppShell, PageTitle } from '../../components/AppShell'
 import { Avatar } from '../../components/Avatar'
 import { SpokenLine } from '../../components/SpokenLine'
 import { Button } from '../../components/ui'
+import { VoiceAsk } from '../../components/VoiceAsk'
+import { attendanceHeard } from '../../flow/voiceMeeting'
 import type { Id, Line, Member } from '../../store/types'
+import { countLine, say } from '../../voice/readback'
+import { personOf } from '../../voice/parse/names'
+import type { Listener, Speaker } from '../../voice/types'
+import { HaanCard } from '../me/HaanCard'
 
-/** "जो दीदी आई हैं, उनके नाम पर टैप करें।" Taps only, no listening. */
-export function Attendance({ groupName, members, initial, line, busy, onDone, onBack }: {
+/** Sakhi asks "kaun kaun aayi hain?" and marks who was named ("sab aayi hain, sirf Geeta nahi"); she
+ *  hears the count and who is missing, and "haan" saves it. Tapping a name works too. */
+export function Attendance({ groupName, members, initial, line, busy, onDone, onBack, speaker, listener }: {
   groupName: string
   members: Member[]
   initial: Id[]
@@ -16,8 +23,23 @@ export function Attendance({ groupName, members, initial, line, busy, onDone, on
   busy: boolean
   onDone: (presentIds: Id[]) => void
   onBack: () => void
+  speaker?: Speaker
+  listener?: Listener | null
 }) {
   const [present, setPresent] = useState<Set<Id>>(new Set(initial))
+  const [check, setCheck] = useState<Line | null>(null)
+  const people = members.map((m) => personOf(m))
+
+  function heard(texts: string[]): Line | null {
+    const got = texts.map((t) => attendanceHeard(t, people)).find(Boolean)
+    if (!got) return say('vm_not_heard')
+    setPresent(new Set(got.present))
+    const missing = members.filter((m) => !got.present.includes(m.id))
+    const names = { speak: missing.map((m) => m.name_devanagari || m.name_roman).join(', '), show: missing.map((m) => m.name_roman).join(', ') }
+    setCheck(missing.length ? say('vm_attendance_some', { count: countLine(got.present.length), names })
+      : say('vm_attendance_all', { count: countLine(got.present.length) }))
+    return null
+  }
   const toggle = (id: Id) => {
     const next = new Set(present)
     if (next.has(id)) next.delete(id)
@@ -48,7 +70,16 @@ export function Attendance({ groupName, members, initial, line, busy, onDone, on
         }
       />
 
-      <SpokenLine line={line} speaking={false} />
+      {speaker ? (
+        check ? (
+          <HaanCard key={check.show} line={check} speaker={speaker} listener={listener ?? null}
+            onAnswer={async ({ decision }) => { if (decision === 'yes') onDone([...present]); else setCheck(null) }} />
+        ) : (
+          <VoiceAsk prompt={say('vm_attendance_ask')} speaker={speaker} listener={listener ?? null} onHeard={heard} autoStart />
+        )
+      ) : (
+        <SpokenLine line={line} speaking={false} />
+      )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {members.map((m) => {

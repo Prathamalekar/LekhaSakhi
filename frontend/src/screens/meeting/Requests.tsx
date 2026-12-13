@@ -9,8 +9,12 @@ import * as loans from '../../store/loans'
 import * as meetingStore from '../../store/meeting'
 import type { Appraisal, Id, LoanRequest, Member } from '../../store/types'
 import { shown } from '../../store/types'
-import { readBackRequest, type Line } from '../../voice/readback'
-import type { Speaker } from '../../voice/types'
+import { VoiceAsk } from '../../components/VoiceAsk'
+import { loanHeard } from '../../flow/voiceMeeting'
+import { readBackRequest, say, type Line } from '../../voice/readback'
+import { personOf } from '../../voice/parse/names'
+import type { Listener, Speaker } from '../../voice/types'
+import { HaanCard } from '../me/HaanCard'
 
 const STATUS: Record<string, [string, BadgeTone]> = {
   draft: ['haan baaki', 'amber'],
@@ -31,11 +35,12 @@ const count = (v: string) => (/^\d+$/.test(v.trim()) ? Number(v) : 0)
 type Draft = { member: Id; kind: 'loan' | 'withdrawal'; amount: string; months: string; purpose: string }
 const EMPTY: Draft = { member: '', kind: 'loan', amount: '', months: '12', purpose: '' }
 
-export function Requests({ groupName, meetingId, members, speaker, onBack, onProposed }: {
+export function Requests({ groupName, meetingId, members, speaker, listener = null, onBack, onProposed }: {
   groupName: string
   meetingId: Id
   members: Member[]
   speaker: Speaker
+  listener?: Listener | null
   onBack: () => void
   onProposed: () => void
 }) {
@@ -72,24 +77,40 @@ export function Requests({ groupName, meetingId, members, speaker, onBack, onPro
 
   const ready = draft.member && whole(draft.amount) && (draft.kind === 'withdrawal' || (whole(draft.months) && draft.purpose.trim()))
 
-  const readBack = () => run(async () => {
-    const m = nameOf(draft.member)
+  /** "Sunita ko das hazaar, chhe mahine, bhains ke liye": the form filled, then read back at once. */
+  function heard(texts: string[]): Line | null {
+    const people = members.map((m) => personOf(m))
+    const all = texts.map((t) => loanHeard(t, people))
+    const got = all.find((h) => h.member && h.amount) ?? all[0]
+    const next: Draft = { member: got.member ?? draft.member, kind: 'loan', amount: got.amount ? String(got.amount) : draft.amount,
+      months: got.months ? String(got.months) : draft.months, purpose: got.purpose || draft.purpose }
+    setDraft(next)
+    setAsking(null)
+    if (!next.member) return say('vm_loan_no_member')
+    if (!whole(next.amount)) return say('vm_loan_no_amount')
+    if (!next.purpose.trim()) return say('vm_loan_no_purpose')
+    void readBack(next)
+    return null
+  }
+
+  const readBack = (d: Draft = draft) => run(async () => {
+    const m = nameOf(d.member)
     if (!m) return
-    if (draft.kind === 'loan') {
+    if (d.kind === 'loan') {
       const out = await loans.newRequest({
         member_id: m.id,
-        amount: Number(draft.amount),
-        purpose: draft.purpose.trim(),
-        period_months: Number(draft.months),
+        amount: Number(d.amount),
+        purpose: d.purpose.trim(),
+        period_months: Number(d.months),
         category: 'income',
         utterance: '',
       })
       setAsking({ line: out.line, requestId: out.request.id })
-      speak(out.line)
+      if (!listener) speak(out.line)       // with a mic, the haan card reads it and listens
     } else {
-      const line = readBackRequest([m.name_devanagari || m.name_roman, m.name_roman], 'withdrawal', Number(draft.amount))
+      const line = readBackRequest([m.name_devanagari || m.name_roman, m.name_roman], 'withdrawal', Number(d.amount))
       setAsking({ line, requestId: null })
-      speak(line)
+      if (!listener) speak(line)
     }
   })
 
@@ -153,6 +174,9 @@ export function Requests({ groupName, meetingId, members, speaker, onBack, onPro
           <h2 className="flex items-center gap-2 text-[1.25rem] font-semibold text-ink">
             <HandCoins className="size-5 text-primary" aria-hidden /> Nayi arzi
           </h2>
+          {listener && !asking && (
+            <VoiceAsk prompt={say('vm_loan_ask')} speaker={speaker} listener={listener} onHeard={heard} label="Bolkar arzi dijiye" />
+          )}
           <Field label="Kaun si didi">
             <select value={draft.member} onChange={(e) => { setDraft({ ...draft, member: e.target.value }); setAsking(null) }} className={inputClass}>
               <option value="">Chuniye</option>
@@ -197,7 +221,10 @@ export function Requests({ groupName, meetingId, members, speaker, onBack, onPro
               />
             </Field>
           )}
-          {asking ? (
+          {asking && listener ? (
+            <HaanCard key={asking.line.show} line={asking.line} speaker={speaker} listener={listener}
+              onAnswer={async ({ decision }) => { if (decision) await answer(decision === 'yes' ? 'haan' : 'nahi') }} />
+          ) : asking ? (
             <div className="space-y-3 rounded-2xl border-2 border-turmeric bg-turmeric-soft/60 p-4">
               <p lang="hi" className="text-[1.125rem] font-semibold text-ink">{asking.line.speak}</p>
               <div className="flex flex-wrap gap-2.5">

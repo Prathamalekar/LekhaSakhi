@@ -6,8 +6,11 @@ import { KIND_TITLE, phaseOf, rings, ROLE_LABEL, type Ring } from '../flow/appro
 import * as approvals from '../store/approvals'
 import type { Line, Proposal } from '../store/types'
 import { ApiError } from '../store/types'
+import { claimLocalMic } from '../design/sakhiUi'
 import { chime } from '../voice/chime'
-import type { Speaker } from '../voice/types'
+import { yesNo } from '../voice/parse/intents'
+import { say as phrase } from '../voice/readback'
+import type { Listener, Speaker } from '../voice/types'
 import { SpokenLine } from './SpokenLine'
 import { Badge, Button, Card, ErrorNote, inputClass, type BadgeTone } from './ui'
 
@@ -30,9 +33,11 @@ function message(err: unknown): string {
   return 'Angootha nahi lag paaya. Dobara koshish kijiye.'
 }
 
-export function SignPanel({ proposal, speaker, onChange, speakFirst = true, title, only }: {
+export function SignPanel({ proposal, speaker, listener = null, onChange, speakFirst = true, title, only }: {
   proposal: Proposal
   speaker: Speaker
+  /** With a mic: Sakhi asks each office bearer by name, and her "haan" opens the thumb prompt. */
+  listener?: Listener | null
   onChange: (next: Proposal) => void
   speakFirst?: boolean
   title?: string
@@ -84,6 +89,33 @@ export function SignPanel({ proposal, speaker, onChange, speakFirst = true, titl
       if (alive.current) setBusy(null)
     }
   }
+
+  // Voice: the next office bearer who can sign is asked by name; "haan" brings her thumb prompt.
+  const nextReady = rings(p).find((r) => r.state === 'ready' && (!only || r.personId === only))
+  const asked = useRef<string | null>(null)
+  useEffect(() => {
+    if (!listener || !nextReady || speaking || busy || refusing || asked.current === nextReady.personId) return
+    asked.current = nextReady.personId
+    let live = true
+    void (async () => {
+      const ask = phrase('vm_approve_ask', { name: [nextReady.name, nextReady.name] })
+      await say(ask)
+      if (!live || !alive.current) return
+      const release = claimLocalMic()
+      let heard
+      try { heard = await listener.listen({ timeoutMs: 8000 }) } finally { release() }
+      if (!live || !alive.current || heard.kind !== 'heard') return
+      const decision = heard.alternatives.map((a) => yesNo(a.text)).find(Boolean)
+      if (decision === 'yes') {
+        await say(phrase('vm_approve_thumb'))
+        if (live && alive.current) await sign(nextReady.personId, 'approve')
+      } else if (decision === 'no') {
+        setRefusing(nextReady.personId)
+      }
+    })()
+    return () => { live = false; listener.abort() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listener, nextReady?.personId, speaking, busy, refusing])
 
   async function why() {
     try { void say(await approvals.why(p.id)) } catch (err) { setError(message(err)) }

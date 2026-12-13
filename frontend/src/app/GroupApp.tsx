@@ -477,18 +477,19 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
   if (screen === 'attendance' && meeting) {
     return (
       <Attendance groupName={group.name} members={group.members} initial={meeting.present_member_ids ?? []} line={banner}
-        busy={busy} onDone={saveAttendance} onBack={() => { speaker.cancel(); nav('home') }} />
+        busy={busy} onDone={saveAttendance} onBack={() => { speaker.cancel(); nav('home') }}
+        speaker={speaker} listener={listener} />
     )
   }
   if (screen === 'agenda' && meeting) {
     return <Agenda groupName={group.name} meetingId={meeting.id} speaker={speaker} onBack={() => setScreen('grid')} />
   }
   if (screen === 'requests' && meeting) {
-    return <Requests groupName={group.name} meetingId={meeting.id} members={group.members} speaker={speaker}
+    return <Requests groupName={group.name} meetingId={meeting.id} members={group.members} speaker={speaker} listener={listener}
       onBack={() => setScreen('grid')} onProposed={() => setProposalsKey((k) => k + 1)} />
   }
   if (screen === 'money' && meeting) {
-    return <GroupMoney groupName={group.name} meetingId={meeting.id} speaker={speaker} onBack={() => setScreen('grid')}
+    return <GroupMoney groupName={group.name} meetingId={meeting.id} speaker={speaker} listener={listener} onBack={() => setScreen('grid')}
       onDone={() => { setProposalsKey((k) => k + 1); void refreshMeeting(meeting.id) }} />
   }
   if (screen === 'attention') {
@@ -505,7 +506,7 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
         canRecord={Boolean(listener)} onToggleRecording={toggleRecording} onTagSpeaker={setSpeakerTag}
         onNotes={() => { recorder.stop(); flushRef.current(); openNotes(meeting.id, true) }}
         onMore={(to) => { speaker.cancel(); setScreen(to) }} attention={attention}
-        proposals={<ProposalsPanel meetingId={meeting.id} speaker={speaker} refreshKey={proposalsKey}
+        proposals={<ProposalsPanel meetingId={meeting.id} speaker={speaker} listener={listener} refreshKey={proposalsKey}
           skip={['meeting_open', 'meeting_seal']} onDecided={() => void refreshMeeting(meeting.id).then(() => loadAll())} />} />
     )
   }

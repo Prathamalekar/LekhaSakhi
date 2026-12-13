@@ -842,5 +842,61 @@
  "whats_new_2026_12_12": {
   "speak": "नया क्या है: सखी अब हर स्क्रीन पर है, बोलिए और स्क्रीन खुल जाएगी। अब मराठी भी चुन सकती हैं, और बैंक लोन के कागज़ एक साथ बन जाते हैं।",
   "show": "Naya kya hai: Sakhi ab har screen par hai, boliye aur screen khul jaayegi. Ab Marathi bhi chun sakti hain, aur bank loan ke kaagaz ek saath ban jaate hain."
+ },
+ "vm_attendance_ask": {
+  "speak": "कौन कौन आई हैं? नाम बोलिए, या बोलिए 'सब आई हैं'। कोई नहीं आई तो उसका नाम भी बोलिए।",
+  "show": "Kaun kaun aayi hain? Naam boliye, ya boliye 'sab aayi hain'. Koi nahi aayi to uska naam bhi boliye."
+ },
+ "vm_attendance_all": {
+  "speak": "सब {count} दीदी आई हैं। ठीक है?",
+  "show": "Sab {count} didi aayi hain. Theek hai?"
+ },
+ "vm_attendance_some": {
+  "speak": "{count} दीदी आई हैं। नहीं आईं: {names}। ठीक है?",
+  "show": "{count} didi aayi hain. Nahi aayin: {names}. Theek hai?"
+ },
+ "vm_not_heard": {
+  "speak": "समझ नहीं आया। फिर से बोलिए।",
+  "show": "Samajh nahi aaya. Phir se boliye."
+ },
+ "vm_loan_ask": {
+  "speak": "किस दीदी को, कितना लोन, कितने महीने के लिए, और किस काम के लिए? एक साथ बोलिए।",
+  "show": "Kis didi ko, kitna loan, kitne mahine ke liye, aur kis kaam ke liye? Ek saath boliye."
+ },
+ "vm_loan_no_member": {
+  "speak": "दीदी का नाम नहीं सुना। नाम के साथ फिर से बोलिए।",
+  "show": "Didi ka naam nahi suna. Naam ke saath phir se boliye."
+ },
+ "vm_loan_no_amount": {
+  "speak": "रकम नहीं सुनी। कितना लोन चाहिए, फिर से बोलिए।",
+  "show": "Rakam nahi suni. Kitna loan chahiye, phir se boliye."
+ },
+ "vm_loan_no_months": {
+  "speak": "कितने महीने में लौटाएंगी? जैसे: बारह महीने।",
+  "show": "Kitne mahine mein lautayengi? Jaise: barah mahine."
+ },
+ "vm_loan_no_purpose": {
+  "speak": "किस काम के लिए लोन चाहिए? जैसे: भैंस के लिए।",
+  "show": "Kis kaam ke liye loan chahiye? Jaise: bhains ke liye."
+ },
+ "vm_money_ask": {
+  "speak": "समूह का कौन सा पैसा? जैसे: 'दो हज़ार बैंक में जमा किए', या 'तीन सौ का खर्चा, रजिस्टर के लिए'।",
+  "show": "Samooh ka kaun sa paisa? Jaise: 'do hazaar bank mein jama kiye', ya 'teen sau ka kharcha, register ke liye'."
+ },
+ "vm_money_no_kind": {
+  "speak": "किस काम का पैसा? बैंक में जमा, बैंक से निकाला, खर्चा, या वीओ की किस्त?",
+  "show": "Kis kaam ka paisa? Bank mein jama, bank se nikala, kharcha, ya VO ki kisht?"
+ },
+ "vm_money_no_amount": {
+  "speak": "रकम नहीं सुनी। कितने रुपये, फिर से बोलिए।",
+  "show": "Rakam nahi suni. Kitne rupaye, phir se boliye."
+ },
+ "vm_approve_ask": {
+  "speak": "{name} जी, क्या आप मंज़ूर करती हैं? हाँ बोलिए, फिर अपना अंगूठा लगाइए।",
+  "show": "{name} ji, kya aap manzoor karti hain? Haan boliye, phir apna angootha lagaiye."
+ },
+ "vm_approve_thumb": {
+  "speak": "अब अपना अंगूठा लगाइए।",
+  "show": "Ab apna angootha lagaiye."
  }
 }

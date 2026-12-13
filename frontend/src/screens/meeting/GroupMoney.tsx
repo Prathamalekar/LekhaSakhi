@@ -8,8 +8,11 @@ import { groupMoneyBody, INSTITUTIONS, isWhole as whole, NEEDS_PURPOSE } from '.
 import * as meetingStore from '../../store/meeting'
 import type { GroupTransaction, Id } from '../../store/types'
 import { shown } from '../../store/types'
-import { groupMoneyLine, type GroupMoneyKind, type Line } from '../../voice/readback'
-import type { Speaker } from '../../voice/types'
+import { VoiceAsk } from '../../components/VoiceAsk'
+import { moneyHeard } from '../../flow/voiceMeeting'
+import { groupMoneyLine, say, type GroupMoneyKind, type Line } from '../../voice/readback'
+import type { Listener, Speaker } from '../../voice/types'
+import { HaanCard } from '../me/HaanCard'
 
 const KINDS: Array<[GroupMoneyKind, string, LucideIcon, 'in' | 'out']> = [
   ['grant', 'Anudaan mila (grant)', PiggyBank, 'in'],
@@ -20,10 +23,11 @@ const KINDS: Array<[GroupMoneyKind, string, LucideIcon, 'in' | 'out']> = [
   ['bank_withdrawal', 'Bank se nikaala', Landmark, 'in'],
 ]
 
-export function GroupMoney({ groupName, meetingId, speaker, onBack, onDone }: {
+export function GroupMoney({ groupName, meetingId, speaker, listener = null, onBack, onDone }: {
   groupName: string
   meetingId: Id
   speaker: Speaker
+  listener?: Listener | null
   onBack: () => void
   onDone: () => void
 }) {
@@ -43,10 +47,26 @@ export function GroupMoney({ groupName, meetingId, speaker, onBack, onDone }: {
     setKind(null); setAmount(''); setPurpose(''); setInterest(''); setLine(null); setError(null)
   }
 
+  /** "Do hazaar bank mein jama kiye": the kind and amount filled, then read back for her "haan". */
+  function heard(texts: string[]): Line | null {
+    const all = texts.map(moneyHeard)
+    const got = all.find((h) => h.kind && h.amount) ?? all.find((h) => h.kind) ?? all[0]
+    if (!got.kind) return say('vm_money_no_kind')
+    if (!got.amount) return say('vm_money_no_amount')
+    const why = got.purpose || (got.kind === 'expense' ? 'samooh ka kharcha' : got.kind === 'grant' ? 'anudaan' : '')
+    const b = groupMoneyBody(got.kind, String(got.amount), why, institution, '')
+    if (!b) return say('vm_not_heard')
+    setSaved(null)
+    setKind(got.kind); setAmount(String(got.amount)); setPurpose(why); setInterest('')
+    setLine(groupMoneyLine(got.kind, b.amount, { purpose: b.purpose, institution: b.institution, interest: b.interest }))
+    return null
+  }
+
   function readBack() {
     if (!body || !kind) return
     const l = groupMoneyLine(kind, body.amount, { purpose: body.purpose, institution: body.institution, interest: body.interest })
     setLine(l)
+    if (listener) return               // the haan card reads it and listens
     speaker.cancel()
     void speaker.speak(l)
   }
@@ -79,6 +99,10 @@ export function GroupMoney({ groupName, meetingId, speaker, onBack, onDone }: {
               : `${rupees(saved.amount)}: padadhikariyon ki manzoori ka intezaar.`}
           </p>
         </Card>
+      )}
+
+      {!kind && listener && (
+        <Card><VoiceAsk prompt={say('vm_money_ask')} speaker={speaker} listener={listener} onHeard={heard} autoStart /></Card>
       )}
 
       {!kind ? (
@@ -139,7 +163,11 @@ export function GroupMoney({ groupName, meetingId, speaker, onBack, onDone }: {
             </div>
           )}
           {amount && !whole(amount) && <p className="font-medium text-out">Sirf poore rupaye likhiye.</p>}
-          {line && (
+          {line && listener && (
+            <HaanCard key={line.show} line={line} speaker={speaker} listener={listener}
+              onAnswer={async ({ decision }) => { if (decision === 'yes') await yes(); else if (decision === 'no') setLine(null) }} />
+          )}
+          {line && !listener && (
             <div className="rounded-2xl border-2 border-turmeric bg-turmeric-soft/60 p-4">
               <p className="text-[0.8125rem] font-semibold uppercase tracking-wide text-ink-soft">Padh kar sunaya</p>
               <p lang="hi" className="mt-1 text-[1.1875rem] font-semibold text-ink">{line.speak}</p>
@@ -149,7 +177,7 @@ export function GroupMoney({ groupName, meetingId, speaker, onBack, onDone }: {
           <div className="flex flex-wrap gap-2.5">
             {!line ? (
               <Button icon={Volume2} disabled={!body} onClick={readBack}>Padh kar sunaiye</Button>
-            ) : (
+            ) : listener ? null : (
               <>
                 <Button icon={Check} disabled={busy} onClick={() => void yes()}>Haan, sahi hai</Button>
                 <Button kind="secondary" icon={X} disabled={busy} onClick={() => setLine(null)}>Badliye</Button>

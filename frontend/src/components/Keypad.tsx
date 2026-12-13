@@ -44,7 +44,7 @@ export function Keypad({ usualSavings, hasLoan = true, onSubmit, onBackToMic, di
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
         {FIELDS.filter(([key]) => hasLoan || key !== 'repayment').map(([key, label]) => (
           <label key={key} className="flex flex-col gap-1.5 text-[1rem] font-semibold text-ink">
-            <span>{label}</span>
+            <span>{tt(label)}</span>
             <div className="relative">
               <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[1.25rem] font-semibold text-ink-soft">₹</span>
               <input

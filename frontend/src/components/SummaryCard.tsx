@@ -4,6 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, Volume2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { rupees } from '../design/tokens'
 import { Card } from './ui'
+import { t as tt } from '../i18n'
 
 export interface SummaryMetric {
   label: string
@@ -37,7 +38,7 @@ export function SummaryCard({
     <Card className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-[0.9375rem] font-medium text-ink-soft">{title}</p>
+          <p className="text-[0.9375rem] font-medium text-ink-soft">{tt(title)}</p>
           {onSpeakMain ? (
             <button
               type="button"
@@ -53,11 +54,11 @@ export function SummaryCard({
           ) : (
             <p className="mt-1 text-[2rem] font-bold leading-tight tabular-nums text-ink">{rupees(mainAmount)}</p>
           )}
-          {mainSubtitle && <p className="mt-1 text-[0.9375rem] text-ink-soft">{mainSubtitle}</p>}
+          {mainSubtitle && <p className="mt-1 text-[0.9375rem] text-ink-soft">{tt(mainSubtitle)}</p>}
         </div>
         {period && (
           <span className="shrink-0 rounded-full bg-sage px-3 py-1 text-[0.875rem] font-semibold text-primary-deep">
-            {period}
+            {tt(period)}
           </span>
         )}
       </div>
@@ -72,14 +73,14 @@ export function SummaryCard({
               <>
                 <span className="flex items-center gap-1.5 text-[0.875rem] font-medium text-ink-soft">
                   {Icon && <Icon className={`size-4 shrink-0 ${color}`} aria-hidden />}
-                  <span className="truncate">{m.label}</span>
+                  <span className="truncate">{tt(m.label)}</span>
                   {m.onSpeak && <Volume2 className="ml-auto size-4 shrink-0 text-primary/70" aria-hidden />}
                 </span>
                 <span className={`mt-1 block text-[1.375rem] font-bold tabular-nums ${color}`}>
                   {m.direction === 'in' ? '+' : m.direction === 'out' ? '−' : ''}
                   {rupees(m.amount)}
                 </span>
-                {m.wordLabel && <span className="block text-[0.8125rem] text-ink-soft">{m.wordLabel}</span>}
+                {m.wordLabel && <span className="block text-[0.8125rem] text-ink-soft">{tt(m.wordLabel)}</span>}
               </>
             )
             return m.onSpeak ? (

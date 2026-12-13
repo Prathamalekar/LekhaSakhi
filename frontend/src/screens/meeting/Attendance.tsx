@@ -16,7 +16,7 @@ import { t as tt } from '../../i18n'
 
 /** Sakhi asks "kaun kaun aayi hain?" and marks who was named ("sab aayi hain, sirf Geeta nahi"); she
  *  hears the count and who is missing, and "haan" saves it. Tapping a name works too. */
-export function Attendance({ groupName, members, initial, line, busy, onDone, onBack, speaker, listener }: {
+export function Attendance({ groupName, members, initial, line, busy, onDone, onBack, speaker, listener, said }: {
   groupName: string
   members: Member[]
   initial: Id[]
@@ -26,6 +26,8 @@ export function Attendance({ groupName, members, initial, line, busy, onDone, on
   onBack: () => void
   speaker?: Speaker
   listener?: Listener | null
+  /** What she told Sakhi ("Geeta aur Rekha nahi aayi"): read at once, then her "haan". */
+  said?: string
 }) {
   const [present, setPresent] = useState<Set<Id>>(new Set(initial))
   const [check, setCheck] = useState<Line | null>(null)
@@ -33,7 +35,10 @@ export function Attendance({ groupName, members, initial, line, busy, onDone, on
 
   function heard(texts: string[]): Line | null {
     const got = texts.map((t) => attendanceHeard(t, people)).find(Boolean)
-    if (!got) return say('vm_not_heard')
+    if (!got) {         // no name of this group: say who is in it, never mark someone she did not name
+      const names = { speak: members.map((m) => m.name_devanagari || m.name_roman).join(', '), show: members.map((m) => m.name_roman).join(', ') }
+      return members.length ? say('vm_attendance_unknown', { names }) : say('vm_not_heard')
+    }
     setPresent(new Set(got.present))
     const missing = members.filter((m) => !got.present.includes(m.id))
     const names = { speak: missing.map((m) => m.name_devanagari || m.name_roman).join(', '), show: missing.map((m) => m.name_roman).join(', ') }
@@ -76,7 +81,7 @@ export function Attendance({ groupName, members, initial, line, busy, onDone, on
           <HaanCard key={check.show} line={check} speaker={speaker} listener={listener ?? null}
             onAnswer={async ({ decision }) => { if (decision === 'yes') onDone([...present]); else setCheck(null) }} />
         ) : (
-          <VoiceAsk prompt={say('vm_attendance_ask')} speaker={speaker} listener={listener ?? null} onHeard={heard} autoStart />
+          <VoiceAsk prompt={say('vm_attendance_ask')} speaker={speaker} listener={listener ?? null} onHeard={heard} autoStart said={said} />
         )
       ) : (
         <SpokenLine line={line} speaking={false} />

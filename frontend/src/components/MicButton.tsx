@@ -51,7 +51,7 @@ export function MicButton({ status, onClick, disabled, prompt, onStop }: {
         )}
         <button
           type="button"
-          aria-label={ariaLabel}
+          aria-label={tt(ariaLabel)}
           onClick={onClick}
           disabled={disabled || speaking || thinking || listening}
           className={`relative flex size-28 items-center justify-center rounded-full shadow-[var(--shadow-mic)] transition duration-150 ease-out

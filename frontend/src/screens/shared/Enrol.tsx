@@ -91,7 +91,7 @@ export function Enrol({ onDone }: { onDone: () => void }) {
                       <Icon className="size-6" aria-hidden />
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-[1.0625rem] font-semibold text-ink">{title}</span>
+                      <span className="block text-[1.0625rem] font-semibold text-ink">{tt(title)}</span>
                       <span className="block text-[0.875rem] text-ink-soft">{line}</span>
                     </span>
                   </button>

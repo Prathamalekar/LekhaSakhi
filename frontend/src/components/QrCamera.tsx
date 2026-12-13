@@ -4,6 +4,7 @@
 import jsQR from 'jsqr'
 import { useEffect, useRef, useState } from 'react'
 import { ErrorNote } from './ui'
+import { t as tt } from '../i18n'
 
 interface Detector { detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]> }
 type DetectorClass = new (opts: { formats: string[] }) => Detector
@@ -82,9 +83,9 @@ export function QrCamera({ onText, label }: { onText: (text: string) => void; la
 
   return (
     <figure className="mx-auto w-full max-w-md">
-      <video ref={video} muted playsInline aria-label={label}
+      <video ref={video} muted playsInline aria-label={tt(label)}
         className="aspect-square w-full rounded-2xl border border-line bg-ink object-cover" />
-      {problem && <figcaption className="mt-2"><ErrorNote>{problem}</ErrorNote></figcaption>}
+      {problem && <figcaption className="mt-2"><ErrorNote>{tt(problem)}</ErrorNote></figcaption>}
     </figure>
   )
 }

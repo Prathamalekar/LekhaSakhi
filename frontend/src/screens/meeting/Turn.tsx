@@ -171,7 +171,7 @@ export function Turn({
               disabled={busy}
               onClick={() => dispatch({ type: 'TAP_FIELD', field: f })}
             >
-              {{ savings: 'Bachat', repayment: 'Kisht', fine: 'Jurmana' }[f]}
+              {tt({ savings: 'Bachat', repayment: 'Kisht', fine: 'Jurmana' }[f])}
             </Button>
           ))}
         </div>

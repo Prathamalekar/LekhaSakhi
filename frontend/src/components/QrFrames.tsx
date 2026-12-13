@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { qrMatrix } from '../store/offlineApproval'
+import { t as tt } from '../i18n'
 
 const QUIET = 4
 
@@ -28,7 +29,7 @@ export function QrFrames({ frames, label, intervalMs = 800 }: { frames: string[]
       <svg
         viewBox={`0 0 ${side} ${side}`}
         role="img"
-        aria-label={label}
+        aria-label={tt(label)}
         shapeRendering="crispEdges"
         className="aspect-square w-full rounded-2xl border border-line bg-surface"
       >

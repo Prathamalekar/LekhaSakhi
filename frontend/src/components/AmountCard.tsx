@@ -43,7 +43,7 @@ export function AmountCard({ tx, highlightField }: { tx: Transaction; highlightF
               }`}
             >
               <dt className="text-[1.125rem] font-medium text-ink">
-                {label}
+                {tt(label)}
                 {highlighted && (
                   <span className="ml-2 inline-block rounded-full bg-turmeric px-2 py-0.5 text-[0.75rem] font-semibold text-ink">
                     {tt('Badal rahe hain')}

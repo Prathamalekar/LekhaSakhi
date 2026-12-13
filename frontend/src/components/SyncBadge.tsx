@@ -1,6 +1,7 @@
 // Honest offline / sync status indicator (section 1 & section 7).
 // Never claims "saved" when an item is only local or waiting to send.
 import { AlertTriangle, CheckCircle2, Clock, Smartphone, WifiOff, type LucideIcon } from 'lucide-react'
+import { t as tt } from '../i18n'
 
 export type SyncState = 'saved_phone' | 'waiting' | 'sent' | 'failed' | 'stale'
 
@@ -17,7 +18,7 @@ export function SyncBadge({ state, className = '' }: { state: SyncState; classNa
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.875rem] font-semibold ${style} ${className}`}>
       <Icon className="size-3.5 shrink-0" aria-hidden />
-      <span>{label}</span>
+      <span>{tt(label)}</span>
     </span>
   )
 }

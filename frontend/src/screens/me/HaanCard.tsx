@@ -162,7 +162,7 @@ export function HaanCard({ line, speaker, listener, onAnswer, onEdit }: {
         </div>
       </div>
 
-      <ErrorNote>{problem}</ErrorNote>
+      <ErrorNote>{(problem && tt(problem))}</ErrorNote>
 
       <p className="text-center text-[0.875rem] text-ink-soft">
         {tt('Aapke “haan” ke bina kuch bhi darj nahi hota.')}

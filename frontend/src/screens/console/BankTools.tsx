@@ -34,7 +34,7 @@ function Picker({ label, accept, capture, icon: Icon, disabled, onFile }: {
   return (
     <label className={`${FILE_BUTTON} cursor-pointer ${disabled ? 'pointer-events-none opacity-50' : ''}`}>
       <Icon className="size-5" aria-hidden />
-      {label}
+      {tt(label)}
       <input type="file" accept={accept} capture={capture ? 'environment' : undefined} className="sr-only"
         disabled={disabled}
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onFile(f) }} />
@@ -184,7 +184,7 @@ export function BankTools({ speaker, meetingId }: { speaker: Speaker; meetingId:
               ['Bank mein hain, bahi mein nahi', String(result.unmatched_bank.length)],
               ['Bahi mein hain, bank mein nahi', String(result.unmatched_books.length)],
             ] as const).map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4 py-2"><dt className="text-ink-soft">{k}</dt><dd className="font-semibold tabular-nums text-ink">{v}</dd></div>
+              <div key={k} className="flex justify-between gap-4 py-2"><dt className="text-ink-soft">{tt(k)}</dt><dd className="font-semibold tabular-nums text-ink">{v}</dd></div>
             ))}
           </dl>
         )}

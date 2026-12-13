@@ -62,6 +62,10 @@ PLACES = {
     "members": "the group's members (group phone)",
     "ledger": "the group's books (group phone)",
     "meeting": "start or continue today's meeting (group phone)",
+    "attendance": "the meeting's haazri: who came and who did not (haazri, aayi, nahi aayi); the phone reads her sentence",
+    "meeting_loan": "a member's loan request in the meeting (Sunita ko loan chahiye); the phone reads her sentence",
+    "group_money": "the group's own money in the meeting: bank deposit or withdrawal, VO instalment, expense, grant",
+    "turn": "a member's turn in the meeting to pay her savings and instalment (Sita ki baari)",
     "federation": "the VO's or CLF's view of its groups: alerts, CIF, seals (gram sangathan)",
     "help": "how to use the app",
 }

@@ -53,7 +53,7 @@ export function NoteCard({ section, active, pickable, chosen, onPick }: {
         >
           <Icon className="size-5" aria-hidden />
         </span>
-        <h3 className="min-w-0 flex-1 text-[1.125rem] font-semibold text-ink">{look.title}</h3>
+        <h3 className="min-w-0 flex-1 text-[1.125rem] font-semibold text-ink">{tt(look.title)}</h3>
         {approved ? (
           <Badge tone="green"><CircleCheck className="size-4" aria-hidden /> {tt('Haan')}</Badge>
         ) : active ? (

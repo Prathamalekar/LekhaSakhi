@@ -66,14 +66,14 @@ function Words({ placeholder, button, speaker, listener, onSend }: {
   return (
     <div className="space-y-2.5">
       <textarea value={said} rows={3} maxLength={500} onChange={(e) => setSaid(e.target.value)}
-        placeholder={placeholder} className={inputClass} />
+        placeholder={tt(placeholder)} className={inputClass} />
       <div className="flex gap-2.5">
         {listener && (
           <Button kind="secondary" icon={Mic} disabled={listening || busy} onClick={() => void hear()}>
             {listening ? tt('Sun rahi hoon…') : tt('Boliye')}
           </Button>
         )}
-        <Button className="flex-1" icon={Send} disabled={!said.trim() || busy} onClick={() => void send()}>{button}</Button>
+        <Button className="flex-1" icon={Send} disabled={!said.trim() || busy} onClick={() => void send()}>{tt(button)}</Button>
       </div>
       <ErrorNote>{error}</ErrorNote>
     </div>
@@ -91,7 +91,7 @@ export function DisputeForm({ memberId, about, speaker, listener, onSent }: {
   const [open, setOpen] = useState(false)
   const [sent, setSent] = useState<string | null>(null)
 
-  if (sent) return <p className="rounded-xl bg-in-soft px-3 py-2 text-[0.9375rem] font-medium text-in">{sent}</p>
+  if (sent) return <p className="rounded-xl bg-in-soft px-3 py-2 text-[0.9375rem] font-medium text-in">{tt(sent)}</p>
   if (!open) {
     return (
       <Button kind="secondary" icon={Flag} className="w-full" onClick={() => setOpen(true)}>{tt('Galat hai? Sudhaar maangiye')}</Button>
@@ -100,7 +100,7 @@ export function DisputeForm({ memberId, about, speaker, listener, onSent }: {
   return (
     <Card className="space-y-2.5 border-turmeric/60 bg-turmeric-soft">
       <div className="flex items-center justify-between gap-2">
-        <p className="font-semibold text-ink">{tt('Kya galat hai? (')}{about})</p>
+        <p className="font-semibold text-ink">{tt('Kya galat hai? (')}{tt(about)})</p>
         <Button kind="ghost" icon={X} className="min-h-10 px-3" onClick={() => setOpen(false)}>{tt('Band')}</Button>
       </div>
       <Words placeholder={tt('Jaise: maine 200 jama kiye the, yahan 100 likha hai')} button="Samooh ko bhejiye"
@@ -158,11 +158,11 @@ export function Disputes({ me, speaker, listener, onBack }: {
           <Card key={d.id} className="space-y-2">
             <div className="flex items-start justify-between gap-2">
               <p className="min-w-0 text-[1rem] text-ink">“{d.said}”</p>
-              <Badge tone={tone}>{label}</Badge>
+              <Badge tone={tone}>{tt(label)}</Badge>
             </div>
             {d.decision_said && <p className="text-[0.9375rem] text-ink-soft">{tt('Samooh:')} {d.decision_said}</p>}
             {d.escalated_to && <p className="text-[0.9375rem] text-ink-soft">{tt('VO ko bheji gayi')}{d.escalation_said ? `: “${d.escalation_said}”` : ''}</p>}
-            {d.vo_advice && <p className="rounded-xl bg-sage/50 px-3 py-2 text-[0.9375rem] text-ink">{tt('VO ki salah:')} {d.vo_advice}</p>}
+            {d.vo_advice && <p className="rounded-xl bg-sage/50 px-3 py-2 text-[0.9375rem] text-ink">{tt('VO ki salah:')} {tt(d.vo_advice)}</p>}
             {mayEscalate && toVo !== d.id && (
               <Button kind="ghost" icon={Forward} className="w-full" onClick={() => setToVo(d.id)}>{tt('VO ko bhejiye')}</Button>
             )}

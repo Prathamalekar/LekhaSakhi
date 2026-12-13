@@ -110,7 +110,7 @@ export function PhoneFrame({
 
           <div className="min-w-0 flex-1 leading-tight">
             <h1 className="truncate text-[1.25rem] font-semibold text-ink sm:text-[1.375rem]">{tt(title)}</h1>
-            <p className="truncate text-[0.875rem] text-ink-soft">{who}</p>
+            <p className="truncate text-[0.875rem] text-ink-soft">{tt(who)}</p>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
@@ -152,7 +152,7 @@ export function PhoneFrame({
               className="pointer-events-auto flex min-h-[3.5rem] w-full items-center justify-center gap-2.5 rounded-2xl bg-primary px-5 text-[1.0625rem] font-semibold text-surface shadow-lg transition hover:bg-primary-deep active:scale-[0.99] disabled:opacity-50"
             >
               <Action className="size-5 shrink-0" aria-hidden />
-              <span>{action.label}</span>
+              <span>{tt(action.label)}</span>
             </button>
           </div>
         </div>

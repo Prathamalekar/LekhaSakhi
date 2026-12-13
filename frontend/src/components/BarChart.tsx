@@ -29,8 +29,8 @@ export function BarChart({ title, period, data, inLabel = 'Jama', outLabel = 'Kh
   return (
     <figure className="space-y-3 rounded-[1.125rem] border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-[1.125rem] font-semibold text-ink">{title}</h3>
-        <span className="rounded-full bg-sage px-2.5 py-0.5 text-[0.875rem] font-semibold text-primary-deep">{period}</span>
+        <h3 className="text-[1.125rem] font-semibold text-ink">{tt(title)}</h3>
+        <span className="rounded-full bg-sage px-2.5 py-0.5 text-[0.875rem] font-semibold text-primary-deep">{tt(period)}</span>
       </div>
 
       {data.length === 0 ? (
@@ -86,7 +86,7 @@ export function BarChart({ title, period, data, inLabel = 'Jama', outLabel = 'Kh
                   fontSize="11"
                   fill="var(--color-ink-soft)"
                 >
-                  {d.label}
+                  {tt(d.label)}
                 </text>
               </g>
             )
@@ -97,19 +97,19 @@ export function BarChart({ title, period, data, inLabel = 'Jama', outLabel = 'Kh
       <div className="flex flex-wrap items-center gap-4 text-[0.875rem] text-ink-soft">
         <span className="inline-flex items-center gap-1.5">
           <span className="size-3 rounded-sm bg-in" aria-hidden />
-          {inLabel}
+          {tt(inLabel)}
         </span>
         {hasOut && (
           <span className="inline-flex items-center gap-1.5">
             <span className="size-3 rounded-sm bg-out" aria-hidden />
-            {outLabel}
+            {tt(outLabel)}
           </span>
         )}
       </div>
 
       {summary && (
         <figcaption className="rounded-xl bg-turmeric-soft px-3.5 py-2.5 text-[0.9375rem] font-medium text-ink">
-          {summary}
+          {tt(summary)}
         </figcaption>
       )}
     </figure>

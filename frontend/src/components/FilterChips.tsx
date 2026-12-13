@@ -1,4 +1,5 @@
-// Accessible filter pill row (e.g. Aaj / Is hafte / Is mahine / Sab).
+
+import { t as tt } from '../i18n'// Accessible filter pill row (e.g. Aaj / Is hafte / Is mahine / Sab).
 export interface FilterOption<T extends string> {
   value: T
   label: string
@@ -16,7 +17,7 @@ export function FilterChips<T extends string>({
   label?: string
 }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+    <div role="group" aria-label={tt(label)} className="flex flex-wrap gap-2">
       {options.map((opt) => {
         const active = opt.value === value
         return (
@@ -31,7 +32,7 @@ export function FilterChips<T extends string>({
                 : 'border border-line bg-surface text-ink-soft hover:bg-sage/45 hover:text-ink'
             }`}
           >
-            {opt.label}
+            {tt(opt.label)}
           </button>
         )
       })}

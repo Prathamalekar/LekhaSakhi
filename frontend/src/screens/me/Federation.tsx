@@ -82,7 +82,7 @@ function CifRow({ loan, speaker, listener, onChanged, onSign }: {
       <button type="button" aria-label={loan.line.speak} onClick={() => tell(loan.line)} className="w-full space-y-1.5 text-left">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[1.125rem] font-semibold text-ink">{loan.shg_name}</span>
-          <Badge tone={statusTone}>{statusLabel}</Badge>
+          <Badge tone={statusTone}>{tt(statusLabel)}</Badge>
         </div>
         <p className="text-[1.5rem] font-bold tabular-nums text-ink">
           {rupees(loan.amount)}{' '}

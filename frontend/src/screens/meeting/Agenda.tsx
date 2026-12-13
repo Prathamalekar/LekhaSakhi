@@ -82,7 +82,7 @@ export function Agenda({ groupName, meetingId, speaker, onBack }: {
           return (
             <section key={kind} className="space-y-2.5">
               <h2 className="flex items-center gap-2 text-[1.25rem] font-semibold text-ink">
-                <span>{title}</span>
+                <span>{tt(title)}</span>
                 <Badge tone="primary">{these.length}</Badge>
               </h2>
               <ul className="space-y-2">

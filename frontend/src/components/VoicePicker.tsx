@@ -121,7 +121,7 @@ function VoiceRow({ label, detail, badges, selected, playing, onSelect, onPlay }
           {selected && <Check className="size-4" aria-hidden />}
         </span>
         <span className="min-w-0">
-          <span className="block truncate text-[1rem] font-semibold text-ink" lang="hi">{label}</span>
+          <span className="block truncate text-[1rem] font-semibold text-ink" lang="hi">{tt(label)}</span>
           <span className="flex flex-wrap items-center gap-1.5 text-[0.875rem] text-ink-soft">{detail} {badges}</span>
         </span>
       </button>

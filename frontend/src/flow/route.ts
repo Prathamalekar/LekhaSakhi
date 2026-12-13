@@ -5,7 +5,8 @@
 // screen it opens, read back by the server, and counts only after her "haan" (rule 2).
 
 export const PLACES = ['khata', 'loan', 'loan_request', 'goals', 'schemes', 'income', 'approvals', 'scan', 'privacy', 'settings',
-  'call', 'passbook', 'group', 'members', 'ledger', 'meeting', 'federation', 'help'] as const
+  'call', 'passbook', 'group', 'members', 'ledger', 'meeting', 'attendance', 'meeting_loan', 'group_money', 'turn',
+  'federation', 'help'] as const
 export type Place = typeof PLACES[number]
 
 /** What she might say for each place, in the words the phone's recognizer writes (Devanagari) and
@@ -30,6 +31,10 @@ export const EXAMPLES: Record<Place, string[]> = {
   members: ['समूह के सदस्य दिखाओ', 'सदस्यों की सूची', 'नया सदस्य जोड़ना है', 'sadasya dikhao', 'members ki list'],
   ledger: ['समूह की बही दिखाओ', 'लेजर खोलो', 'आज का कुल जमा', 'bahi khata dikhao', 'ledger kholo'],
   meeting: ['मीटिंग शुरू करो', 'बैठक शुरू करनी है', 'आज की बैठक', 'meeting shuru karo', 'baithak shuru karo'],
+  attendance: ['हाज़िरी लगाओ', 'सब आई हैं', 'गीता नहीं आई', 'कौन कौन आई है', 'haazri lagao', 'sab aayi hain'],
+  meeting_loan: ['सुनीता को दस हज़ार का लोन चाहिए', 'रेखा ने लोन माँगा है', 'sunita ko loan chahiye', 'rekha ne loan maanga'],
+  group_money: ['दो हज़ार बैंक में जमा किए', 'बैंक से पैसे निकाले', 'वीओ की किस्त भरी', 'bank mein jama kiye', 'bank se nikale'],
+  turn: ['सीता की बारी', 'अगली बारी गीता की', 'sita ki baari', 'geeta ki baari'],
   approvals: ['मुझे क्या मंज़ूर करना है', 'साइन करना है', 'कौन सा प्रस्ताव बाकी है', 'मंज़ूरी देनी है', 'हाँ या ना देना है',
     'मुझसे किस बात पर पूछा गया है', 'अंगूठा लगाना है',
     'manzoori deni hai', 'sign karna hai'],

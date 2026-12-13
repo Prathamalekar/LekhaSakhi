@@ -21,7 +21,7 @@ export function EmptyState({ icon: Icon = Inbox, title, message, line, speaker, 
         <Icon className="size-7" aria-hidden />
       </span>
       <div className="space-y-1">
-        <h3 className="text-[1.125rem] font-semibold text-ink">{title}</h3>
+        <h3 className="text-[1.125rem] font-semibold text-ink">{tt(title)}</h3>
         {message && <p className="max-w-sm text-[0.9375rem] text-ink-soft">{message}</p>}
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -40,7 +40,7 @@ export function LoadingState({ label = 'Load ho raha hai…' }: { label?: string
   return (
     <Card className="flex items-center gap-3.5 py-6">
       <LoaderCircle className="size-6 shrink-0 animate-spin text-primary" aria-hidden />
-      <p className="text-[1rem] font-medium text-ink-soft">{label}</p>
+      <p className="text-[1rem] font-medium text-ink-soft">{tt(label)}</p>
     </Card>
   )
 }

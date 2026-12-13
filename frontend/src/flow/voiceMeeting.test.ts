@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { personOf } from '../voice/parse/names'
-import { attendanceHeard, loanHeard, moneyHeard } from './voiceMeeting'
+import { attendanceHeard, loanHeard, meetingCommand, moneyHeard } from './voiceMeeting'
 
 const people = [
   personOf({ id: 'sunita', name_roman: 'Sunita', name_devanagari: 'सुनीता' }),
@@ -15,11 +15,20 @@ describe('attendance by voice', () => {
     expect(attendanceHeard('सब आई हैं, सिर्फ गीता नहीं आई', people)?.present).toEqual(['sunita', 'anita', 'rekha'])
     expect(attendanceHeard('sab aaye lekin Geeta aur Rekha beemar hain', people)?.absent).toEqual(['geeta', 'rekha'])
   })
+  it('understands it said in English too', () => {
+    expect(attendanceHeard('All present except Geeta, she did not come', people)?.absent).toEqual(['geeta'])
+    expect(attendanceHeard('everyone came', people)?.present).toHaveLength(4)
+  })
   it('names alone are the ones who came', () => {
     expect(attendanceHeard('Sunita, Anita aur Rekha aayi hain', people)?.present).toEqual(['sunita', 'anita', 'rekha'])
   })
-  it('nothing it can use is null', () => {
+  it('naming only who did not come means everyone else came', () => {
+    expect(attendanceHeard('geeta aur rekha nahi aayi hai unki meeting me haazri mat lagao', people))
+      .toEqual({ present: ['sunita', 'anita'], absent: ['geeta', 'rekha'], everyone: false })
+  })
+  it('nothing it can use is null, and so are names not in the group', () => {
     expect(attendanceHeard('haan ji', people)).toBeNull()
+    expect(attendanceHeard('Kamla aur Pushpa nahi aayi', people)).toBeNull()
   })
 })
 
@@ -45,5 +54,24 @@ describe('group money by voice', () => {
   })
   it('an unknown kind is null, the amount still heard', () => {
     expect(moneyHeard('paanch sau rupaye')).toEqual({ kind: null, amount: 500, purpose: '' })
+  })
+})
+
+describe('a meeting step said to Sakhi', () => {
+  it('tells the steps apart by their words alone', () => {
+    expect(meetingCommand('geeta aur rekha nhi aayi hai unki meeting me haazri mat lagayo')).toBe('attendance')
+    expect(meetingCommand('सब आई हैं')).toBe('attendance')
+    expect(meetingCommand('गीता नहीं आई')).toBe('attendance')
+    expect(meetingCommand('Sunita ko das hazaar ka loan chahiye')).toBe('meeting_loan')
+    expect(meetingCommand('do hazaar bank mein jama kiye')).toBe('group_money')
+    expect(meetingCommand('VO ki kisht bhari 3000')).toBe('group_money')
+    expect(meetingCommand('Sita ki baari')).toBe('turn')
+    expect(meetingCommand('meeting shuru karo')).toBe('meeting')
+  })
+  it('leaves her own questions to Sakhi', () => {
+    expect(meetingCommand('mujhe loan chahiye')).toBeNull()
+    expect(meetingCommand('meri bachat kitni hai')).toBeNull()
+    expect(meetingCommand('aaj ki kamaai aur kharcha likho')).toBeNull()
+    expect(meetingCommand('mera loan kitna baaki hai')).toBeNull()
   })
 })

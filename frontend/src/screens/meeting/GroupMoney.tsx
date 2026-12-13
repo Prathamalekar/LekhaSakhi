@@ -24,11 +24,13 @@ const KINDS: Array<[GroupMoneyKind, string, LucideIcon, 'in' | 'out']> = [
   ['bank_withdrawal', 'Bank se nikaala', Landmark, 'in'],
 ]
 
-export function GroupMoney({ groupName, meetingId, speaker, listener = null, onBack, onDone }: {
+export function GroupMoney({ groupName, meetingId, speaker, listener = null, said, onBack, onDone }: {
   groupName: string
   meetingId: Id
   speaker: Speaker
   listener?: Listener | null
+  /** What she told Sakhi ("do hazaar bank mein jama kiye"): read at once, then her "haan". */
+  said?: string
   onBack: () => void
   onDone: () => void
 }) {
@@ -102,8 +104,8 @@ export function GroupMoney({ groupName, meetingId, speaker, listener = null, onB
         </Card>
       )}
 
-      {!kind && listener && (
-        <Card><VoiceAsk prompt={say('vm_money_ask')} speaker={speaker} listener={listener} onHeard={heard} autoStart /></Card>
+      {!kind && (listener || said) && (
+        <Card><VoiceAsk prompt={say('vm_money_ask')} speaker={speaker} listener={listener} onHeard={heard} autoStart said={said} /></Card>
       )}
 
       {!kind ? (
@@ -149,7 +151,7 @@ export function GroupMoney({ groupName, meetingId, speaker, listener = null, onB
             <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
               <Field label={tt('Kisko')}>
                 <select value={institution} onChange={(e) => { setInstitution(e.target.value); setLine(null) }} className={inputClass}>
-                  {INSTITUTIONS.map((i) => <option key={i} value={i}>{i}</option>)}
+                  {INSTITUTIONS.map((i) => <option key={i} value={i}>{tt(i)}</option>)}
                 </select>
               </Field>
               <Field label={tt('Ismein byaaj (₹)')}>

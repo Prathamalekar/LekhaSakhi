@@ -2,6 +2,7 @@
 import { AlertCircle, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { formatRupees } from '../voice/readback'
+import { t as tt } from '../i18n'
 
 /** 150000 -> "₹1,50,000" (display only; Indian grouping via voice/readback.formatRupees). */
 export function rupees(n: number | null | undefined): string {
@@ -39,7 +40,7 @@ export function Button({ children, onClick, kind = 'primary', icon: Icon, disabl
       type={type}
       onClick={onClick}
       disabled={disabled}
-      aria-label={ariaLabel}
+      aria-label={ariaLabel && tt(ariaLabel)}
       className={`inline-flex min-h-[3.25rem] items-center justify-center gap-2 rounded-2xl px-5 py-3 text-[1.0625rem] font-semibold transition duration-150 ease-out
         active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 ${KIND[kind]} ${className}`}
     >
@@ -99,10 +100,10 @@ export function Stat({ label, value, icon: Icon, tone = 'emerald' }: {
         <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl sm:size-12 sm:rounded-2xl ${tones[tone]}`}>
           <Icon className="size-5 sm:size-6" aria-hidden />
         </span>
-        <p className="min-w-0 flex-1 text-[0.875rem] font-medium leading-snug text-ink-soft sm:hidden">{label}</p>
+        <p className="min-w-0 flex-1 text-[0.875rem] font-medium leading-snug text-ink-soft sm:hidden">{tt(label)}</p>
       </div>
       <div className="min-w-0">
-        <p className="hidden text-[0.875rem] font-normal text-ink-soft sm:block">{label}</p>
+        <p className="hidden text-[0.875rem] font-normal text-ink-soft sm:block">{tt(label)}</p>
         <p className="text-[1.375rem] font-bold leading-tight tabular-nums text-ink sm:text-[1.5rem]">{value}</p>
       </div>
     </Card>
@@ -112,9 +113,9 @@ export function Stat({ label, value, icon: Icon, tone = 'emerald' }: {
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[1rem] font-semibold text-ink">{label}</span>
+      <span className="text-[1rem] font-semibold text-ink">{tt(label)}</span>
       {children}
-      {hint && <span className="text-[0.875rem] leading-normal text-ink-soft">{hint}</span>}
+      {hint && <span className="text-[0.875rem] leading-normal text-ink-soft">{tt(hint)}</span>}
     </label>
   )
 }
@@ -124,7 +125,7 @@ export function ErrorNote({ children }: { children: ReactNode }) {
   return (
     <div role="alert" className="animate-fade-up flex items-start gap-2.5 rounded-2xl border border-out/30 bg-out-soft p-4 text-[1rem] text-out">
       <AlertCircle className="mt-0.5 size-5 shrink-0" aria-hidden />
-      <p className="min-w-0 flex-1">{children}</p>
+      <p className="min-w-0 flex-1">{typeof children === 'string' ? tt(children) : children}</p>
     </div>
   )
 }

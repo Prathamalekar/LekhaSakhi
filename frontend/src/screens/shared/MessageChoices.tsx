@@ -24,7 +24,7 @@ function Pick<T extends string | number>({ options, value, onPick, label }: {
   label: string
 }) {
   return (
-    <div role="group" aria-label={label} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div role="group" aria-label={tt(label)} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
       {options.map(([v, text]) => (
         <button
           key={String(v)}

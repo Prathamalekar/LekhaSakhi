@@ -7,8 +7,8 @@ import { NameIndex, type Person } from '../voice/parse/names'
 import { lexiconWords, tokenize } from '../voice/parse/normalize'
 import { findNumbers } from '../voice/parse/numbers'
 
-const ALL = new Set(['sab', 'sabhi', 'saari', 'sari', 'saare', 'sare', 'puri', 'poori', 'सब', 'सभी', 'सारी', 'सारे', 'पूरी'])
-const ABSENT = new Set(['nahi', 'nahin', 'nai', 'absent', 'chhutti', 'chutti', 'beemar', 'bimar', 'gayab', 'bahar',
+const ALL = new Set(['all', 'everyone', 'everybody', 'sab', 'sabhi', 'saari', 'sari', 'saare', 'sare', 'puri', 'poori', 'सब', 'सभी', 'सारी', 'सारे', 'पूरी'])
+const ABSENT = new Set(['nahi', 'nahin', 'nai', 'absent', 'not', 'didnt', 'didn', 'missing', 'except', 'chhodkar', 'chodkar', 'siway', 'sivay', 'छोड़कर', 'सिवाय', 'सिवा', 'chhutti', 'chutti', 'beemar', 'bimar', 'gayab', 'bahar',
   'नहीं', 'नही', 'छुट्टी', 'बीमार', 'गायब', 'बाहर'])
 const CLAUSE = /[,।.;]|\b(?:lekin|par|magar|bas|sirf|aur|लेकिन|पर|मगर|बस|सिर्फ|और)\b/u
 
@@ -33,8 +33,9 @@ const noWords = () => new Set([...ABSENT, ...lexiconWords('no')])
 
 export interface AttendanceHeard { present: string[]; absent: string[]; everyone: boolean }
 
-/** Who came. "Sab aayi hain" marks everyone, less anyone named with "nahi"; else the names said
- *  without "nahi" are the ones present. Null when it heard no name and no "sab". */
+/** Who came. "Sab aayi hain" marks everyone, less anyone named with "nahi"; so does naming only
+ *  who did not come. Else the names said without "nahi" are the ones present. Null when it heard
+ *  no name of the group and no "sab". */
 export function attendanceHeard(text: string, people: Person[]): AttendanceHeard | null {
   const index = new NameIndex(people)
   const no = noWords()
@@ -47,7 +48,9 @@ export function attendanceHeard(text: string, people: Person[]): AttendanceHeard
     else found.forEach((id) => named.add(id))
   }
   if (!everyone && named.size === 0 && absent.size === 0) return null
-  const present = everyone ? people.map((p) => p.id).filter((id) => !absent.has(id))
+  // "Geeta aur Rekha nahi aayi" names only who is missing: everyone else came.
+  const rest = everyone || named.size === 0
+  const present = rest ? people.map((p) => p.id).filter((id) => !absent.has(id))
     : people.map((p) => p.id).filter((id) => named.has(id) && !absent.has(id))
   return { present, absent: [...absent], everyone }
 }
@@ -118,4 +121,31 @@ export function moneyHeard(text: string): MoneyHeard {
   const { spans } = findNumbers(tokenize(text))
   const amount = spans.map((s) => s.value).filter((v) => v > 0 && v <= MAX_CASH).sort((a, b) => b - a)[0] ?? null
   return { kind, amount, purpose: kind === 'expense' || kind === 'grant' ? purposeOf(text) : '' }
+}
+
+export type MeetingPlace = 'attendance' | 'meeting_loan' | 'group_money' | 'turn' | 'meeting'
+
+const HAAZRI = /haazri|hazri|haziri|haajri|hajri|haazir|hazir|attendance|absent|present|हाज़िरी|हाजिरी|हाज़री|हाजरी|हाज़िर|हाजिर|गैरहाज़िर|गैरहाजिर|ग़ैरहाज़िर/u
+const CAME = /(?:नहीं|नही|nahi|nahin|nai)\s*(?:आई|आयी|आईं|aayi|ayi|aai|aayin)|(?:सब|sab|sabhi|सभी)\s*(?:आई|आयी|आ गई|aayi|ayi|aai|aa gayi)|कौन\s*कौन\s*आ|kaun\s*kaun\s*aa/u
+const LOAN = /loan|lon\b|karz|karza|udhaar|udhar|लोन|कर्ज|क़र्ज़|कर्ज़|उधार/u
+const ASKED = /chahiye|chaahiye|maang|mang|arzi|dena|de do|dijiye|lena|चाहिए|माँग|मांग|अर्ज़ी|अर्जी|देना|दे दो|दीजिए|लेना/u
+const SOMEONE = /\b(?:ko|ne)\b|को|ने/u
+const SELF = /\b(?:mujhe|mujhko|mera|meri|mere)\b|मुझे|मुझको|मेरा|मेरी|मेरे/u
+const TURN = /baari|bari\b|turn|बारी/u
+const START = /(?:meeting|baithak|मीटिंग|बैठक).*(?:shuru|start|chalu|kholo|शुरू|चालू|खोलो)|(?:shuru|start|शुरू).*(?:meeting|baithak|मीटिंग|बैठक)/u
+const GROUP_WORD = /samooh|samuh|group|समूह/u
+
+/** A meeting step said in one sentence, told apart by its words alone (no names needed, no network):
+ *  the haazri, a member's loan request, the group's own money, someone's turn, or starting the
+ *  meeting. The step's own screen then reads the same sentence, names and amounts, and asks "haan". */
+export function meetingCommand(text: string): MeetingPlace | null {
+  const t = text.toLowerCase()
+  if (!t.trim()) return null
+  if (HAAZRI.test(t) || CAME.test(t)) return 'attendance'
+  const money = moneyHeard(text).kind
+  if (money && (money !== 'expense' || GROUP_WORD.test(t))) return 'group_money'
+  if (LOAN.test(t) && ASKED.test(t) && SOMEONE.test(t) && !SELF.test(t)) return 'meeting_loan'
+  if (TURN.test(t)) return 'turn'
+  if (START.test(t)) return 'meeting'
+  return null
 }

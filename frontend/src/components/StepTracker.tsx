@@ -34,7 +34,7 @@ export function StepTracker({ mode, hasPending }: { mode: Mode; hasPending: bool
               {done ? <Check className="size-4" aria-hidden /> : i + 1}
             </span>
             <span className={`hidden text-[0.875rem] font-semibold md:inline ${now ? 'text-ink' : 'text-ink-soft'}`}>
-              {label}
+              {tt(label)}
             </span>
             {i < STEPS.length - 1 && (
               <span className={`h-0.5 flex-1 rounded ${done ? 'bg-primary' : 'bg-line'}`} />

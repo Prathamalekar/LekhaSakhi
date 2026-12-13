@@ -265,7 +265,7 @@ export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
                       >
                         <span className="flex items-center gap-2 text-[1rem] text-ink">
                           <Volume2 className="size-4 shrink-0 text-primary/75" aria-hidden />
-                          <span>{f.label}</span>
+                          <span>{tt(f.label)}</span>
                         </span>
                         <span className="text-[1.125rem] font-bold tabular-nums text-ink">{rupees(f.amount)}</span>
                       </button>
@@ -429,10 +429,10 @@ function ActionTile({
       <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sage text-primary">
         <Icon className="size-5" aria-hidden />
       </span>
-      <span className="min-w-0 flex-1 text-[0.9375rem] font-semibold leading-snug break-words">{label}</span>
+      <span className="min-w-0 flex-1 text-[0.9375rem] font-semibold leading-snug break-words">{tt(label)}</span>
       {badge && (
         <span className="shrink-0 rounded-full bg-turmeric px-2 py-0.5 text-[0.75rem] font-bold text-ink">
-          {badge}
+          {tt(badge)}
         </span>
       )}
     </button>

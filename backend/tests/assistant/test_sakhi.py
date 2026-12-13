@@ -113,6 +113,15 @@ def test_open_goes_only_to_a_screen_the_phone_offered(client, people):  # noqa: 
     assert out["open"] is None and model.seen[1][0][1] == {"error": "place_not_allowed"}
 
 
+def test_a_meeting_step_is_the_phones_to_do_and_sakhi_claims_nothing(client, people):  # noqa: F811
+    said = "geeta aur rekha nahi aayi, haazri mat lagao"
+    model = Script([Call("open_screen", {"place": "attendance"})],
+                   [Call("answer", {"speak": "मैं गीता और रेखा की हाज़िरी लगा रही हूँ।", "show": "Main haazri laga rahi hoon."})])
+    out = _ask(client, people["headers"]["member"], said, model, places=["attendance", "khata"])
+    assert out["open"] == {"place": "attendance", "amount": None}
+    assert out["answer"]["show"].startswith("Haazri khol rahi hoon")
+
+
 def test_a_read_tool_can_change_nothing(client, people, monkeypatch):  # noqa: F811
     from app.planner.models import Goal
 

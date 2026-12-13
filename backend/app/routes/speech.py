@@ -32,7 +32,7 @@ router = APIRouter()
 
 class RouteIn(BaseModel):
     text: str = Field(max_length=MAX_TEXT)
-    places: list[str] = Field(max_length=20)
+    places: list[str] = Field(max_length=30)
 
 
 class RouteOut(BaseModel):

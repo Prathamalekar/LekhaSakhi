@@ -6,6 +6,7 @@ import type { Place } from '../flow/route'
 export interface Opening {
   place: Place
   amount: number | null
+  said: string | null      // her sentence, for a meeting step to read itself ("Geeta nahi aayi")
   n: number               // a new number each time, so asking for the same place twice opens it again
 }
 
@@ -20,9 +21,9 @@ const tell = () => subscribers.forEach((fn) => fn())
 
 let count = 0
 
-export function openPlace(place: Place, amount: number | null = null): void {
+export function openPlace(place: Place, amount: number | null = null, said: string | null = null): void {
   count += 1
-  bus = { ...bus, opening: { place, amount, n: count } }
+  bus = { ...bus, opening: { place, amount, said, n: count } }
   tell()
 }
 

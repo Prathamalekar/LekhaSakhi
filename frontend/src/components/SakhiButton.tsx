@@ -19,6 +19,7 @@ import { useEffect, useRef, useState } from 'react'
 import { setSakhiUi } from '../design/sakhiUi'
 import type { Place } from '../flow/route'
 import { MIC_DELAY_MS } from '../flow/states'
+import { meetingCommand } from '../flow/voiceMeeting'
 import * as sakhi from '../store/sakhi'
 import type { Id, Line } from '../store/types'
 import { ApiError } from '../store/types'
@@ -131,10 +132,21 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
     closeSakhi()
   }
 
-  /** "kholo": the screen opens now, and the sheet closes so she sees it. */
-  function go(place: Place, amount: number | null) {
-    openPlace(place, amount)
+  /** "kholo": the screen opens now, and the sheet closes so she sees it. A meeting step gets her
+   *  sentence too, reads it itself and asks her "haan". */
+  function go(place: Place, amount: number | null, said: string | null = null) {
+    openPlace(place, amount, said)
     close()
+  }
+
+  /** A meeting step said in words ("Geeta aur Rekha nahi aayi"): no model is asked, so nothing can
+   *  claim it was done. The step opens with her sentence; its screen reads it back for "haan". */
+  function meetingStep(text: string): boolean {
+    const place = meetingCommand(text)
+    if (!place || !places.includes(place)) return false
+    push({ role: 'sakhi', line: say(`route_to_${place}`), by: 'offline' })
+    go(place, null, text)
+    return true
   }
 
   async function ask(question: string) {
@@ -142,6 +154,7 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
     if (!text) return
     setMicIssue(null)
     push({ role: 'her', line: { speak: text, show: text } })
+    if (meetingStep(text)) return
     setStatus('thinking')
     try {
       const out = await sakhi.ask(text, places, memberId, getAssistant().meetingId)
@@ -152,7 +165,7 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
         push({ role: 'sakhi', line, by: 'offline' })
         await speak(line)
         setStatus('idle')
-        if (place) go(place, out.decision.amount)
+        if (place) go(place, out.decision.amount, text)
         return
       }
       setSakhiUi({ offline: false })
@@ -161,7 +174,7 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
       push({ role: 'sakhi', line: r.answer, by: r.via === 'gemini' ? 'gemini' : 'fallback', pending })
       await speak(r.answer)
       setStatus('idle')
-      if (r.open) go(r.open.place, r.open.amount)
+      if (r.open) go(r.open.place, r.open.amount, text)
       else if (pending) await listenForYes(pending, 1)
     } catch (err) {
       push({ role: 'sakhi', line: err instanceof ApiError ? { speak: err.speak ?? err.show, show: err.show } : say('route_not_understood') })
@@ -262,7 +275,7 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
           </span>
           <div className="min-w-0 flex-1 leading-tight">
             <p className="text-[1.125rem] font-semibold">{tt('Sakhi')}</p>
-            <p className="truncate text-[0.875rem] text-sage">{statusText}</p>
+            <p className="truncate text-[0.875rem] text-sage">{tt(statusText)}</p>
           </div>
           <button
             type="button"
@@ -310,7 +323,8 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
                 {tt('Neeche mic dabakar boliye, jaise: “meri bachat kitni hai”, “mera loan dikhao”, ya “aaj 1200 sabzi bechkar mile”.')}
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
-                {['Meri bachat batao', 'Mera loan dikhao', 'Yojanaayein kholo'].map((hint) => (
+                {(places.includes('attendance') ? ['Sab aayi hain', 'Do hazaar bank mein jama kiye', 'Meri bachat batao']
+                  : ['Meri bachat batao', 'Mera loan dikhao', 'Yojanaayein kholo']).map((hint) => (
                   <button
                     key={hint}
                     type="button"
@@ -318,7 +332,7 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
                     onClick={() => void ask(hint)}
                     className="min-h-11 rounded-full border border-line bg-sage/45 px-3.5 py-1.5 text-[0.9375rem] font-medium text-primary-deep transition hover:bg-sage disabled:opacity-50"
                   >
-                    {hint}
+                    {tt(hint)}
                   </button>
                 ))}
               </div>
@@ -346,7 +360,7 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
                 {m.pending && (
                   <div className="space-y-3 rounded-2xl border-2 border-turmeric bg-turmeric-soft/60 p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-[1rem] font-bold text-ink">{PENDING_TITLE[m.pending.kind]}</p>
+                      <p className="text-[1rem] font-bold text-ink">{tt(PENDING_TITLE[m.pending.kind])}</p>
                       <span className="inline-flex items-center gap-1 rounded-full bg-turmeric px-2.5 py-0.5 text-[0.8125rem] font-semibold text-ink">
                         <Hourglass className="size-3.5" aria-hidden /> {tt('Haan baaki')}
                       </span>
@@ -434,7 +448,7 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
 
           {micIssue && !canListen && (
             <p className="rounded-2xl border border-turmeric/50 bg-turmeric-soft px-4 py-3 text-[0.9375rem] text-ink">
-              {micIssue}
+              {tt(micIssue)}
             </p>
           )}
         </div>

@@ -221,8 +221,8 @@ function MenuRow({
         <Icon className="size-5" aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[1rem] font-semibold text-ink leading-snug">{title}</span>
-        <span className="block text-[0.875rem] text-ink-soft leading-snug">{subtitle}</span>
+        <span className="block text-[1rem] font-semibold text-ink leading-snug">{tt(title)}</span>
+        <span className="block text-[0.875rem] text-ink-soft leading-snug">{tt(subtitle)}</span>
       </span>
       <ChevronRight className="size-5 shrink-0 text-ink-soft/70" aria-hidden />
     </button>

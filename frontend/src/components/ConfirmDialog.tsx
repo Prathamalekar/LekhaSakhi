@@ -40,7 +40,7 @@ export function ConfirmDialog({
             <AlertTriangle className="size-5" aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id="confirm-dialog-title" className="text-[1.25rem] font-semibold text-ink">{title}</h2>
+            <h2 id="confirm-dialog-title" className="text-[1.25rem] font-semibold text-ink">{tt(title)}</h2>
             <p className="mt-1 text-[1rem] text-ink-soft">{message}</p>
           </div>
           <button
@@ -53,8 +53,8 @@ export function ConfirmDialog({
           </button>
         </div>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <Button kind={tone === 'danger' ? 'no' : 'primary'} onClick={onConfirm}>{confirmLabel}</Button>
-          <Button kind="secondary" onClick={onCancel}>{cancelLabel}</Button>
+          <Button kind={tone === 'danger' ? 'no' : 'primary'} onClick={onConfirm}>{tt(confirmLabel)}</Button>
+          <Button kind="secondary" onClick={onCancel}>{tt(cancelLabel)}</Button>
         </div>
       </div>
     </div>

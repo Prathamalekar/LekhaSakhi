@@ -35,7 +35,7 @@ export function TryWithoutMic({ expect, onSend, disabled }: {
             lang="hi"
             className="min-h-11 rounded-full border border-line bg-surface px-4 py-1.5 text-[1rem] font-medium text-ink shadow-[var(--shadow-card)] transition hover:bg-sage disabled:opacity-50"
           >
-            {s}
+            {tt(s)}
           </button>
         ))}
       </div>

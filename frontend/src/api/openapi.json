@@ -11605,7 +11605,7 @@
             "items": {
               "type": "string"
             },
-            "maxItems": 20,
+            "maxItems": 30,
             "title": "Places",
             "type": "array"
           },

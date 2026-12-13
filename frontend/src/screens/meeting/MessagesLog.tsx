@@ -67,7 +67,7 @@ export function MessagesLog({ group, onNav }: { group: Group; onNav: (target: Na
                       {r.error ? ` · ${WHY[r.error] ?? r.error}` : ''}
                     </p>
                   </div>
-                  <Badge tone={tone}>{label}</Badge>
+                  <Badge tone={tone}>{tt(label)}</Badge>
                 </Card>
               </li>
             )

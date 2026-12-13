@@ -44,7 +44,7 @@ export function MemberTile({ member, status, onClick, showBalances = true }: {
           <span lang="hi" className="block truncate text-[0.9375rem] text-ink-soft">{member.name_devanagari}</span>
         )}
         <span className="mt-1.5 flex flex-wrap items-center gap-2">
-          <Badge tone={look.badge}>{look.label}</Badge>
+          <Badge tone={look.badge}>{tt(look.label)}</Badge>
           {showBalances && member.loan_principal > 0 && (
             <span className="text-[0.8125rem] font-medium tabular-nums text-ink-soft">
               {tt('Loan')} {rupees(member.loan_principal)}

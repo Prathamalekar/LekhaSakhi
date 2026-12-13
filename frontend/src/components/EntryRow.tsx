@@ -3,6 +3,7 @@
 import { ArrowDownLeft, ArrowUpRight, ChevronRight, type LucideIcon } from 'lucide-react'
 import { rupees } from '../design/tokens'
 import { SyncBadge, type SyncState } from './SyncBadge'
+import { t as tt } from '../i18n'
 
 export function EntryRow({
   icon: Icon,
@@ -43,9 +44,9 @@ export function EntryRow({
         <DisplayIcon className="size-5" aria-hidden />
       </span>
       <span className="min-w-0 flex-1 text-left">
-        <span className="block truncate text-[1rem] font-semibold text-ink">{title}</span>
+        <span className="block truncate text-[1rem] font-semibold text-ink">{tt(title)}</span>
         <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.875rem] text-ink-soft">
-          {subtitle && <span className="truncate">{subtitle}</span>}
+          {subtitle && <span className="truncate">{tt(subtitle)}</span>}
           {date && <span className="tabular-nums">{date}</span>}
         </span>
         {syncState && <SyncBadge state={syncState} className="mt-1.5" />}
@@ -55,7 +56,7 @@ export function EntryRow({
           {sign}
           {rupees(amount)}
         </span>
-        <span className="block text-[0.8125rem] font-medium text-ink-soft">{directionWord}</span>
+        <span className="block text-[0.8125rem] font-medium text-ink-soft">{tt(directionWord)}</span>
       </span>
       {onClick && <ChevronRight className="size-5 shrink-0 text-ink-soft/60" aria-hidden />}
     </>

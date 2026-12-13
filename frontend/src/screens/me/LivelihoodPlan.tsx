@@ -127,7 +127,7 @@ export function LivelihoodPlan({ memberId, activities, kinds, names, speaker, li
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="font-semibold text-ink">{names(p.kind)}</p>
-              <p className="text-[0.9375rem] text-ink-soft">“{p.wish}”</p>
+              <p className="text-[0.9375rem] text-ink-soft">“{tt(p.wish)}”</p>
             </div>
             <Button kind="ghost" icon={Volume2} className="min-h-10 shrink-0 px-3" ariaLabel={p.line.speak}
               onClick={() => { speaker.cancel(); void speaker.speak(p.line) }}>
@@ -155,7 +155,7 @@ export function LivelihoodPlan({ memberId, activities, kinds, names, speaker, li
           <Field label={tt('Kaun sa kaam')}>
             <select value={form.work} onChange={(e) => setForm({ ...form, work: e.target.value })} className={inputClass}>
               <option value="">{tt('Chuniye…')}</option>
-              {works.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+              {works.map(([v, label]) => <option key={v} value={v}>{tt(label)}</option>)}
             </select>
           </Field>
           <Field label={tt('Kya karna chahti hain')}>

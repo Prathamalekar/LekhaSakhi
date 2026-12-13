@@ -656,8 +656,8 @@
   "show": "Samooh ki bahi khol rahi hoon."
  },
  "route_to_meeting": {
-  "speak": "बैठक खोल रही हूँ। शुरू करने के लिए बटन दबाइए।",
-  "show": "Baithak khol rahi hoon. Shuru karne ke liye button dabaiye."
+  "speak": "बैठक खोल रही हूँ।",
+  "show": "Baithak khol rahi hoon."
  },
  "route_offline_note": {
   "speak": "इंटरनेट नहीं है, इसलिए फ़ोन ख़ुद समझ रहा है: अभी सिर्फ़ स्क्रीन खोल सकती हूँ।",
@@ -898,5 +898,33 @@
  "vm_approve_thumb": {
   "speak": "अब अपना अंगूठा लगाइए।",
   "show": "Ab apna angootha lagaiye."
+ },
+ "route_to_attendance": {
+  "speak": "हाज़िरी खोल रही हूँ। आपकी बात पढ़कर सुनाऊँगी, फिर 'हाँ' बोलिए।",
+  "show": "Haazri khol rahi hoon. Aapki baat padh kar sunaungi, phir 'haan' boliye."
+ },
+ "route_to_meeting_loan": {
+  "speak": "लोन की अर्ज़ी खोल रही हूँ। पढ़कर सुनाऊँगी, फिर 'हाँ' बोलिए।",
+  "show": "Loan ki arzi khol rahi hoon. Padh kar sunaungi, phir 'haan' boliye."
+ },
+ "route_to_group_money": {
+  "speak": "समूह के पैसे का पन्ना खोल रही हूँ। पढ़कर सुनाऊँगी, फिर 'हाँ' बोलिए।",
+  "show": "Samooh ke paise ka panna khol rahi hoon. Padh kar sunaungi, phir 'haan' boliye."
+ },
+ "route_to_turn": {
+  "speak": "उनकी बारी खोल रही हूँ।",
+  "show": "Unki baari khol rahi hoon."
+ },
+ "vm_attendance_unknown": {
+  "speak": "ये नाम समूह में नहीं मिले। समूह में हैं: {names}। फिर से बोलिए।",
+  "show": "Yeh naam samooh mein nahi mile. Samooh mein hain: {names}. Phir se boliye."
+ },
+ "vm_turn_unknown": {
+  "speak": "किसकी बारी? नाम समूह में नहीं मिला। समूह में हैं: {names}।",
+  "show": "Kiski baari? Naam samooh mein nahi mila. Samooh mein hain: {names}."
+ },
+ "vm_meeting_open_first": {
+  "speak": "पहले मीटिंग खुलेगी: पदाधिकारी अंगूठा लगाएँ। फिर आपकी बात पढ़कर सुनाऊँगी।",
+  "show": "Pehle meeting khulegi: padadhikari angootha lagayein. Phir aapki baat padh kar sunaungi."
  }
 }

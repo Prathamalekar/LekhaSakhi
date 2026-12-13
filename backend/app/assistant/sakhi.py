@@ -48,6 +48,7 @@ MAX_CALLS = 10           # tool calls in all
 MAX_RESULT = 4000        # characters of one tool's answer sent back
 MAX_ANSWER = 600
 SMALL = range(0, 32)     # counts and days of the month need no source
+MEETING_STEPS = ("attendance", "meeting_loan", "group_money", "turn", "meeting")
 
 ANSWER = {"name": "answer", "description": "Your final answer to her, after the tools you needed. Call it once.",
           "parameters": {"type": "object", "properties": {
@@ -63,7 +64,10 @@ How you work:
 - Use the tools to get facts. Never guess or invent a number, a date, a name or a rule. If no tool has it, say you do not know and suggest asking the bookkeeper.
 - Finish by calling `answer` once. Keep it short: two or three simple sentences, warm and respectful ("aap", "didi").
 - Write every number as digits. Rupee amounts must be exactly the numbers the tools returned or she said.
+- You cannot do, mark, save or record anything yourself. Never say that you did, or are doing, something that no tool did.
 - If she asks to open, show or go to a screen, call open_screen with the right place, then answer in one short line.
+- Meeting work (the haazri, a member's loan request, the group's money, a member's turn, starting the meeting): call open_screen with that place. The phone does the step from her own sentence, reads it back and waits for her "haan". Do not repeat names or amounts from her sentence.
+- Only name people that a tool returned. If she names someone who is not in the group, say so.
 - If she wants to set a goal, write in her income diary, or ask for a loan, call the draft tool with the amount exactly as she said it. A draft is NOT saved: say it will be read back and she must say "haan".
 - Schemes: say she "may be eligible; the bank or office decides". SIP: education only, never name a fund, never promise a return, say markets can go down.
 - Loan readiness and Lakhpati figures are estimates: say so.
@@ -342,6 +346,8 @@ def _finish(ctx: SakhiCtx, args: dict[str, Any], facts: list[Any], used: list[st
             log.warning("sakhi: answer had %d number(s) not in the facts; our own line is said", len(loose))
         return SakhiResult(_fallback(ctx), "fallback", model_id, ctx.opened, ctx.pending, used, refused)
     line = Line(spoken(speak), shown(show))
+    if ctx.opened and ctx.opened["place"] in MEETING_STEPS:   # the phone does the step: our own words, no claims
+        line = say(f"route_to_{ctx.opened['place']}")
     if ctx.pending:                # a draft: her read-back is ours, word for word, then "haan?"
         line = Line(ctx.pending["speak"], ctx.pending["show"])
     return SakhiResult(line, "gemini", model_id, ctx.opened, ctx.pending, used, refused)

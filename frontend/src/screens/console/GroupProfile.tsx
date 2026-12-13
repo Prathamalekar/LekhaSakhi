@@ -141,7 +141,7 @@ export function GroupProfile({ group, speaker, listener, onNav }: {
             <dl className="divide-y divide-line text-[0.9375rem]">
               {shownFields.map((k) => (
                 <div key={k} className="flex justify-between gap-4 py-2">
-                  <dt className="text-ink-soft">{FIELD[k]}</dt>
+                  <dt className="text-ink-soft">{tt(FIELD[k])}</dt>
                   <dd className="min-w-0 text-right font-semibold text-ink">{k === 'parent_id' ? `…${String(p[k]).slice(-6)}` : String(p[k])}</dd>
                 </div>
               ))}
@@ -180,7 +180,7 @@ export function GroupProfile({ group, speaker, listener, onNav }: {
                 <dl className="divide-y divide-line text-[0.9375rem]">
                   {Object.entries(RULE).filter(([k]) => bylaws.rules[k] !== undefined && bylaws.rules[k] !== null).map(([k, label]) => (
                     <div key={k} className="flex justify-between gap-4 py-2">
-                      <dt className="text-ink-soft">{label}</dt>
+                      <dt className="text-ink-soft">{tt(label)}</dt>
                       <dd className="font-semibold tabular-nums text-ink">{k === 'meeting_frequency' ? FREQUENCY[String(bylaws.rules[k])] ?? String(bylaws.rules[k]) : String(bylaws.rules[k])}</dd>
                     </div>
                   ))}

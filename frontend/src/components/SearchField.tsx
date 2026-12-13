@@ -21,8 +21,8 @@ export function SearchField({
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        aria-label={ariaLabel}
+        placeholder={tt(placeholder)}
+        aria-label={tt(ariaLabel)}
         className={`${inputClass} pl-11 pr-11`}
       />
       {value && (

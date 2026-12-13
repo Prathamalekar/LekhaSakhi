@@ -64,7 +64,7 @@ export function Attention({ groupName, speaker, onBack }: { groupName: string; s
           <li key={a.event_id}>
             <Card className="space-y-2.5 border-out/30">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[1.0625rem] font-semibold text-ink">{WHAT[a.type]}</p>
+                <p className="text-[1.0625rem] font-semibold text-ink">{tt(WHAT[a.type])}</p>
                 <SyncBadge state="failed" />
               </div>
               <p className="text-[0.875rem] text-ink-soft">{new Date(a.at).toLocaleString('en-IN')}</p>

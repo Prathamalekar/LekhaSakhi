@@ -1,4 +1,5 @@
 import { TriangleAlert } from 'lucide-react'
+import { t as tt } from '../i18n'
 
 export function StatusBanner({ messages }: { messages: string[] }) {
   if (!messages.length) return null
@@ -7,7 +8,7 @@ export function StatusBanner({ messages }: { messages: string[] }) {
       {messages.map((m) => (
         <p key={m} className="flex items-start gap-2.5">
           <TriangleAlert className="mt-0.5 size-5 shrink-0 text-ink" aria-hidden />
-          <span>{m}</span>
+          <span>{tt(m)}</span>
         </p>
       ))}
     </div>

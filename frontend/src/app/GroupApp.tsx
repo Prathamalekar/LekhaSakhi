@@ -42,7 +42,10 @@ import { canListen, initialCapabilities, problems, requestMic, type Capabilities
 import { unlockAudio } from '../voice/chime'
 import { setAssistant } from '../voice/assistantStore'
 import { askSakhi, takeOpening, useSakhiBus } from '../voice/sakhiBus'
-import { GROUP_PLACES } from './places'
+import type { Place } from '../flow/route'
+import { NameIndex, personOf } from '../voice/parse/names'
+import { say } from '../voice/readback'
+import { GROUP_PLACES, MEETING_STEPS } from './places'
 import { createDiscussionRecorder, type RecorderState } from '../voice/discussionRecorder'
 import { createPhoneListener, createSpeaker } from '../store/speech'
 import { t as tt } from '../i18n'
@@ -261,7 +264,10 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
   const bus = useSakhiBus()
   useEffect(() => {
     takeOpening(GROUP_PLACES, bus.opening, (o) => {
-      if (o.place === 'meeting' && meeting?.status === 'open') { setScreen('grid'); return }
+      if (MEETING_STEPS.includes(o.place) || o.place === 'meeting') {
+        setStep({ place: o.place, said: o.said ?? '', n: o.n, started: false })
+        return
+      }
       const to: NavTarget = o.place === 'members' || o.place === 'ledger' || o.place === 'settings' ? o.place : 'home'
       nav(navFor(mode).includes(to) ? to : 'home')
     })
@@ -269,6 +275,55 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bus.opening])
 
+
+  // Sakhi does a meeting step from one sentence, in the meeting's own order: the meeting opens
+  // (three thumbs, if it is new), the haazri is taken, then the step she asked for. Her sentence goes
+  // to that step's screen, which reads it back; nothing is kept before her "haan".
+  const [step, setStep] = useState<{ place: Place; said: string; n: number; started: boolean } | null>(null)
+  const [said, setSaid] = useState<{ place: Place; text: string; n: number } | null>(null)
+  useEffect(() => {
+    if (!step || !group || busy || screen === 'loading' || screen === 'setup') return
+    const timer = setTimeout(() => advance(step, group), 0)
+    return () => clearTimeout(timer)
+    // the step moves on as the meeting does
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, group, busy, screen, meeting])
+
+  function advance(step: { place: Place; said: string; n: number; started: boolean }, group: Group) {
+    if (meeting?.status !== 'open') {
+      if (step.started) {                      // the quorum screen is up: the thumbs come first
+        if (screen === 'home') setStep(null)   // it could not start (the reason is on screen)
+        return
+      }
+      setStep({ ...step, started: true })
+      start(false)                              // resumes today's open meeting, or opens a new one
+      return
+    }
+    const deliver = () => { setSaid({ place: step.place, text: step.said, n: step.n }); setStep(null) }
+    if (step.place === 'attendance') {
+      if (screen !== 'attendance') { setBanner(null); setScreen('attendance') }
+      deliver()
+      return
+    }
+    if (!meeting.present_member_ids?.length) {    // the haazri first; this step waits for it
+      if (screen !== 'attendance') toAttendance()
+      return
+    }
+    if (screen === 'attendance' || screen === 'turn' || screen === 'summary') return
+    if (step.place === 'meeting') { setStep(null); setScreen('grid'); return }
+    if (step.place === 'meeting_loan') { deliver(); setScreen('requests'); return }
+    if (step.place === 'group_money') { deliver(); setScreen('money'); return }
+    setStep(null)                                  // turn: whose, from the names of this group
+    const index = new NameIndex(group.members.map((m) => personOf(m)))
+    const who = index.mentions(step.said)[0]?.member.id
+    if (who) { void pickMember(who); return }
+    const names = { speak: group.members.map((m) => m.name_devanagari || m.name_roman).join(', '),
+      show: group.members.map((m) => m.name_roman).join(', ') }
+    setScreen('grid')
+    speaker.cancel()
+    void speaker.speak(say('vm_turn_unknown', { names }))
+  }
+  const saidFor = (place: Place) => (said?.place === place ? said : null)
 
   /** Start (or resume) a meeting. This tap also unlocks sound and asks for the mic, once. */
   function start(startNew: boolean) {
@@ -477,7 +532,8 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
   }
   if (screen === 'attendance' && meeting) {
     return (
-      <Attendance groupName={group.name} members={group.members} initial={meeting.present_member_ids ?? []} line={banner}
+      <Attendance key={saidFor('attendance')?.n ?? 0} said={saidFor('attendance')?.text}
+        groupName={group.name} members={group.members} initial={meeting.present_member_ids ?? []} line={banner}
         busy={busy} onDone={saveAttendance} onBack={() => { speaker.cancel(); nav('home') }}
         speaker={speaker} listener={listener} />
     )
@@ -486,11 +542,13 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
     return <Agenda groupName={group.name} meetingId={meeting.id} speaker={speaker} onBack={() => setScreen('grid')} />
   }
   if (screen === 'requests' && meeting) {
-    return <Requests groupName={group.name} meetingId={meeting.id} members={group.members} speaker={speaker} listener={listener}
+    return <Requests key={saidFor('meeting_loan')?.n ?? 0} said={saidFor('meeting_loan')?.text}
+      groupName={group.name} meetingId={meeting.id} members={group.members} speaker={speaker} listener={listener}
       onBack={() => setScreen('grid')} onProposed={() => setProposalsKey((k) => k + 1)} />
   }
   if (screen === 'money' && meeting) {
-    return <GroupMoney groupName={group.name} meetingId={meeting.id} speaker={speaker} listener={listener} onBack={() => setScreen('grid')}
+    return <GroupMoney key={saidFor('group_money')?.n ?? 0} said={saidFor('group_money')?.text}
+      groupName={group.name} meetingId={meeting.id} speaker={speaker} listener={listener} onBack={() => setScreen('grid')}
       onDone={() => { setProposalsKey((k) => k + 1); void refreshMeeting(meeting.id) }} />
   }
   if (screen === 'attention') {

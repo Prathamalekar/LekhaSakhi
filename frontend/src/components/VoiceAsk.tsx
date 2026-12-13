@@ -13,13 +13,15 @@ import { t as tt } from '../i18n'
 
 const TRIES = 3
 
-export function VoiceAsk({ prompt, speaker, listener, onHeard, autoStart = false, label = 'Bolkar bataiye' }: {
+export function VoiceAsk({ prompt, speaker, listener, onHeard, autoStart = false, said, label = 'Bolkar bataiye' }: {
   prompt: Line
   speaker: Speaker
   listener: Listener | null
   /** What was heard (best guess first). Null: understood. A line: say it and listen again. */
   onHeard: (texts: string[]) => Line | null | Promise<Line | null>
   autoStart?: boolean
+  /** What she already said to Sakhi: read first, so she is asked only for what was missing. */
+  said?: string
   label?: string
 }) {
   const [line, setLine] = useState<Line>(prompt)
@@ -55,9 +57,19 @@ export function VoiceAsk({ prompt, speaker, listener, onHeard, autoStart = false
     }
   }
 
+  /** Her sentence from Sakhi: understood, the screen moves on; else ask only for what is missing. */
+  async function take(text: string) {
+    const next = await onHeard([text])
+    if (next && alive.current) {
+      if (listener) await ask(next)
+      else setLine(next)
+    }
+  }
+
   useEffect(() => {
     alive.current = true
-    const start = autoStart && listener ? window.setTimeout(() => void ask(prompt), 0) : 0
+    const start = said ? window.setTimeout(() => void take(said), 0)
+      : autoStart && listener ? window.setTimeout(() => void ask(prompt), 0) : 0
     return () => { alive.current = false; window.clearTimeout(start); listener?.abort(); speaker.cancel() }
     // once, when the step opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -71,7 +83,7 @@ export function VoiceAsk({ prompt, speaker, listener, onHeard, autoStart = false
           <Waveform size="sm" /> <span className="font-semibold">{tt('Sun rahi hoon…')}</span>
         </div>
       ) : (
-        <Button icon={Mic} className="w-full" disabled={!listener || busy} onClick={() => void ask(prompt)}>{label}</Button>
+        <Button icon={Mic} className="w-full" disabled={!listener || busy} onClick={() => void ask(prompt)}>{tt(label)}</Button>
       )}
     </div>
   )

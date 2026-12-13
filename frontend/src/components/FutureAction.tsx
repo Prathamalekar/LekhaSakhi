@@ -23,7 +23,7 @@ export function FutureAction({ id, variant = 'tile', className = '' }: {
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sage text-ink-soft">
           <Icon className="size-5" aria-hidden />
         </span>
-        <span className="min-w-0 flex-1 text-[1rem] font-medium leading-snug">{spec.label}</span>
+        <span className="min-w-0 flex-1 text-[1rem] font-medium leading-snug">{tt(spec.label)}</span>
         <span className="shrink-0 rounded-full bg-turmeric px-2.5 py-0.5 text-[0.8125rem] font-semibold text-ink">
           {tt('Jald')}
         </span>
@@ -40,7 +40,7 @@ export function FutureAction({ id, variant = 'tile', className = '' }: {
     >
       <span className="flex min-w-0 items-center gap-2.5">
         <Icon className="size-5 shrink-0 text-ink-soft" aria-hidden />
-        <span className="text-[1rem] font-medium leading-snug break-words">{spec.label}</span>
+        <span className="text-[1rem] font-medium leading-snug break-words">{tt(spec.label)}</span>
       </span>
       <span className="shrink-0 rounded-full bg-turmeric px-2 py-0.5 text-[0.75rem] font-semibold text-ink">
         {tt('Jald')}

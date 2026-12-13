@@ -124,7 +124,7 @@ export function PayUpi({ me, speaker, listener, onBack }: {
                 </div>
                 {p.status === 'heard' && p.line
                   ? <Button className="min-h-10 px-3" onClick={() => setAsking({ id: p.id, line: p.line! })}>{tt('Suniye, haan kahiye')}</Button>
-                  : <Badge tone={tone}>{label}</Badge>}
+                  : <Badge tone={tone}>{tt(label)}</Badge>}
               </Card>
             )
           })}

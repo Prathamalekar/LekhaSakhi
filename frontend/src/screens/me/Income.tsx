@@ -174,7 +174,7 @@ export function Income({ me, speaker, listener, onBack }: {
       {savedNote && (
         <div className="animate-pop flex items-center gap-2.5 rounded-2xl border border-in/30 bg-in-soft px-4 py-3 text-[1rem] font-semibold text-in">
           <CheckCircle2 className="size-5 shrink-0" aria-hidden />
-          <span>{savedNote}</span>
+          <span>{tt(savedNote)}</span>
         </div>
       )}
 

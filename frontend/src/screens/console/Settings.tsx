@@ -141,7 +141,7 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speak
           <ul className="divide-y divide-line">
             {checks.map(([label, value]) => (
               <li key={label} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-[0.9375rem]">
-                <span className="min-w-0 text-ink">{label}</span>
+                <span className="min-w-0 text-ink">{tt(label)}</span>
                 <Status value={value} />
               </li>
             ))}
@@ -184,7 +184,7 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speak
           return (
             <Card key={key} className="space-y-3">
               <h2 className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink">
-                <KeyRound className="size-5 text-primary" aria-hidden /> {title}
+                <KeyRound className="size-5 text-primary" aria-hidden /> {tt(title)}
               </h2>
               <p className="text-[0.9375rem] text-ink-soft">
                 {tt('Abhi chal raha hai:')} <b className="text-ink">{NAMES[p.active] ?? p.active}</b>

@@ -78,7 +78,7 @@ export function CentreMicButton({
           type="button"
           onClick={handleTap}
           disabled={isDisabled}
-          aria-label={ariaLabel}
+          aria-label={tt(ariaLabel)}
           className={`relative flex size-[68px] items-center justify-center rounded-full ring-4 shadow-[var(--shadow-mic)] transition duration-150 ease-out active:scale-95
             ${listening
               ? 'bg-primary text-surface ring-turmeric'
@@ -142,7 +142,7 @@ function TabItem({ tab }: { tab: BarTab }) {
         ) : null}
       </span>
       <span className="max-w-full truncate text-[0.75rem] font-semibold leading-tight">
-        {tab.label}
+        {tt(tab.label)}
       </span>
     </button>
   )
@@ -192,7 +192,7 @@ export function BottomBar({
               </button>
             ) : <span />}
           </div>
-          <CentreMicButton onMic={onMic} label={micLabel} disabled={micDisabled} />
+          <CentreMicButton onMic={onMic} label={tt(micLabel)} disabled={micDisabled} />
           <div className="flex justify-end">
             {meetingBar.next ? (
               <button
@@ -201,7 +201,7 @@ export function BottomBar({
                 disabled={meetingBar.next.disabled}
                 className="flex min-h-[3.25rem] items-center gap-1.5 rounded-2xl bg-primary px-3.5 py-2 text-[0.9375rem] font-semibold text-surface shadow-[var(--shadow-card)] transition hover:bg-primary-deep disabled:opacity-40"
               >
-                <span className="truncate">{meetingBar.next.label}</span>
+                <span className="truncate">{tt(meetingBar.next.label)}</span>
                 <NextIcon className="size-5 shrink-0" aria-hidden />
               </button>
             ) : <span />}
@@ -217,20 +217,20 @@ export function BottomBar({
           >
             {leftTabs.map((t) => <TabItem key={t.id} tab={t} />)}
             <div className="px-1.5">
-              <CentreMicButton onMic={onMic} label={micLabel} disabled={micDisabled} />
+              <CentreMicButton onMic={onMic} label={tt(micLabel)} disabled={micDisabled} />
             </div>
             {rightTabs.map((t) => <TabItem key={t.id} tab={t} />)}
           </nav>
 
           {mobileOnlyTabs && (
             <div className="hidden justify-center pb-2 pt-1 md:flex">
-              <CentreMicButton onMic={onMic} label={micLabel} disabled={micDisabled} />
+              <CentreMicButton onMic={onMic} label={tt(micLabel)} disabled={micDisabled} />
             </div>
           )}
         </>
       ) : (
         <div className="flex justify-center pb-2 pt-1">
-          <CentreMicButton onMic={onMic} label={micLabel} disabled={micDisabled} />
+          <CentreMicButton onMic={onMic} label={tt(micLabel)} disabled={micDisabled} />
         </div>
       )}
     </div>

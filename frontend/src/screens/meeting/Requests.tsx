@@ -36,12 +36,14 @@ const count = (v: string) => (/^\d+$/.test(v.trim()) ? Number(v) : 0)
 type Draft = { member: Id; kind: 'loan' | 'withdrawal'; amount: string; months: string; purpose: string }
 const EMPTY: Draft = { member: '', kind: 'loan', amount: '', months: '12', purpose: '' }
 
-export function Requests({ groupName, meetingId, members, speaker, listener = null, onBack, onProposed }: {
+export function Requests({ groupName, meetingId, members, speaker, listener = null, said, onBack, onProposed }: {
   groupName: string
   meetingId: Id
   members: Member[]
   speaker: Speaker
   listener?: Listener | null
+  /** What she told Sakhi ("Sunita ko das hazaar ka loan chahiye"): the form filled from it at once. */
+  said?: string
   onBack: () => void
   onProposed: () => void
 }) {
@@ -175,8 +177,8 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
           <h2 className="flex items-center gap-2 text-[1.25rem] font-semibold text-ink">
             <HandCoins className="size-5 text-primary" aria-hidden /> {tt('Nayi arzi')}
           </h2>
-          {listener && !asking && (
-            <VoiceAsk prompt={say('vm_loan_ask')} speaker={speaker} listener={listener} onHeard={heard} label={tt('Bolkar arzi dijiye')} />
+          {(listener || said) && !asking && (
+            <VoiceAsk prompt={say('vm_loan_ask')} speaker={speaker} listener={listener} onHeard={heard} said={said} label={tt('Bolkar arzi dijiye')} />
           )}
           <Field label={tt('Kaun si didi')}>
             <select value={draft.member} onChange={(e) => { setDraft({ ...draft, member: e.target.value }); setAsking(null) }} className={inputClass}>
@@ -256,7 +258,7 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
                     </p>
                     <p className="text-[0.9375rem] text-ink-soft">{r.period_months} {tt('mahine ·')} {r.purpose}</p>
                   </div>
-                  <Badge tone={tone}>{label}</Badge>
+                  <Badge tone={tone}>{tt(label)}</Badge>
                 </div>
                 {(r.status === 'requested' || r.status === 'appraised') && !isOpen && (
                   <Button kind="secondary" icon={CircleHelp} className="w-full" disabled={busy} onClick={() => void check(r)}>

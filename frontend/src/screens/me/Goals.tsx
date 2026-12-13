@@ -150,7 +150,7 @@ export function Goals({ me, speaker, listener, onBack }: {
                 <p className="truncate text-[1.125rem] font-semibold text-ink">{g.title}</p>
                 <p className="text-[0.875rem] text-ink-soft">{GOAL_KIND_LABEL[g.kind] ?? g.kind} · {g.target_date} {tt('tak')}</p>
               </div>
-              <Badge tone={statusTone}>{statusLabel}</Badge>
+              <Badge tone={statusTone}>{tt(statusLabel)}</Badge>
             </div>
             <div className="h-3.5 overflow-hidden rounded-full border border-line bg-ivory" role="progressbar" aria-valuenow={filled} aria-valuemin={0} aria-valuemax={100}>
               <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${filled}%` }} />

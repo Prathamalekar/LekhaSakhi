@@ -268,8 +268,8 @@ export function Hisaab({ me, speaker, listener = null, onGo }: {
             <li key={item.id}>
               <EntryRow
                 icon={item.icon}
-                title={item.title}
-                subtitle={item.category}
+                title={tt(item.title)}
+                subtitle={tt(item.category)}
                 date={item.date ? dateLine(item.date).show : 'Kul sthiti'}
                 amount={item.amount}
                 direction={item.direction}
@@ -297,8 +297,8 @@ export function Hisaab({ me, speaker, listener = null, onGo }: {
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[0.875rem] font-medium text-ink-soft">{selected.category}</p>
-                <h2 id="entry-detail-title" className="text-[1.375rem] font-semibold text-ink">{selected.title}</h2>
+                <p className="text-[0.875rem] font-medium text-ink-soft">{tt(selected.category)}</p>
+                <h2 id="entry-detail-title" className="text-[1.375rem] font-semibold text-ink">{tt(selected.title)}</h2>
               </div>
               <button
                 type="button"
@@ -312,7 +312,7 @@ export function Hisaab({ me, speaker, listener = null, onGo }: {
             </div>
 
             <Card className="bg-ivory/70">
-              <p className="text-[0.875rem] font-medium text-ink-soft">{selected.directionWord}</p>
+              <p className="text-[0.875rem] font-medium text-ink-soft">{tt(selected.directionWord)}</p>
               <p className={`mt-1 text-[2rem] font-bold tabular-nums ${selected.direction === 'in' ? 'text-in' : selected.direction === 'out' ? 'text-out' : 'text-ink'}`}>
                 {selected.direction === 'in' ? '+' : selected.direction === 'out' ? '−' : ''}
                 {rupees(selected.amount)}
@@ -326,7 +326,7 @@ export function Hisaab({ me, speaker, listener = null, onGo }: {
               </div>
               <div className="flex justify-between gap-4 py-2.5">
                 <dt className="text-ink-soft">{tt('Kisne likha')}</dt>
-                <dd className="font-semibold text-ink">{selected.recordedBy}</dd>
+                <dd className="font-semibold text-ink">{tt(selected.recordedBy)}</dd>
               </div>
               <div className="flex items-center justify-between gap-4 py-2.5">
                 <dt className="text-ink-soft">{tt('Sthiti')}</dt>

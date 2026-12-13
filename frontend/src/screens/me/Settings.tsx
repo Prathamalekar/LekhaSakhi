@@ -69,7 +69,7 @@ function Choice<T extends string | number>({
                 : 'border-line bg-ivory text-ink hover:bg-sage/40'
             }`}
           >
-            {label}
+            {tt(label)}
           </button>
         )
       })}

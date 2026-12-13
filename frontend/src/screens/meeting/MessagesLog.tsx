@@ -23,7 +23,13 @@ const STATUS: Record<string, [string, 'green' | 'amber' | 'rose' | 'stone']> = {
 }
 const WHY: Record<string, string> = {
   timeout: 'samay khatam', rate_limit: 'bahut zyada sandesh', server: 'Twilio mein dikkat', unavailable: 'Twilio band',
-  rejected: 'chaabi galat', invalid: 'number galat', nothing: 'kuch bhejne ko nahi',
+  rejected: 'chaabi galat', invalid: 'Twilio ne mana kiya', nothing: 'kuch bhejne ko nahi',
+}
+
+/** Why it did not go. "invalid:63007" is Twilio's own error number: look it up in Twilio's console, Monitor, Errors. */
+function why(error: string): string {
+  const twilio = /^invalid:(\d+)$/.exec(error)
+  return twilio ? tt('Twilio ne mana kiya (code {0})', twilio[1]) : tt(WHY[error] ?? error)
 }
 
 export function MessagesLog({ group, onNav }: { group: Group; onNav: (target: NavTarget) => void }) {
@@ -64,7 +70,7 @@ export function MessagesLog({ group, onNav }: { group: Group; onNav: (target: Na
                     <p className="font-semibold text-ink">{name(r.member_id)} · {tt(KIND[r.kind] ?? r.kind)}</p>
                     <p className="text-[0.875rem] text-ink-soft">
                       {tt(CHANNEL[r.channel] ?? r.channel)} · {new Date(r.created_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                      {r.error ? ` · ${tt(WHY[r.error] ?? r.error)}` : ''}
+                      {r.error ? ` · ${why(r.error)}` : ''}
                     </p>
                   </div>
                   <Badge tone={tone}>{tt(label)}</Badge>

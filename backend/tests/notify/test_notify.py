@@ -31,14 +31,14 @@ TWILIO = dict(twilio_account_sid="ACtest", twilio_auth_token="secret-token",
 class FakeTwilio:
     """Records each request; answers with a SID, or with the status it is told to."""
 
-    def __init__(self, status: int = 201):
-        self.status, self.sent = status, []
+    def __init__(self, status: int = 201, code: int | None = None):
+        self.status, self.code, self.sent = status, code, []
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         form = {k: v[0] for k, v in parse_qs(request.content.decode()).items()}
         self.sent.append((request.url.path, request.headers["authorization"], form))
         if self.status >= 300:
-            return httpx.Response(self.status, json={"message": "no"})
+            return httpx.Response(self.status, json={"message": "no", **({"code": self.code} if self.code else {})})
         return httpx.Response(self.status, json={"sid": f"SM{len(self.sent)}"})
 
     @property
@@ -169,6 +169,9 @@ def test_a_passing_failure_is_tried_again_and_a_refused_number_is_not(c):
             deliver(s, settings, meena, day, transport=FakeTwilio(503).transport)
         assert (meena.status, meena.attempts, meena.error) == (FAILED, 3, "server")
         assert rekha.error == "invalid"
+        rekha.status = QUEUED                              # sent again: Twilio's own number is kept, not its words
+        assert deliver(s, settings, rekha, day, transport=FakeTwilio(400, code=63007).transport) == FAILED
+        assert rekha.error == "invalid:63007"
 
 
 # ---- Reminders ---------------------------------------------------------------------------------

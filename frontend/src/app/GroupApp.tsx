@@ -280,7 +280,7 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
   // (three thumbs, if it is new), the haazri is taken, then the step she asked for. Her sentence goes
   // to that step's screen, which reads it back; nothing is kept before her "haan".
   const [step, setStep] = useState<{ place: Place; said: string; n: number; started: boolean } | null>(null)
-  const [said, setSaid] = useState<{ place: Place; text: string; n: number } | null>(null)
+  const [said, setSaid] = useState<{ place: Place; text?: string; n: number } | null>(null)
   useEffect(() => {
     if (!step || !group || busy || screen === 'loading' || screen === 'setup') return
     const timer = setTimeout(() => advance(step, group), 0)
@@ -324,6 +324,8 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
     void speaker.speak(say('vm_turn_unknown', { names }))
   }
   const saidFor = (place: Place) => (said?.place === place ? said : null)
+  /** Her sentence is read once: the screen keeps its key, and opened again later it starts fresh. */
+  const saidUsed = () => setSaid((s) => (s ? { ...s, text: undefined } : s))
 
   /** Start (or resume) a meeting. This tap also unlocks sound and asks for the mic, once. */
   function start(startNew: boolean) {
@@ -532,7 +534,7 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
   }
   if (screen === 'attendance' && meeting) {
     return (
-      <Attendance key={saidFor('attendance')?.n ?? 0} said={saidFor('attendance')?.text}
+      <Attendance key={saidFor('attendance')?.n ?? 0} said={saidFor('attendance')?.text} onSaid={saidUsed}
         groupName={group.name} members={group.members} initial={meeting.present_member_ids ?? []} line={banner}
         busy={busy} onDone={saveAttendance} onBack={() => { speaker.cancel(); nav('home') }}
         speaker={speaker} listener={listener} />
@@ -542,12 +544,12 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
     return <Agenda groupName={group.name} meetingId={meeting.id} speaker={speaker} onBack={() => setScreen('grid')} />
   }
   if (screen === 'requests' && meeting) {
-    return <Requests key={saidFor('meeting_loan')?.n ?? 0} said={saidFor('meeting_loan')?.text}
+    return <Requests key={saidFor('meeting_loan')?.n ?? 0} said={saidFor('meeting_loan')?.text} onSaid={saidUsed}
       groupName={group.name} meetingId={meeting.id} members={group.members} speaker={speaker} listener={listener}
       onBack={() => setScreen('grid')} onProposed={() => setProposalsKey((k) => k + 1)} />
   }
   if (screen === 'money' && meeting) {
-    return <GroupMoney key={saidFor('group_money')?.n ?? 0} said={saidFor('group_money')?.text}
+    return <GroupMoney key={saidFor('group_money')?.n ?? 0} said={saidFor('group_money')?.text} onSaid={saidUsed}
       groupName={group.name} meetingId={meeting.id} speaker={speaker} listener={listener} onBack={() => setScreen('grid')}
       onDone={() => { setProposalsKey((k) => k + 1); void refreshMeeting(meeting.id) }} />
   }

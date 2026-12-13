@@ -16,7 +16,7 @@ import { t as tt } from '../../i18n'
 
 /** Sakhi asks "kaun kaun aayi hain?" and marks who was named ("sab aayi hain, sirf Geeta nahi"); she
  *  hears the count and who is missing, and "haan" saves it. Tapping a name works too. */
-export function Attendance({ groupName, members, initial, line, busy, onDone, onBack, speaker, listener, said }: {
+export function Attendance({ groupName, members, initial, line, busy, onDone, onBack, speaker, listener, said, onSaid }: {
   groupName: string
   members: Member[]
   initial: Id[]
@@ -28,6 +28,8 @@ export function Attendance({ groupName, members, initial, line, busy, onDone, on
   listener?: Listener | null
   /** What she told Sakhi ("Geeta aur Rekha nahi aayi"): read at once, then her "haan". */
   said?: string
+  /** Called once her sentence is used, so the screen opened again later does not read it again. */
+  onSaid?: () => void
 }) {
   const [fromSakhi, setFromSakhi] = useState(said)
   const [present, setPresent] = useState<Set<Id>>(new Set(initial))
@@ -36,6 +38,7 @@ export function Attendance({ groupName, members, initial, line, busy, onDone, on
 
   function heard(texts: string[]): Line | null {
     setFromSakhi(undefined)          // her sentence is read once: after "haan" the step starts fresh
+    onSaid?.()
     const got = texts.map((t) => attendanceHeard(t, people)).find(Boolean)
     if (!got) {         // no name of this group: say who is in it, never mark someone she did not name
       const names = { speak: members.map((m) => m.name_devanagari || m.name_roman).join(', '), show: members.map((m) => m.name_roman).join(', ') }

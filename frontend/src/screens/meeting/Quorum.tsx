@@ -87,7 +87,9 @@ export function Quorum({ group, meeting, speaker, listener, onOpened, onBack, on
     <AppShell groupName={group.name} meetingBar={{ back: { label: tt('Home'), onClick: onBack } }}>
       <PageTitle
         title={tt('Baithak {0} kholiye', meeting.number)}
-        subtitle={tt('Teenon padadhikari apna angootha lagayein')}
+        subtitle={proposal && proposal.required_count < 3
+          ? tt('{0} padadhikari ka angootha kaafi hai', proposal.required_count)
+          : tt('Teenon padadhikari apna angootha lagayein')}
       />
 
       {!loaded && <LoadingState label={tt('Manzoori ki sthiti load ho rahi hai…')} />}

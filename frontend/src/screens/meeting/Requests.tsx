@@ -36,7 +36,7 @@ const count = (v: string) => (/^\d+$/.test(v.trim()) ? Number(v) : 0)
 type Draft = { member: Id; kind: 'loan' | 'withdrawal'; amount: string; months: string; purpose: string }
 const EMPTY: Draft = { member: '', kind: 'loan', amount: '', months: '12', purpose: '' }
 
-export function Requests({ groupName, meetingId, members, speaker, listener = null, said, onBack, onProposed }: {
+export function Requests({ groupName, meetingId, members, speaker, listener = null, said, onSaid, onBack, onProposed }: {
   groupName: string
   meetingId: Id
   members: Member[]
@@ -44,6 +44,8 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
   listener?: Listener | null
   /** What she told Sakhi ("Sunita ko das hazaar ka loan chahiye"): the form filled from it at once. */
   said?: string
+  /** Called once her sentence is used, so the screen opened again later does not read it again. */
+  onSaid?: () => void
   onBack: () => void
   onProposed: () => void
 }) {
@@ -84,6 +86,7 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
   /** "Sunita ko das hazaar, chhe mahine, bhains ke liye": the form filled, then read back at once. */
   function heard(texts: string[]): Line | null {
     setFromSakhi(undefined)          // her sentence is read once: after "haan" the step starts fresh
+    onSaid?.()
     const people = members.map((m) => personOf(m))
     const all = texts.map((t) => loanHeard(t, people))
     const got = all.find((h) => h.member && h.amount) ?? all[0]

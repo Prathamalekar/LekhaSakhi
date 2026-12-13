@@ -24,13 +24,15 @@ const KINDS: Array<[GroupMoneyKind, string, LucideIcon, 'in' | 'out']> = [
   ['bank_withdrawal', 'Bank se nikaala', Landmark, 'in'],
 ]
 
-export function GroupMoney({ groupName, meetingId, speaker, listener = null, said, onBack, onDone }: {
+export function GroupMoney({ groupName, meetingId, speaker, listener = null, said, onSaid, onBack, onDone }: {
   groupName: string
   meetingId: Id
   speaker: Speaker
   listener?: Listener | null
   /** What she told Sakhi ("do hazaar bank mein jama kiye"): read at once, then her "haan". */
   said?: string
+  /** Called once her sentence is used, so the screen opened again later does not read it again. */
+  onSaid?: () => void
   onBack: () => void
   onDone: () => void
 }) {
@@ -54,6 +56,7 @@ export function GroupMoney({ groupName, meetingId, speaker, listener = null, sai
   /** "Do hazaar bank mein jama kiye": the kind and amount filled, then read back for her "haan". */
   function heard(texts: string[]): Line | null {
     setFromSakhi(undefined)          // her sentence is read once: after "haan" the step starts fresh
+    onSaid?.()
     const all = texts.map(moneyHeard)
     const got = all.find((h) => h.kind && h.amount) ?? all.find((h) => h.kind) ?? all[0]
     if (!got.kind) return say('vm_money_no_kind')

@@ -35,11 +35,33 @@ def _whatsapp(number: str) -> str:
     return number if number.startswith("whatsapp:") else f"whatsapp:{number}"
 
 
+def _twilio_code(response: httpx.Response) -> int | None:
+    """Twilio's own error number from a refusal (21211, 63007...): a number only, never its words."""
+    try:
+        code = response.json().get("code")
+    except (ValueError, AttributeError):
+        return None
+    return code if isinstance(code, int) and not isinstance(code, bool) and 0 < code < 1_000_000 else None
+
+
 def _post(settings: Settings, resource: str, form: dict[str, str], transport: httpx.BaseTransport | None) -> str:
     url = f"{API}/{settings.twilio_account_sid}/{resource}.json"
     auth = (settings.twilio_account_sid, settings.twilio_auth_token)
+    answers: list[httpx.Response] = []
+
+    def send() -> httpx.Response:
+        answers.append(http.post(url, data=form, auth=auth))
+        return answers[-1]
+
     with client(TIMEOUT, transport) as http:
-        response = call(PROVIDER, lambda: http.post(url, data=form, auth=auth))
+        try:
+            response = call(PROVIDER, send)
+        except ProviderError as exc:
+            code = _twilio_code(answers[-1]) if exc.kind == "invalid" and answers else None
+            if code is None:
+                raise
+            # "invalid:63007": the kind, and Twilio's number to look up in its console's error log
+            raise ProviderError(PROVIDER, f"invalid:{code}", f"{PROVIDER}: refused the request ({code})") from exc
     sid = json_of(PROVIDER, response).get("sid")
     if not isinstance(sid, str) or not sid:
         raise ProviderError(PROVIDER, "invalid", f"{PROVIDER}: no id in the answer")

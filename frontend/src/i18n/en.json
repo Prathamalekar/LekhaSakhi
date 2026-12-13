@@ -146,7 +146,7 @@
  "Baaki loan (₹)": "Loan due (₹)",
  "Baaki:": "Due:",
  "Baari": "Turn",
- "Baari baaki": "Turn pending",
+ "Baari baaki": "Yet to pay",
  "Baari ka \"haan\"": "Turn's \"yes\"",
  "Baari ke charan": "Turn steps",
  "Baari ki rakam": "Turn amount",
@@ -1158,5 +1158,8 @@
  "Kuch bhi nahi ruka — saari entries sync ho chuki hain.": "Nothing is stuck: every entry has synced.",
  "Is baithak ka pakka jama": "Confirmed in this meeting",
  "Yeh arzi radd kijiye": "Cancel this request",
- "Sadasya mein didi ka mobile aur WhatsApp ki “haan” likhiye; agli “haan” par raseed jaayegi.": "Add the member's mobile number and her WhatsApp “yes” under Members; the receipt goes with her next “yes”."
+ "Sadasya mein didi ka mobile aur WhatsApp ki “haan” likhiye; agli “haan” par raseed jaayegi.": "Add the member's mobile number and her WhatsApp “yes” under Members; the receipt goes with her next “yes”.",
+ "Twilio ne mana kiya (code {0})": "Twilio refused it (code {0})",
+ "Twilio ne mana kiya": "Twilio refused it",
+ "{0} padadhikari ka angootha kaafi hai": "Thumbprints needed: {0}"
 }

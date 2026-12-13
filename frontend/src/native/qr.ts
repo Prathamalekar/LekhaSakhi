@@ -5,9 +5,12 @@
 import qrcode from 'qrcode-generator'
 import { QrScannerNative } from './plugins'
 
-/** The QR's modules, row by row: true is dark. Error correction M: a scratched screen still reads. */
-export function qrMatrix(text: string): boolean[][] {
-  const qr = qrcode(0, 'M')
+/**
+ * The QR's modules, row by row: true is dark. Error correction M by default: a scratched screen
+ * still reads. L for frames a laptop's camera reads off a clean phone screen: bigger squares.
+ */
+export function qrMatrix(text: string, level: 'L' | 'M' = 'M'): boolean[][] {
+  const qr = qrcode(0, level)
   qr.addData(text, 'Byte')
   qr.make()
   const n = qr.getModuleCount()

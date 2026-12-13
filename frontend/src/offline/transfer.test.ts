@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { transferCsv, transferTotals } from '../flow/transferCsv'
 import { concat, utf8 } from './canonical'
 import { appendEvent, type Phone } from './log'
-import { fromFrames, QrError } from './qrFrames'
+import { CAMERA_FRAME_CHARS, fromFrames, QrError } from './qrFrames'
 import { memoryStorage } from './storage'
 import { check, eventsToSend, joinParts, makeReceiver, partsFor, receiverKey, sealFor, type Transfer } from './transfer'
 
@@ -49,6 +49,8 @@ describe('data by QR', () => {
     const key = receiverKey(await fromFrames(admin.keyFrames))
     const [frames] = await partsFor(key, base, events)
     expect(frames.join('')).not.toContain('Sita')           // what a camera in the room sees
+    // small frames, so a laptop's webcam can read them off the phone's screen
+    expect(frames.every((f) => f.length <= CAMERA_FRAME_CHARS + 20)).toBe(true)
     const got = await admin.open(await fromFrames(frames))
     expect(got.events).toHaveLength(6)
     expect(await check(got)).toEqual([])

@@ -12,6 +12,9 @@ import type { Json } from './types'
 export const FRAME_VERSION = 'LS1'
 /** Characters of data in one frame: about a version 15 QR, which a cheap phone's camera reads easily. */
 export const FRAME_CHARS = 600
+/** Frames a laptop's webcam reads off a phone (QR se data): smaller, so each square is bigger.
+ *  With error correction L that is a version 9 QR (53 squares a side) instead of 93. */
+export const CAMERA_FRAME_CHARS = 200
 
 export class QrError extends Error {
   code: string

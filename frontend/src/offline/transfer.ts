@@ -10,7 +10,7 @@
 // 3. The admin's screen collects the frames, opens them, checks every event's hash and the chain.
 import { b64url, canonicalJson, concat, fromB64url, utf8 } from './canonical'
 import { envelopeHash } from './log'
-import { QrError, toFrames } from './qrFrames'
+import { CAMERA_FRAME_CHARS, QrError, toFrames } from './qrFrames'
 import type { Envelope, Json, StoredEvent } from './types'
 
 const KEY_TAG = 'ls.receive'
@@ -94,7 +94,7 @@ export async function sealFor(key: string, transfer: Transfer): Promise<string[]
   const iv = crypto.getRandomValues(new Uint8Array(12))
   const packed = await squeeze(utf8(canonicalJson(transfer)), new CompressionStream('deflate-raw'))
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: AAD }, aes, packed))
-  return toFrames({ t: DATA_TAG, v: VERSION, epk: b64url(epk), iv: b64url(iv), ct: b64url(ct) })
+  return toFrames({ t: DATA_TAG, v: VERSION, epk: b64url(epk), iv: b64url(iv), ct: b64url(ct) }, CAMERA_FRAME_CHARS)
 }
 
 /** Which of the phone's events to send: every event of a meeting the server has not fully

@@ -10,8 +10,10 @@ function pathOf(matrix: boolean[][]): string {
   return d
 }
 
-export function QrFrames({ frames, label, intervalMs = 800 }: { frames: string[]; label: string; intervalMs?: number }) {
-  const drawn = useMemo(() => frames.map((f) => { const m = qrMatrix(f); return { size: m.length, d: pathOf(m) } }), [frames])
+export function QrFrames({ frames, label, intervalMs = 800, ecc = 'M' }: {
+  frames: string[]; label: string; intervalMs?: number; ecc?: 'L' | 'M'
+}) {
+  const drawn = useMemo(() => frames.map((f) => { const m = qrMatrix(f, ecc); return { size: m.length, d: pathOf(m) } }), [frames, ecc])
   const [tick, setTick] = useState(0)
 
   useEffect(() => {

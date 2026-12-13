@@ -53,7 +53,7 @@ function SendCard() {
             {tt('Phone ko admin ke camera ke saamne sthir rakhiye. QR badalte rahenge; unki screen par sab mil jaane tak rukiye.')}
           </p>
           {parts.length > 1 && <Badge tone="amber">{tt('Hissa')} {at + 1} / {parts.length}</Badge>}
-          <QrFrames key={at} frames={parts[at]} label={tt('Baithak ka data, QR mein')} intervalMs={450} />
+          <QrFrames key={at} frames={parts[at]} label={tt('Baithak ka data, QR mein')} intervalMs={900} ecc="L" />
           <div className="flex flex-wrap gap-2">
             {at + 1 < parts.length && <Button icon={Send} onClick={() => setAt(at + 1)}>{tt('Agla hissa')}</Button>}
             <Button kind="secondary" icon={X} onClick={() => { setParts(null); setAt(0) }}>{tt('Band kijiye')}</Button>

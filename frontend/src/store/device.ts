@@ -3,10 +3,10 @@
 // which then syncs while the app is open. app/ calls these; only store/ reaches native/.
 import { ApiError } from '../api/errors'
 import { androidDeviceKey } from '../native/androidDeviceKey'
-import { browserDeviceKey, indexedDbShelf } from '../native/browserDeviceKey'
+import { browserDeviceKey, browserSessionStore, indexedDbShelf } from '../native/browserDeviceKey'
 import type { DeviceKey } from '../native/deviceKey'
 import { phoneDatabase, type Db } from '../native/db'
-import { browserSecureStore, phoneSecureStore, type SecureStore } from '../native/secureStore'
+import { phoneSecureStore, type SecureStore } from '../native/secureStore'
 import type { Phone } from '../offline/log'
 import { flushOutbox } from '../offline/outbox'
 import { pullChanges } from '../offline/pull'
@@ -44,14 +44,31 @@ export function useThisPhone(deviceKey: DeviceKey = androidDeviceKey(), store: S
   session.useDevice(deviceKey, keptIn(store))
 }
 
-/** In a browser: its own key in IndexedDB and the session in its storage, once a code binds it. */
-export function useThisBrowser(deviceKey: DeviceKey = browserDeviceKey(), store: SecureStore = browserSecureStore()): void {
+const ULID = /^[0-9A-HJKMNP-TV-Z]{26}$/
+
+/** What a browser keeps: only which device it is (an id, checked), never tokens or names. Each
+ *  visit signs in afresh with its key and asks who it is, so a copy of its storage holds no session. */
+export function onlyTheBinding(keep: session.Keep): session.Keep {
+  return {
+    load: async () => {
+      const saved = await keep.load()
+      return saved && ULID.test(saved.device_id) ? { device_id: saved.device_id, tokens: null } : null
+    },
+    save: (saved) => {
+      if (saved && !ULID.test(saved.device_id)) return Promise.reject(new Error('not a device id'))
+      return keep.save(saved ? { device_id: saved.device_id, tokens: null } : null)
+    },
+  }
+}
+
+/** In a browser: its own key and its binding in IndexedDB, once a code binds it. */
+export function useThisBrowser(deviceKey: DeviceKey = browserDeviceKey(), store: SecureStore = browserSessionStore()): void {
   key = deviceKey
-  session.useDevice(deviceKey, keptIn(store))
+  session.useDevice(deviceKey, onlyTheBinding(keptIn(store)))
 }
 
 /** A browser that can no longer sign in forgets its binding and key; a new code binds it again. */
-export async function forgetThisBrowser(store: SecureStore = browserSecureStore()): Promise<void> {
+export async function forgetThisBrowser(store: SecureStore = browserSessionStore()): Promise<void> {
   await store.remove('session')
   await indexedDbShelf.remove()
 }

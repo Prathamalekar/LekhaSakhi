@@ -1,8 +1,10 @@
 // A browser's own key, for someone who signs in from a laptop (a VO's office bearers, say): the
 // same P-256 key as webDeviceKey.ts, its private half not extractable, but kept in this browser's
 // IndexedDB so the browser stays bound between visits. The Android app uses the Keystore instead.
+// The same database keeps the browser's binding (browserSessionStore); never localStorage.
 import { b64url, concat, utf8 } from '../offline/canonical'
 import { checkPrefix, type DeviceKey } from './deviceKey'
+import type { SecureName, SecureStore } from './secureStore'
 
 /** Where the key pair lives: IndexedDB in a browser, memory in tests. */
 export interface KeyShelf {
@@ -47,19 +49,37 @@ async function write(change: (store: IDBObjectStore) => void): Promise<void> {
   }
 }
 
+async function read(name: string): Promise<unknown> {
+  const db = await opened()
+  try {
+    return await settled(db.transaction(STORE).objectStore(STORE).get(name))
+  } finally {
+    db.close()
+  }
+}
+
 /** The browser's IndexedDB: a CryptoKey is kept as itself, so its private half never leaves. */
 export const indexedDbShelf: KeyShelf = {
-  load: async () => {
-    const db = await opened()
-    try {
-      const pair = await settled(db.transaction(STORE).objectStore(STORE).get(NAME)) as CryptoKeyPair | undefined
-      return pair ?? null
-    } finally {
-      db.close()
-    }
-  },
+  load: async () => (await read(NAME) as CryptoKeyPair | undefined) ?? null,
   save: (pair) => write((store) => { store.put(pair, NAME) }),
   remove: () => write((store) => { store.delete(NAME) }),
+}
+
+/** The browser's binding, beside its key. store/device.ts keeps no tokens in it. */
+export function browserSessionStore(): SecureStore {
+  const named = (name: SecureName) => `secure:${name}`
+  return {
+    get: async (name) => {
+      try {
+        const value = await read(named(name))
+        return typeof value === 'string' ? value : null
+      } catch {
+        return null                         // storage turned off: the browser is simply not bound
+      }
+    },
+    set: (name, value) => write((store) => { store.put(value, named(name)) }),
+    remove: (name) => write((store) => { store.delete(named(name)) }),
+  }
 }
 
 /** In memory: tests. */

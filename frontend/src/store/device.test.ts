@@ -86,3 +86,23 @@ describe('the Android app starting', () => {
     expect(groupPhone()).toBeNull()
   })
 })
+
+describe('a browser bound with a code', () => {
+  it('keeps only its device id: no tokens, no names', async () => {
+    const store = memorySecureStore()
+    const keep = device.onlyTheBinding(device.keptIn(store))
+    const me = { person_id: 'P1', name: 'Meera', group_id: null, member_id: null, roles: [], admin: false, device: null }
+    await keep.save({ device_id: '01M9Q73TPCW2AQE1PXEQWQTFBR', tokens: {
+      access_token: 'a', refresh_token: 'r', access_expires_at: '2099-01-01T00:00:00Z', refresh_expires_at: '2099-01-01T00:00:00Z',
+    } as never, me: me as never })
+    expect(JSON.parse(await store.get('session') ?? '{}')).toEqual({ device_id: '01M9Q73TPCW2AQE1PXEQWQTFBR', tokens: null })
+    expect(await keep.load()).toEqual({ device_id: '01M9Q73TPCW2AQE1PXEQWQTFBR', tokens: null })
+  })
+
+  it('refuses to keep anything that is not a device id', async () => {
+    const store = memorySecureStore()
+    const keep = device.onlyTheBinding(device.keptIn(store))
+    await expect(keep.save({ device_id: '<script>', tokens: null })).rejects.toThrow()
+    expect(await store.get('session')).toBeNull()
+  })
+})

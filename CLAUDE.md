@@ -120,7 +120,7 @@ commit both: a test and a CI step fail otherwise. When the lexicon, the phrases 
 is checked word for word against those fixtures.
 Passkeys use the browser's WebAuthn directly (`api/passkey.ts`, no library).
 A browser binds with a code too (a VO's office bearers on a laptop): with no one signed in it shows Enrol, its key is
-`native/browserDeviceKey.ts` (WebCrypto, not extractable, kept in IndexedDB) and its session sits in its own storage;
+`native/browserDeviceKey.ts` (WebCrypto, not extractable, kept in IndexedDB beside its device id; no tokens kept, each visit signs in afresh);
 then her own screens run as on her phone. On localhost, DEV_SIGN_IN still answers and the console runs.
 
 ## Tests (run both before calling a task done)

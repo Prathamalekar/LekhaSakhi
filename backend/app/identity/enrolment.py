@@ -25,7 +25,7 @@ from sqlmodel import Session, select
 from ..core.errors import api_error, fail
 from ..core.hashing import sha256_hex
 from ..core.time import now, zone
-from .devices import GROUP_PHONE, KINDS, IntegrityChecker, bind_device
+from .devices import GROUP_PHONE, KINDS, PERSONAL, IntegrityChecker, bind_device
 from .models import Device, Enrolment, PersonRecord
 
 CODE_DIGITS = 8
@@ -87,8 +87,15 @@ def redeem_enrolment(session: Session, code: str, public_key: str, app_version: 
         fail("enrolment_expired", "enrolment_expired", 410)
     if kind != row.kind:
         fail("enrolment_kind_mismatch", "enrolment_kind_mismatch", 422)
-    device = bind_device(session, row.person_id, public_key, app_version, bound_by=row.created_by, kind=row.kind,
-                         group_id=row.group_id, integrity_token=integrity_token, checker=checker)
+    known = session.exec(select(Device).where(Device.public_key == public_key,
+                                              Device.revoked_at.is_(None))).first()  # type: ignore[union-attr]
+    if known is not None and known.kind == row.kind == PERSONAL and known.person_id == row.person_id:
+        # Her own phone or browser, still bound to her, that lost its binding (a browser's storage
+        # cleared or moved): the fresh code finds the same device again. Anyone else's key is refused.
+        device = known
+    else:
+        device = bind_device(session, row.person_id, public_key, app_version, bound_by=row.created_by, kind=row.kind,
+                             group_id=row.group_id, integrity_token=integrity_token, checker=checker)
     row.used_at = now()
     row.device_id = device.id
     session.add(row)

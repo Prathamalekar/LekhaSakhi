@@ -135,6 +135,23 @@ def test_a_phone_already_bound_cannot_take_a_code_and_the_code_stays_open(client
     assert redeem(client, Phone(), made["code"]).status_code == 200
 
 
+def test_her_own_device_that_lost_its_binding_finds_itself_again_with_a_fresh_code(client):
+    people = bearers_of(client).person
+    browser = Phone()
+    assert browser.bind(client, people["president"]).status_code == 200
+    first = browser.device_id
+    made = code_for(client, people["president"])
+    r = redeem(client, browser, made["code"])
+    assert r.status_code == 200, r.text
+    assert r.json()["id"] == first                              # the same device, not a second one
+    assert browser.sign_in(client).status_code == 200
+    assert sql(client, "SELECT count(*) FROM device WHERE person_id = :p", p=people["president"])[0][0] == 1
+    assert error(redeem(client, browser, made["code"])) == (409, "enrolment_used")
+    # A group phone's code never takes her own device's key.
+    group_code = code_for(client, people["president"], kind="group_phone")
+    assert error(redeem(client, browser, group_code["code"], "group_phone")) == (409, "device_known")
+
+
 def test_the_operator_command_makes_the_first_person_and_her_code(client, monkeypatch, capsys):
     monkeypatch.setattr("app.core.settings.get_settings", lambda: Settings(database_url=client.db_url))
     enrolment_module.main(["--name", "Asha Devi"])

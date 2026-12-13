@@ -174,6 +174,16 @@ def test_a_passing_failure_is_tried_again_and_a_refused_number_is_not(c):
         assert rekha.error == "invalid:63007"
 
 
+def test_numbers_pasted_with_spaces_still_go():
+    """Twilio's console shows "+1 737 250 8034": the spaces never reach Twilio."""
+    from app.notify.twilio import place_call, send_whatsapp
+    fake = FakeTwilio()
+    spaced = Settings(**{**TWILIO, "twilio_whatsapp_from": "whatsapp:+1 415 523 8886", "twilio_call_from": "+1 (737) 250-8034"})
+    send_whatsapp(spaced, "+919876543210", "hi", transport=fake.transport)
+    place_call(spaced, "+919876543210", "<Response/>", transport=fake.transport)
+    assert [form["From"] for _, _, form in fake.sent] == ["whatsapp:+14155238886", "+17372508034"]
+
+
 # ---- Reminders ---------------------------------------------------------------------------------
 
 def test_a_reminder_goes_the_day_before_a_planned_meeting_and_never_late(c):

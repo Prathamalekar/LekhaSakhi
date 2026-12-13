@@ -31,7 +31,13 @@ def e164(phone: str) -> str | None:
     return f"+91{digits}" if INDIA_MOBILE.match(digits) else None
 
 
+def _number(value: str) -> str:
+    """A number as pasted from Twilio's console ("+1 737 250 8034"): spaces, dashes and brackets gone."""
+    return re.sub(r"[\s\-()]", "", value or "")
+
+
 def _whatsapp(number: str) -> str:
+    number = _number(number)
     return number if number.startswith("whatsapp:") else f"whatsapp:{number}"
 
 
@@ -86,4 +92,4 @@ def twiml(sentence: str, *, repeat: int = 2) -> str:
 
 def place_call(settings: Settings, to: str, script: str, *, transport: httpx.BaseTransport | None = None) -> str:
     """Ring `to` from TWILIO_CALL_FROM and play `script` (TwiML). Returns Twilio's call SID."""
-    return _post(settings, "Calls", {"From": settings.twilio_call_from, "To": to, "Twiml": script}, transport)
+    return _post(settings, "Calls", {"From": _number(settings.twilio_call_from), "To": to, "Twiml": script}, transport)

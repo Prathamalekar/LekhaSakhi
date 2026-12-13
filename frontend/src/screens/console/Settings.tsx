@@ -1,6 +1,6 @@
 // Console Settings (section 5): group rules, browser capabilities, voice picker,
 // server engines status, the group profile (with the VO link) and the cut-off sheet, and reset.
-import { Building2, FileSpreadsheet, KeyRound, MonitorSmartphone, RotateCcw, Save, Sparkles, Trash2, Users } from 'lucide-react'
+import { Building2, FileSpreadsheet, KeyRound, MonitorSmartphone, QrCode, RotateCcw, Save, Sparkles, Trash2, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AppShell, PageTitle, type NavTarget } from '../../components/AppShell'
 import { Badge, Button, Card, ErrorNote, Field, inputClass } from '../../components/ui'
@@ -32,7 +32,7 @@ function Status({ value }: { value: string }) {
   return <Badge tone={value === 'ready' ? 'green' : 'stone'}>{value}</Badge>
 }
 
-export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speaker, voiceSample, onVoiceChanged, onProfile, onCutoff }: {
+export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speaker, voiceSample, onVoiceChanged, onProfile, onCutoff, onQrTransfer }: {
   group: Group | null
   caps: Capabilities
   busy: boolean
@@ -44,6 +44,7 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speak
   onVoiceChanged: (voiceName: string | null) => void
   onProfile?: () => void
   onCutoff?: () => void
+  onQrTransfer?: () => void
 }) {
   const [config, setConfig] = useState<Config | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -146,7 +147,7 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speak
           </ul>
         </Card>
 
-        {group && (onProfile || onCutoff) && (
+        {group && (onProfile || onCutoff || onQrTransfer) && (
           <Card className="space-y-3 lg:col-span-2">
             <h2 className="text-[1.125rem] font-semibold text-ink">Samooh aur purana hisaab</h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -158,6 +159,11 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speak
               {onCutoff && (
                 <Button kind="secondary" icon={FileSpreadsheet} className="w-full justify-start" onClick={onCutoff}>
                   Cut-off sheet: purani kitaab ka hisaab
+                </Button>
+              )}
+              {onQrTransfer && (
+                <Button kind="secondary" icon={QrCode} className="w-full justify-start" onClick={onQrTransfer}>
+                  QR se data: bina internet meeting ka hisaab bhejiye ya lijiye
                 </Button>
               )}
             </div>

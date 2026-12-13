@@ -35,7 +35,7 @@ from ..core.phrases import phrases_file, say
 from ..core.settings import Settings
 from ..identity import Person
 from ..identity.devices import GROUP_PHONE, load_device_key
-from ..identity.models import Device
+from ..identity.models import Device, PersonRecord, Role
 from .envelope import FIRST_PREV_HASH, Envelope, event_hash, signature_ok
 from .events import KINDS, Context, apply_event, place
 from .feed import PUBLIC
@@ -177,6 +177,34 @@ def accept_events(session: Session, person: Person, device_id: str, events: list
         answers.append(answer)
         stopped = answer["status"] == REFUSED
     return answers
+
+
+def phone_owner(session: Session, device: Device, group_id: str) -> Person:
+    """The person whose phone made the events, as the server would see her signed in on it, for
+    one group: her roles there (or the group phone's own group)."""
+    record = session.get(PersonRecord, device.person_id)
+    in_group = device.group_id == group_id or session.exec(
+        select(Role.id).where(Role.person_id == device.person_id, Role.group_id == group_id,
+                              Role.ended_at.is_(None))).first() is not None  # type: ignore[union-attr]
+    return Person(id=device.person_id, name=record.name if record else "",
+                  group_ids=(group_id,) if in_group else (), device_id=device.id, device_kind=device.kind)
+
+
+def relay_events(session: Session, courier: Person, group_id: str, device_id: str, events: list[Envelope], *,
+                 today: date, settings: Settings) -> list[dict[str, Any]]:
+    """`relay_events`: a person of the group hands over another phone's events, carried to her by QR
+    where there was no network. She only carries them: each is checked against the phone's own key
+    and chain and run as the phone's owner, exactly as if the phone had sent it. Every event must
+    be of this group; else none is taken."""
+    device = session.get(Device, device_id)
+    if device is None:
+        return [refused(env.id, "sync_wrong_device", "sync_relay_unknown_phone") for env in events]
+    if device.id == courier.device_id:
+        return [refused(env.id, "sync_wrong_device", "sync_relay_own_phone") for env in events]
+    if any(env.group_id != group_id for env in events):
+        return [refused(env.id, "sync_not_in_group", "sync_not_in_group") for env in events]
+    return accept_events(session, phone_owner(session, device, group_id), device_id, events,
+                         today=today, settings=settings)
 
 
 # ---- What changed ------------------------------------------------------------------------------

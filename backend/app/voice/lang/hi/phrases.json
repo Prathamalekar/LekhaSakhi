@@ -3551,5 +3551,13 @@
   "profile_conflict_unknown": {
     "speak": "यह टकराव नहीं मिला।",
     "show": "Yeh takraav nahin mila."
+  },
+  "sync_relay_unknown_phone": {
+    "speak": "यह हिसाब जिस फ़ोन से आया, उसे सर्वर नहीं पहचानता। वह फ़ोन इसी समूह में जुड़ा होना चाहिए।",
+    "show": "Yeh hisaab jis phone se aaya, use server nahi pehchaanta. Woh phone isi samooh mein juda hona chahiye."
+  },
+  "sync_relay_own_phone": {
+    "speak": "यह इसी फ़ोन का हिसाब है। इसे सीधे सर्वर पर भेजा जाता है, QR से नहीं।",
+    "show": "Yeh isi phone ka hisaab hai. Ise seedhe server par bheja jaata hai, QR se nahi."
   }
 }

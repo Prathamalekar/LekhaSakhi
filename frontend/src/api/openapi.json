@@ -18508,6 +18508,56 @@
         "summary": "Post Submit"
       }
     },
+    "/api/v1/groups/{group_id}/sync/relay": {
+      "post": {
+        "description": "`relay_events`: the meeting phone's events, brought by QR to someone who can see the books.\nShe only carries them: each is checked against that phone's key and run as its owner. The\nroute's rule checked her role in this group; relay_events checks every event is of it.",
+        "operationId": "sync_relay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Relay"
+      }
+    },
     "/api/v1/groups/{group_id}/versions": {
       "get": {
         "operationId": "registry_get_versions",

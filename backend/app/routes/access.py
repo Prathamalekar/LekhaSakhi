@@ -342,6 +342,7 @@ RULES: dict[str, Rule] = {
 
     # Sync: each event is checked again against its online twin's rule here (sync.events)
     "POST /sync/events": _r(READ),
+    "POST /groups/{group_id}/sync/relay": _r(BOOKS),    # carried by QR; each event runs as its phone's owner
     "GET /sync/changes": _r(READ),                      # filtered: a member reads only what she may
     "GET /sync/snapshot": _r(RUN),                      # every member's dues: the meeting's phone
 

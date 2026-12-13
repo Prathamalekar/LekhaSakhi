@@ -11,7 +11,8 @@ from ..core.settings import Settings
 from ..identity import Person, current_person
 from ..identity.models import Device
 from ..sync.schemas import ChangesOut, EventsIn, EventsOut, SnapshotOut
-from ..sync.service import MAX_BYTES, MAX_EVENTS, PAGE, accept_events, changes_since, device_snapshot
+from ..sync.service import (MAX_BYTES, MAX_EVENTS, PAGE, accept_events, changes_since, device_snapshot,
+                            relay_events)
 from .common import get_session, get_settings, the_group, today
 
 router = APIRouter()
@@ -40,6 +41,24 @@ def post_events(body: EventsIn, request: Request, session: Session = Depends(get
     counts = {status: sum(1 for r in results if r["status"] == status) for status in ("accepted", "duplicate",
                                                                                     "refused")}
     audit(session, "sync_events", person.id, body.device_id, counts)
+    session.commit()
+    return {"results": results}
+
+
+@router.post("/groups/{group_id}/sync/relay", response_model=EventsOut, response_model_exclude_none=True)
+def relay(group_id: str, body: EventsIn, request: Request, session: Session = Depends(get_session),
+          settings: Settings = Depends(get_settings), person: Person = Depends(current_person)) -> dict:
+    """`relay_events`: the meeting phone's events, brought by QR to someone who can see the books.
+    She only carries them: each is checked against that phone's key and run as its owner. The
+    route's rule checked her role in this group; relay_events checks every event is of it."""
+    size = int(request.headers.get("content-length") or 0)
+    if len(body.events) > MAX_EVENTS or size > MAX_BYTES:
+        fail("sync_batch_too_big", "sync_batch_too_big", 413)
+    results = relay_events(session, person, group_id, body.device_id, body.events, today=today(settings),
+                           settings=settings)
+    counts = {status: sum(1 for r in results if r["status"] == status) for status in ("accepted", "duplicate",
+                                                                                    "refused")}
+    audit(session, "sync_relay", person.id, body.device_id, counts)
     session.commit()
     return {"results": results}
 

@@ -9,6 +9,7 @@ import type { Listener, Speaker } from '../voice/types'
 import { SpokenLine } from './SpokenLine'
 import { Button } from './ui'
 import { Waveform } from './Waveform'
+import { t as tt } from '../i18n'
 
 const TRIES = 3
 
@@ -67,7 +68,7 @@ export function VoiceAsk({ prompt, speaker, listener, onHeard, autoStart = false
       <SpokenLine line={line} speaking={busy && !listening} />
       {listening ? (
         <div className="flex items-center justify-center gap-2 rounded-2xl bg-primary/10 py-3 text-primary">
-          <Waveform size="sm" /> <span className="font-semibold">Sun rahi hoon…</span>
+          <Waveform size="sm" /> <span className="font-semibold">{tt('Sun rahi hoon…')}</span>
         </div>
       ) : (
         <Button icon={Mic} className="w-full" disabled={!listener || busy} onClick={() => void ask(prompt)}>{label}</Button>

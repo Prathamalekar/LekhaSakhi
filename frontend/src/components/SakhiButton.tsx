@@ -28,6 +28,7 @@ import { say } from '../voice/readback'
 import { closeSakhi, openPlace, useSakhiBus } from '../voice/sakhiBus'
 import type { Listener, Speaker } from '../voice/types'
 import { Waveform } from './Waveform'
+import { t as tt } from '../i18n'
 
 type Status = 'idle' | 'listening' | 'thinking' | 'speaking'
 
@@ -247,7 +248,7 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Sakhi se boliye"
+      aria-label={tt('Sakhi se boliye')}
       className="fixed inset-0 z-40 flex items-end justify-end bg-ink/45 sm:items-stretch"
       onClick={close}
     >
@@ -260,17 +261,17 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
             स
           </span>
           <div className="min-w-0 flex-1 leading-tight">
-            <p className="text-[1.125rem] font-semibold">Sakhi</p>
+            <p className="text-[1.125rem] font-semibold">{tt('Sakhi')}</p>
             <p className="truncate text-[0.875rem] text-sage">{statusText}</p>
           </div>
           <button
             type="button"
             onClick={close}
-            aria-label="Band karein"
+            aria-label={tt('Band karein')}
             className="flex min-h-11 items-center gap-1 rounded-2xl bg-primary-deep/60 px-3 text-[0.9375rem] font-semibold text-surface hover:bg-primary-deep"
           >
             <X className="size-4" aria-hidden />
-            <span>Band</span>
+            <span>{tt('Band')}</span>
           </button>
         </header>
 
@@ -286,9 +287,9 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
               </div>
               <Waveform active size="lg" tone="primary" />
               <div className="space-y-1">
-                <p className="text-[1.25rem] font-semibold text-ink">Sun rahi hoon…</p>
+                <p className="text-[1.25rem] font-semibold text-ink">{tt('Sun rahi hoon…')}</p>
                 <p className="text-[0.9375rem] text-ink-soft">
-                  {interim ? <span lang="hi" className="font-semibold text-ink">“{interim}”</span> : 'Apni baat aaram se boliye'}
+                  {interim ? <span lang="hi" className="font-semibold text-ink">“{interim}”</span> : tt('Apni baat aaram se boliye')}
                 </p>
               </div>
               <button
@@ -297,16 +298,16 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
                 className="flex min-h-12 items-center gap-2 rounded-2xl bg-out px-5 py-2.5 text-[1rem] font-semibold text-surface shadow-[var(--shadow-card)] hover:brightness-95"
               >
                 <CircleStop className="size-5" aria-hidden />
-                <span>Rokiye</span>
+                <span>{tt('Rokiye')}</span>
               </button>
             </div>
           )}
 
           {messages.length === 0 && status !== 'listening' && (
             <div className="space-y-3 rounded-[1.125rem] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-              <p className="text-[1.125rem] font-semibold text-ink">Namaste! Main Sakhi hoon.</p>
+              <p className="text-[1.125rem] font-semibold text-ink">{tt('Namaste! Main Sakhi hoon.')}</p>
               <p className="text-[1rem] text-ink-soft">
-                Neeche mic dabakar boliye, jaise: “meri bachat kitni hai”, “mera loan dikhao”, ya “aaj 1200 sabzi bechkar mile”.
+                {tt('Neeche mic dabakar boliye, jaise: “meri bachat kitni hai”, “mera loan dikhao”, ya “aaj 1200 sabzi bechkar mile”.')}
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
                 {['Meri bachat batao', 'Mera loan dikhao', 'Yojanaayein kholo'].map((hint) => (
@@ -322,7 +323,7 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
                 ))}
               </div>
               <p className="border-t border-line pt-2.5 text-[0.875rem] text-ink-soft">
-                Paisa hamesha khaate se aata hai. Aapke “haan” ke bina kuch bhi darj nahi hota.
+                {tt('Paisa hamesha khaate se aata hai. Aapke “haan” ke bina kuch bhi darj nahi hota.')}
               </p>
             </div>
           )}
@@ -331,7 +332,7 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
             m.role === 'her' ? (
               <div key={m.id} className="flex justify-end">
                 <div className="max-w-[85%] rounded-[1.25rem] rounded-br-md bg-primary px-4 py-3 text-[1rem] text-surface shadow-[var(--shadow-card)]">
-                  <span className="block text-[0.75rem] font-semibold uppercase tracking-wide text-sage">Maine suna</span>
+                  <span className="block text-[0.75rem] font-semibold uppercase tracking-wide text-sage">{tt('Maine suna')}</span>
                   <p lang="hi" className="mt-0.5 font-medium">{m.line.show}</p>
                 </div>
               </div>
@@ -347,16 +348,16 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-[1rem] font-bold text-ink">{PENDING_TITLE[m.pending.kind]}</p>
                       <span className="inline-flex items-center gap-1 rounded-full bg-turmeric px-2.5 py-0.5 text-[0.8125rem] font-semibold text-ink">
-                        <Hourglass className="size-3.5" aria-hidden /> Haan baaki
+                        <Hourglass className="size-3.5" aria-hidden /> {tt('Haan baaki')}
                       </span>
                     </div>
-                    <p className="text-[0.875rem] text-ink-soft">Kuch bhi aapke “haan” se pehle darj nahi hota.</p>
+                    <p className="text-[0.875rem] text-ink-soft">{tt('Kuch bhi aapke “haan” se pehle darj nahi hota.')}</p>
                     {m.pending.decided ? (
                       <p className="inline-flex items-center gap-1.5 rounded-full bg-in-soft px-3 py-1 text-[0.9375rem] font-semibold text-in">
                         {['kept', 'submitted'].includes(m.pending.decided) ? (
-                          <><Check className="size-4" aria-hidden /> Jud gaya</>
+                          <><Check className="size-4" aria-hidden /> {tt('Jud gaya')}</>
                         ) : (
-                          'Radd kiya gaya'
+                          tt('Radd kiya gaya')
                         )}
                       </p>
                     ) : (
@@ -367,7 +368,7 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
                           onClick={() => { listener?.abort(); void answer(m.pending!, { decision: 'yes' }, 1) }}
                           className="flex min-h-[3.25rem] items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-[1rem] font-semibold text-surface shadow-[var(--shadow-card)] hover:bg-primary-deep disabled:opacity-50"
                         >
-                          <Check className="size-5" aria-hidden /> Haan
+                          <Check className="size-5" aria-hidden /> {tt('Haan')}
                         </button>
                         <button
                           type="button"
@@ -375,7 +376,7 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
                           onClick={() => { listener?.abort(); void answer(m.pending!, { decision: 'no' }, 1) }}
                           className="flex min-h-[3.25rem] items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-[1rem] font-semibold text-out hover:bg-out-soft disabled:opacity-50"
                         >
-                          <X className="size-5" aria-hidden /> Radd
+                          <X className="size-5" aria-hidden /> {tt('Radd')}
                         </button>
                       </div>
                     )}
@@ -386,17 +387,17 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
                   <div className="flex flex-wrap items-center gap-2 border-t border-line pt-2 text-[0.8125rem]">
                     {m.by === 'gemini' && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-sage px-2.5 py-0.5 font-semibold text-primary-deep">
-                        <Bot className="size-3.5" aria-hidden /> Gemini
+                        <Bot className="size-3.5" aria-hidden /> {tt('Gemini')}
                       </span>
                     )}
                     {m.by === 'fallback' && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-in-soft px-2.5 py-0.5 font-semibold text-in">
-                        <Zap className="size-3.5" aria-hidden /> Khaate se
+                        <Zap className="size-3.5" aria-hidden /> {tt('Khaate se')}
                       </span>
                     )}
                     {m.by === 'offline' && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-turmeric-soft px-2.5 py-0.5 font-semibold text-ink">
-                        <WifiOff className="size-3.5" aria-hidden /> Phone ne samjha
+                        <WifiOff className="size-3.5" aria-hidden /> {tt('Phone ne samjha')}
                       </span>
                     )}
                     {m.line.speak && (
@@ -404,11 +405,11 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
                         type="button"
                         disabled={busy}
                         onClick={() => void speak(m.line).then(() => setStatus('idle'))}
-                        aria-label="Phir se sunaiye"
+                        aria-label={tt('Phir se sunaiye')}
                         className="ml-auto inline-flex min-h-9 items-center gap-1 rounded-full px-2.5 font-semibold text-primary hover:bg-sage/50 disabled:opacity-50"
                       >
                         <Volume2 className="size-4" aria-hidden />
-                        <span>Suniye</span>
+                        <span>{tt('Suniye')}</span>
                       </button>
                     )}
                   </div>
@@ -420,14 +421,14 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
           {status === 'thinking' && (
             <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-[1rem] text-ink-soft">
               <LoaderCircle className="size-5 shrink-0 animate-spin text-primary" aria-hidden />
-              <span>Samajh rahi hoon…</span>
+              <span>{tt('Samajh rahi hoon…')}</span>
             </div>
           )}
 
           {status === 'speaking' && (
             <div className="flex items-center gap-3 rounded-2xl border border-primary/30 bg-sage/50 px-4 py-3 text-[1rem] font-medium text-primary-deep">
               <Volume2 className="size-5 shrink-0" aria-hidden />
-              <span>Sakhi bol rahi hai…</span>
+              <span>{tt('Sakhi bol rahi hai…')}</span>
             </div>
           )}
 
@@ -441,7 +442,7 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
         <footer className="space-y-2.5 border-t border-line bg-surface px-4 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))]">
           {micBusy && (
             <p className="rounded-xl bg-turmeric-soft px-3 py-2 text-[0.875rem] text-ink">
-              Mic abhi baari ya recording mein laga hai. Likh kar poochhiye.
+              {tt('Mic abhi baari ya recording mein laga hai. Likh kar poochhiye.')}
             </p>
           )}
           <div className="flex items-center gap-2">
@@ -449,7 +450,7 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
               <button
                 type="button"
                 onClick={stopListening}
-                aria-label="Sun rahi hai, rokne ke liye dabaiye"
+                aria-label={tt('Sun rahi hai, rokne ke liye dabaiye')}
                 className="relative flex size-12 shrink-0 items-center justify-center rounded-full bg-out text-surface shadow-[var(--shadow-card)]"
               >
                 <CircleStop className="size-5" aria-hidden />
@@ -459,7 +460,7 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
                 type="button"
                 onClick={() => void listen()}
                 disabled={!canListen || busy}
-                aria-label="Sakhi se boliye"
+                aria-label={tt('Sakhi se boliye')}
                 className="relative flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-surface shadow-[var(--shadow-mic)] transition hover:bg-primary-deep disabled:bg-sage disabled:text-ink-soft disabled:shadow-none"
               >
                 {status === 'thinking' ? (
@@ -487,18 +488,18 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
                 lang="hi"
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
-                placeholder="Likhiye…"
-                aria-label="Sakhi ke liye sawaal likhiye"
+                placeholder={tt('Likhiye…')}
+                aria-label={tt('Sakhi ke liye sawaal likhiye')}
                 className="min-h-12 min-w-0 flex-1 rounded-[0.875rem] border border-line bg-ivory px-3 py-2.5 text-[1rem] text-ink placeholder:text-ink-soft/75 focus:border-primary focus:bg-surface focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={!typed.trim() || busy}
-                aria-label="Bhejiye"
+                aria-label={tt('Bhejiye')}
                 className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-[0.875rem] bg-primary px-3.5 text-[0.9375rem] font-semibold text-surface hover:bg-primary-deep disabled:opacity-50"
               >
                 <Send className="size-4" aria-hidden />
-                <span>Bhejiye</span>
+                <span>{tt('Bhejiye')}</span>
               </button>
             </form>
           </div>

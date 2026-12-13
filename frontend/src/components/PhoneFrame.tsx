@@ -20,6 +20,8 @@ import { askSakhi } from '../voice/sakhiBus'
 import type { Speaker } from '../voice/types'
 import { BottomBar, type BarTab } from './BottomBar'
 import { useMeNav } from './meNav'
+import { t as tt } from '../i18n'
+import { LanguageSwitch } from './LanguageSwitch'
 
 export interface BigAction {
   label: string
@@ -69,12 +71,12 @@ export function PhoneFrame({
 
   const tabs: BarTab[] | undefined = meNav
     ? [
-        { id: 'khata', label: 'Home', icon: House, active: meNav.active === 'khata', onClick: () => meNav.onTab('khata') },
-        { id: 'hisaab', label: 'Hisaab', icon: ReceiptText, active: meNav.active === 'hisaab', onClick: () => meNav.onTab('hisaab') },
-        { id: 'reports', label: 'Reports', icon: BarChart3, active: meNav.active === 'reports', onClick: () => meNav.onTab('reports') },
+        { id: 'khata', label: tt('Home'), icon: House, active: meNav.active === 'khata', onClick: () => meNav.onTab('khata') },
+        { id: 'hisaab', label: tt('Hisaab'), icon: ReceiptText, active: meNav.active === 'hisaab', onClick: () => meNav.onTab('hisaab') },
+        { id: 'reports', label: tt('Reports'), icon: BarChart3, active: meNav.active === 'reports', onClick: () => meNav.onTab('reports') },
         {
           id: 'more',
-          label: 'More',
+          label: tt('More'),
           icon: LayoutGrid,
           active: meNav.active === 'more',
           onClick: () => meNav.onTab('more'),
@@ -91,11 +93,11 @@ export function PhoneFrame({
             <button
               type="button"
               onClick={onBack}
-              aria-label="Wapas jaaiye"
+              aria-label={tt('Wapas jaaiye')}
               className="flex min-h-12 items-center gap-1 rounded-2xl border border-line bg-surface px-3 text-[0.9375rem] font-semibold text-ink shadow-[var(--shadow-card)] transition hover:bg-sage/40"
             >
               <ArrowLeft className="size-5 shrink-0" aria-hidden />
-              <span className="hidden xs:inline sm:inline">Wapas</span>
+              <span className="hidden xs:inline sm:inline">{tt('Wapas')}</span>
             </button>
           ) : (
             <span
@@ -107,7 +109,7 @@ export function PhoneFrame({
           )}
 
           <div className="min-w-0 flex-1 leading-tight">
-            <h1 className="truncate text-[1.25rem] font-semibold text-ink sm:text-[1.375rem]">{title}</h1>
+            <h1 className="truncate text-[1.25rem] font-semibold text-ink sm:text-[1.375rem]">{tt(title)}</h1>
             <p className="truncate text-[0.875rem] text-ink-soft">{who}</p>
           </div>
 
@@ -119,17 +121,18 @@ export function PhoneFrame({
                 }`}
               >
                 {online ? <Wifi className="size-3.5" aria-hidden /> : <WifiOff className="size-3.5" aria-hidden />}
-                <span className="hidden sm:inline">{online ? 'Online' : 'Offline'}</span>
+                <span className="hidden sm:inline">{online ? tt('Online') : tt('Offline')}</span>
               </span>
             )}
+            <LanguageSwitch />
             <button
               type="button"
               onClick={() => { speaker.cancel(); void speaker.speak(help) }}
-              aria-label="Madad suniye"
+              aria-label={tt('Madad suniye')}
               className="flex min-h-12 items-center gap-1.5 rounded-2xl border border-line bg-surface px-3 text-[0.9375rem] font-semibold text-primary shadow-[var(--shadow-card)] transition hover:bg-sage/45"
             >
               <CircleHelp className="size-5 shrink-0" aria-hidden />
-              <span>Madad</span>
+              <span>{tt('Madad')}</span>
             </button>
           </div>
         </div>
@@ -157,7 +160,7 @@ export function PhoneFrame({
 
       <BottomBar
         tabs={tabs}
-        meetingBar={!tabs && onBack ? { back: { label: 'Wapas', onClick: onBack } } : undefined}
+        meetingBar={!tabs && onBack ? { back: { label: tt('Wapas'), onClick: onBack } } : undefined}
         onMic={onMic ?? (() => askSakhi(true))}
         micLabel={micLabel}
       />

@@ -7,6 +7,7 @@ import { SyncBadge } from '../../components/SyncBadge'
 import { Button, Card } from '../../components/ui'
 import * as meetingStore from '../../store/meeting'
 import type { Speaker } from '../../voice/types'
+import { t as tt } from '../../i18n'
 
 const WHAT: Record<meetingStore.Attention['type'], string> = {
   'meeting.started': 'Baithak shuru karna',
@@ -42,18 +43,18 @@ export function Attention({ groupName, speaker, onBack }: { groupName: string; s
   }, [])
 
   return (
-    <AppShell groupName={groupName} meetingBar={{ back: { label: 'Wapas', onClick: onBack } }}>
+    <AppShell groupName={groupName} meetingBar={{ back: { label: tt('Wapas'), onClick: onBack } }}>
       <PageTitle
-        title="Dhyaan dijiye"
-        subtitle={items ? `${items.length} baatein server ne nahi maani` : undefined}
+        title={tt('Dhyaan dijiye')}
+        subtitle={items ? tt('{0} baatein server ne nahi maani', items.length) : undefined}
       />
 
-      {items === null && <LoadingState label="Jaanch ho rahi hai…" />}
+      {items === null && <LoadingState label={tt('Jaanch ho rahi hai…')} />}
 
       {items?.length === 0 && (
         <EmptyState
           icon={CircleCheck}
-          title="Sab theek hai"
+          title={tt('Sab theek hai')}
           message="Kuch bhi nahi ruka — saari entries sync ho chuki hain."
         />
       )}
@@ -67,14 +68,14 @@ export function Attention({ groupName, speaker, onBack }: { groupName: string; s
                 <SyncBadge state="failed" />
               </div>
               <p className="text-[0.875rem] text-ink-soft">{new Date(a.at).toLocaleString('en-IN')}</p>
-              <p className="text-[1rem] text-ink">{a.show ?? 'Server ne mana kiya.'}</p>
+              <p className="text-[1rem] text-ink">{a.show ?? tt('Server ne mana kiya.')}</p>
               {a.speak && (
                 <Button
                   kind="secondary"
                   icon={CircleHelp}
                   onClick={() => { speaker.cancel(); void speaker.speak({ speak: a.speak!, show: a.show ?? '' }) }}
                 >
-                  Kyun?
+                  {tt('Kyun?')}
                 </Button>
               )}
             </Card>

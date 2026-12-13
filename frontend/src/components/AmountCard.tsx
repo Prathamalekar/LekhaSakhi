@@ -4,6 +4,7 @@
 import { Hourglass, TriangleAlert } from 'lucide-react'
 import type { Field, Transaction } from '../store/types'
 import { rupees } from './ui'
+import { t as tt } from '../i18n'
 
 const UNUSUAL: Record<string, string> = {
   savings_not_usual: 'Bachat roz ki rakam se alag hai',
@@ -27,7 +28,7 @@ export function AmountCard({ tx, highlightField }: { tx: Transaction; highlightF
     <div className="animate-pop rounded-[1.25rem] border-2 border-dashed border-turmeric bg-surface p-5 shadow-[var(--shadow-card)]">
       <p className="mb-3.5 inline-flex items-center gap-2 rounded-full bg-turmeric-soft px-3 py-1 text-[0.875rem] font-semibold text-ink">
         <Hourglass className="size-4 shrink-0" aria-hidden />
-        <span>Abhi save nahi hua · “haan” ke baad hoga</span>
+        <span>{tt('Abhi save nahi hua · “haan” ke baad hoga')}</span>
       </p>
       <dl className="space-y-2.5">
         {rows.map(([field, label, amount, note]) => {
@@ -45,7 +46,7 @@ export function AmountCard({ tx, highlightField }: { tx: Transaction; highlightF
                 {label}
                 {highlighted && (
                   <span className="ml-2 inline-block rounded-full bg-turmeric px-2 py-0.5 text-[0.75rem] font-semibold text-ink">
-                    Badal rahe hain
+                    {tt('Badal rahe hain')}
                   </span>
                 )}
                 {note && <span className="mt-0.5 block text-[0.875rem] text-ink-soft">{note}</span>}
@@ -58,7 +59,7 @@ export function AmountCard({ tx, highlightField }: { tx: Transaction; highlightF
         })}
         {rows.length > 1 && (
           <div className="flex items-baseline justify-between border-t border-line px-3.5 pt-3">
-            <dt className="text-[1.125rem] font-semibold text-ink">Kul jama</dt>
+            <dt className="text-[1.125rem] font-semibold text-ink">{tt('Kul jama')}</dt>
             <dd className="text-[2rem] font-bold tabular-nums text-primary sm:text-[2.375rem]">
               {rupees(tx.total)}
             </dd>
@@ -68,7 +69,7 @@ export function AmountCard({ tx, highlightField }: { tx: Transaction; highlightF
 
       {tx.split?.shortfall ? (
         <p className="mt-3 rounded-xl bg-turmeric-soft px-3.5 py-2 text-[0.9375rem] font-medium text-ink">
-          Kisht byaaj se {rupees(tx.split.shortfall)} kam hai.
+          {tt('Kisht byaaj se')} {rupees(tx.split.shortfall)} {tt('kam hai.')}
         </p>
       ) : null}
 

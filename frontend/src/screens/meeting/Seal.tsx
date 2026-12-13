@@ -14,6 +14,7 @@ import { canAskByQr } from '../../store/offlineApproval'
 import type { Group, Id, Meeting, Proposal } from '../../store/types'
 import { ApiError } from '../../store/types'
 import type { Speaker } from '../../voice/types'
+import { t as tt } from '../../i18n'
 
 export function Seal({ group, meetingId, speaker, onHome, onLedger }: {
   group: Group
@@ -59,24 +60,24 @@ export function Seal({ group, meetingId, speaker, onHome, onLedger }: {
     <AppShell
       groupName={group.name}
       meetingBar={{
-        back: { label: 'Home', onClick: onHome },
-        next: { label: 'Ledger', icon: BookOpen, onClick: onLedger },
+        back: { label: tt('Home'), onClick: onHome },
+        next: { label: tt('Ledger'), icon: BookOpen, onClick: onLedger },
       }}
     >
-      <PageTitle title={meeting ? `Baithak ${meeting.number} ki muhar` : 'Muhar'} subtitle={meeting?.date} />
+      <PageTitle title={meeting ? tt('Baithak {0} ki muhar', meeting.number) : tt('Muhar')} subtitle={meeting?.date} />
 
-      {!meeting && !error && <LoadingState label="Baithak ki jaankaari load ho rahi hai…" />}
+      {!meeting && !error && <LoadingState label={tt('Baithak ki jaankaari load ho rahi hai…')} />}
 
       {meeting && (
         <Card className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[1.0625rem]">
           {facts?.collected !== undefined && (
-            <span>Aaj kul jama <b className="tabular-nums text-in">{rupees(facts.collected)}</b></span>
+            <span>{tt('Aaj kul jama')} <b className="tabular-nums text-in">{rupees(facts.collected)}</b></span>
           )}
-          <span>Gina hua nakad <b className="tabular-nums text-ink">{rupees(facts?.counted_cash ?? meeting.counted_cash)}</b></span>
-          {facts?.present && <span>Haazir <b className="text-ink">{facts.present.length}</b></span>}
-          {meeting.verified ? <Badge tone="green">Teenon ne kholi</Badge> : <Badge tone="amber">Do se khuli: {meeting.opening_reason}</Badge>}
+          <span>{tt('Gina hua nakad')} <b className="tabular-nums text-ink">{rupees(facts?.counted_cash ?? meeting.counted_cash)}</b></span>
+          {facts?.present && <span>{tt('Haazir')} <b className="text-ink">{facts.present.length}</b></span>}
+          {meeting.verified ? <Badge tone="green">{tt('Teenon ne kholi')}</Badge> : <Badge tone="amber">{tt('Do se khuli:')} {meeting.opening_reason}</Badge>}
           {(facts?.cash_reason || meeting.cash_reason) && (
-            <span className="text-ink-soft">Nakad antar ka kaaran: {facts?.cash_reason || meeting.cash_reason}</span>
+            <span className="text-ink-soft">{tt('Nakad antar ka kaaran:')} {facts?.cash_reason || meeting.cash_reason}</span>
           )}
         </Card>
       )}
@@ -87,9 +88,9 @@ export function Seal({ group, meetingId, speaker, onHome, onLedger }: {
             <Stamp className="size-9" aria-hidden />
           </span>
           <div>
-            <p className="text-[1.75rem] font-bold leading-tight">Muhar lag gayi</p>
+            <p className="text-[1.75rem] font-bold leading-tight">{tt('Muhar lag gayi')}</p>
             <p className="mt-1 text-[1rem] text-ink">
-              Ab is baithak ka hisaab badla nahi ja sakta. Galti ho to sudhaar ki manzoori lagegi.
+              {tt('Ab is baithak ka hisaab badla nahi ja sakta. Galti ho to sudhaar ki manzoori lagegi.')}
             </p>
           </div>
         </div>
@@ -111,7 +112,7 @@ export function Seal({ group, meetingId, speaker, onHome, onLedger }: {
         <Card className="space-y-2 border-primary/35 bg-sage/45">
           <SyncBadge state="waiting" />
           <p className="text-[1rem] text-ink">
-            Teenon ne haan kaha (jaanch baaki). Internet aate hi phone bhej dega aur muhar lag jaayegi.
+            {tt('Teenon ne haan kaha (jaanch baaki). Internet aate hi phone bhej dega aur muhar lag jaayegi.')}
           </p>
         </Card>
       )}
@@ -120,8 +121,8 @@ export function Seal({ group, meetingId, speaker, onHome, onLedger }: {
       {sealed && <BooksCheckCard speaker={speaker} />}
 
       <div className="flex flex-wrap gap-2.5">
-        <Button icon={House} onClick={onHome}>Home</Button>
-        <Button kind="secondary" icon={BookOpen} onClick={onLedger}>Ledger</Button>
+        <Button icon={House} onClick={onHome}>{tt('Home')}</Button>
+        <Button kind="secondary" icon={BookOpen} onClick={onLedger}>{tt('Ledger')}</Button>
       </div>
     </AppShell>
   )

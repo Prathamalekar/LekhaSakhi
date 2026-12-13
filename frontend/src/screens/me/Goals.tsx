@@ -12,6 +12,7 @@ import { say } from '../../voice/readback'
 import { askSakhi } from '../../voice/sakhiBus'
 import type { Listener, Speaker } from '../../voice/types'
 import { HaanCard } from './HaanCard'
+import { t as tt } from '../../i18n'
 
 const GOAL_KIND_LABEL: Record<string, string> = {
   education: 'Bachchon ki padhai',
@@ -105,16 +106,16 @@ export function Goals({ me, speaker, listener, onBack }: {
 
   return (
     <PhoneFrame
-      title="Mere lakshya"
+      title={tt('Mere lakshya')}
       who={me.name}
       online={null}
       speaker={speaker}
       help={say('me_help_goals')}
       onBack={onBack}
       onMic={() => askSakhi(true)}
-      action={{ label: 'Naya lakshya', icon: Plus, onClick: () => setAdding(true) }}
+      action={{ label: tt('Naya lakshya'), icon: Plus, onClick: () => setAdding(true) }}
     >
-      {loading && <LoadingState label="Aapke lakshya load ho rahe hain…" />}
+      {loading && <LoadingState label={tt('Aapke lakshya load ho rahe hain…')} />}
       {!loading && error && !goals && (
         <ErrorState message={error} onRetry={() => { setError(null); setLoading(true); load() }} />
       )}
@@ -122,11 +123,11 @@ export function Goals({ me, speaker, listener, onBack }: {
       {!loading && goals?.length === 0 && !adding && (
         <EmptyState
           icon={PiggyBank}
-          title="Abhi koi lakshya nahi"
+          title={tt('Abhi koi lakshya nahi')}
           message={say('sakhi_no_goals').show}
           line={say('sakhi_no_goals')}
           speaker={speaker}
-          action={<Button icon={Plus} onClick={() => setAdding(true)}>Pehla lakshya banaiye</Button>}
+          action={<Button icon={Plus} onClick={() => setAdding(true)}>{tt('Pehla lakshya banaiye')}</Button>}
         />
       )}
 
@@ -147,7 +148,7 @@ export function Goals({ me, speaker, listener, onBack }: {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[1.125rem] font-semibold text-ink">{g.title}</p>
-                <p className="text-[0.875rem] text-ink-soft">{GOAL_KIND_LABEL[g.kind] ?? g.kind} · {g.target_date} tak</p>
+                <p className="text-[0.875rem] text-ink-soft">{GOAL_KIND_LABEL[g.kind] ?? g.kind} · {g.target_date} {tt('tak')}</p>
               </div>
               <Badge tone={statusTone}>{statusLabel}</Badge>
             </div>
@@ -157,7 +158,7 @@ export function Goals({ me, speaker, listener, onBack }: {
             <div className="flex flex-wrap items-center justify-between gap-2 text-[0.9375rem] tabular-nums">
               <span className="font-semibold text-ink">{rupees(g.saved)} / {rupees(g.amount)}</span>
               <span className="inline-flex items-center gap-1 text-ink-soft">
-                Har baithak {rupees(g.per_meeting)}
+                {tt('Har baithak')} {rupees(g.per_meeting)}
                 <Volume2 className="size-4 text-primary" aria-hidden />
               </span>
             </div>
@@ -168,21 +169,21 @@ export function Goals({ me, speaker, listener, onBack }: {
       {adding && !asking && (
         <Card className="space-y-4 animate-fade-up border-primary/30">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[1.25rem] font-semibold text-ink">Naya lakshya</h2>
+            <h2 className="text-[1.25rem] font-semibold text-ink">{tt('Naya lakshya')}</h2>
             <button
               type="button"
               onClick={() => setAdding(false)}
               className="inline-flex min-h-10 items-center gap-1 rounded-xl px-2.5 text-[0.9375rem] font-semibold text-ink-soft hover:bg-sage/40"
             >
-              <X className="size-4" aria-hidden /> Band
+              <X className="size-4" aria-hidden /> {tt('Band')}
             </button>
           </div>
-          <Field label="Kis cheez ke liye">
+          <Field label={tt('Kis cheez ke liye')}>
             <select value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value })} className={inputClass}>
               {kinds.map((k) => <option key={k} value={k}>{GOAL_KIND_LABEL[k] ?? k}</option>)}
             </select>
           </Field>
-          <Field label="Kitne rupaye (₹)">
+          <Field label={tt('Kitne rupaye (₹)')}>
             <input
               inputMode="numeric"
               value={draft.amount}
@@ -191,19 +192,19 @@ export function Goals({ me, speaker, listener, onBack }: {
               className={`${inputClass} text-[1.25rem] font-bold tabular-nums`}
             />
           </Field>
-          <Field label="Kitne saal mein">
+          <Field label={tt('Kitne saal mein')}>
             <select value={draft.years} onChange={(e) => setDraft({ ...draft, years: e.target.value })} className={inputClass}>
-              {[1, 2, 3, 5, 10].map((y) => <option key={y} value={y}>{y} saal</option>)}
+              {[1, 2, 3, 5, 10].map((y) => <option key={y} value={y}>{y} {tt('saal')}</option>)}
             </select>
           </Field>
-          <Field label="Naam (agar alag rakhna ho)">
-            <input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} className={inputClass} placeholder="Jaise: Beti ki padhai" />
+          <Field label={tt('Naam (agar alag rakhna ho)')}>
+            <input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} className={inputClass} placeholder={tt('Jaise: Beti ki padhai')} />
           </Field>
           <div className="flex flex-wrap gap-2.5">
             <Button className="flex-1" icon={Volume2} onClick={() => void readBack()} disabled={!draft.amount}>
-              Padh kar sunaiye
+              {tt('Padh kar sunaiye')}
             </Button>
-            <Button kind="ghost" onClick={() => setAdding(false)}>Band karein</Button>
+            <Button kind="ghost" onClick={() => setAdding(false)}>{tt('Band karein')}</Button>
           </div>
         </Card>
       )}

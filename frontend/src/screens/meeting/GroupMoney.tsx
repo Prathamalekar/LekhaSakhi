@@ -13,6 +13,7 @@ import { moneyHeard } from '../../flow/voiceMeeting'
 import { groupMoneyLine, say, type GroupMoneyKind, type Line } from '../../voice/readback'
 import type { Listener, Speaker } from '../../voice/types'
 import { HaanCard } from '../me/HaanCard'
+import { t as tt } from '../../i18n'
 
 const KINDS: Array<[GroupMoneyKind, string, LucideIcon, 'in' | 'out']> = [
   ['grant', 'Anudaan mila (grant)', PiggyBank, 'in'],
@@ -87,16 +88,16 @@ export function GroupMoney({ groupName, meetingId, speaker, listener = null, onB
   }
 
   return (
-    <AppShell groupName={groupName} meetingBar={{ back: { label: 'Wapas', onClick: () => { speaker.cancel(); onBack() } } }}>
-      <PageTitle title="Samooh ka paisa" subtitle="Paisa aaya ya gaya: padh kar sunaya jaayega, phir 'haan'" />
+    <AppShell groupName={groupName} meetingBar={{ back: { label: tt('Wapas'), onClick: () => { speaker.cancel(); onBack() } } }}>
+      <PageTitle title={tt('Samooh ka paisa')} subtitle={tt('Paisa aaya ya gaya: padh kar sunaya jaayega, phir \'haan\'')} />
 
       {saved && (
         <Card className="flex items-center gap-3 border-in/40 bg-in-soft">
           <Check className="size-6 shrink-0 text-in" aria-hidden />
           <p className="text-[1.0625rem] font-semibold text-in">
             {saved.status === 'posted'
-              ? `${rupees(saved.amount)} khaate mein darj.`
-              : `${rupees(saved.amount)}: padadhikariyon ki manzoori ka intezaar.`}
+              ? tt('{0} khaate mein darj.', rupees(saved.amount))
+              : tt('{0}: padadhikariyon ki manzoori ka intezaar.', rupees(saved.amount))}
           </p>
         </Card>
       )}
@@ -117,15 +118,15 @@ export function GroupMoney({ groupName, meetingId, speaker, listener = null, onB
               <span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${way === 'in' ? 'bg-in-soft text-in' : 'bg-turmeric-soft text-ink'}`}>
                 <Icon className="size-6" aria-hidden />
               </span>
-              <span className="min-w-0 flex-1">{label}</span>
-              <Badge tone={way === 'in' ? 'green' : 'amber'}>{way === 'in' ? 'Jama' : 'Gaya'}</Badge>
+              <span className="min-w-0 flex-1">{tt(label)}</span>
+              <Badge tone={way === 'in' ? 'green' : 'amber'}>{way === 'in' ? tt('Jama') : tt('Gaya')}</Badge>
             </button>
           ))}
         </div>
       ) : (
         <Card className="space-y-4">
-          <p className="text-[1.25rem] font-semibold text-ink">{KINDS.find(([k]) => k === kind)?.[1]}</p>
-          <Field label="Kitne rupaye (₹)">
+          <p className="text-[1.25rem] font-semibold text-ink">{tt(KINDS.find(([k]) => k === kind)?.[1] ?? '')}</p>
+          <Field label={tt('Kitne rupaye (₹)')}>
             <input
               inputMode="numeric"
               value={amount}
@@ -135,23 +136,23 @@ export function GroupMoney({ groupName, meetingId, speaker, listener = null, onB
             />
           </Field>
           {NEEDS_PURPOSE.includes(kind) && (
-            <Field label="Kis liye">
+            <Field label={tt('Kis liye')}>
               <input
                 value={purpose}
                 onChange={(e) => { setPurpose(e.target.value); setLine(null) }}
                 className={inputClass}
-                placeholder={kind === 'expense' ? 'Jaise: register aur pen' : 'Jaise: SRLM revolving fund'}
+                placeholder={kind === 'expense' ? tt('Jaise: register aur pen') : tt('Jaise: SRLM revolving fund')}
               />
             </Field>
           )}
           {kind === 'vo_repayment' && (
             <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
-              <Field label="Kisko">
+              <Field label={tt('Kisko')}>
                 <select value={institution} onChange={(e) => { setInstitution(e.target.value); setLine(null) }} className={inputClass}>
                   {INSTITUTIONS.map((i) => <option key={i} value={i}>{i}</option>)}
                 </select>
               </Field>
-              <Field label="Ismein byaaj (₹)">
+              <Field label={tt('Ismein byaaj (₹)')}>
                 <input
                   inputMode="numeric"
                   value={interest}
@@ -162,28 +163,28 @@ export function GroupMoney({ groupName, meetingId, speaker, listener = null, onB
               </Field>
             </div>
           )}
-          {amount && !whole(amount) && <p className="font-medium text-out">Sirf poore rupaye likhiye.</p>}
+          {amount && !whole(amount) && <p className="font-medium text-out">{tt('Sirf poore rupaye likhiye.')}</p>}
           {line && listener && (
             <HaanCard key={line.show} line={line} speaker={speaker} listener={listener}
               onAnswer={async ({ decision }) => { if (decision === 'yes') await yes(); else if (decision === 'no') setLine(null) }} />
           )}
           {line && !listener && (
             <div className="rounded-2xl border-2 border-turmeric bg-turmeric-soft/60 p-4">
-              <p className="text-[0.8125rem] font-semibold uppercase tracking-wide text-ink-soft">Padh kar sunaya</p>
+              <p className="text-[0.8125rem] font-semibold uppercase tracking-wide text-ink-soft">{tt('Padh kar sunaya')}</p>
               <p lang="hi" className="mt-1 text-[1.1875rem] font-semibold text-ink">{line.speak}</p>
             </div>
           )}
           <ErrorNote>{error}</ErrorNote>
           <div className="flex flex-wrap gap-2.5">
             {!line ? (
-              <Button icon={Volume2} disabled={!body} onClick={readBack}>Padh kar sunaiye</Button>
+              <Button icon={Volume2} disabled={!body} onClick={readBack}>{tt('Padh kar sunaiye')}</Button>
             ) : listener ? null : (
               <>
-                <Button icon={Check} disabled={busy} onClick={() => void yes()}>Haan, sahi hai</Button>
-                <Button kind="secondary" icon={X} disabled={busy} onClick={() => setLine(null)}>Badliye</Button>
+                <Button icon={Check} disabled={busy} onClick={() => void yes()}>{tt('Haan, sahi hai')}</Button>
+                <Button kind="secondary" icon={X} disabled={busy} onClick={() => setLine(null)}>{tt('Badliye')}</Button>
               </>
             )}
-            <Button kind="ghost" onClick={reset}>Doosra chuniye</Button>
+            <Button kind="ghost" onClick={reset}>{tt('Doosra chuniye')}</Button>
           </div>
         </Card>
       )}

@@ -2,6 +2,7 @@ import { ChevronRight, Home } from 'lucide-react'
 import type { Member, MemberStatus } from '../store/types'
 import { Avatar } from './Avatar'
 import { Badge, rupees, type BadgeTone } from './ui'
+import { t as tt } from '../i18n'
 
 const LOOK: Record<MemberStatus, { frame: string; badge: BadgeTone; label: string }> = {
   waiting: { frame: 'border-line bg-surface hover:border-primary/50', badge: 'stone', label: 'Baari baaki' },
@@ -46,7 +47,7 @@ export function MemberTile({ member, status, onClick, showBalances = true }: {
           <Badge tone={look.badge}>{look.label}</Badge>
           {showBalances && member.loan_principal > 0 && (
             <span className="text-[0.8125rem] font-medium tabular-nums text-ink-soft">
-              Loan {rupees(member.loan_principal)}
+              {tt('Loan')} {rupees(member.loan_principal)}
             </span>
           )}
         </span>

@@ -13,6 +13,7 @@ import { say as phrase } from '../voice/readback'
 import type { Listener, Speaker } from '../voice/types'
 import { SpokenLine } from './SpokenLine'
 import { Badge, Button, Card, ErrorNote, inputClass, type BadgeTone } from './ui'
+import { t as tt } from '../i18n'
 
 const PHASE_BADGE: Record<'signing' | 'held' | 'done' | 'stopped', [string, BadgeTone]> = {
   signing: ['Manzoori chal rahi hai', 'primary'],
@@ -131,8 +132,8 @@ export function SignPanel({ proposal, speaker, listener = null, onChange, speakF
   return (
     <Card className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[1.25rem] font-semibold text-ink">{title ?? KIND_TITLE[p.kind]}</h2>
-        <Badge tone={tone}>{label}</Badge>
+        <h2 className="text-[1.25rem] font-semibold text-ink">{tt(title ?? KIND_TITLE[p.kind] ?? p.kind)}</h2>
+        <Badge tone={tone}>{tt(label)}</Badge>
       </div>
 
       <SpokenLine line={line} speaking={speaking} />
@@ -155,7 +156,7 @@ export function SignPanel({ proposal, speaker, listener = null, onChange, speakF
               </span>
               <p className="text-[1.0625rem] font-semibold text-ink">{r.name}</p>
               <p className="text-[0.875rem] text-ink-soft">
-                {ROLE_LABEL[r.role]}{r.note ? ` · ${r.note}` : ''}
+                {tt(ROLE_LABEL[r.role] ?? r.role)}{r.note ? ` · ${r.note}` : ''}
               </p>
 
               {r.state === 'ready' && refusing !== r.personId && (
@@ -166,7 +167,7 @@ export function SignPanel({ proposal, speaker, listener = null, onChange, speakF
                     disabled={busy !== null || !canPasskey}
                     onClick={() => void sign(r.personId, 'approve')}
                   >
-                    {busy === r.personId ? 'Angootha…' : 'Haan, angootha'}
+                    {busy === r.personId ? tt('Angootha…') : tt('Haan, angootha')}
                   </Button>
                   <button
                     type="button"
@@ -174,7 +175,7 @@ export function SignPanel({ proposal, speaker, listener = null, onChange, speakF
                     onClick={() => { setRefusing(r.personId); setReason('') }}
                     className="min-h-11 rounded-xl text-[0.9375rem] font-semibold text-out hover:bg-out-soft disabled:opacity-50"
                   >
-                    Nahi, mana karein
+                    {tt('Nahi, mana karein')}
                   </button>
                 </div>
               )}
@@ -184,18 +185,18 @@ export function SignPanel({ proposal, speaker, listener = null, onChange, speakF
                   <input
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
-                    placeholder="Kaaran (kyun nahi)"
+                    placeholder={tt('Kaaran (kyun nahi)')}
                     className={inputClass}
                   />
                   <Button kind="no" type="submit" icon={Fingerprint} disabled={busy !== null || !canPasskey}>
-                    Mana, angootha
+                    {tt('Mana, angootha')}
                   </Button>
                   <button
                     type="button"
                     onClick={() => setRefusing(null)}
                     className="min-h-10 rounded-xl text-[0.9375rem] font-medium text-ink-soft hover:bg-sage/40"
                   >
-                    Wapas
+                    {tt('Wapas')}
                   </button>
                 </form>
               )}
@@ -204,15 +205,15 @@ export function SignPanel({ proposal, speaker, listener = null, onChange, speakF
       </div>
 
       {!canPasskey && phase === 'signing' && (
-        <ErrorNote>Is browser mein angootha (passkey) nahi chalta. Chrome, Edge ya Safari mein localhost par kholiye.</ErrorNote>
+        <ErrorNote>{tt('Is browser mein angootha (passkey) nahi chalta. Chrome, Edge ya Safari mein localhost par kholiye.')}</ErrorNote>
       )}
       <ErrorNote>{error}</ErrorNote>
 
       <div className="flex flex-wrap gap-2">
-        <Button kind="secondary" icon={RotateCcw} onClick={() => void say(p.read_back)}>Phir se suniye</Button>
-        <Button kind="secondary" icon={CircleHelp} onClick={() => void why()}>Kyun?</Button>
-        {phase !== 'signing' && <Button kind="ghost" onClick={() => void say(p.status_line)}>Sthiti suniye</Button>}
-        {phase === 'held' && <Button icon={Play} onClick={() => void retry()}>Ab chalaaiye</Button>}
+        <Button kind="secondary" icon={RotateCcw} onClick={() => void say(p.read_back)}>{tt('Phir se suniye')}</Button>
+        <Button kind="secondary" icon={CircleHelp} onClick={() => void why()}>{tt('Kyun?')}</Button>
+        {phase !== 'signing' && <Button kind="ghost" onClick={() => void say(p.status_line)}>{tt('Sthiti suniye')}</Button>}
+        {phase === 'held' && <Button icon={Play} onClick={() => void retry()}>{tt('Ab chalaaiye')}</Button>}
       </div>
     </Card>
   )

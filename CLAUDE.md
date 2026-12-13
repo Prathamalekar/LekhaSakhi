@@ -94,7 +94,7 @@ one `loan:<member>` account; `loans` says which loan each rupee belongs to. The 
 account's money is the books' `bank`; every other bank account has its own `bank:<id>`. A phone's
 synced event moves money only by calling the same service function as its online route, with the
 same rules. A VO's CIF moves only its own books (`federation.cif`); the SHG records the same money with its own "haan".
-Frontend code lives in `frontend/src`: `app/` (start and mode), `api/` (the one `fetch`, typed from the
+Frontend code lives in `frontend/src`: `app/` (start and mode), `i18n/` (what screens show: English by default, Hindi at a tap of the header's switch; `t('Roman text', ...values)` looks the text up in `i18n/<code>.json`, `{0}` filled from the values, a missing text shown as written; a new language is one JSON file, e.g. `mr.json`; spoken lines still come from the phrase files), `api/` (the one `fetch`, typed from the
 contract), `store/` (the only door to the server: screens import data and types from here; `store/intentModel.ts` is her voice home's offline model, multilingual MiniLM downloaded once with each file's hash checked, and `store/route.ts` decides: Gemini online, then `flow/route.ts`'s keyword rules and the model; `store/sakhi.ts` is the one Sakhi button's (`components/SakhiButton`, mounted once in `app/App.tsx` on every screen): the server's agent online, the phone's own rules and model offline, and "… kholo" goes through `voice/sakhiBus` to whichever app shows that place), `flow/`
 (pure machines; hooks get store functions passed in), `voice/`, `screens/{meeting,console,me,shared}/`,
 `components/`, `offline/` (the meeting phone's signed event log, outbox and change feed: the shared group phone, or her own

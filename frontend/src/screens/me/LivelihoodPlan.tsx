@@ -13,6 +13,7 @@ import type { Activity, Id, Line, Plan } from '../../store/types'
 import { shown } from '../../store/types'
 import type { Listener, Speaker } from '../../voice/types'
 import { HaanCard } from './HaanCard'
+import { t as tt } from '../../i18n'
 
 const EMPTY = { work: '', wish: '', amount: '' }
 
@@ -108,16 +109,16 @@ export function LivelihoodPlan({ memberId, activities, kinds, names, speaker, li
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink">
           <Sprout className="size-5 text-primary" aria-hidden />
-          Kaam badhane ki yojana
+          {tt('Kaam badhane ki yojana')}
         </h2>
         {!form && !asking && (
-          <Button kind="secondary" className="min-h-10 px-3" onClick={() => { setNote(null); setForm(EMPTY) }}>Nayi yojana</Button>
+          <Button kind="secondary" className="min-h-10 px-3" onClick={() => { setNote(null); setForm(EMPTY) }}>{tt('Nayi yojana')}</Button>
         )}
       </div>
 
       {plans.length === 0 && !form && !asking && (
         <p className="text-[0.9375rem] text-ink-soft">
-          Bataiye aap apna kaam kaise badhana chahti hain. Sakhi kuch kadam sujhayegi; aap “haan” kahengi tabhi rakhi jaayegi.
+          {tt('Bataiye aap apna kaam kaise badhana chahti hain. Sakhi kuch kadam sujhayegi; aap “haan” kahengi tabhi rakhi jaayegi.')}
         </p>
       )}
 
@@ -130,17 +131,17 @@ export function LivelihoodPlan({ memberId, activities, kinds, names, speaker, li
             </div>
             <Button kind="ghost" icon={Volume2} className="min-h-10 shrink-0 px-3" ariaLabel={p.line.speak}
               onClick={() => { speaker.cancel(); void speaker.speak(p.line) }}>
-              Suniye
+              {tt('Suniye')}
             </Button>
           </div>
           <ol className="list-decimal space-y-1 pl-5 text-[0.9375rem] text-ink">
             {p.steps.map((s, i) => <li key={i}>{s.show}</li>)}
           </ol>
           <div className="flex flex-wrap gap-2">
-            {p.amount_needed > 0 && <Badge tone="amber">Chahiye {rupees(p.amount_needed)}</Badge>}
-            {p.loan_limit ? <Badge tone="green">Samooh se loan {rupees(p.loan_limit)} tak</Badge> : null}
-            {p.schemes.length > 0 && <Badge tone="sky">Bima: {p.schemes.length} yojana</Badge>}
-            {p.source === 'template' && <Badge>Jaanchi hui salah</Badge>}
+            {p.amount_needed > 0 && <Badge tone="amber">{tt('Chahiye')} {rupees(p.amount_needed)}</Badge>}
+            {p.loan_limit ? <Badge tone="green">{tt('Samooh se loan')} {rupees(p.loan_limit)} {tt('tak')}</Badge> : null}
+            {p.schemes.length > 0 && <Badge tone="sky">{tt('Bima:')} {p.schemes.length} {tt('yojana')}</Badge>}
+            {p.source === 'template' && <Badge>{tt('Jaanchi hui salah')}</Badge>}
           </div>
         </div>
       ))}
@@ -148,31 +149,31 @@ export function LivelihoodPlan({ memberId, activities, kinds, names, speaker, li
       {form && !asking && (
         <div className="space-y-3 rounded-2xl border border-primary/35 p-3.5">
           <div className="flex items-center justify-between gap-2">
-            <p className="font-semibold text-ink">Nayi yojana</p>
-            <Button kind="ghost" icon={X} className="min-h-10 px-3" onClick={() => setForm(null)}>Band</Button>
+            <p className="font-semibold text-ink">{tt('Nayi yojana')}</p>
+            <Button kind="ghost" icon={X} className="min-h-10 px-3" onClick={() => setForm(null)}>{tt('Band')}</Button>
           </div>
-          <Field label="Kaun sa kaam">
+          <Field label={tt('Kaun sa kaam')}>
             <select value={form.work} onChange={(e) => setForm({ ...form, work: e.target.value })} className={inputClass}>
-              <option value="">Chuniye…</option>
+              <option value="">{tt('Chuniye…')}</option>
               {works.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
             </select>
           </Field>
-          <Field label="Kya karna chahti hain">
+          <Field label={tt('Kya karna chahti hain')}>
             <textarea value={form.wish} rows={2} maxLength={300} onChange={(e) => setForm({ ...form, wish: e.target.value })}
-              placeholder="Jaise: do aur bakriyan lena chahti hoon" className={inputClass} />
+              placeholder={tt('Jaise: do aur bakriyan lena chahti hoon')} className={inputClass} />
           </Field>
           {listener && (
             <Button kind="secondary" icon={Mic} className="w-full" disabled={listening} onClick={() => void hearWish()}>
-              {listening ? 'Sun rahi hoon…' : 'Bolkar bataiye'}
+              {listening ? tt('Sun rahi hoon…') : tt('Bolkar bataiye')}
             </Button>
           )}
-          <Field label="Kitna paisa lagega (₹, agar pata ho)">
+          <Field label={tt('Kitna paisa lagega (₹, agar pata ho)')}>
             <input inputMode="numeric" value={form.amount} placeholder="0"
               onChange={(e) => setForm({ ...form, amount: e.target.value.replace(/\D/g, '') })}
               className={`${inputClass} tabular-nums`} />
           </Field>
           <Button icon={Volume2} className="w-full" disabled={busy || !form.work || !form.wish.trim()} onClick={() => void draft()}>
-            {busy ? 'Yojana ban rahi hai…' : 'Yojana banakar sunaiye'}
+            {busy ? tt('Yojana ban rahi hai…') : tt('Yojana banakar sunaiye')}
           </Button>
         </div>
       )}
@@ -185,7 +186,7 @@ export function LivelihoodPlan({ memberId, activities, kinds, names, speaker, li
       {note && <p className="rounded-xl bg-in-soft px-3 py-2 text-[0.9375rem] font-medium text-in">{note}</p>}
 
       <Button kind="ghost" icon={FileDown} className="w-full" onClick={() => void aajeevika()}>
-        Aajeevika ke liye diary ki file
+        {tt('Aajeevika ke liye diary ki file')}
       </Button>
       <ErrorNote>{error}</ErrorNote>
     </Card>

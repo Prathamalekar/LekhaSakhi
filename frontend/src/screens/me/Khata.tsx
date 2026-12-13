@@ -38,6 +38,7 @@ import { shown } from '../../store/types'
 import { dateLine, say, toWords } from '../../voice/readback'
 import { askSakhi } from '../../voice/sakhiBus'
 import type { Speaker } from '../../voice/types'
+import { t as tt } from '../../i18n'
 
 export type MeScreen =
   | 'khata'
@@ -178,14 +179,14 @@ export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
 
   const toSign = asked.filter((a) => a.as === 'signer' || (a.as === 'member' && a.proposal.needs_consent && !a.proposal.consented))
   const action = toSign.length
-    ? { label: `Manzoori dijiye (${toSign.length})`, icon: CircleCheck, onClick: () => onGo('approvals') }
-    : canScanQr() ? { label: 'QR se manzoori', icon: QrCode, onClick: () => onGo('scan') } : undefined
+    ? { label: tt('Manzoori dijiye ({0})', toSign.length), icon: CircleCheck, onClick: () => onGo('approvals') }
+    : canScanQr() ? { label: tt('QR se manzoori'), icon: QrCode, onClick: () => onGo('scan') } : undefined
 
   const figures = position ? khataFigures(position) : []
 
   return (
     <PhoneFrame
-      title="Mera khata"
+      title={tt('Mera khata')}
       who={me.name}
       online={position ? !stale : null}
       speaker={speaker}
@@ -197,10 +198,10 @@ export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
       <div className="flex items-center justify-between gap-3 animate-fade-up">
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[1.5rem] font-semibold leading-tight text-ink">
-            Namaste, {me.name}!
+            {tt('Namaste,')} {me.name}!
           </h2>
           <p className="mt-0.5 text-[0.9375rem] text-ink-soft">
-            Kisi bhi rakam ko chhookar suniye — yeh sirf aapka khata hai.
+            {tt('Kisi bhi rakam ko chhookar suniye — yeh sirf aapka khata hai.')}
           </p>
         </div>
         <Avatar name={me.name} size="md" />
@@ -215,7 +216,7 @@ export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
       )}
 
       {/* Loading / error states */}
-      {loading && <LoadingState label="Aapka khata load ho raha hai…" />}
+      {loading && <LoadingState label={tt('Aapka khata load ho raha hai…')} />}
       {!loading && error && !position && (
         <ErrorState
           message={error}
@@ -226,7 +227,7 @@ export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
       {/* Summary card: savings by type, loan left, next instalment */}
       {position && (
         <SummaryCard
-          title="Kul bachat"
+          title={tt('Kul bachat')}
           period={stale ? 'Aakhri sync' : 'Aaj tak'}
           mainAmount={position.savings_total}
           mainSubtitle="Rakam sunne ke liye chhuiye"
@@ -234,7 +235,7 @@ export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
           onSpeakMain={() => void sayTotal('savings')}
           metrics={[
             {
-              label: 'Kul bachat',
+              label: tt('Kul bachat'),
               amount: position.savings_total,
               direction: 'in',
               wordLabel: 'Jama',
@@ -242,7 +243,7 @@ export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
               onSpeak: () => void sayTotal('savings'),
             },
             {
-              label: 'Baaki loan',
+              label: tt('Baaki loan'),
               amount: position.loan,
               direction: position.loan > 0 ? 'out' : 'neutral',
               wordLabel: position.loan > 0 ? 'Baaki' : 'Koi loan nahi',
@@ -283,7 +284,7 @@ export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
                   <span className="flex min-w-0 items-center gap-2.5">
                     <CalendarClock className="size-5 shrink-0 text-primary" aria-hidden />
                     <span className="min-w-0">
-                      <span className="block text-[0.875rem] font-semibold text-primary-deep">Agli kisht</span>
+                      <span className="block text-[0.875rem] font-semibold text-primary-deep">{tt('Agli kisht')}</span>
                       <span className="block truncate text-[0.9375rem] text-ink">{dateLine(nextDue.dueOn).show}</span>
                     </span>
                   </span>
@@ -305,13 +306,13 @@ export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
           <Mic className="size-7" aria-hidden />
         </span>
         <span className="space-y-1">
-          <span className="block text-[1.25rem] font-semibold">Bolkar puchhiye</span>
+          <span className="block text-[1.25rem] font-semibold">{tt('Bolkar puchhiye')}</span>
           <span className="block text-[0.9375rem] text-sage">
-            Boliye: “meri bachat batao”, “loan chahiye”, “aaj 1200 sabzi bechkar mile”
+            {tt('Boliye: “meri bachat batao”, “loan chahiye”, “aaj 1200 sabzi bechkar mile”')}
           </span>
         </span>
         <span className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-5 py-2 text-[0.9375rem] font-semibold text-primary">
-          Sakhi se baat karein
+          {tt('Sakhi se baat karein')}
           <ArrowRight className="size-4" aria-hidden />
         </span>
       </button>
@@ -320,13 +321,13 @@ export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
       {me.member_id && (
         <section className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-[1.125rem] font-semibold text-ink">Haal ki entries</h3>
+            <h3 className="text-[1.125rem] font-semibold text-ink">{tt('Haal ki entries')}</h3>
             <button
               type="button"
               onClick={() => onGo('hisaab')}
               className="min-h-11 rounded-xl px-2.5 text-[0.9375rem] font-semibold text-primary hover:bg-sage/50"
             >
-              Sab dekhiye
+              {tt('Sab dekhiye')}
             </button>
           </div>
           {recentDiary.length > 0 ? (
@@ -334,8 +335,8 @@ export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
               {recentDiary.map((r) => (
                 <EntryRow
                   key={r.id}
-                  title={r.note || (r.direction === 'in' ? 'Kamaai' : 'Kharch')}
-                  subtitle="Kamaai diary"
+                  title={r.note || (r.direction === 'in' ? tt('Kamaai') : tt('Kharch'))}
+                  subtitle={tt('Kamaai diary')}
                   date={r.day}
                   amount={r.amount}
                   direction={r.direction === 'in' ? 'in' : 'out'}
@@ -346,13 +347,13 @@ export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
             </div>
           ) : (
             <Card className="flex items-center justify-between gap-3 py-4">
-              <p className="text-[0.9375rem] text-ink-soft">Abhi diary mein koi entry nahi hai.</p>
+              <p className="text-[0.9375rem] text-ink-soft">{tt('Abhi diary mein koi entry nahi hai.')}</p>
               <button
                 type="button"
                 onClick={() => onGo('income')}
                 className="min-h-11 shrink-0 rounded-xl bg-sage px-3.5 text-[0.9375rem] font-semibold text-primary hover:bg-sage/80"
               >
-                Likhiye
+                {tt('Likhiye')}
               </button>
             </Card>
           )}
@@ -361,22 +362,22 @@ export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
 
       {/* Tidy action grid */}
       <section className="space-y-2.5">
-        <h3 className="text-[1.125rem] font-semibold text-ink">Aapki suvidhaayein</h3>
+        <h3 className="text-[1.125rem] font-semibold text-ink">{tt('Aapki suvidhaayein')}</h3>
         <div className="grid grid-cols-2 gap-3">
-          <ActionTile icon={HandCoins} label="Mera loan" onClick={() => onGo('loan')} />
+          <ActionTile icon={HandCoins} label={tt('Mera loan')} onClick={() => onGo('loan')} />
           <ActionTile
             icon={CircleCheck}
-            label="Manzoori"
+            label={tt('Manzoori')}
             badge={toSign.length > 0 ? String(toSign.length) : undefined}
             onClick={() => onGo('approvals')}
           />
-          {me.member_id && <ActionTile icon={PiggyBank} label="Mere lakshya" onClick={() => onGo('goals')} />}
-          {me.member_id && <ActionTile icon={Wallet} label="Meri kamaai" onClick={() => onGo('income')} />}
-          {me.member_id && <ActionTile icon={Landmark} label="Yojanaayein" onClick={() => onGo('schemes')} />}
+          {me.member_id && <ActionTile icon={PiggyBank} label={tt('Mere lakshya')} onClick={() => onGo('goals')} />}
+          {me.member_id && <ActionTile icon={Wallet} label={tt('Meri kamaai')} onClick={() => onGo('income')} />}
+          {me.member_id && <ActionTile icon={Landmark} label={tt('Yojanaayein')} onClick={() => onGo('schemes')} />}
           {me.member_id && (
             <ActionTile
               icon={BookOpen}
-              label={reading ? 'Ban rahi hai…' : 'Paasbook PDF'}
+              label={reading ? tt('Ban rahi hai…') : tt('Paasbook PDF')}
               disabled={reading}
               onClick={() => void openPassbook()}
             />
@@ -384,19 +385,19 @@ export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
           {me.member_id && (
             <ActionTile
               icon={PhoneCall}
-              label={calling ? 'Call lag rahi…' : 'Phone par suniye'}
+              label={calling ? tt('Call lag rahi…') : tt('Phone par suniye')}
               disabled={calling}
               onClick={() => void callMe()}
             />
           )}
-          <ActionTile icon={ShieldCheck} label="Meri jaankaari" onClick={() => onGo('privacy')} />
-          <ActionTile icon={Settings2} label="Bhasha aur awaaz" onClick={() => onGo('settings')} />
-          {onManage && <ActionTile icon={UsersRound} label="Samooh sambhaliye" onClick={onManage} />}
+          <ActionTile icon={ShieldCheck} label={tt('Meri jaankaari')} onClick={() => onGo('privacy')} />
+          <ActionTile icon={Settings2} label={tt('Bhasha aur awaaz')} onClick={() => onGo('settings')} />
+          {onManage && <ActionTile icon={UsersRound} label={tt('Samooh sambhaliye')} onClick={onManage} />}
           {Boolean(me.federations?.length) && (
-            <ActionTile icon={Network} label="Gram sangathan" onClick={() => onGo('federation')} />
+            <ActionTile icon={Network} label={tt('Gram sangathan')} onClick={() => onGo('federation')} />
           )}
-          {canScanQr() && <ActionTile icon={QrCode} label="QR se manzoori" onClick={() => onGo('scan')} />}
-          {me.member_id && <ActionTile icon={IndianRupee} label="UPI se bhariye" onClick={() => onGo('pay')} />}
+          {canScanQr() && <ActionTile icon={QrCode} label={tt('QR se manzoori')} onClick={() => onGo('scan')} />}
+          {me.member_id && <ActionTile icon={IndianRupee} label={tt('UPI se bhariye')} onClick={() => onGo('pay')} />}
         </div>
       </section>
 

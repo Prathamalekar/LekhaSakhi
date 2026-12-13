@@ -3,6 +3,7 @@ import { Minus, Plus } from 'lucide-react'
 import { bump, NOTES, notesTotal } from '../flow/cashCount'
 import type { NoteCounts } from '../store/types'
 import { inputClass, rupees } from './ui'
+import { t as tt } from '../i18n'
 
 export function NoteCounter({ notes, onChange, disabled }: {
   notes: NoteCounts
@@ -20,7 +21,7 @@ export function NoteCounter({ notes, onChange, disabled }: {
             </span>
             <button
               type="button"
-              aria-label={`₹${value} ek kam`}
+              aria-label={tt('₹{0} ek kam', value)}
               disabled={disabled || n === 0}
               onClick={() => onChange(bump(notes, key, -1))}
               className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink hover:bg-sage/40 disabled:opacity-40"
@@ -30,7 +31,7 @@ export function NoteCounter({ notes, onChange, disabled }: {
             <span className="w-10 text-center text-[1.375rem] font-bold tabular-nums text-ink">{n}</span>
             <button
               type="button"
-              aria-label={`₹${value} ek aur`}
+              aria-label={tt('₹{0} ek aur', value)}
               disabled={disabled}
               onClick={() => onChange(bump(notes, key, 1))}
               className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-surface shadow-[var(--shadow-card)] hover:bg-primary-deep disabled:opacity-40"
@@ -43,7 +44,7 @@ export function NoteCounter({ notes, onChange, disabled }: {
       })}
       <label className="flex items-center gap-2.5">
         <span className="w-20 rounded-xl border border-turmeric/40 bg-turmeric-soft py-2 text-center text-[1rem] font-bold text-ink">
-          Sikke
+          {tt('Sikke')}
         </span>
         <input
           inputMode="numeric"
@@ -54,12 +55,12 @@ export function NoteCounter({ notes, onChange, disabled }: {
             const v = e.target.value.trim()
             if (/^\d*$/.test(v)) onChange({ ...notes, coins: v ? Number(v) : 0 })
           }}
-          placeholder="₹ sikkon mein"
+          placeholder={tt('₹ sikkon mein')}
           className={`${inputClass} flex-1 tabular-nums`}
         />
       </label>
       <p className="flex justify-between border-t border-line pt-3 text-[1.25rem] font-bold text-ink">
-        <span>Kul gina</span>
+        <span>{tt('Kul gina')}</span>
         <span className="tabular-nums text-primary">{rupees(notesTotal(notes))}</span>
       </p>
     </div>

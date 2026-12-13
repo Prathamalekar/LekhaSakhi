@@ -21,6 +21,7 @@ import * as session from '../store/session'
 import { ApiError, shown, type Me, type Phrases } from '../store/types'
 import { GroupApp } from './GroupApp'
 import { isNative, keepsMeetingLog, managesGroup, modeFor, navFor, type Mode } from './mode'
+import { t as tt, useLanguage } from '../i18n'
 
 interface Started {
   mode: Mode
@@ -72,6 +73,7 @@ function Sakhi({ places, memberId, raised }: { places: Place[]; memberId: string
 }
 
 export default function App() {
+  useLanguage()        // a new language renders every screen again, keeping where she is
   const [started, setStarted] = useState<Started | null>(null)
   const [round, setRound] = useState(0)
   const [managing, setManaging] = useState(false)
@@ -106,7 +108,7 @@ export default function App() {
         <span aria-hidden className="flex size-16 items-center justify-center rounded-2xl bg-primary text-[1.75rem] font-bold text-surface shadow-[var(--shadow-card)]">
           ले
         </span>
-        <LoaderCircle className="size-8 animate-spin" aria-label="Load ho raha hai" />
+        <LoaderCircle className="size-8 animate-spin" aria-label={tt('Load ho raha hai')} />
       </div>
     )
   }
@@ -126,7 +128,7 @@ export default function App() {
       <NavTargets.Provider value={navFor('console')}>
         <button type="button" onClick={() => setManaging(false)}
           className="fixed bottom-24 left-4 z-40 flex min-h-12 items-center gap-2 rounded-full bg-primary-deep px-4 text-[0.9375rem] font-semibold text-surface shadow-lg hover:bg-primary md:left-72">
-          <ArrowLeft className="size-5" aria-hidden /> Mera khata
+          <ArrowLeft className="size-5" aria-hidden /> {tt('Mera khata')}
         </button>
         <GroupApp mode="console" phrases={phrases} />
         <Sakhi places={mePlaces(me, true)} memberId={me.member_id ?? null} raised={false} />

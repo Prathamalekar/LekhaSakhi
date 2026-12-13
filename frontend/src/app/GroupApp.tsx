@@ -45,6 +45,7 @@ import { askSakhi, takeOpening, useSakhiBus } from '../voice/sakhiBus'
 import { GROUP_PLACES } from './places'
 import { createDiscussionRecorder, type RecorderState } from '../voice/discussionRecorder'
 import { createPhoneListener, createSpeaker } from '../store/speech'
+import { t as tt } from '../i18n'
 
 type Screen = 'loading' | 'setup' | NavTarget | 'officeBearers' | 'quorum' | 'attendance' | 'grid' | 'turn' | 'summary' | 'seal' | 'notes'
   | 'practice' | 'messages' | 'profile' | 'cutoff' | 'qrTransfer'
@@ -434,7 +435,7 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
         <span aria-hidden className="flex size-16 items-center justify-center rounded-2xl bg-primary text-[1.75rem] font-bold text-surface shadow-[var(--shadow-card)]">
           ले
         </span>
-        <LoaderCircle className="size-8 animate-spin" aria-label="Load ho raha hai" />
+        <LoaderCircle className="size-8 animate-spin" aria-label={tt('Load ho raha hai')} />
       </div>
     )
   }

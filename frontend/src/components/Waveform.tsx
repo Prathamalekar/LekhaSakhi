@@ -1,3 +1,4 @@
+import { t as tt } from '../i18n'
 // Voice activity waveform (SVG/bars). Animates smoothly when active and reduced-motion is off;
 // renders as a calm static bar pattern when reduced-motion is preferred or inactive.
 const LARGE_HEIGHTS = [10, 18, 28, 16, 36, 22, 42, 30, 18, 38, 26, 14, 32, 20, 12]
@@ -18,7 +19,7 @@ export function Waveform({ active = true, size = 'lg', tone = 'primary' }: {
   return (
     <span
       role="img"
-      aria-label={active ? 'Awaaz sun rahi hoon' : 'Mic shant hai'}
+      aria-label={active ? tt('Awaaz sun rahi hoon') : tt('Mic shant hai')}
       className={`inline-flex items-center justify-center ${gap} ${wrapHeight}`}
     >
       {heights.map((h, i) => (

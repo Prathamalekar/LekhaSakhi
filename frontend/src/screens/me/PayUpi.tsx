@@ -13,6 +13,7 @@ import { shown } from '../../store/types'
 import { say } from '../../voice/readback'
 import type { Listener, Speaker } from '../../voice/types'
 import { HaanCard } from './HaanCard'
+import { t as tt } from '../../i18n'
 
 const STATUS: Record<string, [string, 'amber' | 'sky' | 'green' | 'stone']> = {
   open: ['Bank mein aane ka intezaar', 'amber'],
@@ -24,7 +25,7 @@ function Qr({ link }: { link: string }) {
   const m = mine.upiQr(link)
   const n = m.length
   return (
-    <svg viewBox={`-2 -2 ${n + 4} ${n + 4}`} className="mx-auto size-56 rounded-xl bg-white" role="img" aria-label="UPI QR code">
+    <svg viewBox={`-2 -2 ${n + 4} ${n + 4}`} className="mx-auto size-56 rounded-xl bg-white" role="img" aria-label={tt('UPI QR code')}>
       {m.flatMap((row, r) => row.map((dark, c) => (dark ? <rect key={`${r}-${c}`} x={c} y={r} width={1} height={1} fill="#000" /> : null)))}
     </svg>
   )
@@ -71,14 +72,14 @@ export function PayUpi({ me, speaker, listener, onBack }: {
 
   if (!me.member_id) {
     return (
-      <PhoneFrame title="UPI se bhariye" who={me.name} online={null} speaker={speaker} help={say('me_help_loan')} sayOnOpen={false} onBack={onBack}>
-        <EmptyState icon={IndianRupee} title="Aap samooh ki sadasya nahi hain" message="UPI se sadasya apni bachat ya kisht bharti hai." />
+      <PhoneFrame title={tt('UPI se bhariye')} who={me.name} online={null} speaker={speaker} help={say('me_help_loan')} sayOnOpen={false} onBack={onBack}>
+        <EmptyState icon={IndianRupee} title={tt('Aap samooh ki sadasya nahi hain')} message="UPI se sadasya apni bachat ya kisht bharti hai." />
       </PhoneFrame>
     )
   }
 
   return (
-    <PhoneFrame title="UPI se bhariye" who={me.name} online={null} speaker={speaker} help={say('me_help_loan')} sayOnOpen={false} onBack={onBack}>
+    <PhoneFrame title={tt('UPI se bhariye')} who={me.name} online={null} speaker={speaker} help={say('me_help_loan')} sayOnOpen={false} onBack={onBack}>
       {asking && <HaanCard line={asking.line} speaker={speaker} listener={listener} onAnswer={answer} onEdit={() => setAsking(null)} />}
 
       {!made ? (
@@ -87,42 +88,42 @@ export function PayUpi({ me, speaker, listener, onBack }: {
             {(['savings', 'repayment'] as const).map((p) => (
               <button key={p} type="button" aria-pressed={purpose === p} onClick={() => setPurpose(p)}
                 className={`min-h-12 rounded-2xl border font-semibold transition ${purpose === p ? 'border-primary bg-primary text-surface' : 'border-line bg-ivory text-ink hover:bg-sage/40'}`}>
-                {p === 'savings' ? 'Bachat' : 'Loan ki kisht'}
+                {p === 'savings' ? tt('Bachat') : tt('Loan ki kisht')}
               </button>
             ))}
           </div>
-          <Field label="Kitne rupaye (₹)">
+          <Field label={tt('Kitne rupaye (₹)')}>
             <input inputMode="numeric" value={amount} placeholder="0" onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
               className={`${inputClass} text-[1.375rem] font-bold tabular-nums`} />
           </Field>
-          <Button icon={IndianRupee} className="w-full" disabled={!Number(amount)} onClick={() => void make()}>UPI link banaiye</Button>
-          <p className="text-[0.875rem] text-ink-soft">Paisa seedha samooh ke bank khaate mein jaata hai. Bank mein aane ke baad aapko sunaya jaayega; aapki “haan” ke baad hi jama hoga.</p>
+          <Button icon={IndianRupee} className="w-full" disabled={!Number(amount)} onClick={() => void make()}>{tt('UPI link banaiye')}</Button>
+          <p className="text-[0.875rem] text-ink-soft">{tt('Paisa seedha samooh ke bank khaate mein jaata hai. Bank mein aane ke baad aapko sunaya jaayega; aapki “haan” ke baad hi jama hoga.')}</p>
         </Card>
       ) : (
         <Card className="space-y-3">
-          <p className="text-[1.125rem] font-semibold text-ink">{rupees(made.request.amount)} · {purpose === 'savings' ? 'Bachat' : 'Kisht'}</p>
+          <p className="text-[1.125rem] font-semibold text-ink">{rupees(made.request.amount)} · {purpose === 'savings' ? tt('Bachat') : tt('Kisht')}</p>
           <a href={made.link} className="flex min-h-[3.25rem] items-center justify-center gap-2 rounded-2xl bg-primary px-5 font-semibold text-surface">
-            <ExternalLink className="size-5" aria-hidden /> UPI app kholiye
+            <ExternalLink className="size-5" aria-hidden /> {tt('UPI app kholiye')}
           </a>
-          <Button kind="secondary" icon={QrCode} className="w-full" onClick={() => setShowQr(!showQr)}>{showQr ? 'QR band' : 'QR dikhaiye (doosre phone se)'}</Button>
+          <Button kind="secondary" icon={QrCode} className="w-full" onClick={() => setShowQr(!showQr)}>{showQr ? tt('QR band') : tt('QR dikhaiye (doosre phone se)')}</Button>
           {showQr && <Qr link={made.link} />}
-          <Button kind="ghost" className="w-full" onClick={() => { setMade(null); setAmount(''); setVersion((v) => v + 1) }}>Ho gaya</Button>
+          <Button kind="ghost" className="w-full" onClick={() => { setMade(null); setAmount(''); setVersion((v) => v + 1) }}>{tt('Ho gaya')}</Button>
         </Card>
       )}
 
       {payments.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-[1.0625rem] font-semibold text-ink">Mere UPI bhugtaan</h3>
+          <h3 className="text-[1.0625rem] font-semibold text-ink">{tt('Mere UPI bhugtaan')}</h3>
           {payments.map((p) => {
             const [label, tone] = STATUS[p.status] ?? [p.status, 'stone']
             return (
               <Card key={p.id} className="flex items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold tabular-nums text-ink">{rupees(p.amount)} · {p.purpose === 'savings' ? 'Bachat' : 'Kisht'}</p>
+                  <p className="font-semibold tabular-nums text-ink">{rupees(p.amount)} · {p.purpose === 'savings' ? tt('Bachat') : tt('Kisht')}</p>
                   <p className="text-[0.875rem] text-ink-soft">{new Date(p.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
                 </div>
                 {p.status === 'heard' && p.line
-                  ? <Button className="min-h-10 px-3" onClick={() => setAsking({ id: p.id, line: p.line! })}>Suniye, haan kahiye</Button>
+                  ? <Button className="min-h-10 px-3" onClick={() => setAsking({ id: p.id, line: p.line! })}>{tt('Suniye, haan kahiye')}</Button>
                   : <Badge tone={tone}>{label}</Badge>}
               </Card>
             )

@@ -11,6 +11,7 @@ import { shown } from '../../store/types'
 import { yesNo } from '../../voice/parse/intents'
 import { say } from '../../voice/readback'
 import type { Listener, Speaker } from '../../voice/types'
+import { t as tt } from '../../i18n'
 
 export function LoanAsk({ me, speaker, listener, amount, onClose }: {
   me: Me
@@ -99,7 +100,7 @@ export function LoanAsk({ me, speaker, listener, amount, onClose }: {
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-[1.25rem] font-semibold text-ink">
           <HandCoins className="size-5 text-primary" aria-hidden />
-          Loan maangiye
+          {tt('Loan maangiye')}
         </h2>
         <button
           type="button"
@@ -107,11 +108,11 @@ export function LoanAsk({ me, speaker, listener, amount, onClose }: {
           className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2.5 text-[0.9375rem] font-semibold text-ink-soft hover:bg-sage/40"
         >
           <X className="size-4" aria-hidden />
-          <span>Band</span>
+          <span>{tt('Band')}</span>
         </button>
       </div>
 
-      <Field label="Kitne rupaye (₹)">
+      <Field label={tt('Kitne rupaye (₹)')}>
         <input
           inputMode="numeric"
           value={draft.amount}
@@ -121,7 +122,7 @@ export function LoanAsk({ me, speaker, listener, amount, onClose }: {
         />
       </Field>
 
-      <Field label="Kitne mahine mein lautayengi">
+      <Field label={tt('Kitne mahine mein lautayengi')}>
         <input
           inputMode="numeric"
           value={draft.months}
@@ -130,12 +131,12 @@ export function LoanAsk({ me, speaker, listener, amount, onClose }: {
         />
       </Field>
 
-      <Field label="Kis kaam ke liye">
+      <Field label={tt('Kis kaam ke liye')}>
         <input
           value={draft.purpose}
           onChange={(e) => edit({ purpose: e.target.value })}
           className={inputClass}
-          placeholder="Jaise: bakri khareedna"
+          placeholder={tt('Jaise: bakri khareedna')}
         />
       </Field>
 
@@ -144,49 +145,49 @@ export function LoanAsk({ me, speaker, listener, amount, onClose }: {
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-turmeric px-3 py-0.5 text-[0.875rem] font-semibold text-ink">
               <Hourglass className="size-4" aria-hidden />
-              {busy ? 'Padh kar suna rahe hain…' : 'Haan ka intezaar'}
+              {busy ? tt('Padh kar suna rahe hain…') : tt('Haan ka intezaar')}
             </span>
             <span className="text-[1.125rem] font-bold tabular-nums text-ink">{formatMoney(rupees)}</span>
           </div>
 
           <div className="rounded-xl border border-line bg-surface p-3.5">
-            <p className="text-[0.8125rem] font-semibold uppercase tracking-wide text-ink-soft">Maine suna</p>
+            <p className="text-[0.8125rem] font-semibold uppercase tracking-wide text-ink-soft">{tt('Maine suna')}</p>
             <p lang="hi" className="mt-1 text-[1.125rem] font-semibold text-ink">{asking.line.show}</p>
           </div>
 
           {listening && (
             <div className="flex items-center justify-center gap-3 rounded-xl bg-surface px-3 py-2 text-[0.9375rem] font-semibold text-ink">
               <Waveform active size="sm" tone="primary" />
-              <span>Sun rahi hoon… “Haan” ya “Nahi” boliye</span>
+              <span>{tt('Sun rahi hoon… “Haan” ya “Nahi” boliye')}</span>
             </div>
           )}
 
           <div className="space-y-2.5">
             <Button icon={Check} className="w-full" disabled={busy} onClick={() => void answer('haan')}>
-              Haan, arzi bhejiye
+              {tt('Haan, arzi bhejiye')}
             </Button>
             <div className="grid grid-cols-2 gap-2.5">
               <Button kind="secondary" icon={Pencil} disabled={busy} onClick={() => void answer('nahi', true)}>
-                Badliye
+                {tt('Badliye')}
               </Button>
               <Button kind="danger" icon={X} disabled={busy} onClick={() => void answer('nahi')}>
-                Radd
+                {tt('Radd')}
               </Button>
             </div>
             {listener && (
               <Button kind="ghost" icon={Mic} className="w-full" disabled={busy || listening} onClick={() => void hear()}>
-                Bolkar “Haan” kahiye
+                {tt('Bolkar “Haan” kahiye')}
               </Button>
             )}
           </div>
-          <p className="text-center text-[0.875rem] text-ink-soft">Aapke “haan” ke bina arzi nahi bheji jaati.</p>
+          <p className="text-center text-[0.875rem] text-ink-soft">{tt('Aapke “haan” ke bina arzi nahi bheji jaati.')}</p>
         </div>
       ) : (
         <div className="flex flex-wrap gap-2.5">
           <Button icon={Volume2} className="flex-1" disabled={!ready || busy} onClick={() => void readBack()}>
-            Padh kar sunaiye
+            {tt('Padh kar sunaiye')}
           </Button>
-          <Button kind="ghost" onClick={() => { speaker.cancel(); onClose() }}>Band karein</Button>
+          <Button kind="ghost" onClick={() => { speaker.cancel(); onClose() }}>{tt('Band karein')}</Button>
         </div>
       )}
 

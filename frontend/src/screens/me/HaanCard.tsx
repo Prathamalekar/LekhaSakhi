@@ -9,6 +9,7 @@ import { yesNo } from '../../voice/parse/intents'
 import type { Listener, Speaker } from '../../voice/types'
 import { Waveform } from '../../components/Waveform'
 import { ErrorNote } from '../../components/ui'
+import { t as tt } from '../../i18n'
 
 export function HaanCard({ line, speaker, listener, onAnswer, onEdit }: {
   line: Line
@@ -96,7 +97,7 @@ export function HaanCard({ line, speaker, listener, onAnswer, onEdit }: {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-turmeric-soft px-3 py-1 text-[0.875rem] font-semibold text-ink">
           <Hourglass className="size-4" aria-hidden />
-          {speaking ? 'Padh kar suna rahe hain…' : 'Haan ka intezaar'}
+          {speaking ? tt('Padh kar suna rahe hain…') : tt('Haan ka intezaar')}
         </span>
         {!speaking && (
           <button
@@ -106,13 +107,13 @@ export function HaanCard({ line, speaker, listener, onAnswer, onEdit }: {
             className="inline-flex min-h-10 items-center gap-1 rounded-xl px-2.5 text-[0.875rem] font-semibold text-primary hover:bg-sage/50 disabled:opacity-50"
           >
             <Volume2 className="size-4" aria-hidden />
-            <span>Phir suniye</span>
+            <span>{tt('Phir suniye')}</span>
           </button>
         )}
       </div>
 
       <div className="space-y-1 rounded-2xl bg-ivory p-4 border border-line">
-        <p className="text-[0.8125rem] font-semibold uppercase tracking-wide text-ink-soft">Maine suna</p>
+        <p className="text-[0.8125rem] font-semibold uppercase tracking-wide text-ink-soft">{tt('Maine suna')}</p>
         <p lang="hi" className="text-[1.25rem] font-semibold leading-snug text-ink">{line.show}</p>
         {line.speak && line.speak !== line.show && (
           <p lang="hi" className="text-[1rem] text-ink-soft">{line.speak}</p>
@@ -122,7 +123,7 @@ export function HaanCard({ line, speaker, listener, onAnswer, onEdit }: {
       {listening && (
         <div className="flex items-center justify-center gap-3 rounded-2xl bg-turmeric-soft/70 px-4 py-2.5 text-[0.9375rem] font-semibold text-ink">
           <Waveform active size="sm" tone="primary" />
-          <span>Sun rahi hoon… “Haan” ya “Nahi” boliye</span>
+          <span>{tt('Sun rahi hoon… “Haan” ya “Nahi” boliye')}</span>
         </div>
       )}
 
@@ -134,7 +135,7 @@ export function HaanCard({ line, speaker, listener, onAnswer, onEdit }: {
           className="flex min-h-[3.5rem] w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 text-[1.125rem] font-semibold text-surface shadow-[var(--shadow-card)] transition hover:bg-primary-deep disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Check className="size-6" aria-hidden />
-          <span>Haan, sahi hai</span>
+          <span>{tt('Haan, sahi hai')}</span>
         </button>
 
         <div className={`grid gap-2.5 ${onEdit ? 'grid-cols-2' : 'grid-cols-1'}`}>
@@ -146,7 +147,7 @@ export function HaanCard({ line, speaker, listener, onAnswer, onEdit }: {
               className="flex min-h-[3.25rem] items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-4 text-[1rem] font-semibold text-ink transition hover:bg-sage/40 disabled:opacity-50"
             >
               <Pencil className="size-5" aria-hidden />
-              <span>Badliye</span>
+              <span>{tt('Badliye')}</span>
             </button>
           )}
           <button
@@ -156,7 +157,7 @@ export function HaanCard({ line, speaker, listener, onAnswer, onEdit }: {
             className="flex min-h-[3.25rem] items-center justify-center gap-2 rounded-2xl border border-out/30 bg-surface px-4 text-[1rem] font-semibold text-out transition hover:bg-out-soft disabled:opacity-50"
           >
             <X className="size-5" aria-hidden />
-            <span>Radd karein</span>
+            <span>{tt('Radd karein')}</span>
           </button>
         </div>
       </div>
@@ -164,7 +165,7 @@ export function HaanCard({ line, speaker, listener, onAnswer, onEdit }: {
       <ErrorNote>{problem}</ErrorNote>
 
       <p className="text-center text-[0.875rem] text-ink-soft">
-        Aapke “haan” ke bina kuch bhi darj nahi hota.
+        {tt('Aapke “haan” ke bina kuch bhi darj nahi hota.')}
       </p>
     </div>
   )

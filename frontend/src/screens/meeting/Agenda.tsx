@@ -9,6 +9,7 @@ import * as meetingStore from '../../store/meeting'
 import type { Agenda as AgendaData, Id } from '../../store/types'
 import { shown } from '../../store/types'
 import type { Speaker } from '../../voice/types'
+import { t as tt } from '../../i18n'
 
 type Item = AgendaData['items'][number]
 
@@ -56,22 +57,22 @@ export function Agenda({ groupName, meetingId, speaker, onBack }: {
   const items = agenda?.items ?? []
 
   return (
-    <AppShell groupName={groupName} meetingBar={{ back: { label: 'Wapas', onClick: onBack } }}>
+    <AppShell groupName={groupName} meetingBar={{ back: { label: tt('Wapas'), onClick: onBack } }}>
       <PageTitle
-        title="Aaj ka agenda"
-        subtitle={agenda ? `Aaj aana hai: ${rupees(duesTotal(items))}` : undefined}
+        title={tt('Aaj ka agenda')}
+        subtitle={agenda ? tt('Aaj aana hai: {0}', rupees(duesTotal(items))) : undefined}
         actions={
           <Button kind="secondary" icon={Volume2} disabled={!agenda} onClick={() => void readAll()}>
-            {reading ? 'Rokiye' : 'Sab sunaiye'}
+            {reading ? tt('Rokiye') : tt('Sab sunaiye')}
           </Button>
         }
       />
 
-      {!agenda && !error && <LoadingState label="Aaj ka agenda load ho raha hai…" />}
+      {!agenda && !error && <LoadingState label={tt('Aaj ka agenda load ho raha hai…')} />}
       {error && <ErrorState message={error} />}
 
       {agenda && items.length === 0 && (
-        <EmptyState icon={ListChecks} title="Aaj ke liye kuch nahi" message="Koi dues ya reminder baaki nahi hai." />
+        <EmptyState icon={ListChecks} title={tt('Aaj ke liye kuch nahi')} message="Koi dues ya reminder baaki nahi hai." />
       )}
 
       <div className="space-y-5">

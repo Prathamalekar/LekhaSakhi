@@ -1,6 +1,7 @@
 // Honest disabled placeholder for features coming later (section 9).
 // Reads from the single registry in src/design/futureActions.ts.
 import { FUTURE_ACTIONS, type FutureActionId } from '../design/futureActions'
+import { t as tt } from '../i18n'
 
 export function FutureAction({ id, variant = 'tile', className = '' }: {
   id: FutureActionId
@@ -24,7 +25,7 @@ export function FutureAction({ id, variant = 'tile', className = '' }: {
         </span>
         <span className="min-w-0 flex-1 text-[1rem] font-medium leading-snug">{spec.label}</span>
         <span className="shrink-0 rounded-full bg-turmeric px-2.5 py-0.5 text-[0.8125rem] font-semibold text-ink">
-          Jald
+          {tt('Jald')}
         </span>
       </button>
     )
@@ -42,7 +43,7 @@ export function FutureAction({ id, variant = 'tile', className = '' }: {
         <span className="text-[1rem] font-medium leading-snug break-words">{spec.label}</span>
       </span>
       <span className="shrink-0 rounded-full bg-turmeric px-2 py-0.5 text-[0.75rem] font-semibold text-ink">
-        Jald
+        {tt('Jald')}
       </span>
     </button>
   )

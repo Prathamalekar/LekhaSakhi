@@ -19,6 +19,7 @@ import { ApiError } from '../../store/types'
 import { say } from '../../voice/readback'
 import type { Listener, Speaker } from '../../voice/types'
 import { MessageChoices } from '../shared/MessageChoices'
+import { t as tt } from '../../i18n'
 
 const EMPTY = { name_roman: '', name_devanagari: '', savings_total: '', loan_principal: '' }
 
@@ -27,11 +28,11 @@ function CodeCard({ made, onClose }: { made: { code: Enrolment; forWhom: string 
   return (
     <Card className="space-y-2.5 border-primary/40 bg-sage/45">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[1.0625rem] font-semibold text-ink">{made.forWhom}: phone jodne ka code</p>
-        <Button kind="ghost" icon={X} className="min-h-10 px-3" onClick={onClose}>Band</Button>
+        <p className="text-[1.0625rem] font-semibold text-ink">{made.forWhom}{tt(': phone jodne ka code')}</p>
+        <Button kind="ghost" icon={X} className="min-h-10 px-3" onClick={onClose}>{tt('Band')}</Button>
       </div>
       <p className="text-[2.5rem] font-bold tracking-widest tabular-nums text-primary-deep">{spaced(made.code.code)}</p>
-      <p className="text-[0.9375rem] text-ink-soft">Naye phone mein “Phone jodiye” par yeh daaliye. Ek hi baar, {until} tak.</p>
+      <p className="text-[0.9375rem] text-ink-soft">{tt('Naye phone mein “Phone jodiye” par yeh daaliye. Ek hi baar,')} {until} {tt('tak.')}</p>
     </Card>
   )
 }
@@ -78,10 +79,10 @@ function ReceiptsCard({ member, notice, speaker, listener, onClose, onChanged }:
   return (
     <Card className="space-y-3.5 border-primary/40 bg-sage/35">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[1.125rem] font-semibold text-ink">{member.name_roman}: mobile aur WhatsApp raseed</p>
-        <Button kind="ghost" icon={X} className="min-h-10 px-3" onClick={onClose}>Band</Button>
+        <p className="text-[1.125rem] font-semibold text-ink">{member.name_roman}{tt(': mobile aur WhatsApp raseed')}</p>
+        <Button kind="ghost" icon={X} className="min-h-10 px-3" onClick={onClose}>{tt('Band')}</Button>
       </div>
-      <Field label="Mobile number" hint="Isi number par raseed, baithak ki yaad aur balance ki call aayegi.">
+      <Field label={tt('Mobile number')} hint={tt('Isi number par raseed, baithak ki yaad aur balance ki call aayegi.')}>
         <input
           inputMode="tel"
           value={phone}
@@ -90,7 +91,7 @@ function ReceiptsCard({ member, notice, speaker, listener, onClose, onChanged }:
           className={`${inputClass} tabular-nums`}
         />
       </Field>
-      {phone.trim() !== '' && !number && <p className="font-medium text-out">10 ankon ka mobile number likhiye.</p>}
+      {phone.trim() !== '' && !number && <p className="font-medium text-out">{tt('10 ankon ka mobile number likhiye.')}</p>}
       <div className="space-y-2.5 rounded-2xl border border-turmeric/50 bg-turmeric-soft p-4">
         <p lang="hi" className="text-[1rem] text-ink">{purpose.speak}</p>
         <label className="flex min-h-11 items-center gap-3 text-[1rem] font-medium text-ink">
@@ -100,12 +101,12 @@ function ReceiptsCard({ member, notice, speaker, listener, onClose, onChanged }:
             checked={saidYes}
             onChange={(e) => { setSaidYes(e.target.checked); setSaved(false) }}
           />
-          <span>Didi ne WhatsApp raseed ke liye “haan” kaha</span>
+          <span>{tt('Didi ne WhatsApp raseed ke liye “haan” kaha')}</span>
         </label>
       </div>
       <ErrorNote>{error}</ErrorNote>
       <Button icon={MessageCircle} className="w-full" disabled={!number || !notice || busy} onClick={() => void save()}>
-        {saved ? 'Save ho gaya' : busy ? 'Save ho raha hai…' : 'Save kijiye'}
+        {saved ? tt('Save ho gaya') : busy ? tt('Save ho raha hai…') : tt('Save kijiye')}
       </Button>
       <MessageChoices memberId={member.id} speaker={speaker} listener={listener} helping />
     </Card>
@@ -143,18 +144,18 @@ function ConflictsCard({ version }: { version: number }) {
   if (!rows.length) return null
   return (
     <Card className="space-y-3 border-turmeric/60 bg-turmeric-soft">
-      <p className="text-[1.125rem] font-semibold text-ink">Do badlaav takraaye: kaunsa rakhein?</p>
+      <p className="text-[1.125rem] font-semibold text-ink">{tt('Do badlaav takraaye: kaunsa rakhein?')}</p>
       {rows.map((c) => (
         <div key={c.id} className="space-y-2 rounded-2xl border border-line bg-surface p-3">
           <p className="font-semibold text-ink">{c.member_name}</p>
           {Object.entries(c.fields).map(([field, v]) => (
             <p key={field} className="text-[0.9375rem] text-ink">
-              {FIELD_NAME[field] ?? field}: abhi <b>{valueOf(v.current)}</b>, naya <b>{valueOf(v.proposed)}</b>
+              {FIELD_NAME[field] ?? field}{tt(': abhi')} <b>{valueOf(v.current)}</b>{tt(', naya')} <b>{valueOf(v.proposed)}</b>
             </p>
           ))}
           <div className="flex flex-wrap gap-2">
-            <Button kind="secondary" onClick={() => void choose(c.id, 'current')}>Abhi wala rakhein</Button>
-            <Button onClick={() => void choose(c.id, 'proposed')}>Naya rakhein</Button>
+            <Button kind="secondary" onClick={() => void choose(c.id, 'current')}>{tt('Abhi wala rakhein')}</Button>
+            <Button onClick={() => void choose(c.id, 'proposed')}>{tt('Naya rakhein')}</Button>
           </div>
         </div>
       ))}
@@ -250,15 +251,15 @@ export function Members({ group, speaker, listener, onAdd, onRemove, onNav, onOf
   return (
     <AppShell groupName={group.name} active="members" onNav={onNav}>
       <PageTitle
-        title="Sadasya"
-        subtitle={`${group.members.length} didi is samooh mein`}
+        title={tt('Sadasya')}
+        subtitle={tt('{0} didi is samooh mein', group.members.length)}
         actions={
           <div className="flex flex-wrap gap-2">
             {group.members.length >= 3 && (
-              <Button kind="secondary" icon={UserCog} onClick={onOfficeBearers}>Padadhikari aur angootha</Button>
+              <Button kind="secondary" icon={UserCog} onClick={onOfficeBearers}>{tt('Padadhikari aur angootha')}</Button>
             )}
             <Button kind="secondary" icon={Smartphone} disabled={making !== null} onClick={() => void groupPhoneCode()}>
-              Samooh ka phone jodiye
+              {tt('Samooh ka phone jodiye')}
             </Button>
           </div>
         }
@@ -279,18 +280,18 @@ export function Members({ group, speaker, listener, onAdd, onRemove, onNav, onOf
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card className="h-fit space-y-4 animate-pop lg:sticky lg:top-20">
           <h2 className="flex items-center gap-2 text-[1.25rem] font-semibold text-ink">
-            <UserPlus className="size-5 text-primary" aria-hidden /> Naya sadasya jodiye
+            <UserPlus className="size-5 text-primary" aria-hidden /> {tt('Naya sadasya jodiye')}
           </h2>
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void add() }}>
-            <Field label="Naam (English mein)">
+            <Field label={tt('Naam (English mein)')}>
               <input
                 value={form.name_roman}
                 onChange={(e) => setForm({ ...form, name_roman: e.target.value })}
-                placeholder="Jaise: Sunita"
+                placeholder={tt('Jaise: Sunita')}
                 className={inputClass}
               />
             </Field>
-            <Field label="Naam (हिंदी में)" hint="App isi naam se bulayegi. Khaali chhodne par English naam bola jaayega.">
+            <Field label={tt('Naam (हिंदी में)')} hint={tt('App isi naam se bulayegi. Khaali chhodne par English naam bola jaayega.')}>
               <input
                 lang="hi"
                 value={form.name_devanagari}
@@ -300,7 +301,7 @@ export function Members({ group, speaker, listener, onAdd, onRemove, onNav, onOf
               />
             </Field>
             <div className="grid grid-cols-1 items-end gap-3.5 sm:grid-cols-2">
-              <Field label="Ab tak ki bachat (₹)">
+              <Field label={tt('Ab tak ki bachat (₹)')}>
                 <input
                   inputMode="numeric"
                   value={form.savings_total}
@@ -309,7 +310,7 @@ export function Members({ group, speaker, listener, onAdd, onRemove, onNav, onOf
                   className={`${inputClass} tabular-nums`}
                 />
               </Field>
-              <Field label="Baaki loan (₹)">
+              <Field label={tt('Baaki loan (₹)')}>
                 <input
                   inputMode="numeric"
                   value={form.loan_principal}
@@ -320,17 +321,17 @@ export function Members({ group, speaker, listener, onAdd, onRemove, onNav, onOf
               </Field>
             </div>
             {(!whole(form.savings_total) || !whole(form.loan_principal)) && (
-              <p className="font-medium text-out">Sirf poore rupaye likhiye.</p>
+              <p className="font-medium text-out">{tt('Sirf poore rupaye likhiye.')}</p>
             )}
             <div className="space-y-2.5 rounded-2xl border border-turmeric/50 bg-turmeric-soft p-4">
-              <p className="font-semibold text-ink">Pehle didi ko yeh sunaiye</p>
+              <p className="font-semibold text-ink">{tt('Pehle didi ko yeh sunaiye')}</p>
               {notice ? (
                 <>
                   <p lang="hi" className="text-[1rem] text-ink">{notice.lines[0].speak}</p>
                   <p className="text-[0.9375rem] text-ink-soft">{notice.lines[1]?.show}</p>
                 </>
               ) : (
-                <p className="text-[0.9375rem] text-ink-soft">Sahmati ki baat load ho rahi hai…</p>
+                <p className="text-[0.9375rem] text-ink-soft">{tt('Sahmati ki baat load ho rahi hai…')}</p>
               )}
               <label className="flex min-h-11 items-center gap-3 text-[1rem] font-medium text-ink">
                 <input
@@ -339,12 +340,12 @@ export function Members({ group, speaker, listener, onAdd, onRemove, onNav, onOf
                   checked={saidYes}
                   onChange={(e) => setSaidYes(e.target.checked)}
                 />
-                <span>Didi ne sunkar “haan” kaha</span>
+                <span>{tt('Didi ne sunkar “haan” kaha')}</span>
               </label>
             </div>
             <ErrorNote>{error}</ErrorNote>
             <Button type="submit" icon={UserPlus} className="w-full" disabled={!valid || busy}>
-              {busy ? 'Jod rahe hain…' : 'Jodiye'}
+              {busy ? tt('Jod rahe hain…') : tt('Jodiye')}
             </Button>
           </form>
         </Card>
@@ -353,7 +354,7 @@ export function Members({ group, speaker, listener, onAdd, onRemove, onNav, onOf
           {group.members.length === 0 ? (
             <EmptyState
               icon={Users}
-              title="Abhi koi sadasya nahi"
+              title={tt('Abhi koi sadasya nahi')}
               message="Baayein form se pehli didi ko jodiye."
             />
           ) : (
@@ -369,9 +370,9 @@ export function Members({ group, speaker, listener, onAdd, onRemove, onNav, onOf
                       )}
                     </p>
                     <p className="text-[0.9375rem] text-ink-soft">
-                      Bachat <b className="tabular-nums text-in">{rupees(m.savings_total)}</b>
-                      {' · '}Loan <b className="tabular-nums text-ink">{rupees(m.loan_principal)}</b>
-                      {m.interest_due > 0 && <> · agla byaaj {rupees(m.interest_due)}</>}
+                      {tt('Bachat')} <b className="tabular-nums text-in">{rupees(m.savings_total)}</b>
+                      {' · '}{tt('Loan')} <b className="tabular-nums text-ink">{rupees(m.loan_principal)}</b>
+                      {m.interest_due > 0 && <> {tt('· agla byaaj')} {rupees(m.interest_due)}</>}
                     </p>
                   </div>
                 </div>
@@ -383,7 +384,7 @@ export function Members({ group, speaker, listener, onAdd, onRemove, onNav, onOf
                     disabled={making !== null}
                     onClick={() => void code(m.name_roman, () => phones.codeForMember(m.id, m.name_roman), m.id)}
                   >
-                    Phone code
+                    {tt('Phone code')}
                   </Button>
                   <Button
                     kind="secondary"
@@ -391,7 +392,7 @@ export function Members({ group, speaker, listener, onAdd, onRemove, onNav, onOf
                     className="min-h-11 px-3.5 py-2 text-[0.9375rem]"
                     onClick={() => setReceiptsFor({ id: m.id, name_roman: m.name_roman })}
                   >
-                    WhatsApp
+                    {tt('WhatsApp')}
                   </Button>
                   <Button
                     kind="ghost"
@@ -399,24 +400,24 @@ export function Members({ group, speaker, listener, onAdd, onRemove, onNav, onOf
                     className="ml-auto min-h-11 px-3.5 py-2 text-[0.9375rem] text-out hover:bg-out-soft hover:text-out"
                     onClick={() => setRemoving({ id: m.id, name: m.name_roman })}
                   >
-                    Hataiye
+                    {tt('Hataiye')}
                   </Button>
                 </div>
               </Card>
             ))
           )}
           {group.members.length > 0 && (
-            <Button kind="secondary" className="w-full" onClick={() => onNav('home')}>Ho gaya · Home par jaaiye</Button>
+            <Button kind="secondary" className="w-full" onClick={() => onNav('home')}>{tt('Ho gaya · Home par jaaiye')}</Button>
           )}
         </div>
       </div>
 
       <ConfirmDialog
         open={Boolean(removing)}
-        title="Sadasya hataayein?"
+        title={tt('Sadasya hataayein?')}
         message={removing ? `${removing.name} ko samooh ki soochi se hataana hai?` : ''}
-        confirmLabel="Haan, hataiye"
-        cancelLabel="Rehne dijiye"
+        confirmLabel={tt('Haan, hataiye')}
+        cancelLabel={tt('Rehne dijiye')}
         tone="danger"
         onConfirm={() => void confirmRemove()}
         onCancel={() => setRemoving(null)}

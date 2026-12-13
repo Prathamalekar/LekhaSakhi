@@ -13,6 +13,7 @@ import * as reports from '../../store/reports'
 import type { Group, Summary } from '../../store/types'
 import type { Speaker } from '../../voice/types'
 import { BankTools } from './BankTools'
+import { t as tt } from '../../i18n'
 
 const PRIMARY_FILE =
   'inline-flex min-h-[3.25rem] items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-[1rem] font-semibold text-surface shadow-[var(--shadow-card)] transition hover:bg-primary-deep disabled:opacity-50'
@@ -33,8 +34,8 @@ export function Ledger({ group, summary, onNav, speaker, meetingOpen }: {
   return (
     <AppShell groupName={group.name} active="ledger" onNav={onNav} wide>
       <PageTitle
-        title="Ledger"
-        subtitle={summary ? `Meeting ${summary.meeting.date} ki entries aur sabka hisaab` : 'Sabka hisaab'}
+        title={tt('Ledger')}
+        subtitle={summary ? tt('Meeting {0} ki entries aur sabka hisaab', summary.meeting.date) : tt('Sabka hisaab')}
         actions={
           <div className="flex flex-wrap gap-2">
             {summary && (
@@ -44,48 +45,48 @@ export function Ledger({ group, summary, onNav, speaker, meetingOpen }: {
                   name={`meeting-${summary.meeting.number}.csv`}
                   className={PRIMARY_FILE}
                 >
-                  <Download className="size-5" aria-hidden /> CSV (LokOS-style)
+                  <Download className="size-5" aria-hidden /> {tt('CSV (LokOS-style)')}
                 </SaveFile>
                 <SaveFile
                   load={() => reports.minutesPdf(summary.meeting.id)}
                   name={`meeting-${summary.meeting.number}.pdf`}
                   className={SECONDARY_FILE}
                 >
-                  <FileText className="size-5" aria-hidden /> Baithak ka vivaran (PDF)
+                  <FileText className="size-5" aria-hidden /> {tt('Baithak ka vivaran (PDF)')}
                 </SaveFile>
               </>
             )}
             <SaveFile load={() => reports.annualAccountsPdf()} name="saal-ka-hisaab.pdf" className={SECONDARY_FILE}>
-              <FileText className="size-5" aria-hidden /> Saal ka hisaab (PDF)
+              <FileText className="size-5" aria-hidden /> {tt('Saal ka hisaab (PDF)')}
             </SaveFile>
           </div>
         }
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Stat label="Sadasya" value={group.members.length} icon={Users} />
-        <Stat label="Kul bachat" value={rupees(savings)} icon={PiggyBank} tone="amber" />
-        <Stat label="Baaki loan" value={rupees(loans)} icon={Landmark} tone="sky" />
+        <Stat label={tt('Sadasya')} value={group.members.length} icon={Users} />
+        <Stat label={tt('Kul bachat')} value={rupees(savings)} icon={PiggyBank} tone="amber" />
+        <Stat label={tt('Baaki loan')} value={rupees(loans)} icon={Landmark} tone="sky" />
       </div>
 
       <Card className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[1rem]">
         <Vault className="size-6 shrink-0 text-primary" aria-hidden />
-        <span className="font-semibold text-ink">Khaata:</span>
-        <span className="text-ink-soft">Kul bachat <b className="tabular-nums text-ink">{rupees(group.khata.savings)}</b></span>
+        <span className="font-semibold text-ink">{tt('Khaata:')}</span>
+        <span className="text-ink-soft">{tt('Kul bachat')} <b className="tabular-nums text-ink">{rupees(group.khata.savings)}</b></span>
         <span className="text-ink-soft">+</span>
-        <span className="text-ink-soft">kamaai (byaaj + jurmana) <b className="tabular-nums text-ink">{rupees(group.khata.earnings)}</b></span>
+        <span className="text-ink-soft">{tt('kamaai (byaaj + jurmana)')} <b className="tabular-nums text-ink">{rupees(group.khata.earnings)}</b></span>
         <span className="text-ink-soft">−</span>
-        <span className="text-ink-soft">loan mein <b className="tabular-nums text-ink">{rupees(group.khata.loans_out)}</b></span>
+        <span className="text-ink-soft">{tt('loan mein')} <b className="tabular-nums text-ink">{rupees(group.khata.loans_out)}</b></span>
         <span className="text-ink-soft">=</span>
         <span className="rounded-full bg-sage px-3 py-1 font-bold tabular-nums text-primary-deep">
-          {rupees(group.khata.available)} dene ke liye
+          {rupees(group.khata.available)} {tt('dene ke liye')}
         </span>
       </Card>
 
       {/* Mobile member balance cards (< md) */}
       <div className="space-y-3 md:hidden">
         {group.members.length === 0 ? (
-          <EmptyState icon={Users} title="Abhi koi sadasya nahi" message="Sadasya jodne ke baad unka hisaab yahan dikhega." />
+          <EmptyState icon={Users} title={tt('Abhi koi sadasya nahi')} message="Sadasya jodne ke baad unka hisaab yahan dikhega." />
         ) : (
           group.members.map((m) => {
             const t = today.get(m.id)
@@ -102,16 +103,16 @@ export function Ledger({ group, summary, onNav, speaker, meetingOpen }: {
                 </div>
                 <dl className="grid grid-cols-2 gap-2 text-[0.9375rem]">
                   <div className="rounded-xl bg-ivory p-2.5">
-                    <dt className="text-[0.8125rem] text-ink-soft">Kul bachat</dt>
+                    <dt className="text-[0.8125rem] text-ink-soft">{tt('Kul bachat')}</dt>
                     <dd className="font-bold tabular-nums text-in">{rupees(m.savings_total)}</dd>
                   </div>
                   <div className="rounded-xl bg-ivory p-2.5">
-                    <dt className="text-[0.8125rem] text-ink-soft">Baaki loan</dt>
+                    <dt className="text-[0.8125rem] text-ink-soft">{tt('Baaki loan')}</dt>
                     <dd className="font-bold tabular-nums text-ink">{rupees(m.loan_principal)}</dd>
                   </div>
                   {t && (
                     <div className="col-span-2 rounded-xl bg-sage/35 p-2.5 text-[0.875rem] text-ink">
-                      Is meeting: bachat <b className="tabular-nums">{rupees(t.savings)}</b> · kisht <b className="tabular-nums">{rupees(t.repayment)}</b> · jurmana <b className="tabular-nums">{rupees(t.fine)}</b>
+                      {tt('Is meeting: bachat')} <b className="tabular-nums">{rupees(t.savings)}</b> {tt('· kisht')} <b className="tabular-nums">{rupees(t.repayment)}</b> {tt('· jurmana')} <b className="tabular-nums">{rupees(t.fine)}</b>
                     </div>
                   )}
                 </dl>
@@ -126,13 +127,13 @@ export function Ledger({ group, summary, onNav, speaker, meetingOpen }: {
         <table className="w-full min-w-[720px] text-left">
           <thead className="bg-ivory text-[0.875rem] font-semibold uppercase tracking-wide text-ink-soft">
             <tr>
-              <th className="px-5 py-3">Didi</th>
-              <th className="px-3 py-3 text-right">Is meeting: bachat</th>
-              <th className="px-3 py-3 text-right">kisht</th>
-              <th className="px-3 py-3 text-right">jurmana</th>
-              <th className="px-3 py-3 text-right">Kul bachat</th>
-              <th className="px-3 py-3 text-right">Baaki loan</th>
-              <th className="px-5 py-3 text-right">Agla byaaj</th>
+              <th className="px-5 py-3">{tt('Didi')}</th>
+              <th className="px-3 py-3 text-right">{tt('Is meeting: bachat')}</th>
+              <th className="px-3 py-3 text-right">{tt('kisht')}</th>
+              <th className="px-3 py-3 text-right">{tt('jurmana')}</th>
+              <th className="px-3 py-3 text-right">{tt('Kul bachat')}</th>
+              <th className="px-3 py-3 text-right">{tt('Baaki loan')}</th>
+              <th className="px-5 py-3 text-right">{tt('Agla byaaj')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line text-[1rem]">
@@ -162,11 +163,11 @@ export function Ledger({ group, summary, onNav, speaker, meetingOpen }: {
             })}
           </tbody>
         </table>
-        {group.members.length === 0 && <p className="p-6 text-center text-ink-soft">Abhi koi sadasya nahi.</p>}
+        {group.members.length === 0 && <p className="p-6 text-center text-ink-soft">{tt('Abhi koi sadasya nahi.')}</p>}
       </Card>
 
       <p className="text-[0.9375rem] text-ink-soft">
-        Sirf “haan” se pakki hui entries gini jaati hain. Har sudhaar purani entry ko itihaas mein rakhta hai.
+        {tt('Sirf “haan” se pakki hui entries gini jaati hain. Har sudhaar purani entry ko itihaas mein rakhta hai.')}
       </p>
 
       <BankTools speaker={speaker} meetingId={summary?.meeting.id ?? null} />

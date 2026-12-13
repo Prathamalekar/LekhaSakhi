@@ -10,6 +10,8 @@ import { askSakhi } from '../voice/sakhiBus'
 import type { Speaker } from '../voice/types'
 import { BottomBar, type BarTab, type MeetingBarActions } from './BottomBar'
 import { NavTargets, type NavTarget } from './navTargets'
+import { t as tt } from '../i18n'
+import { LanguageSwitch } from './LanguageSwitch'
 
 export type { NavTarget }
 
@@ -54,7 +56,7 @@ export function AppShell({
     onNav && nav.length > 0 && !meetingBar
       ? nav.map(([target, label, Icon]) => ({
           id: target,
-          label,
+          label: tt(label),
           icon: Icon,
           active: active === target,
           onClick: () => onNav(target),
@@ -75,7 +77,7 @@ export function AppShell({
       {/* Desktop left sidebar for Console / Group navigation (>= 768px) */}
       {showSidebar && (
         <aside
-          aria-label="Console navigation"
+          aria-label={tt('Console navigation')}
           className="hidden md:fixed md:inset-y-0 md:left-0 md:z-30 md:flex md:w-64 md:flex-col md:border-r md:border-line md:bg-surface"
         >
           <div className="flex items-center gap-3 border-b border-line px-5 py-4">
@@ -86,8 +88,8 @@ export function AppShell({
               ले
             </span>
             <div className="min-w-0 flex-1 leading-tight">
-              <p className="truncate text-[1.125rem] font-bold text-ink">Lekha Sakhi</p>
-              <p className="truncate text-[0.875rem] text-ink-soft">{groupName ?? 'Samooh ka hisaab'}</p>
+              <p className="truncate text-[1.125rem] font-bold text-ink">{tt('Lekha Sakhi')}</p>
+              <p className="truncate text-[0.875rem] text-ink-soft">{groupName ?? tt('Samooh ka hisaab')}</p>
             </div>
           </div>
 
@@ -107,15 +109,15 @@ export function AppShell({
                   }`}
                 >
                   <Icon className="size-5 shrink-0" aria-hidden />
-                  <span className="truncate">{label}</span>
+                  <span className="truncate">{tt(label)}</span>
                 </button>
               )
             })}
           </nav>
 
           <div className="border-t border-line px-4 py-3.5 text-[0.875rem] text-ink-soft">
-            <p className="font-semibold text-ink">Bharose ka hisaab</p>
-            <p className="mt-0.5 leading-snug">Kuch bhi "haan" ke bina darj nahi hota.</p>
+            <p className="font-semibold text-ink">{tt('Bharose ka hisaab')}</p>
+            <p className="mt-0.5 leading-snug">{tt('Kuch bhi "haan" ke bina darj nahi hota.')}</p>
           </div>
         </aside>
       )}
@@ -133,20 +135,21 @@ export function AppShell({
             </span>
             <div className="min-w-0 flex-1 leading-tight">
               <p className={`truncate text-[1.125rem] font-bold text-ink ${showSidebar ? 'md:hidden' : ''}`}>
-                Lekha Sakhi
+                {tt('Lekha Sakhi')}
               </p>
               <p className="truncate text-[0.875rem] text-ink-soft md:text-[1rem] md:font-semibold md:text-ink">
-                {groupName ?? 'Samooh ka hisaab'}
+                {groupName ?? tt('Samooh ka hisaab')}
               </p>
             </div>
+            <LanguageSwitch />
             <button
               type="button"
               onClick={handleHelp}
-              aria-label="Madad"
+              aria-label={tt('Madad')}
               className="flex min-h-12 shrink-0 items-center gap-1.5 rounded-2xl border border-line bg-surface px-3.5 text-[0.9375rem] font-semibold text-primary shadow-[var(--shadow-card)] transition hover:bg-sage/45"
             >
               <CircleHelp className="size-5 shrink-0" aria-hidden />
-              <span>Madad</span>
+              <span>{tt('Madad')}</span>
             </button>
           </div>
         </header>
@@ -173,8 +176,8 @@ export function PageTitle({ title, subtitle, actions }: { title: string; subtitl
   return (
     <div className="flex flex-wrap items-end justify-between gap-3 animate-fade-up">
       <div className="min-w-0 flex-1">
-        <h1 className="text-[1.5rem] font-semibold leading-tight tracking-tight text-ink sm:text-[1.75rem]">{title}</h1>
-        {subtitle && <p className="mt-1 text-[1rem] text-ink-soft">{subtitle}</p>}
+        <h1 className="text-[1.5rem] font-semibold leading-tight tracking-tight text-ink sm:text-[1.75rem]">{tt(title)}</h1>
+        {subtitle && <p className="mt-1 text-[1rem] text-ink-soft">{typeof subtitle === 'string' ? tt(subtitle) : subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>

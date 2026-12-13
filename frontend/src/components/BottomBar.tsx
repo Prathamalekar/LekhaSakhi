@@ -12,6 +12,7 @@ import { useSakhiUi } from '../design/sakhiUi'
 import { useAssistant } from '../voice/assistantStore'
 import { askSakhi } from '../voice/sakhiBus'
 import { Waveform } from './Waveform'
+import { t as tt } from '../i18n'
 
 export interface BarTab {
   id: string
@@ -53,7 +54,7 @@ export function CentreMicButton({
         ? 'Sakhi bol rahi hai'
         : busyElsewhere
           ? 'Mic abhi doosre kaam mein hai'
-          : `${label} se boliye`
+          : tt('{0} se boliye', label)
 
   function handleTap() {
     if (listening && ui.stop) {
@@ -103,7 +104,7 @@ export function CentreMicButton({
 
           {ui.offline && (
             <span
-              title="Offline — phone khud samjhega"
+              title={tt('Offline — phone khud samjhega')}
               aria-hidden
               className="absolute right-0.5 top-0.5 size-3.5 rounded-full bg-turmeric ring-2 ring-ivory"
             />
@@ -111,7 +112,7 @@ export function CentreMicButton({
         </button>
       </div>
       <span className="mt-1 max-w-[5.25rem] truncate text-[0.75rem] font-semibold leading-tight text-ink">
-        {listening ? 'Sun rahi…' : thinking ? 'Soch rahi…' : speaking ? 'Bol rahi…' : label}
+        {tt(listening ? 'Sun rahi…' : thinking ? 'Soch rahi…' : speaking ? 'Bol rahi…' : label)}
       </span>
     </div>
   )
@@ -177,7 +178,7 @@ export function BottomBar({
       }`}
     >
       {meetingBar ? (
-        <nav aria-label="Baithak navigation" className="mx-auto grid max-w-2xl grid-cols-[1fr_auto_1fr] items-end gap-2 px-3 pb-2 pt-1">
+        <nav aria-label={tt('Baithak navigation')} className="mx-auto grid max-w-2xl grid-cols-[1fr_auto_1fr] items-end gap-2 px-3 pb-2 pt-1">
           <div className="flex justify-start">
             {meetingBar.back ? (
               <button
@@ -187,7 +188,7 @@ export function BottomBar({
                 className="flex min-h-[3.25rem] items-center gap-1.5 rounded-2xl px-3 py-2 text-[0.9375rem] font-semibold text-ink-soft transition hover:bg-sage/50 hover:text-ink disabled:opacity-40"
               >
                 <ArrowLeft className="size-5 shrink-0" aria-hidden />
-                <span className="truncate">{meetingBar.back.label ?? 'Wapas'}</span>
+                <span className="truncate">{meetingBar.back.label ?? tt('Wapas')}</span>
               </button>
             ) : <span />}
           </div>
@@ -209,7 +210,7 @@ export function BottomBar({
       ) : list.length > 0 ? (
         <>
           <nav
-            aria-label="Mukhya navigation"
+            aria-label={tt('Mukhya navigation')}
             className={`mx-auto grid max-w-xl items-end px-1.5 pb-1.5 pt-1 ${
               mobileOnlyTabs ? 'md:hidden' : ''
             } ${list.length === 4 ? 'grid-cols-[1fr_1fr_auto_1fr_1fr]' : 'grid-cols-[1fr_auto_1fr]'}`}

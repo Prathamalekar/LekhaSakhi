@@ -1,6 +1,7 @@
 // Turn progress bar at top of meeting turn (section 2 & section 5).
 import { Check } from 'lucide-react'
 import type { Mode } from '../flow/states'
+import { t as tt } from '../i18n'
 
 const STEPS = ['Rakam boliye', 'Padh kar sunaya', '"Haan"', 'Darj']
 
@@ -15,7 +16,7 @@ function current(mode: Mode, hasPending: boolean): number {
 export function StepTracker({ mode, hasPending }: { mode: Mode; hasPending: boolean }) {
   const at = current(mode, hasPending)
   return (
-    <ol className="flex items-center gap-1.5 sm:gap-3" aria-label="Baari ke charan">
+    <ol className="flex items-center gap-1.5 sm:gap-3" aria-label={tt('Baari ke charan')}>
       {STEPS.map((label, i) => {
         const done = i < at
         const now = i === at

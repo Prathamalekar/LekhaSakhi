@@ -6,6 +6,7 @@ import type { BooksCheck } from '../store/types'
 import { ApiError } from '../store/types'
 import type { Speaker } from '../voice/types'
 import { Button, Card, ErrorNote } from './ui'
+import { t as tt } from '../i18n'
 
 export function BooksCheckCard({ speaker }: { speaker: Speaker }) {
   const [result, setResult] = useState<BooksCheck | null>(null)
@@ -30,11 +31,11 @@ export function BooksCheckCard({ speaker }: { speaker: Speaker }) {
     <Card className="space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-[1.25rem] font-semibold text-ink">Hisaab jaanchiye</h2>
-          <p className="text-[0.9375rem] text-ink-soft">Har entry, har muhar aur har angoothe ki dobara jaanch.</p>
+          <h2 className="text-[1.25rem] font-semibold text-ink">{tt('Hisaab jaanchiye')}</h2>
+          <p className="text-[0.9375rem] text-ink-soft">{tt('Har entry, har muhar aur har angoothe ki dobara jaanch.')}</p>
         </div>
         <Button icon={ShieldCheck} disabled={busy} onClick={() => void check()}>
-          {busy ? 'Jaanch rahe hain…' : 'Hisaab jaanchiye'}
+          {busy ? tt('Jaanch rahe hain…') : tt('Hisaab jaanchiye')}
         </Button>
       </div>
 

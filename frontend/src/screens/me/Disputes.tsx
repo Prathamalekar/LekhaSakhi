@@ -14,6 +14,7 @@ import type { Dispute, Id, Me } from '../../store/types'
 import { shown } from '../../store/types'
 import { say } from '../../voice/readback'
 import type { Listener, Speaker } from '../../voice/types'
+import { t as tt } from '../../i18n'
 
 const STATUS: Record<string, [string, 'amber' | 'sky' | 'green' | 'stone']> = {
   open: ['Baithak mein baat hogi', 'amber'],
@@ -69,7 +70,7 @@ function Words({ placeholder, button, speaker, listener, onSend }: {
       <div className="flex gap-2.5">
         {listener && (
           <Button kind="secondary" icon={Mic} disabled={listening || busy} onClick={() => void hear()}>
-            {listening ? 'Sun rahi hoon…' : 'Boliye'}
+            {listening ? tt('Sun rahi hoon…') : tt('Boliye')}
           </Button>
         )}
         <Button className="flex-1" icon={Send} disabled={!said.trim() || busy} onClick={() => void send()}>{button}</Button>
@@ -93,16 +94,16 @@ export function DisputeForm({ memberId, about, speaker, listener, onSent }: {
   if (sent) return <p className="rounded-xl bg-in-soft px-3 py-2 text-[0.9375rem] font-medium text-in">{sent}</p>
   if (!open) {
     return (
-      <Button kind="secondary" icon={Flag} className="w-full" onClick={() => setOpen(true)}>Galat hai? Sudhaar maangiye</Button>
+      <Button kind="secondary" icon={Flag} className="w-full" onClick={() => setOpen(true)}>{tt('Galat hai? Sudhaar maangiye')}</Button>
     )
   }
   return (
     <Card className="space-y-2.5 border-turmeric/60 bg-turmeric-soft">
       <div className="flex items-center justify-between gap-2">
-        <p className="font-semibold text-ink">Kya galat hai? ({about})</p>
-        <Button kind="ghost" icon={X} className="min-h-10 px-3" onClick={() => setOpen(false)}>Band</Button>
+        <p className="font-semibold text-ink">{tt('Kya galat hai? (')}{about})</p>
+        <Button kind="ghost" icon={X} className="min-h-10 px-3" onClick={() => setOpen(false)}>{tt('Band')}</Button>
       </div>
-      <Words placeholder="Jaise: maine 200 jama kiye the, yahan 100 likha hai" button="Samooh ko bhejiye"
+      <Words placeholder={tt('Jaise: maine 200 jama kiye the, yahan 100 likha hai')} button="Samooh ko bhejiye"
         speaker={speaker} listener={listener}
         onSend={async (said) => {
           const r = await disputes.open(memberId, said)
@@ -136,20 +137,20 @@ export function Disputes({ me, speaker, listener, onBack }: {
   }, [me.member_id, version])
 
   return (
-    <PhoneFrame title="Meri shikayatein" who={me.name} online={null} speaker={speaker} help={say('me_help_khata')}
+    <PhoneFrame title={tt('Meri shikayatein')} who={me.name} online={null} speaker={speaker} help={say('me_help_khata')}
       sayOnOpen={false} onBack={onBack}>
-      {!me.member_id && <EmptyState icon={Flag} title="Aap samooh ki sadasya nahi hain" message="Shikayat sadasya apne hisaab ke baare mein karti hai." />}
-      {me.member_id && !rows && !error && <LoadingState label="Shikayatein aa rahi hain…" />}
+      {!me.member_id && <EmptyState icon={Flag} title={tt('Aap samooh ki sadasya nahi hain')} message="Shikayat sadasya apne hisaab ke baare mein karti hai." />}
+      {me.member_id && !rows && !error && <LoadingState label={tt('Shikayatein aa rahi hain…')} />}
       {error && <ErrorState message={error} onRetry={() => { setError(null); setVersion((v) => v + 1) }} />}
       {me.member_id && (
         <Card className="space-y-2.5">
-          <p className="font-semibold text-ink">Nayi shikayat</p>
+          <p className="font-semibold text-ink">{tt('Nayi shikayat')}</p>
           <DisputeForm memberId={me.member_id} about="mera hisaab" speaker={speaker} listener={listener}
             onSent={() => setVersion((v) => v + 1)} />
         </Card>
       )}
       {note && <p className="rounded-xl bg-in-soft px-3 py-2 text-[0.9375rem] font-medium text-in">{note}</p>}
-      {rows && rows.length === 0 && <EmptyState icon={Flag} title="Koi shikayat nahi" message="Apne hisaab mein kuch galat lage to yahan ya entry par bataiye." />}
+      {rows && rows.length === 0 && <EmptyState icon={Flag} title={tt('Koi shikayat nahi')} message="Apne hisaab mein kuch galat lage to yahan ya entry par bataiye." />}
       {rows?.map((d) => {
         const [label, tone] = STATUS[d.status] ?? [d.status, 'stone']
         const mayEscalate = (d.status === 'open' || d.status === 'explained') && !d.escalated_to
@@ -159,14 +160,14 @@ export function Disputes({ me, speaker, listener, onBack }: {
               <p className="min-w-0 text-[1rem] text-ink">“{d.said}”</p>
               <Badge tone={tone}>{label}</Badge>
             </div>
-            {d.decision_said && <p className="text-[0.9375rem] text-ink-soft">Samooh: {d.decision_said}</p>}
-            {d.escalated_to && <p className="text-[0.9375rem] text-ink-soft">VO ko bheji gayi{d.escalation_said ? `: “${d.escalation_said}”` : ''}</p>}
-            {d.vo_advice && <p className="rounded-xl bg-sage/50 px-3 py-2 text-[0.9375rem] text-ink">VO ki salah: {d.vo_advice}</p>}
+            {d.decision_said && <p className="text-[0.9375rem] text-ink-soft">{tt('Samooh:')} {d.decision_said}</p>}
+            {d.escalated_to && <p className="text-[0.9375rem] text-ink-soft">{tt('VO ko bheji gayi')}{d.escalation_said ? `: “${d.escalation_said}”` : ''}</p>}
+            {d.vo_advice && <p className="rounded-xl bg-sage/50 px-3 py-2 text-[0.9375rem] text-ink">{tt('VO ki salah:')} {d.vo_advice}</p>}
             {mayEscalate && toVo !== d.id && (
-              <Button kind="ghost" icon={Forward} className="w-full" onClick={() => setToVo(d.id)}>VO ko bhejiye</Button>
+              <Button kind="ghost" icon={Forward} className="w-full" onClick={() => setToVo(d.id)}>{tt('VO ko bhejiye')}</Button>
             )}
             {toVo === d.id && (
-              <Words placeholder="Kyun VO ko bhejna chahti hain?" button="VO ko bhejiye" speaker={speaker} listener={listener}
+              <Words placeholder={tt('Kyun VO ko bhejna chahti hain?')} button="VO ko bhejiye" speaker={speaker} listener={listener}
                 onSend={async (said) => {
                   const r = await disputes.toVo(d.id, said)
                   speaker.cancel()

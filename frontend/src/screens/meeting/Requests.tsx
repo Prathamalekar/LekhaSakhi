@@ -15,6 +15,7 @@ import { readBackRequest, say, type Line } from '../../voice/readback'
 import { personOf } from '../../voice/parse/names'
 import type { Listener, Speaker } from '../../voice/types'
 import { HaanCard } from '../me/HaanCard'
+import { t as tt } from '../../i18n'
 
 const STATUS: Record<string, [string, BadgeTone]> = {
   draft: ['haan baaki', 'amber'],
@@ -160,8 +161,8 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
   })
 
   return (
-    <AppShell groupName={groupName} meetingBar={{ back: { label: 'Wapas', onClick: () => { speaker.cancel(); onBack() } } }}>
-      <PageTitle title="Loan aur nikaasi ki arzi" subtitle="Padh kar sunaya jaata hai; samooh faisla karta hai" />
+    <AppShell groupName={groupName} meetingBar={{ back: { label: tt('Wapas'), onClick: () => { speaker.cancel(); onBack() } } }}>
+      <PageTitle title={tt('Loan aur nikaasi ki arzi')} subtitle={tt('Padh kar sunaya jaata hai; samooh faisla karta hai')} />
       {note && (
         <Card className="border-in/40 bg-in-soft">
           <p className="text-[1.0625rem] font-semibold text-in">{note}</p>
@@ -172,26 +173,26 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card className="h-fit space-y-4">
           <h2 className="flex items-center gap-2 text-[1.25rem] font-semibold text-ink">
-            <HandCoins className="size-5 text-primary" aria-hidden /> Nayi arzi
+            <HandCoins className="size-5 text-primary" aria-hidden /> {tt('Nayi arzi')}
           </h2>
           {listener && !asking && (
-            <VoiceAsk prompt={say('vm_loan_ask')} speaker={speaker} listener={listener} onHeard={heard} label="Bolkar arzi dijiye" />
+            <VoiceAsk prompt={say('vm_loan_ask')} speaker={speaker} listener={listener} onHeard={heard} label={tt('Bolkar arzi dijiye')} />
           )}
-          <Field label="Kaun si didi">
+          <Field label={tt('Kaun si didi')}>
             <select value={draft.member} onChange={(e) => { setDraft({ ...draft, member: e.target.value }); setAsking(null) }} className={inputClass}>
-              <option value="">Chuniye</option>
+              <option value="">{tt('Chuniye')}</option>
               {members.map((m) => <option key={m.id} value={m.id}>{m.name_roman}</option>)}
             </select>
           </Field>
           <div className="grid grid-cols-2 gap-2.5">
             {(['loan', 'withdrawal'] as const).map((k) => (
               <Button key={k} kind={draft.kind === k ? 'primary' : 'secondary'} onClick={() => { setDraft({ ...draft, kind: k }); setAsking(null) }}>
-                {k === 'loan' ? 'Loan' : 'Bachat se nikaasi'}
+                {k === 'loan' ? tt('Loan') : tt('Bachat se nikaasi')}
               </Button>
             ))}
           </div>
           <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
-            <Field label="Kitne rupaye (₹)">
+            <Field label={tt('Kitne rupaye (₹)')}>
               <input
                 inputMode="numeric"
                 value={draft.amount}
@@ -201,7 +202,7 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
               />
             </Field>
             {draft.kind === 'loan' && (
-              <Field label="Kitne mahine mein lautayengi">
+              <Field label={tt('Kitne mahine mein lautayengi')}>
                 <input
                   inputMode="numeric"
                   value={draft.months}
@@ -212,12 +213,12 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
             )}
           </div>
           {draft.kind === 'loan' && (
-            <Field label="Kis kaam ke liye">
+            <Field label={tt('Kis kaam ke liye')}>
               <input
                 value={draft.purpose}
                 onChange={(e) => setDraft({ ...draft, purpose: e.target.value })}
                 className={inputClass}
-                placeholder="Jaise: bakri khareedna"
+                placeholder={tt('Jaise: bakri khareedna')}
               />
             </Field>
           )}
@@ -228,20 +229,20 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
             <div className="space-y-3 rounded-2xl border-2 border-turmeric bg-turmeric-soft/60 p-4">
               <p lang="hi" className="text-[1.125rem] font-semibold text-ink">{asking.line.speak}</p>
               <div className="flex flex-wrap gap-2.5">
-                <Button icon={Check} disabled={busy} onClick={() => void answer('haan')}>Didi ne kaha haan</Button>
-                <Button kind="danger" icon={X} disabled={busy} onClick={() => void answer('nahi')}>Nahi</Button>
+                <Button icon={Check} disabled={busy} onClick={() => void answer('haan')}>{tt('Didi ne kaha haan')}</Button>
+                <Button kind="danger" icon={X} disabled={busy} onClick={() => void answer('nahi')}>{tt('Nahi')}</Button>
               </div>
             </div>
           ) : (
             <Button icon={Volume2} className="w-full" disabled={!ready || busy} onClick={() => void readBack()}>
-              Padh kar sunaiye
+              {tt('Padh kar sunaiye')}
             </Button>
           )}
         </Card>
 
         <div className="space-y-3">
           {list.length === 0 && (
-            <EmptyState icon={HandCoins} title="Abhi koi khuli arzi nahi" message="Nayi arzi baayein form se darj karein." />
+            <EmptyState icon={HandCoins} title={tt('Abhi koi khuli arzi nahi')} message="Nayi arzi baayein form se darj karein." />
           )}
           {list.map((r) => {
             const [label, tone] = STATUS[r.status] ?? [r.status, 'stone' as const]
@@ -251,15 +252,15 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-[1.125rem] font-semibold text-ink">
-                      {nameOf(r.member_id)?.name_roman ?? 'Didi'} · <span className="tabular-nums">{rupees(r.amount)}</span>
+                      {nameOf(r.member_id)?.name_roman ?? tt('Didi')} · <span className="tabular-nums">{rupees(r.amount)}</span>
                     </p>
-                    <p className="text-[0.9375rem] text-ink-soft">{r.period_months} mahine · {r.purpose}</p>
+                    <p className="text-[0.9375rem] text-ink-soft">{r.period_months} {tt('mahine ·')} {r.purpose}</p>
                   </div>
                   <Badge tone={tone}>{label}</Badge>
                 </div>
                 {(r.status === 'requested' || r.status === 'appraised') && !isOpen && (
                   <Button kind="secondary" icon={CircleHelp} className="w-full" disabled={busy} onClick={() => void check(r)}>
-                    Niyam jaanchiye, phir haath uthaiye
+                    {tt('Niyam jaanchiye, phir haath uthaiye')}
                   </Button>
                 )}
                 {isOpen && appraisal && (
@@ -273,7 +274,7 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
                           className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-line bg-ivory px-3.5 py-2.5 text-left"
                         >
                           <Badge tone={c.ok === false ? 'rose' : c.ok ? 'green' : 'stone'}>
-                            {c.ok === false ? 'dhyaan' : c.ok ? 'theek' : 'socho'}
+                            {c.ok === false ? tt('dhyaan') : c.ok ? tt('theek') : tt('socho')}
                           </Badge>
                           <span className="text-[0.9375rem] text-ink">{c.show}</span>
                         </button>
@@ -285,7 +286,7 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
                   <div className="space-y-3 border-t border-line pt-3">
                     <div className="grid grid-cols-3 gap-2.5">
                       {(['yes', 'no', 'abstain'] as const).map((k) => (
-                        <Field key={k} label={k === 'yes' ? 'Haan' : k === 'no' ? 'Nahi' : 'Chup'}>
+                        <Field key={k} label={k === 'yes' ? tt('Haan') : k === 'no' ? tt('Nahi') : tt('Chup')}>
                           <input
                             inputMode="numeric"
                             value={hands[k]}
@@ -297,14 +298,14 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
                       ))}
                     </div>
                     <div className="flex flex-wrap gap-2.5">
-                      <Button icon={ThumbsUp} disabled={busy} onClick={() => void decide('approved')}>Samooh ne manzoor kiya</Button>
-                      <Button kind="danger" icon={ThumbsDown} disabled={busy} onClick={() => void decide('declined')}>Naamanzoor</Button>
+                      <Button icon={ThumbsUp} disabled={busy} onClick={() => void decide('approved')}>{tt('Samooh ne manzoor kiya')}</Button>
+                      <Button kind="danger" icon={ThumbsDown} disabled={busy} onClick={() => void decide('declined')}>{tt('Naamanzoor')}</Button>
                     </div>
                   </div>
                 )}
                 {r.status === 'approved' && (
                   <Button icon={Send} className="w-full" disabled={busy} onClick={() => void sendOn(r)}>
-                    Padadhikariyon ko dastakhat ke liye bhejiye
+                    {tt('Padadhikariyon ko dastakhat ke liye bhejiye')}
                   </Button>
                 )}
               </Card>

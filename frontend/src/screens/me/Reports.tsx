@@ -26,6 +26,7 @@ import { dateLine, say } from '../../voice/readback'
 import { askSakhi } from '../../voice/sakhiBus'
 import type { Speaker } from '../../voice/types'
 import type { MeScreen } from './Khata'
+import { t as tt } from '../../i18n'
 
 type ChartPeriod = 'month' | 'all'
 
@@ -123,9 +124,9 @@ export function Reports({ me, speaker, onGo }: {
   const passbookBars = useMemo<BarDatum[]>(() => {
     if (!passbook) return []
     return [
-      { label: 'Bachat', inAmount: passbook.savings },
-      { label: 'Baaki loan', inAmount: 0, outAmount: passbook.loan },
-      { label: 'Byaaj diya', inAmount: 0, outAmount: passbook.interest_paid },
+      { label: tt('Bachat'), inAmount: passbook.savings },
+      { label: tt('Baaki loan'), inAmount: 0, outAmount: passbook.loan },
+      { label: tt('Byaaj diya'), inAmount: 0, outAmount: passbook.interest_paid },
     ].filter((b) => b.inAmount > 0 || (b.outAmount ?? 0) > 0)
   }, [passbook])
 
@@ -134,7 +135,7 @@ export function Reports({ me, speaker, onGo }: {
 
   return (
     <PhoneFrame
-      title="Reports"
+      title={tt('Reports')}
       who={me.name}
       online={loading ? null : !error}
       speaker={speaker}
@@ -142,7 +143,7 @@ export function Reports({ me, speaker, onGo }: {
       sayOnOpen={false}
       onMic={() => askSakhi(true)}
     >
-      {loading && <LoadingState label="Reports taiyaar ho rahi hain…" />}
+      {loading && <LoadingState label={tt('Reports taiyaar ho rahi hain…')} />}
       {!loading && error && !passbook && !income && (
         <ErrorState
           message={error}
@@ -153,7 +154,7 @@ export function Reports({ me, speaker, onGo }: {
       {!loading && !me.member_id && (
         <EmptyState
           icon={BarChart3}
-          title="Sadasya passbook uplabdh nahi"
+          title={tt('Sadasya passbook uplabdh nahi')}
           message="Yeh khata sadasya ke roop mein juda nahi hai."
         />
       )}
@@ -165,10 +166,10 @@ export function Reports({ me, speaker, onGo }: {
             <div className="min-w-0">
               <p className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink">
                 <BookOpen className="size-5 text-primary" aria-hidden />
-                Meri passbook
+                {tt('Meri passbook')}
               </p>
               <p className="mt-0.5 text-[0.875rem] text-ink-soft">
-                {dateLine(passbook.start).show} se {dateLine(passbook.end).show} tak
+                {dateLine(passbook.start).show} {tt('se')} {dateLine(passbook.end).show} {tt('tak')}
               </p>
             </div>
             <button
@@ -178,20 +179,20 @@ export function Reports({ me, speaker, onGo }: {
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-sage px-3 text-[0.9375rem] font-semibold text-primary hover:bg-sage/80"
             >
               <Volume2 className="size-4" aria-hidden />
-              <span>Suniye</span>
+              <span>{tt('Suniye')}</span>
             </button>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-2xl bg-in-soft/75 p-3.5">
               <span className="flex items-center gap-1 text-[0.875rem] font-medium text-in">
-                <ArrowDownLeft className="size-4" aria-hidden /> Kul bachat (Jama)
+                <ArrowDownLeft className="size-4" aria-hidden /> {tt('Kul bachat (Jama)')}
               </span>
               <p className="mt-1 text-[1.5rem] font-bold tabular-nums text-in">{rupees(passbook.savings)}</p>
             </div>
             <div className="rounded-2xl bg-ivory p-3.5 border border-line">
               <span className="flex items-center gap-1 text-[0.875rem] font-medium text-ink-soft">
-                <ArrowUpRight className="size-4 text-out" aria-hidden /> Baaki loan
+                <ArrowUpRight className="size-4 text-out" aria-hidden /> {tt('Baaki loan')}
               </span>
               <p className="mt-1 text-[1.5rem] font-bold tabular-nums text-ink">{rupees(passbook.loan)}</p>
             </div>
@@ -199,13 +200,13 @@ export function Reports({ me, speaker, onGo }: {
 
           {(passbook.interest_paid > 0 || passbook.fines_paid > 0) && (
             <div className="flex flex-wrap gap-4 border-t border-line pt-3 text-[0.9375rem] text-ink-soft">
-              <span>Byaaj diya: <b className="tabular-nums text-ink">{rupees(passbook.interest_paid)}</b></span>
-              <span>Jurmaana diya: <b className="tabular-nums text-ink">{rupees(passbook.fines_paid)}</b></span>
+              <span>{tt('Byaaj diya:')} <b className="tabular-nums text-ink">{rupees(passbook.interest_paid)}</b></span>
+              <span>{tt('Jurmaana diya:')} <b className="tabular-nums text-ink">{rupees(passbook.fines_paid)}</b></span>
             </div>
           )}
 
           <Button icon={Download} className="w-full" disabled={downloading} onClick={() => void downloadPassbook()}>
-            {downloading ? 'Passbook ban rahi hai…' : 'Passbook PDF dekhiye'}
+            {downloading ? tt('Passbook ban rahi hai…') : tt('Passbook PDF dekhiye')}
           </Button>
         </Card>
       )}
@@ -213,7 +214,7 @@ export function Reports({ me, speaker, onGo }: {
       {/* Passbook SVG bar chart */}
       {passbook && passbookBars.length > 0 && (
         <BarChart
-          title="Khata saar"
+          title={tt('Khata saar')}
           period={`${dateLine(passbook.start).show} – ${dateLine(passbook.end).show}`}
           data={passbookBars}
           inLabel="Bachat (Jama)"
@@ -226,35 +227,35 @@ export function Reports({ me, speaker, onGo }: {
       {income && (
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[1.25rem] font-semibold text-ink">Kamaai aur kharch (12 mahine)</h2>
+            <h2 className="text-[1.25rem] font-semibold text-ink">{tt('Kamaai aur kharch (12 mahine)')}</h2>
             <button
               type="button"
               onClick={() => onGo('income')}
               className="min-h-11 rounded-xl px-2.5 text-[0.9375rem] font-semibold text-primary hover:bg-sage/50"
             >
-              Diary kholein
+              {tt('Diary kholein')}
             </button>
           </div>
 
           <div className="grid grid-cols-3 gap-2.5">
             <Card className="p-3.5">
-              <p className="text-[0.8125rem] font-medium text-ink-soft">Kamaai</p>
+              <p className="text-[0.8125rem] font-medium text-ink-soft">{tt('Kamaai')}</p>
               <p className="mt-1 text-[1.25rem] font-bold tabular-nums text-in">+{rupees(income.income)}</p>
             </Card>
             <Card className="p-3.5">
-              <p className="text-[0.8125rem] font-medium text-ink-soft">Kharch</p>
+              <p className="text-[0.8125rem] font-medium text-ink-soft">{tt('Kharch')}</p>
               <p className="mt-1 text-[1.25rem] font-bold tabular-nums text-out">−{rupees(income.costs)}</p>
             </Card>
             <Card className="p-3.5">
-              <p className="text-[0.8125rem] font-medium text-ink-soft">Bacha</p>
+              <p className="text-[0.8125rem] font-medium text-ink-soft">{tt('Bacha')}</p>
               <p className="mt-1 text-[1.25rem] font-bold tabular-nums text-ink">{rupees(income.net)}</p>
             </Card>
           </div>
 
-          <FilterChips options={CHART_PERIODS} value={period} onChange={setPeriod} label="Chart samay" />
+          <FilterChips options={CHART_PERIODS} value={period} onChange={setPeriod} label={tt('Chart samay')} />
 
           <BarChart
-            title="Diary ka chart"
+            title={tt('Diary ka chart')}
             period={chartData.periodLabel}
             data={chartData.bars}
             inLabel="Kamaai (Jama)"
@@ -269,14 +270,14 @@ export function Reports({ me, speaker, onGo }: {
           {lakh && (
             <Card className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[1rem] font-semibold text-ink">Lakhpati Didi ki or (andaaza)</p>
+                <p className="text-[1rem] font-semibold text-ink">{tt('Lakhpati Didi ki or (andaaza)')}</p>
                 <Badge tone="amber">{toMark}%</Badge>
               </div>
               <div className="h-3.5 overflow-hidden rounded-full bg-ivory border border-line" role="progressbar" aria-valuenow={toMark} aria-valuemin={0} aria-valuemax={100}>
                 <div className="h-full rounded-full bg-turmeric transition-all duration-300" style={{ width: `${toMark}%` }} />
               </div>
               <p className="text-[0.9375rem] tabular-nums text-ink-soft">
-                Saal bhar ka andaaza <b className="text-ink">{rupees(lakh.yearly_estimate)}</b> / {rupees(lakh.mark)} · {lakh.seasons_recorded} / {lakh.seasons_needed} mausam
+                {tt('Saal bhar ka andaaza')} <b className="text-ink">{rupees(lakh.yearly_estimate)}</b> / {rupees(lakh.mark)} · {lakh.seasons_recorded} / {lakh.seasons_needed} {tt('mausam')}
               </p>
             </Card>
           )}
@@ -287,23 +288,23 @@ export function Reports({ me, speaker, onGo }: {
       {goals && (
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[1.25rem] font-semibold text-ink">Mere lakshya</h2>
+            <h2 className="text-[1.25rem] font-semibold text-ink">{tt('Mere lakshya')}</h2>
             <button
               type="button"
               onClick={() => onGo('goals')}
               className="min-h-11 rounded-xl px-2.5 text-[0.9375rem] font-semibold text-primary hover:bg-sage/50"
             >
-              Sab dekhiye
+              {tt('Sab dekhiye')}
             </button>
           </div>
           {goals.length === 0 ? (
             <EmptyState
               icon={PiggyBank}
-              title="Abhi koi lakshya nahi"
+              title={tt('Abhi koi lakshya nahi')}
               message={say('sakhi_no_goals').show}
               line={say('sakhi_no_goals')}
               speaker={speaker}
-              action={<Button kind="secondary" onClick={() => onGo('goals')}>Naya lakshya banaiye</Button>}
+              action={<Button kind="secondary" onClick={() => onGo('goals')}>{tt('Naya lakshya banaiye')}</Button>}
             />
           ) : (
             <div className="space-y-3">
@@ -327,7 +328,7 @@ export function Reports({ me, speaker, onGo }: {
                       <div className="h-full rounded-full bg-primary" style={{ width: `${filled}%` }} />
                     </div>
                     <p className="text-[0.9375rem] tabular-nums text-ink-soft">
-                      <b className="text-ink">{rupees(g.saved)}</b> / {rupees(g.amount)} · {g.target_date} tak
+                      <b className="text-ink">{rupees(g.saved)}</b> / {rupees(g.amount)} · {g.target_date} {tt('tak')}
                     </p>
                   </button>
                 )

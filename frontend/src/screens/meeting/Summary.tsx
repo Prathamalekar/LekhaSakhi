@@ -30,6 +30,7 @@ import type { Alternative, CashCount, Group, NoteCounts, Source, Summary as Summ
 import { ApiError } from '../../store/types'
 import { chime } from '../../voice/chime'
 import type { Listener, Speaker } from '../../voice/types'
+import { t as tt } from '../../i18n'
 
 const STATUS: Record<string, [string, BadgeTone]> = {
   confirmed: ['Ho gaya ✓', 'green'],
@@ -177,20 +178,20 @@ export function Summary({
     <AppShell
       groupName={group.name}
       meetingBar={{
-        back: !closed ? { label: 'Wapas', onClick: onBack } : { label: 'Home', onClick: onHome },
+        back: !closed ? { label: tt('Wapas'), onClick: onBack } : { label: tt('Home'), onClick: onHome },
         next: closed && summary.meeting.status !== 'sealed'
-          ? { label: 'Muhar lagaiye', icon: Stamp, onClick: onSeal }
+          ? { label: tt('Muhar lagaiye'), icon: Stamp, onClick: onSeal }
           : undefined,
       }}
     >
-      <PageTitle title="Nakad ka milaan" subtitle={`Baithak · ${summary.meeting.date}`} />
+      <PageTitle title={tt('Nakad ka milaan')} subtitle={tt('Baithak · {0}', summary.meeting.date)} />
 
       <SpokenLine line={line} speaking={status === 'speaking'} />
 
       {pending.length > 0 && !closed && (
         <p className="flex items-start gap-2.5 rounded-2xl border border-turmeric/60 bg-turmeric-soft p-4 text-[1rem] text-ink">
           <TriangleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
-          <span>{pending.map((m) => m.name_roman).join(', ')}: entry pakki nahi hui, isliye ginti mein nahi hai.</span>
+          <span>{pending.map((m) => m.name_roman).join(', ')}{tt(': entry pakki nahi hui, isliye ginti mein nahi hai.')}</span>
         </p>
       )}
 
@@ -199,11 +200,11 @@ export function Summary({
           <table className="w-full text-left text-[1rem]">
             <thead className="text-[0.875rem] uppercase tracking-wide text-ink-soft">
               <tr>
-                <th className="pb-2.5">Didi</th>
-                <th className="pb-2.5 text-right">Bachat</th>
-                <th className="pb-2.5 text-right">Kisht</th>
-                <th className="pb-2.5 text-right">Jurmana</th>
-                <th className="pb-2.5 pl-3">Sthiti</th>
+                <th className="pb-2.5">{tt('Didi')}</th>
+                <th className="pb-2.5 text-right">{tt('Bachat')}</th>
+                <th className="pb-2.5 text-right">{tt('Kisht')}</th>
+                <th className="pb-2.5 text-right">{tt('Jurmana')}</th>
+                <th className="pb-2.5 pl-3">{tt('Sthiti')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -217,7 +218,7 @@ export function Summary({
                     <td className="text-right tabular-nums text-ink">{rupees(m.repayment)}</td>
                     <td className="text-right tabular-nums text-ink">{rupees(m.fine)}</td>
                     <td className="pl-3">
-                      <Badge tone={flagged ? 'amber' : tone}>{flagged ? 'Dobara dekhein' : label}</Badge>
+                      <Badge tone={flagged ? 'amber' : tone}>{flagged ? tt('Dobara dekhein') : label}</Badge>
                     </td>
                   </tr>
                 )
@@ -228,32 +229,32 @@ export function Summary({
 
         <div className="space-y-4">
           <div className="rounded-[1.25rem] bg-primary p-6 text-surface shadow-[var(--shadow-card)]">
-            <p className="text-[0.9375rem] text-sage">Hona chahiye (kul nakad)</p>
+            <p className="text-[0.9375rem] text-sage">{tt('Hona chahiye (kul nakad)')}</p>
             <p className="mt-1 text-[2.5rem] font-bold leading-none tabular-nums">{rupees(summary.expected_cash)}</p>
           </div>
 
           {result && (result.matches ? (
             <div className="animate-pop rounded-[1.25rem] border-2 border-in bg-in-soft p-5 text-in">
               <p className="flex items-center gap-2 text-[1.5rem] font-bold">
-                <CircleCheck className="size-7 shrink-0" aria-hidden /> Hisaab mil gaya
+                <CircleCheck className="size-7 shrink-0" aria-hidden /> {tt('Hisaab mil gaya')}
               </p>
               <p className="mt-1 text-[1.0625rem] text-ink">
-                Gina: <b className="tabular-nums">{rupees(result.counted)}</b>.{result.closed ? ' Meeting band ho gayi.' : ''}
+                {tt('Gina:')} <b className="tabular-nums">{rupees(result.counted)}</b>.{result.closed ? tt(' Meeting band ho gayi.') : ''}
               </p>
             </div>
           ) : (
             <div className="animate-pop rounded-[1.25rem] border-2 border-turmeric bg-turmeric-soft p-5 text-ink">
               <p className="flex items-center gap-2 text-[1.375rem] font-bold">
                 <Scale className="size-6 shrink-0" aria-hidden />
-                <span>Antar {rupees(Math.abs(result.difference))} {result.difference > 0 ? 'kam' : 'zyada'}</span>
+                <span>{tt('Antar')} {rupees(Math.abs(result.difference))} {result.difference > 0 ? tt('kam') : tt('zyada')}</span>
               </p>
               <p className="mt-1 text-[1rem]">
-                Hona chahiye <b className="tabular-nums">{rupees(result.expected)}</b>, gina <b className="tabular-nums">{rupees(result.counted)}</b>.
-                {result.explained ? ' Kaaran likh liya.' : ''}{result.closed ? ' Meeting band ho gayi.' : ''}
+                {tt('Hona chahiye')} <b className="tabular-nums">{rupees(result.expected)}</b>{tt(', gina')} <b className="tabular-nums">{rupees(result.counted)}</b>.
+                {result.explained ? tt(' Kaaran likh liya.') : ''}{result.closed ? tt(' Meeting band ho gayi.') : ''}
               </p>
               {result.recheck_member_ids.length > 0 && (
                 <p className="mt-1.5 text-[1rem]">
-                  Dobara dekhein: <b>{result.recheck_member_ids.map((id) => names.get(id)).join(', ')}</b> (inki entry badli gayi thi)
+                  {tt('Dobara dekhein:')} <b>{result.recheck_member_ids.map((id) => names.get(id)).join(', ')}</b> {tt('(inki entry badli gayi thi)')}
                 </p>
               )}
             </div>
@@ -261,19 +262,19 @@ export function Summary({
 
           {next === 'reason' && !closed && (
             <Card className="space-y-3 border-turmeric">
-              <p className="text-[1.0625rem] font-semibold text-ink">Antar kyun hai? Kaaran boliye ya likhiye, ya phir se giniye.</p>
+              <p className="text-[1.0625rem] font-semibold text-ink">{tt('Antar kyun hai? Kaaran boliye ya likhiye, ya phir se giniye.')}</p>
               <form className="flex flex-col gap-2.5" onSubmit={(e) => { e.preventDefault(); if (reason.trim()) void count(last.current.counted, last.current.notes, reason.trim()) }}>
                 <input
                   lang="hi"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   disabled={busy}
-                  placeholder="Jaise: das rupaye ka sikka gir gaya"
+                  placeholder={tt('Jaise: das rupaye ka sikka gir gaya')}
                   className={inputClass}
                 />
                 <div className="flex flex-wrap gap-2">
-                  {listener && <Button kind="secondary" icon={Mic} disabled={busy} onClick={() => void sayReason()}>Boliye</Button>}
-                  <Button kind="accent" type="submit" disabled={busy || !reason.trim()}>Kaaran ke saath band karein</Button>
+                  {listener && <Button kind="secondary" icon={Mic} disabled={busy} onClick={() => void sayReason()}>{tt('Boliye')}</Button>}
+                  <Button kind="accent" type="submit" disabled={busy || !reason.trim()}>{tt('Kaaran ke saath band karein')}</Button>
                 </div>
               </form>
             </Card>
@@ -281,21 +282,21 @@ export function Summary({
 
           {next === 'decide' && !closed && (
             <Card className="space-y-3 border-primary/40 bg-sage/40">
-              <p className="text-[1rem] text-ink">Nakad gin liya. Neeche ke prastaav par padadhikari faisla karein, phir baithak band hogi.</p>
+              <p className="text-[1rem] text-ink">{tt('Nakad gin liya. Neeche ke prastaav par padadhikari faisla karein, phir baithak band hogi.')}</p>
               <Button
                 kind="secondary"
                 icon={RotateCcw}
                 disabled={busy}
                 onClick={() => void count(last.current.counted, last.current.notes, result?.explained ? reason.trim() : '')}
               >
-                Phir se milaaiye
+                {tt('Phir se milaaiye')}
               </Button>
             </Card>
           )}
 
           {closed && summary.meeting.status !== 'sealed' && (
             <Button kind="accent" icon={Stamp} className="w-full min-h-[3.75rem] text-[1.125rem]" onClick={onSeal}>
-              Muhar lagaiye (teenon ka angootha)
+              {tt('Muhar lagaiye (teenon ka angootha)')}
             </Button>
           )}
 
@@ -303,10 +304,10 @@ export function Summary({
 
           {!closed && next !== 'decide' && (
             <Card className="space-y-4">
-              <MicButton status={status} disabled={!listener} prompt="Gini hui rakam boliye" onClick={() => void listen()} />
+              <MicButton status={status} disabled={!listener} prompt={tt('Gini hui rakam boliye')} onClick={() => void listen()} />
               {heard && (
                 <p className="rounded-xl bg-ivory px-3.5 py-2 text-center text-[1.0625rem] text-ink">
-                  Maine suna: <span lang="hi" className="font-semibold">“{heard}”</span>
+                  {tt('Maine suna:')} <span lang="hi" className="font-semibold">“{heard}”</span>
                 </p>
               )}
               <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (typedOk) void count(Number(typed.trim())) }}>
@@ -316,19 +317,19 @@ export function Summary({
                   value={typed}
                   onChange={(e) => setTyped(e.target.value)}
                   disabled={busy}
-                  placeholder="Gini hui rakam (₹)"
+                  placeholder={tt('Gini hui rakam (₹)')}
                   className={`${inputClass} min-w-0 flex-1 text-[1.375rem] font-bold tabular-nums`}
                 />
-                <Button type="submit" disabled={busy || !typedOk}>Milaaiye</Button>
+                <Button type="submit" disabled={busy || !typedOk}>{tt('Milaaiye')}</Button>
               </form>
               <details className="rounded-2xl border border-line bg-ivory p-3.5">
                 <summary className="flex cursor-pointer items-center gap-2 text-[1.0625rem] font-semibold text-ink">
-                  <Coins className="size-5 text-primary" aria-hidden /> Note ginkar milaaiye
+                  <Coins className="size-5 text-primary" aria-hidden /> {tt('Note ginkar milaaiye')}
                 </summary>
                 <div className="mt-3.5 space-y-3">
                   <NoteCounter notes={notes} onChange={setNotes} disabled={busy} />
                   <Button className="w-full" disabled={busy || noteTotal === 0} onClick={() => void count(noteTotal, notesCounted(notes))}>
-                    {rupees(noteTotal)} se milaaiye
+                    {rupees(noteTotal)} {tt('se milaaiye')}
                   </Button>
                 </div>
               </details>
@@ -354,16 +355,16 @@ export function Summary({
       {result && (
         <Card className="space-y-3 border-primary/30">
           <h2 className="flex items-center gap-2 text-[1.25rem] font-semibold text-ink">
-            <MessageSquareText className="size-5 text-primary" aria-hidden /> Aaj ki koi aur baat?
+            <MessageSquareText className="size-5 text-primary" aria-hidden /> {tt('Aaj ki koi aur baat?')}
           </h2>
-          <p className="text-[0.9375rem] text-ink-soft">Faisle, naye loan ki maang, ya koi samasya. Yeh baithak ke notes mein jaayegi.</p>
+          <p className="text-[0.9375rem] text-ink-soft">{tt('Faisle, naye loan ki maang, ya koi samasya. Yeh baithak ke notes mein jaayegi.')}</p>
           {closing.active && (
             <div className="flex items-center gap-3 rounded-2xl border border-turmeric bg-turmeric-soft p-3.5 text-ink">
               <span className="size-3 shrink-0 animate-pulse rounded-full bg-out" />
               <p className="flex-1 text-[1rem]" lang="hi">
-                {closing.interim ? `“${closing.interim}”` : 'Sun rahi hoon… (60 second tak)'}
+                {closing.interim ? `“${closing.interim}”` : tt('Sun rahi hoon… (60 second tak)')}
               </p>
-              <Button kind="secondary" icon={CircleStop} onClick={onStopClosing}>Bas, ho gaya</Button>
+              <Button kind="secondary" icon={CircleStop} onClick={onStopClosing}>{tt('Bas, ho gaya')}</Button>
             </div>
           )}
           {closing.saved.length > 0 && (
@@ -382,24 +383,24 @@ export function Summary({
               lang="hi"
               value={closingTyped}
               onChange={(e) => setClosingTyped(e.target.value)}
-              placeholder="Ya yahan likhiye"
+              placeholder={tt('Ya yahan likhiye')}
               className={`${inputClass} min-w-0 flex-1`}
             />
-            <Button kind="secondary" type="submit" disabled={!closingTyped.trim()}>Jodiye</Button>
+            <Button kind="secondary" type="submit" disabled={!closingTyped.trim()}>{tt('Jodiye')}</Button>
           </form>
           <Button kind="accent" icon={Bot} className="w-full text-[1.125rem]" onClick={onNotes}>
-            Baithak ke notes banaiye aur suniye
+            {tt('Baithak ke notes banaiye aur suniye')}
           </Button>
         </Card>
       )}
 
       <div className="flex flex-wrap gap-2.5">
-        {!result && <Button kind="secondary" icon={Bot} onClick={onNotes}>Baithak ke notes banaiye</Button>}
-        <Button kind="secondary" icon={BookOpen} onClick={onLedger}>Ledger aur CSV</Button>
+        {!result && <Button kind="secondary" icon={Bot} onClick={onNotes}>{tt('Baithak ke notes banaiye')}</Button>}
+        <Button kind="secondary" icon={BookOpen} onClick={onLedger}>{tt('Ledger aur CSV')}</Button>
         {!closed && result && !result.matches && (
-          <Button kind="secondary" icon={ArrowLeft} onClick={onBack}>Member list par wapas</Button>
+          <Button kind="secondary" icon={ArrowLeft} onClick={onBack}>{tt('Member list par wapas')}</Button>
         )}
-        {closed && <Button icon={House} onClick={onHome}>Home</Button>}
+        {closed && <Button icon={House} onClick={onHome}>{tt('Home')}</Button>}
       </div>
     </AppShell>
   )

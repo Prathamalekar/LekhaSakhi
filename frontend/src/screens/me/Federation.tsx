@@ -14,6 +14,7 @@ import { say } from '../../voice/readback'
 import { askSakhi } from '../../voice/sakhiBus'
 import type { Listener, Speaker } from '../../voice/types'
 import { HaanCard } from './HaanCard'
+import { t as tt } from '../../i18n'
 
 const CIF_STATUS: Record<string, [string, 'stone' | 'green' | 'amber' | 'primary' | 'rose']> = {
   requested: ['Maang aayi hai', 'amber'],
@@ -85,40 +86,40 @@ function CifRow({ loan, speaker, listener, onChanged, onSign }: {
         </div>
         <p className="text-[1.5rem] font-bold tabular-nums text-ink">
           {rupees(loan.amount)}{' '}
-          <span className="text-[0.9375rem] font-normal text-ink-soft">{loan.period_months} mahine</span>
+          <span className="text-[0.9375rem] font-normal text-ink-soft">{loan.period_months} {tt('mahine')}</span>
         </p>
         {loan.purpose && <p className="text-[0.9375rem] text-ink-soft">{loan.purpose}</p>}
         {loan.status === 'active' && (
           <p className="text-[0.9375rem] text-ink-soft">
-            Baaki: <b className="tabular-nums text-ink">{rupees(loan.outstanding)}</b>
+            {tt('Baaki:')} <b className="tabular-nums text-ink">{rupees(loan.outstanding)}</b>
           </p>
         )}
       </button>
 
       {loan.status === 'requested' && (
         <div className="space-y-3 border-t border-line pt-3">
-          <Field label="Saalana byaaj (%)">
+          <Field label={tt('Saalana byaaj (%)')}>
             <input className={inputClass} inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />
           </Field>
           <Button className="w-full" onClick={() => void run(() => fed.approveCif(loan.cif_id, Number(rate)))}>
-            Padadhikariyon ko bhejiye
+            {tt('Padadhikariyon ko bhejiye')}
           </Button>
-          <Field label="Mana karne ka kaaran">
+          <Field label={tt('Mana karne ka kaaran')}>
             <input className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} />
           </Field>
           <Button kind="danger" className="w-full" disabled={!reason.trim()} onClick={() => void run(() => fed.declineCif(loan.cif_id, reason))}>
-            Mana kijiye
+            {tt('Mana kijiye')}
           </Button>
         </div>
       )}
 
       {loan.status === 'proposed' && (
-        <Button className="w-full" onClick={onSign}>Manzoori: hastakshar kijiye</Button>
+        <Button className="w-full" onClick={onSign}>{tt('Manzoori: hastakshar kijiye')}</Button>
       )}
 
       {loan.status === 'active' && !asking && (
         <div className="grid grid-cols-2 gap-2.5 border-t border-line pt-3">
-          <Field label="Moondhan (₹)">
+          <Field label={tt('Moondhan (₹)')}>
             <input
               className={`${inputClass} tabular-nums`}
               inputMode="numeric"
@@ -126,7 +127,7 @@ function CifRow({ loan, speaker, listener, onChanged, onSign }: {
               onChange={(e) => setPaid({ ...paid, principal: e.target.value.replace(/\D/g, '') })}
             />
           </Field>
-          <Field label="Byaaj (₹)">
+          <Field label={tt('Byaaj (₹)')}>
             <input
               className={`${inputClass} tabular-nums`}
               inputMode="numeric"
@@ -135,7 +136,7 @@ function CifRow({ loan, speaker, listener, onChanged, onSign }: {
             />
           </Field>
           <Button className="col-span-2" icon={HandCoins} onClick={() => void readBack()}>
-            Vaapsi likhiye
+            {tt('Vaapsi likhiye')}
           </Button>
         </div>
       )}
@@ -182,7 +183,7 @@ export function Federation({ me, speaker, listener, onBack, onSign }: {
 
   return (
     <PhoneFrame
-      title={here?.name ?? 'Gram sangathan'}
+      title={here?.name ?? tt('Gram sangathan')}
       who={me.name}
       online={board ? true : null}
       speaker={speaker}
@@ -210,13 +211,13 @@ export function Federation({ me, speaker, listener, onBack, onSign }: {
         </div>
       )}
 
-      {loading && <LoadingState label="Gram sangathan ka haal load ho raha hai…" />}
+      {loading && <LoadingState label={tt('Gram sangathan ka haal load ho raha hai…')} />}
       {!loading && error && !board && (
         <ErrorState message={error} onRetry={() => { setError(null); setLoading(true); reload() }} />
       )}
 
       {!loading && places.length === 0 && (
-        <EmptyState icon={Network} title="Koi sangathan juda nahi" message="Aap abhi kisi VO ya CLF se judi nahi hain." />
+        <EmptyState icon={Network} title={tt('Koi sangathan juda nahi')} message="Aap abhi kisi VO ya CLF se judi nahi hain." />
       )}
 
       {board && (
@@ -228,21 +229,21 @@ export function Federation({ me, speaker, listener, onBack, onSign }: {
         >
           <span className="rounded-[1.125rem] bg-primary p-4 text-surface shadow-[var(--shadow-card)]">
             <span className="flex items-center justify-between text-[0.875rem] text-sage">
-              <span>{board.kind === 'clf' ? 'Gram sangathan' : 'Samooh'}</span>
+              <span>{board.kind === 'clf' ? tt('Gram sangathan') : tt('Samooh')}</span>
               <Volume2 className="size-4" aria-hidden />
             </span>
             <span className="mt-1 block text-[2rem] font-bold tabular-nums">{board.totals.groups}</span>
           </span>
           <span className="rounded-[1.125rem] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
-            <span className="block text-[0.875rem] text-ink-soft">Kul bachat</span>
+            <span className="block text-[0.875rem] text-ink-soft">{tt('Kul bachat')}</span>
             <span className="mt-1 block text-[1.5rem] font-bold tabular-nums text-in">{rupees(board.totals.savings)}</span>
           </span>
           <span className="rounded-[1.125rem] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
-            <span className="block text-[0.875rem] text-ink-soft">Sadasyon par karz</span>
+            <span className="block text-[0.875rem] text-ink-soft">{tt('Sadasyon par karz')}</span>
             <span className="mt-1 block text-[1.5rem] font-bold tabular-nums text-ink">{rupees(board.totals.loans_out)}</span>
           </span>
           <span className="rounded-[1.125rem] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
-            <span className="block text-[0.875rem] text-ink-soft">Bakaaya</span>
+            <span className="block text-[0.875rem] text-ink-soft">{tt('Bakaaya')}</span>
             <span className="mt-1 block text-[1.5rem] font-bold tabular-nums text-out">{rupees(board.totals.overdue)}</span>
           </span>
         </button>
@@ -252,7 +253,7 @@ export function Federation({ me, speaker, listener, onBack, onSign }: {
         <Card className="space-y-2 border-turmeric/60 bg-turmeric-soft/50">
           <p className="flex items-center gap-2 text-[1.0625rem] font-semibold text-ink">
             <AlertTriangle className="size-5 shrink-0" aria-hidden />
-            Chetaavniyaan
+            {tt('Chetaavniyaan')}
           </p>
           <ul className="divide-y divide-line">
             {board.alerts.map((a) => (
@@ -279,23 +280,23 @@ export function Federation({ me, speaker, listener, onBack, onSign }: {
             {g.name}
           </p>
           <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[0.9375rem]">
-            <dt className="text-ink-soft">Sadasya</dt><dd className="text-right font-semibold tabular-nums text-ink">{g.members}</dd>
-            <dt className="text-ink-soft">Bachat</dt><dd className="text-right font-semibold tabular-nums text-in">{rupees(g.savings)}</dd>
-            <dt className="text-ink-soft">Karz baaki</dt><dd className="text-right font-semibold tabular-nums text-ink">{rupees(g.loans_out)}</dd>
-            <dt className="text-ink-soft">Der se chukaane wale</dt><dd className="text-right font-semibold tabular-nums text-out">{g.late_borrowers}</dd>
-            <dt className="text-ink-soft">Pichhli baithak</dt>
+            <dt className="text-ink-soft">{tt('Sadasya')}</dt><dd className="text-right font-semibold tabular-nums text-ink">{g.members}</dd>
+            <dt className="text-ink-soft">{tt('Bachat')}</dt><dd className="text-right font-semibold tabular-nums text-in">{rupees(g.savings)}</dd>
+            <dt className="text-ink-soft">{tt('Karz baaki')}</dt><dd className="text-right font-semibold tabular-nums text-ink">{rupees(g.loans_out)}</dd>
+            <dt className="text-ink-soft">{tt('Der se chukaane wale')}</dt><dd className="text-right font-semibold tabular-nums text-out">{g.late_borrowers}</dd>
+            <dt className="text-ink-soft">{tt('Pichhli baithak')}</dt>
             <dd className="text-right font-semibold text-ink">
-              {g.days_since_meeting === null || g.days_since_meeting === undefined ? (g.last_meeting_on ?? '—') : `${g.days_since_meeting} din pehle`}
+              {g.days_since_meeting === null || g.days_since_meeting === undefined ? (g.last_meeting_on ?? '—') : tt('{0} din pehle', g.days_since_meeting)}
             </dd>
             {board.kind === 'vo' && (
               <>
-                <dt className="text-ink-soft">Panchasutra</dt>
+                <dt className="text-ink-soft">{tt('Panchasutra')}</dt>
                 <dd className="text-right font-semibold tabular-nums text-ink">{g.panchasutra_ok}/5</dd>
               </>
             )}
             {g.cif_outstanding > 0 && (
               <>
-                <dt className="text-ink-soft">CIF baaki</dt>
+                <dt className="text-ink-soft">{tt('CIF baaki')}</dt>
                 <dd className="text-right font-semibold tabular-nums text-ink">{rupees(g.cif_outstanding)}</dd>
               </>
             )}
@@ -305,9 +306,9 @@ export function Federation({ me, speaker, listener, onBack, onSign }: {
 
       {here?.kind === 'vo' && (
         <section className="space-y-3">
-          <h2 className="pt-1 text-[1.25rem] font-semibold text-ink">Samudayik nivesh kosh (CIF)</h2>
+          <h2 className="pt-1 text-[1.25rem] font-semibold text-ink">{tt('Samudayik nivesh kosh (CIF)')}</h2>
           {loans.length === 0 && (
-            <Card className="text-[0.9375rem] text-ink-soft">Abhi koi maang nahin.</Card>
+            <Card className="text-[0.9375rem] text-ink-soft">{tt('Abhi koi maang nahin.')}</Card>
           )}
           {loans.map((l) => (
             <CifRow key={l.cif_id} loan={l} speaker={speaker} listener={listener} onChanged={reload} onSign={onSign} />
@@ -317,7 +318,7 @@ export function Federation({ me, speaker, listener, onBack, onSign }: {
 
       {inbox && inbox.groups.length > 0 && (
         <section className="space-y-2.5">
-          <h2 className="pt-1 text-[1.25rem] font-semibold text-ink">Muhar (seal)</h2>
+          <h2 className="pt-1 text-[1.25rem] font-semibold text-ink">{tt('Muhar (seal)')}</h2>
           {inbox.groups.map((g) => (
             <button
               key={g.group_id}
@@ -333,7 +334,7 @@ export function Federation({ me, speaker, listener, onBack, onSign }: {
               )}
               <span className="min-w-0 flex-1 font-semibold text-ink">{g.name}</span>
               <Badge tone={g.books_ok ? 'green' : 'rose'}>
-                {g.books_ok ? `${g.seals.length} muhar · theek` : 'Jaanch karein'}
+                {g.books_ok ? tt('{0} muhar · theek', g.seals.length) : tt('Jaanch karein')}
               </Badge>
             </button>
           ))}

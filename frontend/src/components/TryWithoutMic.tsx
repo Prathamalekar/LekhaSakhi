@@ -1,6 +1,7 @@
 import { MessageSquareText, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { Button, inputClass } from './ui'
+import { t as tt } from '../i18n'
 
 const SAMPLES: Record<string, string[]> = {
   amounts: ['सौ बचत, पाँच सौ किस्त', 'बचत सौ, किस्त डेढ़ सौ', 'पाँच सौ', 'sau bachat'],
@@ -22,7 +23,7 @@ export function TryWithoutMic({ expect, onSend, disabled }: {
   return (
     <div className="animate-fade-up rounded-[1.125rem] border border-dashed border-primary/40 bg-sage/45 p-4">
       <p className="mb-3 flex items-center gap-2 text-[0.875rem] font-semibold uppercase tracking-wide text-primary-deep">
-        <Sparkles className="size-4" aria-hidden /> Demo: bina mic ke try karein
+        <Sparkles className="size-4" aria-hidden /> {tt('Demo: bina mic ke try karein')}
       </p>
       <div className="mb-3 flex flex-wrap gap-2">
         {samples.map((s) => (
@@ -43,12 +44,12 @@ export function TryWithoutMic({ expect, onSend, disabled }: {
           value={text}
           onChange={(e) => setText(e.target.value)}
           disabled={disabled}
-          placeholder="Jo bolna hai woh likhiye"
-          aria-label="Demo vaakya likhiye"
+          placeholder={tt('Jo bolna hai woh likhiye')}
+          aria-label={tt('Demo vaakya likhiye')}
           className={`${inputClass} min-w-0 flex-1`}
         />
         <Button kind="secondary" type="submit" icon={MessageSquareText} disabled={disabled || !text.trim()}>
-          Bhejiye
+          {tt('Bhejiye')}
         </Button>
       </form>
     </div>

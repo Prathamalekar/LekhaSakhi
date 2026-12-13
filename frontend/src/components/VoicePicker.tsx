@@ -4,6 +4,7 @@ import type { Line } from '../store/types'
 import { unlockAudio } from '../voice/chime'
 import type { Speaker, VoiceInfo } from '../voice/types'
 import { Badge, Button, Card } from './ui'
+import { t as tt } from '../i18n'
 
 export function VoicePicker({ speaker, sample, onChanged, onInstall }: {
   speaker: Speaker
@@ -41,28 +42,27 @@ export function VoicePicker({ speaker, sample, onChanged, onInstall }: {
     <Card className="space-y-3.5 lg:col-span-2">
       <h2 className="flex items-center gap-2 text-[1.25rem] font-semibold text-ink">
         <Volume2 className="size-5 text-primary" aria-hidden />
-        Awaaz (Hindi voice)
+        {tt('Awaaz (Hindi voice)')}
       </h2>
       <p className="text-[0.9375rem] text-ink-soft">
-        Sabse saaf awaaz apne aap chuni jaati hai. “Google हिन्दी” sabse natural hai, par internet chahiye; internet na ho to
-        app khud on-device awaaz par chali jaati hai.
+        {tt('Sabse saaf awaaz apne aap chuni jaati hai. “Google हिन्दी” sabse natural hai, par internet chahiye; internet na ho to app khud on-device awaaz par chali jaati hai.')}
       </p>
       {voices.length === 0 ? (
         onInstall ? (
           <div className="space-y-2.5 rounded-2xl border border-turmeric/50 bg-turmeric-soft p-4 text-[0.9375rem] text-ink">
-            <p>Is phone mein Hindi awaaz nahi mili. Har line screen par badi likhi aayegi. Ek baar Hindi awaaz download kijiye; uske baad bina internet chalegi.</p>
-            <Button kind="secondary" icon={Download} onClick={onInstall}>Hindi awaaz download kijiye</Button>
+            <p>{tt('Is phone mein Hindi awaaz nahi mili. Har line screen par badi likhi aayegi. Ek baar Hindi awaaz download kijiye; uske baad bina internet chalegi.')}</p>
+            <Button kind="secondary" icon={Download} onClick={onInstall}>{tt('Hindi awaaz download kijiye')}</Button>
           </div>
         ) : (
           <p className="rounded-2xl border border-turmeric/50 bg-turmeric-soft p-4 text-[0.9375rem] text-ink">
-            Is browser mein Hindi awaaz nahi mili. Har line screen par badi likhi aayegi. Chrome ya Edge mein kholiye.
+            {tt('Is browser mein Hindi awaaz nahi mili. Har line screen par badi likhi aayegi. Chrome ya Edge mein kholiye.')}
           </p>
         )
       ) : (
         <ul className="space-y-2">
           <li>
             <VoiceRow
-              label="Apne aap (sabse achhi)"
+              label={tt('Apne aap (sabse achhi)')}
               detail={auto ? `Abhi: ${voices.find((v) => v.selected)?.name ?? '-'}` : 'Sabse achhi awaaz khud chuni jaayegi'}
               selected={auto}
               playing={playing === 'auto'}
@@ -77,11 +77,11 @@ export function VoicePicker({ speaker, sample, onChanged, onInstall }: {
                 detail={v.lang}
                 badges={
                   <>
-                    {v.recommended && <Badge tone="green">Sabse achhi</Badge>}
+                    {v.recommended && <Badge tone="green">{tt('Sabse achhi')}</Badge>}
                     {v.local ? (
-                      <Badge><WifiOff className="size-3" aria-hidden /> Offline bhi</Badge>
+                      <Badge><WifiOff className="size-3" aria-hidden /> {tt('Offline bhi')}</Badge>
                     ) : (
-                      <Badge tone="primary"><Wifi className="size-3" aria-hidden /> Online</Badge>
+                      <Badge tone="primary"><Wifi className="size-3" aria-hidden /> {tt('Online')}</Badge>
                     )}
                   </>
                 }
@@ -95,8 +95,7 @@ export function VoicePicker({ speaker, sample, onChanged, onInstall }: {
         </ul>
       )}
       <p className="text-[0.875rem] text-ink-soft">
-        Mac par behtar offline awaaz: System Settings → Accessibility → Spoken Content → System voice → Manage voices →
-        Hindi → “Lekha (Enhanced)” download kijiye, phir yeh page reload kijiye.
+        {tt('Mac par behtar offline awaaz: System Settings → Accessibility → Spoken Content → System voice → Manage voices → Hindi → “Lekha (Enhanced)” download kijiye, phir yeh page reload kijiye.')}
       </p>
     </Card>
   )
@@ -129,13 +128,13 @@ function VoiceRow({ label, detail, badges, selected, playing, onSelect, onPlay }
       <button
         type="button"
         onClick={onPlay}
-        aria-label={`${label}: sun kar dekhiye`}
+        aria-label={tt('{0}: sun kar dekhiye', label)}
         className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[0.875rem] font-semibold text-surface transition ${
           playing ? 'animate-pulse bg-primary-deep' : 'bg-primary hover:bg-primary-deep'
         }`}
       >
         <Play className="size-4" aria-hidden />
-        <span>Suniye</span>
+        <span>{tt('Suniye')}</span>
       </button>
     </div>
   )

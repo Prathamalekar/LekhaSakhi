@@ -28,6 +28,7 @@ import { say } from '../../voice/readback'
 import { askSakhi } from '../../voice/sakhiBus'
 import type { Speaker } from '../../voice/types'
 import type { MeScreen } from './Khata'
+import { t as tt } from '../../i18n'
 
 const ROLE_NAME: Record<string, string> = {
   president: 'Adhyaksh',
@@ -52,7 +53,7 @@ export function More({ me, speaker, onGo, onManage }: {
 
   return (
     <PhoneFrame
-      title="Aur suvidhaayein"
+      title={tt('Aur suvidhaayein')}
       who={me.name}
       online={null}
       speaker={speaker}
@@ -71,7 +72,7 @@ export function More({ me, speaker, onGo, onManage }: {
                 <Badge key={r} tone="primary">{ROLE_NAME[r] ?? r}</Badge>
               ))
             ) : (
-              <Badge tone="stone">Sadasya</Badge>
+              <Badge tone="stone">{tt('Sadasya')}</Badge>
             )}
           </div>
         </div>
@@ -79,41 +80,41 @@ export function More({ me, speaker, onGo, onManage }: {
 
       {/* Main settings & features */}
       <section className="space-y-2.5">
-        <h3 className="text-[0.9375rem] font-semibold uppercase tracking-wide text-ink-soft">Settings aur sevaayein</h3>
+        <h3 className="text-[0.9375rem] font-semibold uppercase tracking-wide text-ink-soft">{tt('Settings aur sevaayein')}</h3>
         <div className="space-y-2">
           <MenuRow
             icon={Settings2}
-            title="Bhasha aur awaaz"
-            subtitle="Bhasha, awaaz ki raftaar, akshar ka aakaar, offline pack"
+            title={tt('Bhasha aur awaaz')}
+            subtitle={tt('Bhasha, awaaz ki raftaar, akshar ka aakaar, offline pack')}
             onClick={() => onGo('settings')}
           />
           <MenuRow
             icon={ShieldCheck}
-            title="Meri jaankaari (Privacy)"
-            subtitle="Aapki sahmati aur jaankaari par poora adhikar"
+            title={tt('Meri jaankaari (Privacy)')}
+            subtitle={tt('Aapki sahmati aur jaankaari par poora adhikar')}
             onClick={() => onGo('privacy')}
           />
           {me.member_id && (
             <MenuRow
               icon={Landmark}
-              title="Meri yojanaayein"
-              subtitle="Sarkari bima, pension aur bachat yojanaayein"
+              title={tt('Meri yojanaayein')}
+              subtitle={tt('Sarkari bima, pension aur bachat yojanaayein')}
               onClick={() => onGo('schemes')}
             />
           )}
           {me.member_id && (
             <MenuRow
               icon={PiggyBank}
-              title="Mere lakshya"
-              subtitle="Bachat ke gullak aur har baithak ka hisaab"
+              title={tt('Mere lakshya')}
+              subtitle={tt('Bachat ke gullak aur har baithak ka hisaab')}
               onClick={() => onGo('goals')}
             />
           )}
           {me.member_id && (
             <MenuRow
               icon={Wallet}
-              title="Meri kamaai diary"
-              subtitle="Aapki kamaai aur kharch ka niji record"
+              title={tt('Meri kamaai diary')}
+              subtitle={tt('Aapki kamaai aur kharch ka niji record')}
               onClick={() => onGo('income')}
             />
           )}
@@ -123,37 +124,37 @@ export function More({ me, speaker, onGo, onManage }: {
       {/* Officer / VO / Group management */}
       {(isOfficer || hasFederation || onManage || canScanQr()) && (
         <section className="space-y-2.5">
-          <h3 className="text-[0.9375rem] font-semibold uppercase tracking-wide text-ink-soft">Padadhikari aur samooh</h3>
+          <h3 className="text-[0.9375rem] font-semibold uppercase tracking-wide text-ink-soft">{tt('Padadhikari aur samooh')}</h3>
           <div className="space-y-2">
             {isOfficer && (
               <MenuRow
                 icon={CircleCheck}
-                title="Manzoori"
-                subtitle="Prastaav suniye aur apna angootha lagaiye"
+                title={tt('Manzoori')}
+                subtitle={tt('Prastaav suniye aur apna angootha lagaiye')}
                 onClick={() => onGo('approvals')}
               />
             )}
             {canScanQr() && (
               <MenuRow
                 icon={QrCode}
-                title="QR se manzoori"
-                subtitle="Bina internet samooh ke phone ka QR scan karein"
+                title={tt('QR se manzoori')}
+                subtitle={tt('Bina internet samooh ke phone ka QR scan karein')}
                 onClick={() => onGo('scan')}
               />
             )}
             {onManage && (
               <MenuRow
                 icon={UsersRound}
-                title="Samooh sambhaliye"
-                subtitle="Baithak, sadasya aur samooh ki bahi"
+                title={tt('Samooh sambhaliye')}
+                subtitle={tt('Baithak, sadasya aur samooh ki bahi')}
                 onClick={onManage}
               />
             )}
             {hasFederation && (
               <MenuRow
                 icon={Network}
-                title="Gram sangathan (VO / CLF)"
-                subtitle="Samoohon ka haal, muhar aur CIF"
+                title={tt('Gram sangathan (VO / CLF)')}
+                subtitle={tt('Samoohon ka haal, muhar aur CIF')}
                 onClick={() => onGo('federation')}
               />
             )}
@@ -163,35 +164,35 @@ export function More({ me, speaker, onGo, onManage }: {
 
       {/* Help */}
       <section className="space-y-2.5">
-        <h3 className="text-[0.9375rem] font-semibold uppercase tracking-wide text-ink-soft">Madad</h3>
+        <h3 className="text-[0.9375rem] font-semibold uppercase tracking-wide text-ink-soft">{tt('Madad')}</h3>
         <MenuRow
           icon={CircleHelp}
-          title="Madad suniye"
-          subtitle="App kaise chalayein, awaaz mein suniye"
+          title={tt('Madad suniye')}
+          subtitle={tt('App kaise chalayein, awaaz mein suniye')}
           onClick={() => { speaker.cancel(); void speaker.speak(helpLine) }}
         />
         <MenuRow
           icon={GraduationCap}
-          title="Seekhiye"
-          subtitle="Haan, byaaj, manzoori, QR, muhar: chhote paath awaaz mein"
+          title={tt('Seekhiye')}
+          subtitle={tt('Haan, byaaj, manzoori, QR, muhar: chhote paath awaaz mein')}
           onClick={() => onGo('learn')}
         />
         <MenuRow
           icon={Sparkles}
-          title={seenVersion() ? 'Naya kya hai' : 'Naya kya hai (nayi baat)'}
-          subtitle="Is update mein kya badla"
+          title={seenVersion() ? tt('Naya kya hai') : tt('Naya kya hai (nayi baat)')}
+          subtitle={tt('Is update mein kya badla')}
           onClick={() => onGo('whats_new')}
         />
         <MenuRow
           icon={Flag}
-          title="Meri shikayatein"
-          subtitle="Hisaab mein kuch galat lage to bataiye; samooh baithak mein suljhata hai"
+          title={tt('Meri shikayatein')}
+          subtitle={tt('Hisaab mein kuch galat lage to bataiye; samooh baithak mein suljhata hai')}
           onClick={() => onGo('disputes')}
         />
         <MenuRow
           icon={MessageSquare}
-          title="Sandesh"
-          subtitle="Raseed aur yaad: likha hua ya awaaz mein, kis samay"
+          title={tt('Sandesh')}
+          subtitle={tt('Raseed aur yaad: likha hua ya awaaz mein, kis samay')}
           onClick={() => onGo('messages')}
         />
       </section>

@@ -16,6 +16,7 @@ import { useTurn } from '../../flow/useMeetingFlow'
 import * as meetingStore from '../../store/meeting'
 import type { Id, Member, Phrases } from '../../store/types'
 import type { Listener, Speaker } from '../../voice/types'
+import { t as tt } from '../../i18n'
 
 export function Turn({
   groupName,
@@ -50,11 +51,11 @@ export function Turn({
     <AppShell
       groupName={groupName}
       meetingBar={{
-        back: { label: 'Wapas', onClick: () => dispatch({ type: 'CANCEL' }) },
+        back: { label: tt('Wapas'), onClick: () => dispatch({ type: 'CANCEL' }) },
         next:
           state.mode !== 'done'
             ? {
-                label: 'Baad mein',
+                label: tt('Baad mein'),
                 icon: Clock,
                 onClick: () => dispatch({ type: 'SKIP' }),
               }
@@ -75,9 +76,9 @@ export function Turn({
             {member.name_devanagari !== member.name_roman && (
               <span lang="hi" className="mr-2 font-medium text-ink">{member.name_devanagari}</span>
             )}
-            Bachat <b className="tabular-nums text-ink">{rupees(member.savings_total)}</b>
+            {tt('Bachat')} <b className="tabular-nums text-ink">{rupees(member.savings_total)}</b>
             {member.loan_principal > 0 && (
-              <> · Loan <b className="tabular-nums text-ink">{rupees(member.loan_principal)}</b></>
+              <> {tt('· Loan')} <b className="tabular-nums text-ink">{rupees(member.loan_principal)}</b></>
             )}
           </p>
         </div>
@@ -85,9 +86,9 @@ export function Turn({
 
       {paidToday && (
         <p className="rounded-2xl border border-in/30 bg-in-soft p-3.5 text-[1rem] font-medium text-in">
-          Aaj pehle se jama: bachat {rupees(today!.savings)}
-          {today!.repayment ? `, kisht ${rupees(today!.repayment)}` : ''}
-          {today!.fine ? `, jurmana ${rupees(today!.fine)}` : ''}. Yeh nayi rakam usme judegi.
+          {tt('Aaj pehle se jama: bachat')} {rupees(today!.savings)}
+          {today!.repayment ? tt(', kisht {0}', rupees(today!.repayment)) : ''}
+          {today!.fine ? tt(', jurmana {0}', rupees(today!.fine)) : ''}{tt('. Yeh nayi rakam usme judegi.')}
         </p>
       )}
 
@@ -106,18 +107,18 @@ export function Turn({
               disabled={!listener}
               prompt={
                 state.mode === 'readback' || state.mode === 'confirm_guess'
-                  ? '“Haan” ya “Nahi” boliye'
+                  ? tt('“Haan” ya “Nahi” boliye')
                   : state.mode === 'which_field'
-                    ? 'Boliye: Bachat, Kisht, ya Jurmana'
+                    ? tt('Boliye: Bachat, Kisht, ya Jurmana')
                     : state.mode === 'correct_amount'
-                      ? 'Sahi rakam boliye'
-                      : 'Boliye: kitna jama kiya'
+                      ? tt('Sahi rakam boliye')
+                      : tt('Boliye: kitna jama kiya')
               }
               onClick={() => dispatch({ type: 'LISTEN_AGAIN' })}
             />
             {(interim || state.heard) && (
               <div className="w-full animate-fade-up rounded-2xl border border-line bg-ivory px-4 py-3 text-center">
-                <span className="block text-[0.8125rem] font-semibold uppercase tracking-wide text-ink-soft">Maine suna</span>
+                <span className="block text-[0.8125rem] font-semibold uppercase tracking-wide text-ink-soft">{tt('Maine suna')}</span>
                 <p lang="hi" className="mt-0.5 text-[1.25rem] font-semibold text-ink">“{interim || state.heard}”</p>
               </div>
             )}
@@ -130,7 +131,7 @@ export function Turn({
           <span className="flex size-20 items-center justify-center rounded-full bg-in text-surface">
             <Check className="size-12" aria-hidden />
           </span>
-          <p className="text-[1.75rem] font-bold">Jud gaya · Darj ho gaya</p>
+          <p className="text-[1.75rem] font-bold">{tt('Jud gaya · Darj ho gaya')}</p>
           {state.pending && (
             <p className="text-[1.5rem] font-bold tabular-nums text-ink">{rupees(state.pending.total)}</p>
           )}
@@ -146,7 +147,7 @@ export function Turn({
             disabled={state.status === 'thinking'}
             onClick={() => dispatch({ type: 'TAP_YES' })}
           >
-            Haan
+            {tt('Haan')}
           </Button>
           <Button
             kind={state.mode === 'readback' ? 'secondary' : 'no'}
@@ -155,7 +156,7 @@ export function Turn({
             disabled={state.status === 'thinking'}
             onClick={() => dispatch({ type: 'TAP_NO' })}
           >
-            {state.mode === 'readback' ? 'Badliye' : 'Nahi'}
+            {state.mode === 'readback' ? tt('Badliye') : tt('Nahi')}
           </Button>
         </div>
       )}
@@ -198,16 +199,16 @@ export function Turn({
         <div className="flex flex-wrap justify-center gap-2.5 pt-1">
           {state.mode !== 'keypad' ? (
             <Button kind="secondary" icon={Keyboard} disabled={busy} onClick={() => dispatch({ type: 'OPEN_KEYPAD' })}>
-              Keypad se likhiye
+              {tt('Keypad se likhiye')}
             </Button>
           ) : (
             listener && (
               <Button kind="secondary" icon={Mic} disabled={busy} onClick={() => dispatch({ type: 'LISTEN_AGAIN' })}>
-                Mic se phir boliye
+                {tt('Mic se phir boliye')}
               </Button>
             )
           )}
-          <Button kind="ghost" icon={Clock} onClick={() => dispatch({ type: 'SKIP' })}>Baad mein</Button>
+          <Button kind="ghost" icon={Clock} onClick={() => dispatch({ type: 'SKIP' })}>{tt('Baad mein')}</Button>
         </div>
       )}
     </AppShell>

@@ -6,6 +6,7 @@ import type { Id, Proposal } from '../store/types'
 import type { Listener, Speaker } from '../voice/types'
 import { SignPanel } from './SignPanel'
 import { Badge } from './ui'
+import { t as tt } from '../i18n'
 
 export function ProposalsPanel({ meetingId, speaker, listener = null, refreshKey = 0, onDecided, skip = [] }: {
   meetingId: Id
@@ -40,7 +41,7 @@ export function ProposalsPanel({ meetingId, speaker, listener = null, refreshKey
   return (
     <section className="space-y-3">
       <h2 className="flex items-center gap-2 text-[1.25rem] font-semibold text-ink">
-        <span>Manzoori baaki</span>
+        <span>{tt('Manzoori baaki')}</span>
         <Badge tone="amber">{shown.length}</Badge>
       </h2>
       {shown.map((p) =>

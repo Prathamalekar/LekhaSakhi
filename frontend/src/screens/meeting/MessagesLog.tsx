@@ -9,6 +9,7 @@ import { Badge, Button, Card } from '../../components/ui'
 import * as notify from '../../store/console/notify'
 import type { Group, MessageRow } from '../../store/types'
 import { shown } from '../../store/types'
+import { t as tt } from '../../i18n'
 
 const KIND: Record<string, string> = { receipt: 'Raseed', reminder: 'Baithak ki yaad', due: 'Kisht ki yaad', balance_call: 'Balance call' }
 const CHANNEL: Record<string, string> = { whatsapp: 'WhatsApp', voice_note: 'Awaaz sandesh', call: 'Call' }
@@ -41,13 +42,13 @@ export function MessagesLog({ group, onNav }: { group: Group; onNav: (target: Na
 
   return (
     <AppShell groupName={group.name} active="home" onNav={onNav}>
-      <PageTitle title="Raseed aur sandesh"
-        subtitle="Har “haan” ke baad raseed apne aap jaati hai (didi ki sahmati aur number ho to)"
-        actions={<Button kind="secondary" icon={RefreshCw} onClick={() => { setRows(null); setVersion((v) => v + 1) }}>Taaza</Button>} />
-      {!rows && !error && <LoadingState label="Sandesh dekh rahe hain…" />}
+      <PageTitle title={tt('Raseed aur sandesh')}
+        subtitle={tt('Har “haan” ke baad raseed apne aap jaati hai (didi ki sahmati aur number ho to)')}
+        actions={<Button kind="secondary" icon={RefreshCw} onClick={() => { setRows(null); setVersion((v) => v + 1) }}>{tt('Taaza')}</Button>} />
+      {!rows && !error && <LoadingState label={tt('Sandesh dekh rahe hain…')} />}
       {error && <ErrorState message={error} />}
       {rows && rows.length === 0 && (
-        <EmptyState icon={MessageCircle} title="Abhi koi sandesh nahi"
+        <EmptyState icon={MessageCircle} title={tt('Abhi koi sandesh nahi')}
           message="Sadasya mein didi ka mobile aur WhatsApp ki “haan” likhiye; agli “haan” par raseed jaayegi." />
       )}
       {rows && rows.length > 0 && (

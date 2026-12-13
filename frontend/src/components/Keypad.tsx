@@ -3,6 +3,7 @@ import { Keyboard, Mic } from 'lucide-react'
 import { useState } from 'react'
 import type { Amounts } from '../store/types'
 import { Button, Card, inputClass } from './ui'
+import { t as tt } from '../i18n'
 
 const FIELDS: Array<[keyof Amounts, string]> = [['savings', 'Bachat'], ['repayment', 'Kisht'], ['fine', 'Jurmana']]
 
@@ -29,16 +30,16 @@ export function Keypad({ usualSavings, hasLoan = true, onSubmit, onBackToMic, di
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink">
           <Keyboard className="size-5 text-primary" aria-hidden />
-          Keypad se likhiye (poore rupaye)
+          {tt('Keypad se likhiye (poore rupaye)')}
         </p>
         {onBackToMic && (
           <Button kind="ghost" icon={Mic} disabled={disabled} onClick={onBackToMic}>
-            Mic se phir boliye
+            {tt('Mic se phir boliye')}
           </Button>
         )}
       </div>
 
-      {!hasLoan && <p className="text-[0.9375rem] text-ink-soft">Inka koi loan nahi hai, isliye kisht nahi.</p>}
+      {!hasLoan && <p className="text-[0.9375rem] text-ink-soft">{tt('Inka koi loan nahi hai, isliye kisht nahi.')}</p>}
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
         {FIELDS.filter(([key]) => hasLoan || key !== 'repayment').map(([key, label]) => (
@@ -59,10 +60,10 @@ export function Keypad({ usualSavings, hasLoan = true, onSubmit, onBackToMic, di
         ))}
       </div>
 
-      {!valid && <p className="text-[0.9375rem] font-medium text-out">Sirf poore rupaye likhiye, jaise 100.</p>}
+      {!valid && <p className="text-[0.9375rem] font-medium text-out">{tt('Sirf poore rupaye likhiye, jaise 100.')}</p>}
 
       <Button className="w-full" disabled={disabled || !valid || !anything} onClick={() => onSubmit(parsed)}>
-        Aage · padh kar sunaiye
+        {tt('Aage · padh kar sunaiye')}
       </Button>
     </Card>
   )

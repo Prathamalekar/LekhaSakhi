@@ -18,6 +18,7 @@ import { askSakhi } from '../../voice/sakhiBus'
 import type { Listener, Speaker } from '../../voice/types'
 import { HaanCard } from './HaanCard'
 import { LivelihoodPlan } from './LivelihoodPlan'
+import { t as tt } from '../../i18n'
 
 const ACTIVITY: Record<string, string> = {
   farming: 'Kheti',
@@ -126,31 +127,31 @@ export function Income({ me, speaker, listener, onBack }: {
 
   return (
     <PhoneFrame
-      title="Meri kamaai"
+      title={tt('Meri kamaai')}
       who={me.name}
       online={null}
       speaker={speaker}
       help={say('me_help_income')}
       onBack={onBack}
       onMic={() => askSakhi(true)}
-      action={{ label: 'Likhiye', icon: Plus, onClick: () => { setSavedNote(null); setAdding(true) } }}
+      action={{ label: tt('Likhiye'), icon: Plus, onClick: () => { setSavedNote(null); setAdding(true) } }}
     >
-      {loading && <LoadingState label="Kamaai diary load ho rahi hai…" />}
+      {loading && <LoadingState label={tt('Kamaai diary load ho rahi hai…')} />}
       {!loading && error && !out && (
         <ErrorState message={error} onRetry={() => { setError(null); setLoading(true); load() }} />
       )}
 
       {out && (
         <SummaryCard
-          title="Diary mein bacha (12 mahine)"
+          title={tt('Diary mein bacha (12 mahine)')}
           period="12 mahine"
           mainAmount={out.net}
           mainSubtitle="Sunne ke liye rakam chhuiye"
           mainAriaLabel={out.line.speak}
           onSpeakMain={() => { speaker.cancel(); void speaker.speak(out.line) }}
           metrics={[
-            { label: 'Kamaai', amount: out.income, direction: 'in', wordLabel: 'Jama' },
-            { label: 'Kharch', amount: out.costs, direction: 'out', wordLabel: 'Kharch' },
+            { label: tt('Kamaai'), amount: out.income, direction: 'in', wordLabel: 'Jama' },
+            { label: tt('Kharch'), amount: out.costs, direction: 'out', wordLabel: 'Kharch' },
           ]}
         />
       )}
@@ -165,8 +166,8 @@ export function Income({ me, speaker, listener, onBack }: {
           <Mic className="size-6" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[1.0625rem] font-semibold">Bolkar entry karein</span>
-          <span className="block text-[0.875rem] text-sage">Jaise: “Aaj 1200 sabzi bechkar mile”</span>
+          <span className="block text-[1.0625rem] font-semibold">{tt('Bolkar entry karein')}</span>
+          <span className="block text-[0.875rem] text-sage">{tt('Jaise: “Aaj 1200 sabzi bechkar mile”')}</span>
         </span>
       </button>
 
@@ -180,14 +181,14 @@ export function Income({ me, speaker, listener, onBack }: {
       {lakh && (
         <Card className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[1rem] font-semibold text-ink">Lakhpati Didi ki or (andaaza)</p>
+            <p className="text-[1rem] font-semibold text-ink">{tt('Lakhpati Didi ki or (andaaza)')}</p>
             <Badge tone="amber">{toMark}%</Badge>
           </div>
           <div className="h-3.5 overflow-hidden rounded-full border border-line bg-ivory" role="progressbar" aria-valuenow={toMark} aria-valuemin={0} aria-valuemax={100}>
             <div className="h-full rounded-full bg-turmeric transition-all duration-300" style={{ width: `${toMark}%` }} />
           </div>
           <p className="text-[0.9375rem] tabular-nums text-ink-soft">
-            Saal bhar ka andaaza <b className="text-ink">{rupees(lakh.yearly_estimate)}</b> / {rupees(lakh.mark)} · {lakh.seasons_recorded} / {lakh.seasons_needed} mausam
+            {tt('Saal bhar ka andaaza')} <b className="text-ink">{rupees(lakh.yearly_estimate)}</b> / {rupees(lakh.mark)} · {lakh.seasons_recorded} / {lakh.seasons_needed} {tt('mausam')}
           </p>
         </Card>
       )}
@@ -200,13 +201,13 @@ export function Income({ me, speaker, listener, onBack }: {
       {adding && !asking && (
         <Card className="space-y-4 border-primary/35 animate-fade-up">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[1.25rem] font-semibold text-ink">Nayi entry likhiye</h2>
+            <h2 className="text-[1.25rem] font-semibold text-ink">{tt('Nayi entry likhiye')}</h2>
             <button
               type="button"
               onClick={() => setAdding(false)}
               className="inline-flex min-h-10 items-center gap-1 rounded-xl px-2.5 text-[0.9375rem] font-semibold text-ink-soft hover:bg-sage/40"
             >
-              <X className="size-4" aria-hidden /> Band
+              <X className="size-4" aria-hidden /> {tt('Band')}
             </button>
           </div>
 
@@ -228,13 +229,13 @@ export function Income({ me, speaker, listener, onBack }: {
                   }`}
                 >
                   {d === 'in' ? <ArrowDownLeft className="size-5" aria-hidden /> : <ArrowUpRight className="size-5" aria-hidden />}
-                  <span>{d === 'in' ? 'Kamaai (Jama)' : 'Kharch'}</span>
+                  <span>{d === 'in' ? tt('Kamaai (Jama)') : tt('Kharch')}</span>
                 </button>
               )
             })}
           </div>
 
-          <Field label="Kitne rupaye (₹)">
+          <Field label={tt('Kitne rupaye (₹)')}>
             <input
               inputMode="numeric"
               value={draft.amount}
@@ -245,23 +246,23 @@ export function Income({ me, speaker, listener, onBack }: {
           </Field>
 
           {out && out.activities.length > 0 && (
-            <Field label="Kis kaam se">
+            <Field label={tt('Kis kaam se')}>
               <select value={draft.activity} onChange={(e) => setDraft({ ...draft, activity: e.target.value })} className={inputClass}>
-                <option value="">Chuniye…</option>
+                <option value="">{tt('Chuniye…')}</option>
                 {out.activities.map((a) => <option key={a.id} value={a.id}>{names[a.id]}</option>)}
               </select>
             </Field>
           )}
 
-          <Field label='Kya (jaise "sabzi bechi" ya "doodh becha")'>
+          <Field label={tt('Kya (jaise "sabzi bechi" ya "doodh becha")')}>
             <input value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} className={inputClass} />
           </Field>
 
           <div className="flex flex-wrap gap-2.5">
             <Button className="flex-1" icon={Volume2} onClick={() => void readBack()} disabled={!draft.amount}>
-              Padh kar sunaiye
+              {tt('Padh kar sunaiye')}
             </Button>
-            <Button kind="ghost" onClick={() => setAdding(false)}>Band karein</Button>
+            <Button kind="ghost" onClick={() => setAdding(false)}>{tt('Band karein')}</Button>
           </div>
         </Card>
       )}
@@ -279,11 +280,11 @@ export function Income({ me, speaker, listener, onBack }: {
       {/* Entries list */}
       {!loading && out && (
         <section className="space-y-2.5">
-          <h3 className="text-[1.125rem] font-semibold text-ink">Haal ki entries</h3>
+          <h3 className="text-[1.125rem] font-semibold text-ink">{tt('Haal ki entries')}</h3>
           {out.recent.length === 0 ? (
             <EmptyState
               icon={Wallet}
-              title="Diary abhi khaali hai"
+              title={tt('Diary abhi khaali hai')}
               message='Upar "Bolkar entry karein" ya neeche "Likhiye" dabakar apni pehli kamaai ya kharch likhiye.'
             />
           ) : (
@@ -291,8 +292,8 @@ export function Income({ me, speaker, listener, onBack }: {
               {out.recent.map((r) => (
                 <li key={r.id}>
                   <EntryRow
-                    title={r.note || (r.activity_id ? names[r.activity_id] : r.direction === 'in' ? 'Kamaai' : 'Kharch')}
-                    subtitle={r.activity_id ? names[r.activity_id] : 'Diary'}
+                    title={r.note || (r.activity_id ? names[r.activity_id] : r.direction === 'in' ? tt('Kamaai') : tt('Kharch'))}
+                    subtitle={r.activity_id ? names[r.activity_id] : tt('Diary')}
                     date={dateLine(r.day).show}
                     amount={r.amount}
                     direction={r.direction === 'in' ? 'in' : 'out'}
@@ -308,13 +309,13 @@ export function Income({ me, speaker, listener, onBack }: {
 
       {/* Add new livelihood activity */}
       <Card className="space-y-2.5">
-        <p className="text-[0.9375rem] font-semibold text-ink">Naya kaam jodiye</p>
+        <p className="text-[0.9375rem] font-semibold text-ink">{tt('Naya kaam jodiye')}</p>
         <div className="flex gap-2">
-          <select value={newKind} onChange={(e) => setNewKind(e.target.value)} className={inputClass} aria-label="Naya kaam">
-            <option value="">Kaam chuniye…</option>
+          <select value={newKind} onChange={(e) => setNewKind(e.target.value)} className={inputClass} aria-label={tt('Naya kaam')}>
+            <option value="">{tt('Kaam chuniye…')}</option>
             {(out?.kinds ?? []).map((k) => <option key={k} value={k}>{ACTIVITY[k] ?? k}</option>)}
           </select>
-          <Button kind="secondary" onClick={() => void addActivity()} disabled={!newKind}>Jodiye</Button>
+          <Button kind="secondary" onClick={() => void addActivity()} disabled={!newKind}>{tt('Jodiye')}</Button>
         </div>
       </Card>
 
@@ -333,10 +334,10 @@ export function Income({ me, speaker, listener, onBack }: {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[0.875rem] text-ink-soft">
-                  {selected.activity_id ? names[selected.activity_id] : 'Kamaai diary'}
+                  {selected.activity_id ? names[selected.activity_id] : tt('Kamaai diary')}
                 </p>
                 <h2 id="diary-detail-title" className="text-[1.25rem] font-semibold text-ink">
-                  {selected.note || (selected.direction === 'in' ? 'Kamaai' : 'Kharch')}
+                  {selected.note || (selected.direction === 'in' ? tt('Kamaai') : tt('Kharch'))}
                 </h2>
               </div>
               <button
@@ -344,12 +345,12 @@ export function Income({ me, speaker, listener, onBack }: {
                 onClick={() => setSelected(null)}
                 className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-line px-3 text-[0.9375rem] font-semibold text-ink-soft hover:bg-sage/40"
               >
-                <X className="size-4" aria-hidden /> Band
+                <X className="size-4" aria-hidden /> {tt('Band')}
               </button>
             </div>
 
             <Card className="bg-ivory">
-              <p className="text-[0.875rem] text-ink-soft">{selected.direction === 'in' ? 'Jama (Kamaai)' : 'Kharch'}</p>
+              <p className="text-[0.875rem] text-ink-soft">{selected.direction === 'in' ? tt('Jama (Kamaai)') : tt('Kharch')}</p>
               <p className={`mt-1 text-[2rem] font-bold tabular-nums ${selected.direction === 'in' ? 'text-in' : 'text-out'}`}>
                 {selected.direction === 'in' ? '+' : '−'}{rupees(selected.amount)}
               </p>
@@ -357,15 +358,15 @@ export function Income({ me, speaker, listener, onBack }: {
 
             <dl className="divide-y divide-line text-[1rem]">
               <div className="flex justify-between gap-4 py-2.5">
-                <dt className="text-ink-soft">Tareekh</dt>
+                <dt className="text-ink-soft">{tt('Tareekh')}</dt>
                 <dd className="font-semibold text-ink">{dateLine(selected.day).show}</dd>
               </div>
               <div className="flex justify-between gap-4 py-2.5">
-                <dt className="text-ink-soft">Kisne likha</dt>
+                <dt className="text-ink-soft">{tt('Kisne likha')}</dt>
                 <dd className="font-semibold text-ink">{me.name}</dd>
               </div>
               <div className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="text-ink-soft">Sthiti</dt>
+                <dt className="text-ink-soft">{tt('Sthiti')}</dt>
                 <dd><SyncBadge state="sent" /></dd>
               </div>
             </dl>

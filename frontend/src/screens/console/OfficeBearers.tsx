@@ -10,6 +10,7 @@ import * as approvals from '../../store/approvals'
 import type { Group, Id, OfficeBearers as Bearers, Proposal, Role } from '../../store/types'
 import { ApiError } from '../../store/types'
 import type { Speaker } from '../../voice/types'
+import { t as tt } from '../../i18n'
 
 const ROLES: Role[] = ['president', 'secretary', 'treasurer']
 
@@ -78,34 +79,34 @@ export function OfficeBearers({ group, speaker, onNav, onBack }: {
   return (
     <AppShell groupName={group.name} active="members" onNav={onNav}>
       <PageTitle
-        title="Padadhikari"
-        subtitle="Adhyaksh, Sachiv aur Koshadhyaksh: paise ke har faisle par inka angootha"
-        actions={<Button kind="ghost" icon={ArrowLeft} onClick={onBack}>Wapas</Button>}
+        title={tt('Padadhikari')}
+        subtitle={tt('Adhyaksh, Sachiv aur Koshadhyaksh: paise ke har faisle par inka angootha')}
+        actions={<Button kind="ghost" icon={ArrowLeft} onClick={onBack}>{tt('Wapas')}</Button>}
       />
 
-      {!bearers && !error && <LoadingState label="Padadhikari ki jaankaari load ho rahi hai…" />}
+      {!bearers && !error && <LoadingState label={tt('Padadhikari ki jaankaari load ho rahi hai…')} />}
 
       <Card className="space-y-4">
         <div className="grid grid-cols-1 items-end gap-3.5 sm:grid-cols-3">
           {ROLES.map((role) => (
-            <Field key={role} label={ROLE_LABEL[role]}>
+            <Field key={role} label={tt(ROLE_LABEL[role])}>
               <select value={posts[role]} onChange={(e) => setPosts({ ...posts, [role]: e.target.value })} className={inputClass}>
-                <option value="">Chuniye…</option>
+                <option value="">{tt('Chuniye…')}</option>
                 {group.members.map((m) => <option key={m.id} value={m.id}>{m.name_roman}</option>)}
               </select>
             </Field>
           ))}
         </div>
-        <Field label="Prastaav (resolution)" hint="Jaise: 8 Dec ki baithak ka prastaav 3">
+        <Field label={tt('Prastaav (resolution)')} hint={tt('Jaise: 8 Dec ki baithak ka prastaav 3')}>
           <input value={resolution} onChange={(e) => setResolution(e.target.value)} className={inputClass} />
         </Field>
         {bearers?.locked && (
           <p className="text-[0.9375rem] text-ink-soft">
-            Phone jud chuke hain, isliye badlaav ke liye do padadhikari ki manzoori lagegi.
+            {tt('Phone jud chuke hain, isliye badlaav ke liye do padadhikari ki manzoori lagegi.')}
           </p>
         )}
         <Button icon={Save} disabled={!chosen || busy !== null} onClick={() => void save()}>
-          {bearers?.locked ? 'Badlaav ka prastaav' : 'Padadhikari chuniye'}
+          {bearers?.locked ? tt('Badlaav ka prastaav') : tt('Padadhikari chuniye')}
         </Button>
       </Card>
 
@@ -126,8 +127,8 @@ export function OfficeBearers({ group, speaker, onNav, onBack }: {
                 <Smartphone className="size-7" aria-hidden />
               </span>
               <p className="text-[1.125rem] font-semibold text-ink">{b.name}</p>
-              <p className="text-[0.9375rem] text-ink-soft">{ROLE_LABEL[b.role]}</p>
-              {b.has_passkey ? <Badge tone="green">Phone juda ✓</Badge> : <Badge tone="amber">Phone nahi juda</Badge>}
+              <p className="text-[0.9375rem] text-ink-soft">{tt(ROLE_LABEL[b.role] ?? b.role)}</p>
+              {b.has_passkey ? <Badge tone="green">{tt('Phone juda ✓')}</Badge> : <Badge tone="amber">{tt('Phone nahi juda')}</Badge>}
               <Button
                 kind={b.has_passkey ? 'secondary' : 'primary'}
                 icon={Fingerprint}
@@ -135,7 +136,7 @@ export function OfficeBearers({ group, speaker, onNav, onBack }: {
                 disabled={busy !== null || !approvals.passkeysAvailable()}
                 onClick={() => void addPhone(b.person_id)}
               >
-                {busy === b.person_id ? 'Angootha…' : b.has_passkey ? 'Doosra phone jodiye' : 'Angootha jodiye'}
+                {busy === b.person_id ? tt('Angootha…') : b.has_passkey ? tt('Doosra phone jodiye') : tt('Angootha jodiye')}
               </Button>
             </Card>
           ))}
@@ -143,11 +144,11 @@ export function OfficeBearers({ group, speaker, onNav, onBack }: {
       )}
 
       {!approvals.passkeysAvailable() && (
-        <ErrorNote>Is browser mein angootha (passkey) nahi chalta. Chrome, Edge ya Safari mein localhost par kholiye.</ErrorNote>
+        <ErrorNote>{tt('Is browser mein angootha (passkey) nahi chalta. Chrome, Edge ya Safari mein localhost par kholiye.')}</ErrorNote>
       )}
       <ErrorNote>{error}</ErrorNote>
       <p className="text-[0.9375rem] text-ink-soft">
-        Har padadhikari apne phone par ek baar angootha jodti hai. Ek hi phone par teenon jod sakte hain (demo ke liye).
+        {tt('Har padadhikari apne phone par ek baar angootha jodti hai. Ek hi phone par teenon jod sakte hain (demo ke liye).')}
       </p>
     </AppShell>
   )

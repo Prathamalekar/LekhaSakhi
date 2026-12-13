@@ -12,6 +12,7 @@ import { countLine, say } from '../../voice/readback'
 import { personOf } from '../../voice/parse/names'
 import type { Listener, Speaker } from '../../voice/types'
 import { HaanCard } from '../me/HaanCard'
+import { t as tt } from '../../i18n'
 
 /** Sakhi asks "kaun kaun aayi hain?" and marks who was named ("sab aayi hain, sirf Geeta nahi"); she
  *  hears the count and who is missing, and "haan" saves it. Tapping a name works too. */
@@ -51,9 +52,9 @@ export function Attendance({ groupName, members, initial, line, busy, onDone, on
     <AppShell
       groupName={groupName}
       meetingBar={{
-        back: { label: 'Wapas', onClick: onBack },
+        back: { label: tt('Wapas'), onClick: onBack },
         next: {
-          label: `Aage (${present.size})`,
+          label: tt('Aage ({0})', present.size),
           icon: ArrowRight,
           disabled: !present.size || busy,
           onClick: () => onDone([...present]),
@@ -61,11 +62,11 @@ export function Attendance({ groupName, members, initial, line, busy, onDone, on
       }}
     >
       <PageTitle
-        title="Haazri"
-        subtitle={`Aayi hain: ${present.size} / ${members.length}`}
+        title={tt('Haazri')}
+        subtitle={tt('Aayi hain: {0} / {1}', present.size, members.length)}
         actions={
           <Button kind="secondary" icon={UserCheck} onClick={() => setPresent(new Set(members.map((m) => m.id)))}>
-            Sab aayi hain
+            {tt('Sab aayi hain')}
           </Button>
         }
       />

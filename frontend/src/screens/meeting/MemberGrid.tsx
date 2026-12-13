@@ -8,6 +8,7 @@ import { RecordingBanner } from '../../components/RecordingBanner'
 import { StatusBanner } from '../../components/StatusBanner'
 import { Button, Card, rupees } from '../../components/ui'
 import type { Group, Id, MemberStatus, Summary } from '../../store/types'
+import { t as tt } from '../../i18n'
 
 export function MemberGrid({
   group,
@@ -62,28 +63,28 @@ export function MemberGrid({
     <AppShell
       groupName={group.name}
       meetingBar={{
-        back: { label: 'Home', onClick: () => onNav('home') },
-        next: { label: 'Nakad giniye', icon: Calculator, onClick: onClose },
+        back: { label: tt('Home'), onClick: () => onNav('home') },
+        next: { label: tt('Nakad giniye'), icon: Calculator, onClick: onClose },
       }}
     >
       <PageTitle
-        title="Kiski baari hai?"
+        title={tt('Kiski baari hai?')}
         subtitle={
           summary
-            ? `Baithak ${summary.meeting.number} · ${summary.meeting.date}${summary.meeting.verified ? '' : ' · do se khuli'}`
+            ? tt('Baithak {0} · {1}{2}', summary.meeting.number, summary.meeting.date, summary.meeting.verified ? '' : ' · do se khuli')
             : undefined
         }
-        actions={<Button kind="secondary" icon={UserCheck} onClick={onAttendance}>Haazri</Button>}
+        actions={<Button kind="secondary" icon={UserCheck} onClick={onAttendance}>{tt('Haazri')}</Button>}
       />
 
       {onMore && (
         <div className="flex flex-wrap gap-2">
-          <Button kind="secondary" icon={ListChecks} onClick={() => onMore('agenda')}>Agenda</Button>
-          <Button kind="secondary" icon={HandCoins} onClick={() => onMore('requests')}>Loan / nikaasi</Button>
-          <Button kind="secondary" icon={Wallet} onClick={() => onMore('money')}>Samooh ka paisa</Button>
+          <Button kind="secondary" icon={ListChecks} onClick={() => onMore('agenda')}>{tt('Agenda')}</Button>
+          <Button kind="secondary" icon={HandCoins} onClick={() => onMore('requests')}>{tt('Loan / nikaasi')}</Button>
+          <Button kind="secondary" icon={Wallet} onClick={() => onMore('money')}>{tt('Samooh ka paisa')}</Button>
           {attention > 0 && (
             <Button kind="danger" icon={TriangleAlert} onClick={() => onMore('attention')}>
-              Dhyaan dijiye ({attention})
+              {tt('Dhyaan dijiye (')}{attention})
             </Button>
           )}
         </div>
@@ -92,7 +93,7 @@ export function MemberGrid({
       <Card className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
         <div>
           <div className="mb-2 flex justify-between text-[1rem] text-ink-soft">
-            <span className="font-semibold text-ink">{done} / {present.length} didi ho gayi</span>
+            <span className="font-semibold text-ink">{done} / {present.length} {tt('didi ho gayi')}</span>
             <span className="font-semibold tabular-nums text-primary">{pct}%</span>
           </div>
           <div className="h-3.5 overflow-hidden rounded-full border border-line bg-ivory" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
@@ -100,7 +101,7 @@ export function MemberGrid({
           </div>
         </div>
         <div className="sm:text-right">
-          <p className="text-[0.875rem] font-medium text-ink-soft">Aaj ka pakka jama</p>
+          <p className="text-[0.875rem] font-medium text-ink-soft">{tt('Aaj ka pakka jama')}</p>
           <p className="text-[2rem] font-bold leading-tight tabular-nums text-in">
             {rupees(summary?.expected_cash)}
           </p>
@@ -121,7 +122,7 @@ export function MemberGrid({
       )}
       {isRecording && (
         <p className="text-[0.9375rem] text-ink-soft">
-          Recording ke dauraan tile dabane se pata chalta hai kaun bol rahi hai. Kisi ki baari shuru karne ke liye pehle recording band kijiye.
+          {tt('Recording ke dauraan tile dabane se pata chalta hai kaun bol rahi hai. Kisi ki baari shuru karne ke liye pehle recording band kijiye.')}
         </p>
       )}
 
@@ -141,7 +142,7 @@ export function MemberGrid({
       {absent.length > 0 && (
         <details className="rounded-2xl border border-line bg-surface p-4 text-ink-soft">
           <summary className="cursor-pointer text-[1rem] font-semibold text-ink">
-            Nahi aayi ({absent.length}): der se aayi ho to naam dabaiye
+            {tt('Nahi aayi (')}{absent.length}{tt('): der se aayi ho to naam dabaiye')}
           </summary>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
             {absent.map((m) => (
@@ -159,14 +160,14 @@ export function MemberGrid({
 
       <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
         <Button kind="accent" icon={Calculator} className="flex-1 text-[1.125rem]" onClick={onClose}>
-          Meeting band karein · nakad giniye
+          {tt('Meeting band karein · nakad giniye')}
         </Button>
         <Button kind={isRecording ? 'no' : 'secondary'} icon={Mic} disabled={!canRecord && !isRecording} onClick={onToggleRecording}>
           <span lang="hi">{isRecording ? 'रिकॉर्डिंग बंद करें' : 'बातचीत रिकॉर्ड करें'}</span>
         </Button>
-        <Button kind="secondary" icon={FileText} onClick={onNotes}>Baithak ke notes</Button>
+        <Button kind="secondary" icon={FileText} onClick={onNotes}>{tt('Baithak ke notes')}</Button>
         <Button kind={demoHelper ? 'primary' : 'secondary'} icon={Sparkles} onClick={onToggleDemoHelper}>
-          {demoHelper ? 'Demo helper: on' : 'Bina mic ke (demo)'}
+          {demoHelper ? tt('Demo helper: on') : tt('Bina mic ke (demo)')}
         </Button>
       </div>
     </AppShell>

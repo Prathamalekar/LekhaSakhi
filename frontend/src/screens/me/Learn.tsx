@@ -25,6 +25,7 @@ import type { HelpIndex, Lesson, Line, Me, WhatsNew as WhatsNewOut } from '../..
 import { shown } from '../../store/types'
 import { say } from '../../voice/readback'
 import type { Speaker } from '../../voice/types'
+import { t as tt } from '../../i18n'
 
 const PICTURES: Record<string, LucideIcon> = {
   'circle-check': CircleCheck,
@@ -53,16 +54,16 @@ function LessonPlayer({ lesson, speaker, onClose }: { lesson: Lesson; speaker: S
           <Picture className="size-8" aria-hidden />
         </span>
         <div className="min-w-0">
-          <p className="text-[0.875rem] text-ink-soft">Seekhiye · {step + 1} / {lesson.steps.length}</p>
+          <p className="text-[0.875rem] text-ink-soft">{tt('Seekhiye ·')} {step + 1} / {lesson.steps.length}</p>
           <h2 className="text-[1.25rem] font-semibold text-ink">{lesson.title.show}</h2>
         </div>
       </div>
       <p className="text-[1.125rem] leading-relaxed text-ink">{line.show}</p>
       <div className="flex gap-2.5">
-        <Button kind="ghost" icon={RotateCcw} onClick={() => { speaker.cancel(); void speaker.speak(line) }}>Phir se</Button>
+        <Button kind="ghost" icon={RotateCcw} onClick={() => { speaker.cancel(); void speaker.speak(line) }}>{tt('Phir se')}</Button>
         {last
-          ? <Button className="flex-1" onClick={onClose}>Samajh gayi</Button>
-          : <Button className="flex-1" icon={ChevronRight} onClick={() => setStep(step + 1)}>Aage</Button>}
+          ? <Button className="flex-1" onClick={onClose}>{tt('Samajh gayi')}</Button>
+          : <Button className="flex-1" icon={ChevronRight} onClick={() => setStep(step + 1)}>{tt('Aage')}</Button>}
       </div>
     </Card>
   )
@@ -90,9 +91,9 @@ export function Learn({ me, speaker, onBack }: { me: Me; speaker: Speaker; onBac
   }
 
   return (
-    <PhoneFrame title="Seekhiye" who={me.name} online={null} speaker={speaker} help={say('route_to_help')}
+    <PhoneFrame title={tt('Seekhiye')} who={me.name} online={null} speaker={speaker} help={say('route_to_help')}
       sayOnOpen={false} onBack={onBack}>
-      {!list && !error && <LoadingState label="Paath aa rahe hain…" />}
+      {!list && !error && <LoadingState label={tt('Paath aa rahe hain…')} />}
       {!list && error && <ErrorState message={error} onRetry={() => { setError(null); setVersion((v) => v + 1) }} />}
       {open && <LessonPlayer lesson={open} speaker={speaker} onClose={() => { speaker.cancel(); setOpen(null) }} />}
       {list && !open && (
@@ -138,18 +139,18 @@ export function WhatsNew({ me, speaker, onBack }: { me: Me; speaker: Speaker; on
   }, [speaker])
 
   return (
-    <PhoneFrame title="Naya kya hai" who={me.name} online={null} speaker={speaker} help={say('route_to_help')}
+    <PhoneFrame title={tt('Naya kya hai')} who={me.name} online={null} speaker={speaker} help={say('route_to_help')}
       sayOnOpen={false} onBack={onBack}>
-      {!notes && !error && <LoadingState label="Naya kya hai, dekh rahe hain…" />}
+      {!notes && !error && <LoadingState label={tt('Naya kya hai, dekh rahe hain…')} />}
       {error && <ErrorState message={error} />}
-      {notes && notes.notes.length === 0 && <EmptyState icon={Sparkles} title="Kuch naya nahi" message="Is baar koi nayi baat nahi." />}
+      {notes && notes.notes.length === 0 && <EmptyState icon={Sparkles} title={tt('Kuch naya nahi')} message="Is baar koi nayi baat nahi." />}
       {notes?.notes.map((n) => (
         <Card key={n.version} className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[0.875rem] text-ink-soft">{n.version}</p>
             <Button kind="ghost" icon={Volume2} className="min-h-10 px-3" ariaLabel={n.line.speak}
               onClick={() => { speaker.cancel(); void speaker.speak(n.line) }}>
-              Suniye
+              {tt('Suniye')}
             </Button>
           </div>
           <p className="text-[1.0625rem] leading-relaxed text-ink">{n.line.show}</p>

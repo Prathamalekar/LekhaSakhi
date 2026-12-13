@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import type { Line } from '../store/types'
 import type { Speaker } from '../voice/types'
 import { Button, Card } from './ui'
+import { t as tt } from '../i18n'
 
 export function EmptyState({ icon: Icon = Inbox, title, message, line, speaker, action }: {
   icon?: LucideIcon
@@ -26,7 +27,7 @@ export function EmptyState({ icon: Icon = Inbox, title, message, line, speaker, 
       <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
         {line && speaker && (
           <Button kind="ghost" icon={Volume2} onClick={() => { speaker.cancel(); void speaker.speak(line) }}>
-            Suniye
+            {tt('Suniye')}
           </Button>
         )}
         {action}
@@ -57,10 +58,10 @@ export function ErrorState({ message, line, speaker, onRetry }: {
         <p className="text-[1rem] font-medium leading-snug">{message}</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        {onRetry && <Button kind="secondary" icon={RotateCw} onClick={onRetry}>Dobara koshish kijiye</Button>}
+        {onRetry && <Button kind="secondary" icon={RotateCw} onClick={onRetry}>{tt('Dobara koshish kijiye')}</Button>}
         {line && speaker && (
           <Button kind="ghost" icon={Volume2} onClick={() => { speaker.cancel(); void speaker.speak(line) }}>
-            Suniye
+            {tt('Suniye')}
           </Button>
         )}
       </div>

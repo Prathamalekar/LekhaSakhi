@@ -1,6 +1,7 @@
 // Plain SVG bar chart for Reports (no chart library). Always shows its period label and legend
 // so green/red never carry meaning without words.
 import { rupees } from '../design/tokens'
+import { t as tt } from '../i18n'
 
 export interface BarDatum {
   label: string
@@ -33,7 +34,7 @@ export function BarChart({ title, period, data, inLabel = 'Jama', outLabel = 'Kh
       </div>
 
       {data.length === 0 ? (
-        <p className="py-6 text-center text-[0.9375rem] text-ink-soft">Is samay mein koi darj rakam nahi hai.</p>
+        <p className="py-6 text-center text-[0.9375rem] text-ink-soft">{tt('Is samay mein koi darj rakam nahi hai.')}</p>
       ) : (
         <svg viewBox={`0 0 ${width} ${height}`} className="w-full overflow-visible" role="img" aria-label={`${title} (${period})`}>
           <title>{`${title} — ${period}`}</title>

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { keepFile } from '../store/files'
+import { t as tt } from '../i18n'
 
 export function SaveFile({ load, name, className, children }: {
   load: () => Promise<Blob>
@@ -28,7 +29,7 @@ export function SaveFile({ load, name, className, children }: {
       disabled={busy}
       onClick={() => void save()}
       className={className}
-      title={failed ? 'File nahi mil paayi. Dobara koshish kijiye.' : undefined}
+      title={failed ? tt('File nahi mil paayi. Dobara koshish kijiye.') : undefined}
     >
       {children}
       {failed && <span className="font-bold text-out"> !</span>}

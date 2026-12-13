@@ -22,6 +22,7 @@ import {
 } from '../../voice/preferences'
 import { say } from '../../voice/readback'
 import type { Listener, Speaker, VoiceInfo } from '../../voice/types'
+import { t as tt } from '../../i18n'
 
 type ModelState =
   | { kind: 'checking' | 'absent' | 'loading' }
@@ -130,7 +131,7 @@ export function Settings({ me, speaker, listener, onBack }: {
 
   return (
     <PhoneFrame
-      title="Bhasha aur awaaz"
+      title={tt('Bhasha aur awaaz')}
       who={me.name}
       online={null}
       speaker={speaker}
@@ -140,7 +141,7 @@ export function Settings({ me, speaker, listener, onBack }: {
       <Card className="space-y-3">
         <h2 className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink">
           <Languages className="size-5 text-primary" aria-hidden />
-          Bhasha
+          {tt('Bhasha')}
         </h2>
         <Choice
           options={LANGUAGES}
@@ -160,7 +161,7 @@ export function Settings({ me, speaker, listener, onBack }: {
       <Card className="space-y-3">
         <h2 className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink">
           <Gauge className="size-5 text-primary" aria-hidden />
-          Awaaz ki raftaar
+          {tt('Awaaz ki raftaar')}
         </h2>
         <Choice
           options={RATES.map((r, i) => [r, RATE_LABEL[i]] as [number, string])}
@@ -172,7 +173,7 @@ export function Settings({ me, speaker, listener, onBack }: {
       <Card className="space-y-3">
         <h2 className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink">
           <Type className="size-5 text-primary" aria-hidden />
-          Akshar ka aakaar
+          {tt('Akshar ka aakaar')}
         </h2>
         <Choice
           options={(Object.keys(SIZE_LABEL) as TextSize[]).map((s) => [s, SIZE_LABEL[s]] as [TextSize, string])}
@@ -185,7 +186,7 @@ export function Settings({ me, speaker, listener, onBack }: {
         <Card className="space-y-2.5">
           <h2 className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink">
             <Volume2 className="size-5 text-primary" aria-hidden />
-            Awaaz chuniye
+            {tt('Awaaz chuniye')}
           </h2>
           <div className="space-y-2">
             {voices.map((v) => (
@@ -205,7 +206,7 @@ export function Settings({ me, speaker, listener, onBack }: {
                 }`}
               >
                 <span className="min-w-0 flex-1 truncate">
-                  {v.name}{v.recommended ? ' (sabse achhi)' : ''}
+                  {v.name}{v.recommended ? tt(' (sabse achhi)') : ''}
                 </span>
                 {v.selected && <Check className="size-5 shrink-0 text-primary" aria-hidden />}
               </button>
@@ -218,28 +219,28 @@ export function Settings({ me, speaker, listener, onBack }: {
         <div className="flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink">
             <WifiOff className="size-5 text-primary" aria-hidden />
-            Bina internet
+            {tt('Bina internet')}
           </h2>
-          {state.kind === 'ready' && <Badge tone="green">Taiyaar</Badge>}
+          {state.kind === 'ready' && <Badge tone="green">{tt('Taiyaar')}</Badge>}
         </div>
 
         {state.kind === 'absent' && (
           <Button kind="secondary" icon={Download} className="w-full" onClick={() => void download()}>
-            Samajhne ka model ({megabytes(model.MODEL_BYTES)} MB, ek baar)
+            {tt('Samajhne ka model (')}{megabytes(model.MODEL_BYTES)} {tt('MB, ek baar)')}
           </Button>
         )}
         {state.kind === 'downloading' && (
           <div className="space-y-2">
-            <p className="text-[0.9375rem] text-ink">Model aa raha hai… {Math.round(state.fraction * 100)}%</p>
+            <p className="text-[0.9375rem] text-ink">{tt('Model aa raha hai…')} {Math.round(state.fraction * 100)}%</p>
             <div className="h-3 overflow-hidden rounded-full border border-line bg-ivory">
               <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.round(state.fraction * 100)}%` }} />
             </div>
           </div>
         )}
-        {state.kind === 'loading' && <p className="text-[0.9375rem] text-ink-soft">Phone ka model khul raha hai…</p>}
+        {state.kind === 'loading' && <p className="text-[0.9375rem] text-ink-soft">{tt('Phone ka model khul raha hai…')}</p>}
         {state.kind === 'ready' && (
           <p className="text-[0.9375rem] text-ink-soft">
-            Phone ka model taiyaar hai: bina internet bhi samjhegi ({state.warmMs} ms).
+            {tt('Phone ka model taiyaar hai: bina internet bhi samjhegi (')}{state.warmMs} {tt('ms).')}
           </p>
         )}
         {state.kind === 'failed' && (
@@ -253,17 +254,17 @@ export function Settings({ me, speaker, listener, onBack }: {
             className="w-full"
             onClick={() => { setPack('asking'); void downloadListeningPack().then(setPack) }}
           >
-            Hindi sunne ka pack
+            {tt('Hindi sunne ka pack')}
           </Button>
         )}
         {(pack === 'pending' || pack === 'asking') && (
           <p className="text-[0.9375rem] text-ink-soft">
-            Hindi sunne ka pack phone utaar raha hai (Wi-Fi par). Tab tak internet se sunegi.
+            {tt('Hindi sunne ka pack phone utaar raha hai (Wi-Fi par). Tab tak internet se sunegi.')}
           </p>
         )}
         {pack === 'installed' && (
           <p className="text-[0.9375rem] text-in font-medium">
-            Hindi sunne ka pack phone mein hai: bina internet bhi sunegi.
+            {tt('Hindi sunne ka pack phone mein hai: bina internet bhi sunegi.')}
           </p>
         )}
       </Card>

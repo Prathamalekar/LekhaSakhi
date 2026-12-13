@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import type { ReadbackSection } from '../store/types'
 import { Badge } from './ui'
+import { t as tt } from '../i18n'
 
 const LOOK: Record<string, { title: string; icon: LucideIcon }> = {
   decisions: { title: 'Faisle', icon: Gavel },
@@ -54,11 +55,11 @@ export function NoteCard({ section, active, pickable, chosen, onPick }: {
         </span>
         <h3 className="min-w-0 flex-1 text-[1.125rem] font-semibold text-ink">{look.title}</h3>
         {approved ? (
-          <Badge tone="green"><CircleCheck className="size-4" aria-hidden /> Haan</Badge>
+          <Badge tone="green"><CircleCheck className="size-4" aria-hidden /> {tt('Haan')}</Badge>
         ) : active ? (
-          <Badge tone="primary">Padh rahe hain…</Badge>
+          <Badge tone="primary">{tt('Padh rahe hain…')}</Badge>
         ) : (
-          <Badge>Baaki</Badge>
+          <Badge>{tt('Baaki')}</Badge>
         )}
       </header>
       <ol className="space-y-2">

@@ -13,6 +13,7 @@ import type { Involved, Me, Proposal } from '../../store/types'
 import { shown } from '../../store/types'
 import { say } from '../../voice/readback'
 import type { Speaker } from '../../voice/types'
+import { t as tt } from '../../i18n'
 
 const POLL_MS = 20_000
 
@@ -68,7 +69,7 @@ export function Approvals({ me, speaker, onBack }: { me: Me; speaker: Speaker; o
 
   return (
     <PhoneFrame
-      title="Manzoori"
+      title={tt('Manzoori')}
       who={me.name}
       online={online}
       speaker={speaker}
@@ -78,7 +79,7 @@ export function Approvals({ me, speaker, onBack }: { me: Me; speaker: Speaker; o
       {online === false && list && (
         <div role="status" className="flex flex-wrap items-center gap-2 rounded-2xl border border-turmeric/50 bg-turmeric-soft px-4 py-3 text-[0.9375rem] text-ink">
           <SyncBadge state="stale" />
-          <span>Internet nahi hai — manzoori ke liye internet ya QR zaroori hai.</span>
+          <span>{tt('Internet nahi hai — manzoori ke liye internet ya QR zaroori hai.')}</span>
         </div>
       )}
 
@@ -86,19 +87,19 @@ export function Approvals({ me, speaker, onBack }: { me: Me; speaker: Speaker; o
         <Card className="space-y-3 border-turmeric/60 bg-turmeric-soft/60">
           <p className="text-[1rem] font-medium text-ink">{say('me_add_passkey').show}</p>
           <Button icon={Fingerprint} disabled={adding} onClick={() => void addPasskey()}>
-            {adding ? 'Angootha…' : 'Apna angootha jodiye'}
+            {adding ? tt('Angootha…') : tt('Apna angootha jodiye')}
           </Button>
           {passkeyNote && <p className="text-[0.9375rem] font-medium text-out">{passkeyNote}</p>}
         </Card>
       )}
 
-      {list === null && !error && <LoadingState label="Manzooriyan load ho rahi hain…" />}
+      {list === null && !error && <LoadingState label={tt('Manzooriyan load ho rahi hain…')} />}
       {list === null && error && <ErrorState message={error} onRetry={refresh} />}
 
       {list && open.length === 0 && (
         <EmptyState
           icon={CircleCheck}
-          title="Koi manzoori baaki nahi"
+          title={tt('Koi manzoori baaki nahi')}
           message={say('me_nothing_to_approve').show}
           line={say('me_nothing_to_approve')}
           speaker={speaker}
@@ -114,7 +115,7 @@ export function Approvals({ me, speaker, onBack }: { me: Me; speaker: Speaker; o
             <p className="text-[1rem] text-ink-soft">{p.status_line.show}</p>
             {as === 'member' && p.needs_consent && !p.consented && (
               <Button kind="yes" icon={Check} className="w-full" onClick={() => void consent(p)}>
-                Haan, meri marzi hai
+                {tt('Haan, meri marzi hai')}
               </Button>
             )}
           </Card>

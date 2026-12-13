@@ -1,5 +1,6 @@
 import { CircleStop, Mic } from 'lucide-react'
 import { Button } from './ui'
+import { t as tt } from '../i18n'
 
 /** Stays visible whenever discussion is being recorded, so everyone knows. */
 export function RecordingBanner({ state, interim, lastSaved, speaker, error, onStop }: {
@@ -25,22 +26,22 @@ export function RecordingBanner({ state, interim, lastSaved, speaker, error, onS
         <div className="min-w-0 flex-1">
           <p className="font-semibold" lang="hi">
             {state === 'error'
-              ? `Recording ruk gayi (${error ?? 'error'})`
+              ? tt('Recording ruk gayi ({0})', error ?? 'error')
               : state === 'paused'
-                ? 'Recording ruki hai (app bol rahi hai)'
+                ? tt('Recording ruki hai (app bol rahi hai)')
                 : 'बातचीत रिकॉर्ड हो रही है'}
           </p>
           <p className="truncate text-[0.9375rem] text-surface/90" lang="hi">
-            {interim ? `“${interim}”` : lastSaved ? `Save hua: “${lastSaved}”` : 'Sirf text save hota hai, awaaz nahi.'}
+            {interim ? `“${interim}”` : lastSaved ? tt('Save hua: “{0}”', lastSaved) : tt('Sirf text save hota hai, awaaz nahi.')}
           </p>
           {speaker && (
             <p className="text-[0.875rem] text-surface/90">
-              Bol rahi hain: <b className="text-surface">{speaker}</b> (tile dabakar badlein)
+              {tt('Bol rahi hain:')} <b className="text-surface">{speaker}</b> {tt('(tile dabakar badlein)')}
             </p>
           )}
         </div>
         <Button kind="secondary" icon={CircleStop} className="shrink-0 text-out" onClick={onStop}>
-          Band
+          {tt('Band')}
         </Button>
       </div>
     </div>

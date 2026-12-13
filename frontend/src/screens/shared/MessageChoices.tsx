@@ -13,6 +13,7 @@ import type { Id, Line, MessageChannel, MessagePreferences } from '../../store/t
 import { shown } from '../../store/types'
 import type { Listener, Speaker } from '../../voice/types'
 import { HaanCard } from '../me/HaanCard'
+import { t as tt } from '../../i18n'
 
 const LANGUAGES: [string, string][] = [['hi', 'हिन्दी'], ['mr', 'मराठी']]
 
@@ -124,12 +125,12 @@ export function MessageChoices({ memberId, speaker, listener, helping = false }:
       <div className="flex items-start justify-between gap-2">
         <h2 className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink">
           <MessageCircle className="size-5 text-primary" aria-hidden />
-          Sandesh kaise aayein
+          {tt('Sandesh kaise aayein')}
         </h2>
         {now && (
           <Button kind="ghost" icon={Volume2} className="min-h-10 px-3" ariaLabel={now.line.speak}
             onClick={() => { speaker.cancel(); void speaker.speak(now.line) }}>
-            Suniye
+            {tt('Suniye')}
           </Button>
         )}
       </div>
@@ -142,36 +143,36 @@ export function MessageChoices({ memberId, speaker, listener, helping = false }:
         <>
           {listener && (
             <Button kind="secondary" icon={Mic} className="w-full" disabled={listening} onClick={() => void speakChoices()}>
-              {listening ? 'Sun rahi hoon…' : helping ? 'Didi boliye, jaise “awaaz wala sandesh, shaam 6 baje”' : 'Boliye, jaise “awaaz wala sandesh, shaam 6 baje”'}
+              {listening ? tt('Sun rahi hoon…') : helping ? tt('Didi boliye, jaise “awaaz wala sandesh, shaam 6 baje”') : tt('Boliye, jaise “awaaz wala sandesh, shaam 6 baje”')}
             </Button>
           )}
           {heard && <p className="text-[0.9375rem] italic text-ink-soft">“{heard}”</p>}
 
           <div className="space-y-1.5">
-            <p className="text-[0.9375rem] font-medium text-ink">Kaisa sandesh</p>
-            <Pick label="Kaisa sandesh" options={CHANNELS} value={channel} onPick={setChannel} />
+            <p className="text-[0.9375rem] font-medium text-ink">{tt('Kaisa sandesh')}</p>
+            <Pick label={tt('Kaisa sandesh')} options={CHANNELS} value={channel} onPick={setChannel} />
             {channel === 'voice_note' && (
-              <p className="text-[0.875rem] text-ink-soft">Raseed aur yaad WhatsApp par awaaz mein aayegi: padhna zaroori nahi.</p>
+              <p className="text-[0.875rem] text-ink-soft">{tt('Raseed aur yaad WhatsApp par awaaz mein aayegi: padhna zaroori nahi.')}</p>
             )}
           </div>
           {channel !== 'none' && (
             <>
               <div className="space-y-1.5">
-                <p className="text-[0.9375rem] font-medium text-ink">Kis bhasha mein</p>
-                <Pick label="Kis bhasha mein" options={LANGUAGES} value={language} onPick={setLanguage} />
+                <p className="text-[0.9375rem] font-medium text-ink">{tt('Kis bhasha mein')}</p>
+                <Pick label={tt('Kis bhasha mein')} options={LANGUAGES} value={language} onPick={setLanguage} />
               </div>
               <label className="block space-y-1.5">
-                <span className="text-[0.9375rem] font-medium text-ink">Yaad dilane ka samay</span>
+                <span className="text-[0.9375rem] font-medium text-ink">{tt('Yaad dilane ka samay')}</span>
                 <select value={hour} onChange={(e) => setHour(Number(e.target.value))} className={inputClass}>
                   {REMIND_HOURS.map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
                 </select>
-                <span className="block text-[0.8125rem] text-ink-soft">Raat 9 se subah 8 baje tak koi sandesh nahi jaata.</span>
+                <span className="block text-[0.8125rem] text-ink-soft">{tt('Raat 9 se subah 8 baje tak koi sandesh nahi jaata.')}</span>
               </label>
             </>
           )}
           <Button icon={Volume2} className="w-full" disabled={!changed}
             onClick={() => void readBack({ channel, language, remind_hour: hour })}>
-            Padh kar sunaiye
+            {tt('Padh kar sunaiye')}
           </Button>
         </>
       )}

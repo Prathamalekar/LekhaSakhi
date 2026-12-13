@@ -29,6 +29,7 @@ import { askSakhi } from '../../voice/sakhiBus'
 import type { Listener, Speaker } from '../../voice/types'
 import type { MeScreen } from './Khata'
 import { DisputeForm } from './Disputes'
+import { t as tt } from '../../i18n'
 
 type Period = 'today' | 'week' | 'month' | 'all'
 
@@ -152,7 +153,7 @@ export function Hisaab({ me, speaker, listener = null, onGo }: {
           out.push({
             id: `loan:${loan.id}:paid:${inst.number}`,
             icon: HandCoins,
-            title: `Loan kisht #${inst.number}`,
+            title: tt('Loan kisht #{0}', inst.number),
             category: 'Loan vaapsi',
             date: inst.due_on,
             amount: paid,
@@ -165,7 +166,7 @@ export function Hisaab({ me, speaker, listener = null, onGo }: {
           out.push({
             id: `loan:${loan.id}:due:${inst.number}`,
             icon: HandCoins,
-            title: `Agli kisht #${inst.number}`,
+            title: tt('Agli kisht #{0}', inst.number),
             category: 'Loan schedule',
             date: inst.due_on,
             amount: total,
@@ -216,7 +217,7 @@ export function Hisaab({ me, speaker, listener = null, onGo }: {
 
   return (
     <PhoneFrame
-      title="Hisaab"
+      title={tt('Hisaab')}
       who={me.name}
       online={loading ? null : !stale}
       speaker={speaker}
@@ -231,10 +232,10 @@ export function Hisaab({ me, speaker, listener = null, onGo }: {
         </div>
       )}
 
-      <SearchField value={query} onChange={setQuery} placeholder="Entries khojiye…" ariaLabel="Hisaab khojiye" />
-      <FilterChips options={PERIODS} value={period} onChange={setPeriod} label="Samay chuniye" />
+      <SearchField value={query} onChange={setQuery} placeholder={tt('Entries khojiye…')} ariaLabel={tt('Hisaab khojiye')} />
+      <FilterChips options={PERIODS} value={period} onChange={setPeriod} label={tt('Samay chuniye')} />
 
-      {loading && <LoadingState label="Aapka hisaab load ho raha hai…" />}
+      {loading && <LoadingState label={tt('Aapka hisaab load ho raha hai…')} />}
       {!loading && error && (
         <ErrorState
           message={error}
@@ -245,7 +246,7 @@ export function Hisaab({ me, speaker, listener = null, onGo }: {
       {!loading && !error && filtered.length === 0 && (
         <EmptyState
           icon={ReceiptText}
-          title="Koi entry nahi mili"
+          title={tt('Koi entry nahi mili')}
           message={
             period !== 'all' || query
               ? 'Is filter mein koi entry nahi hai. "Sab" chuniye ya nayi entry likhiye.'
@@ -253,9 +254,9 @@ export function Hisaab({ me, speaker, listener = null, onGo }: {
           }
           action={
             period !== 'all' || query ? (
-              <Button kind="secondary" onClick={() => { setPeriod('all'); setQuery('') }}>Sab dekhiye</Button>
+              <Button kind="secondary" onClick={() => { setPeriod('all'); setQuery('') }}>{tt('Sab dekhiye')}</Button>
             ) : me.member_id ? (
-              <Button icon={Plus} onClick={() => onGo('income')}>Kamaai diary mein likhiye</Button>
+              <Button icon={Plus} onClick={() => onGo('income')}>{tt('Kamaai diary mein likhiye')}</Button>
             ) : undefined
           }
         />
@@ -302,11 +303,11 @@ export function Hisaab({ me, speaker, listener = null, onGo }: {
               <button
                 type="button"
                 onClick={() => setSelected(null)}
-                aria-label="Band karein"
+                aria-label={tt('Band karein')}
                 className="flex min-h-11 items-center gap-1 rounded-2xl border border-line px-3 text-[0.9375rem] font-semibold text-ink-soft hover:bg-sage/40"
               >
                 <X className="size-4" aria-hidden />
-                <span>Band</span>
+                <span>{tt('Band')}</span>
               </button>
             </div>
 
@@ -320,21 +321,21 @@ export function Hisaab({ me, speaker, listener = null, onGo }: {
 
             <dl className="divide-y divide-line text-[1rem]">
               <div className="flex justify-between gap-4 py-2.5">
-                <dt className="text-ink-soft">Tareekh</dt>
-                <dd className="font-semibold text-ink">{selected.date ? dateLine(selected.date).show : 'Aaj tak ka kul'}</dd>
+                <dt className="text-ink-soft">{tt('Tareekh')}</dt>
+                <dd className="font-semibold text-ink">{selected.date ? dateLine(selected.date).show : tt('Aaj tak ka kul')}</dd>
               </div>
               <div className="flex justify-between gap-4 py-2.5">
-                <dt className="text-ink-soft">Kisne likha</dt>
+                <dt className="text-ink-soft">{tt('Kisne likha')}</dt>
                 <dd className="font-semibold text-ink">{selected.recordedBy}</dd>
               </div>
               <div className="flex items-center justify-between gap-4 py-2.5">
-                <dt className="text-ink-soft">Sthiti</dt>
+                <dt className="text-ink-soft">{tt('Sthiti')}</dt>
                 <dd><SyncBadge state={selected.syncState} /></dd>
               </div>
             </dl>
 
             <p className="text-[0.875rem] text-ink-soft">
-              Khaate ki entries mitai nahi jaati; koi galti ho to baithak mein sudhaar ka prastaav rakha jaata hai.
+              {tt('Khaate ki entries mitai nahi jaati; koi galti ho to baithak mein sudhaar ka prastaav rakha jaata hai.')}
             </p>
 
             <div className="space-y-2.5 pt-1">
@@ -345,14 +346,14 @@ export function Hisaab({ me, speaker, listener = null, onGo }: {
                   className="w-full"
                   onClick={() => { speaker.cancel(); void speaker.speak(selected.line!) }}
                 >
-                  Awaaz mein suniye
+                  {tt('Awaaz mein suniye')}
                 </Button>
               )}
               {me.member_id && !selected.id.startsWith('diary:') && (
                 <DisputeForm memberId={me.member_id} about={selected.title} speaker={speaker} listener={listener} />
               )}
               {me.member_id && (
-                <Button kind="ghost" className="w-full" onClick={() => onGo('disputes')}>Meri shikayatein</Button>
+                <Button kind="ghost" className="w-full" onClick={() => onGo('disputes')}>{tt('Meri shikayatein')}</Button>
               )}
             </div>
           </div>

@@ -1,6 +1,7 @@
 // Accessible search input with clear button (section 3.4).
 import { Search, X } from 'lucide-react'
 import { inputClass } from '../design/tokens'
+import { t as tt } from '../i18n'
 
 export function SearchField({
   value,
@@ -28,7 +29,7 @@ export function SearchField({
         <button
           type="button"
           onClick={() => onChange('')}
-          aria-label="Saaf karein"
+          aria-label={tt('Saaf karein')}
           className="absolute right-2 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-ink-soft hover:bg-sage/50 hover:text-ink"
         >
           <X className="size-4" aria-hidden />

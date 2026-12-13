@@ -4,6 +4,7 @@
 import { CircleStop, LoaderCircle, Mic, MicOff, Volume2 } from 'lucide-react'
 import type { Status } from '../flow/states'
 import { Waveform } from './Waveform'
+import { t as tt } from '../i18n'
 
 const LABEL: Record<Status, string> = {
   speaking: 'App bol rahi hai… mic band',
@@ -74,7 +75,7 @@ export function MicButton({ status, onClick, disabled, prompt, onStop }: {
 
       <p className="max-w-sm text-center text-[1.0625rem] font-semibold text-ink">
         {disabled && status === 'waiting'
-          ? 'Mic ki ijaazat nahi mili: neeche keypad ya button use kijiye'
+          ? tt('Mic ki ijaazat nahi mili: neeche keypad ya button use kijiye')
           : status === 'waiting' && prompt
             ? prompt
             : LABEL[status]}
@@ -87,7 +88,7 @@ export function MicButton({ status, onClick, disabled, prompt, onStop }: {
           className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-out px-5 py-2.5 text-[1rem] font-semibold text-surface shadow-[var(--shadow-card)] hover:brightness-95"
         >
           <CircleStop className="size-5" aria-hidden />
-          <span>Rokiye</span>
+          <span>{tt('Rokiye')}</span>
         </button>
       )}
     </div>

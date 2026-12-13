@@ -14,6 +14,7 @@ import * as transfer from '../../store/transfer'
 import type { Carried, Receiver, Transfer } from '../../store/transfer'
 import type { Group } from '../../store/types'
 import { shown } from '../../store/types'
+import { t as tt } from '../../i18n'
 
 const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`
 
@@ -38,25 +39,24 @@ function SendCard() {
 
   return (
     <Card className="space-y-3">
-      <h2 className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink"><Smartphone className="size-5" />Is phone se bhejiye</h2>
+      <h2 className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink"><Smartphone className="size-5" />{tt('Is phone se bhejiye')}</h2>
       {!parts ? (
         <>
           <p className="text-[0.9375rem] text-ink-soft">
-            Admin apni screen par "Data lijiye" kholein. Phir yahan dabaiye aur unki screen ka QR scan kijiye.
-            Baithak ka hisaab sirf unki screen khol paayegi.
+            {tt('Admin apni screen par "Data lijiye" kholein. Phir yahan dabaiye aur unki screen ka QR scan kijiye. Baithak ka hisaab sirf unki screen khol paayegi.')}
           </p>
-          <Button icon={ScanLine} disabled={busy} onClick={() => void begin()}>Admin ki screen ka QR scan kijiye</Button>
+          <Button icon={ScanLine} disabled={busy} onClick={() => void begin()}>{tt('Admin ki screen ka QR scan kijiye')}</Button>
         </>
       ) : (
         <>
           <p className="text-[0.9375rem] text-ink-soft">
-            Phone ko admin ke camera ke saamne sthir rakhiye. QR badalte rahenge; unki screen par sab mil jaane tak rukiye.
+            {tt('Phone ko admin ke camera ke saamne sthir rakhiye. QR badalte rahenge; unki screen par sab mil jaane tak rukiye.')}
           </p>
-          {parts.length > 1 && <Badge tone="amber">Hissa {at + 1} / {parts.length}</Badge>}
-          <QrFrames key={at} frames={parts[at]} label="Baithak ka data, QR mein" intervalMs={450} />
+          {parts.length > 1 && <Badge tone="amber">{tt('Hissa')} {at + 1} / {parts.length}</Badge>}
+          <QrFrames key={at} frames={parts[at]} label={tt('Baithak ka data, QR mein')} intervalMs={450} />
           <div className="flex flex-wrap gap-2">
-            {at + 1 < parts.length && <Button icon={Send} onClick={() => setAt(at + 1)}>Agla hissa</Button>}
-            <Button kind="secondary" icon={X} onClick={() => { setParts(null); setAt(0) }}>Band kijiye</Button>
+            {at + 1 < parts.length && <Button icon={Send} onClick={() => setAt(at + 1)}>{tt('Agla hissa')}</Button>}
+            <Button kind="secondary" icon={X} onClick={() => { setParts(null); setAt(0) }}>{tt('Band kijiye')}</Button>
           </div>
         </>
       )}
@@ -156,68 +156,67 @@ function ReceiveCard({ group }: { group: Group }) {
 
   return (
     <Card className="space-y-3">
-      <h2 className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink"><QrCode className="size-5" />Data lijiye (admin)</h2>
+      <h2 className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink"><QrCode className="size-5" />{tt('Data lijiye (admin)')}</h2>
 
       {step === 'idle' && (
         <>
           <p className="text-[0.9375rem] text-ink-soft">
-            Jahan internet nahi, wahan meeting phone ka hisaab QR se yahan aata hai. Pehle yeh screen ek QR dikhayegi,
-            jo meeting phone scan karega.
+            {tt('Jahan internet nahi, wahan meeting phone ka hisaab QR se yahan aata hai. Pehle yeh screen ek QR dikhayegi, jo meeting phone scan karega.')}
           </p>
-          <Button icon={QrCode} onClick={() => void begin()}>QR scan kijiye</Button>
+          <Button icon={QrCode} onClick={() => void begin()}>{tt('QR scan kijiye')}</Button>
         </>
       )}
 
       {step === 'key' && rx && (
         <>
           <p className="text-[0.9375rem] text-ink-soft">
-            1. Meeting phone par "Admin ki screen ka QR scan kijiye" dabaiye aur yeh QR scan karwaiye.
+            {tt('1. Meeting phone par "Admin ki screen ka QR scan kijiye" dabaiye aur yeh QR scan karwaiye.')}
           </p>
-          <QrFrames frames={rx.keyFrames} label="Is screen ki chaabi, QR mein" />
-          <Button icon={ScanLine} onClick={() => setStep('scan')}>2. Phone QR dikha raha hai: ab scan kijiye</Button>
+          <QrFrames frames={rx.keyFrames} label={tt('Is screen ki chaabi, QR mein')} />
+          <Button icon={ScanLine} onClick={() => setStep('scan')}>{tt('2. Phone QR dikha raha hai: ab scan kijiye')}</Button>
         </>
       )}
 
       {step === 'scan' && rx && (
         <>
-          {expected > 1 && <Badge tone="amber">Hissa {parts.length + 1} / {expected}: phone par "Agla hissa" dabaiye</Badge>}
+          {expected > 1 && <Badge tone="amber">{tt('Hissa')} {parts.length + 1} / {expected}{tt(': phone par "Agla hissa" dabaiye')}</Badge>}
           {transfer.scansNatively() ? (
-            <Button icon={ScanLine} onClick={() => void scanNatively()}>Camera kholiye</Button>
+            <Button icon={ScanLine} onClick={() => void scanNatively()}>{tt('Camera kholiye')}</Button>
           ) : (
             <>
-              <QrCamera onText={onText} label="Meeting phone ka QR" />
+              <QrCamera onText={onText} label={tt('Meeting phone ka QR')} />
               <p className="text-center text-[0.9375rem] tabular-nums text-ink-soft">
-                {progress.need > 0 ? `${progress.have} / ${progress.need} QR mile` : 'Phone ka QR camera ke saamne laiye'}
+                {progress.need > 0 ? tt('{0} / {1} QR mile', progress.have, progress.need) : tt('Phone ka QR camera ke saamne laiye')}
               </p>
             </>
           )}
-          <Button kind="secondary" icon={X} onClick={() => setStep(parts.length ? 'done' : 'key')}>Wapas</Button>
+          <Button kind="secondary" icon={X} onClick={() => setStep(parts.length ? 'done' : 'key')}>{tt('Wapas')}</Button>
         </>
       )}
 
       {step === 'done' && joined && totals && (
         <>
-          <p className="flex items-center gap-2 font-semibold text-ink"><CheckCircle2 className="size-5 text-primary" />Data mil gaya</p>
+          <p className="flex items-center gap-2 font-semibold text-ink"><CheckCircle2 className="size-5 text-primary" />{tt('Data mil gaya')}</p>
           <ul className="space-y-1 text-[0.9375rem] text-ink">
-            <li>{joined.events.length} entry, {totals.turns} baari ({totals.confirmed} par "haan")</li>
-            <li>"Haan" wali rakam: {rupees(totals.rupees)}</li>
-            {totals.said > 0 && <li>{totals.said} baatcheet ki line</li>}
+            <li>{joined.events.length} {tt('entry,')} {totals.turns} {tt('baari (')}{totals.confirmed} {tt('par "haan")')}</li>
+            <li>{tt('"Haan" wali rakam:')} {rupees(totals.rupees)}</li>
+            {totals.said > 0 && <li>{totals.said} {tt('baatcheet ki line')}</li>}
           </ul>
           {problems.length === 0
-            ? <Badge tone="green">Har entry jaanchi: koi badlaav nahi</Badge>
-            : <ErrorNote>Kuch entry badli hui lagti hain ({problems.slice(0, 3).join(', ')}). Server inhe nahi lega.</ErrorNote>}
+            ? <Badge tone="green">{tt('Har entry jaanchi: koi badlaav nahi')}</Badge>
+            : <ErrorNote>{tt('Kuch entry badli hui lagti hain (')}{problems.slice(0, 3).join(', ')}{tt('). Server inhe nahi lega.')}</ErrorNote>}
           <p className="text-[0.9375rem] text-ink-soft">
-            Rakam meeting phone ki hai. Server har entry ko us phone ki chaabi se jaanchega; tab tak yeh "jaanch baaki" hai.
+            {tt('Rakam meeting phone ki hai. Server har entry ko us phone ki chaabi se jaanchega; tab tak yeh "jaanch baaki" hai.')}
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button icon={Download} onClick={() => void keep()}>CSV download kijiye</Button>
-            <Button kind="secondary" icon={Send} disabled={busy || problems.length > 0} onClick={() => void send()}>Server tak bhejiye</Button>
-            <Button kind="ghost" icon={X} onClick={() => setStep('idle')}>Nayi shuruaat</Button>
+            <Button icon={Download} onClick={() => void keep()}>{tt('CSV download kijiye')}</Button>
+            <Button kind="secondary" icon={Send} disabled={busy || problems.length > 0} onClick={() => void send()}>{tt('Server tak bhejiye')}</Button>
+            <Button kind="ghost" icon={X} onClick={() => setStep('idle')}>{tt('Nayi shuruaat')}</Button>
           </div>
           {carried && (
             carried.refused === 0
-              ? <Badge tone="green">Server ne liya: {carried.accepted} nayi, {carried.duplicate} pehle se thi</Badge>
-              : <ErrorNote>Server ne {carried.accepted} li, {carried.refused} nahi li: {carried.firstRefusal}</ErrorNote>
+              ? <Badge tone="green">{tt('Server ne liya:')} {carried.accepted} {tt('nayi,')} {carried.duplicate} {tt('pehle se thi')}</Badge>
+              : <ErrorNote>{tt('Server ne')} {carried.accepted} {tt('li,')} {carried.refused} {tt('nahi li:')} {carried.firstRefusal}</ErrorNote>
           )}
         </>
       )}
@@ -230,8 +229,8 @@ function ReceiveCard({ group }: { group: Group }) {
 export function QrTransfer({ group, onNav, onDone }: { group: Group; onNav: (target: NavTarget) => void; onDone: () => void }) {
   return (
     <AppShell groupName={group.name} active="settings" onNav={onNav} wide>
-      <PageTitle title="QR se data" subtitle="Bina internet: meeting phone ka hisaab admin ki screen tak, QR se"
-        actions={<Button kind="ghost" icon={X} onClick={onDone}>Band</Button>} />
+      <PageTitle title={tt('QR se data')} subtitle={tt('Bina internet: meeting phone ka hisaab admin ki screen tak, QR se')}
+        actions={<Button kind="ghost" icon={X} onClick={onDone}>{tt('Band')}</Button>} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {transfer.canSendByQr() && <SendCard />}
         <ReceiveCard group={group} />

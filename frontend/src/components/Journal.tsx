@@ -8,6 +8,7 @@ import { ApiError } from '../store/types'
 import type { Speaker } from '../voice/types'
 import { SignPanel } from './SignPanel'
 import { Badge, Button, Card, ErrorNote, inputClass, rupees } from './ui'
+import { t as tt } from '../i18n'
 
 const KIND: Record<string, string> = {
   opening: 'Shuruaati',
@@ -45,7 +46,7 @@ export function Journal({ group, speaker, meetingOpen }: { group: Group; speaker
 
   return (
     <section className="space-y-3">
-      <h2 className="text-[1.25rem] font-semibold text-ink">Khaate ki entries</h2>
+      <h2 className="text-[1.25rem] font-semibold text-ink">{tt('Khaate ki entries')}</h2>
       {proposal && (
         <SignPanel
           key={proposal.id}
@@ -59,7 +60,7 @@ export function Journal({ group, speaker, meetingOpen }: { group: Group; speaker
       {/* Mobile card list (< md) */}
       <div className="space-y-2.5 md:hidden">
         {rows.length === 0 && (
-          <Card className="text-center text-ink-soft">Abhi koi entry nahi.</Card>
+          <Card className="text-center text-ink-soft">{tt('Abhi koi entry nahi.')}</Card>
         )}
         {rows.map((e) => {
           const canFix = meetingOpen && !e.reversed_by && e.kind !== 'reversal' && e.kind !== 'opening'
@@ -68,11 +69,11 @@ export function Journal({ group, speaker, meetingOpen }: { group: Group; speaker
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[1rem] font-semibold text-ink">
-                    #{e.seq} · {e.member_id ? names.get(e.member_id) ?? '' : 'Samooh'}
+                    #{e.seq} · {e.member_id ? names.get(e.member_id) ?? '' : tt('Samooh')}
                   </p>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
                     <Badge tone="stone">{KIND[e.kind] ?? e.kind}</Badge>
-                    {e.reversed_by && <Badge tone="rose">Palti gayi</Badge>}
+                    {e.reversed_by && <Badge tone="rose">{tt('Palti gayi')}</Badge>}
                   </div>
                 </div>
                 <p className="text-[1.25rem] font-bold tabular-nums text-ink">{rupees(e.amount)}</p>
@@ -80,15 +81,15 @@ export function Journal({ group, speaker, meetingOpen }: { group: Group; speaker
               {canFix && (
                 fixing === e.id ? (
                   <form className="flex flex-col gap-2 pt-1" onSubmit={(ev) => { ev.preventDefault(); if (reason.trim()) void propose(e.id) }}>
-                    <input value={reason} onChange={(ev) => setReason(ev.target.value)} placeholder="Kya galat hai?" className={inputClass} />
+                    <input value={reason} onChange={(ev) => setReason(ev.target.value)} placeholder={tt('Kya galat hai?')} className={inputClass} />
                     <div className="flex gap-2">
-                      <Button type="submit" kind="danger" className="flex-1" disabled={!reason.trim()}>Sudhaar prastaav</Button>
-                      <Button kind="ghost" onClick={() => setFixing(null)}>Band</Button>
+                      <Button type="submit" kind="danger" className="flex-1" disabled={!reason.trim()}>{tt('Sudhaar prastaav')}</Button>
+                      <Button kind="ghost" onClick={() => setFixing(null)}>{tt('Band')}</Button>
                     </div>
                   </form>
                 ) : (
                   <Button kind="ghost" icon={Flag} className="w-full" onClick={() => { setFixing(e.id); setReason('') }}>
-                    Galat hai? Sudhaar maangiye
+                    {tt('Galat hai? Sudhaar maangiye')}
                   </Button>
                 )
               )}
@@ -103,9 +104,9 @@ export function Journal({ group, speaker, meetingOpen }: { group: Group; speaker
           <thead className="bg-ivory text-[0.875rem] font-semibold uppercase tracking-wide text-ink-soft">
             <tr>
               <th className="px-5 py-3">#</th>
-              <th className="px-3 py-3">Prakaar</th>
-              <th className="px-3 py-3">Didi</th>
-              <th className="px-3 py-3 text-right">Rakam</th>
+              <th className="px-3 py-3">{tt('Prakaar')}</th>
+              <th className="px-3 py-3">{tt('Didi')}</th>
+              <th className="px-3 py-3 text-right">{tt('Rakam')}</th>
               <th className="px-5 py-3" />
             </tr>
           </thead>
@@ -115,20 +116,20 @@ export function Journal({ group, speaker, meetingOpen }: { group: Group; speaker
                 <td className="px-5 py-3 tabular-nums text-ink-soft">{e.seq}</td>
                 <td className="px-3 py-3">
                   <span className="font-medium text-ink">{KIND[e.kind] ?? e.kind}</span>
-                  {e.reversed_by && <Badge tone="rose" className="ml-2">Palti gayi</Badge>}
+                  {e.reversed_by && <Badge tone="rose" className="ml-2">{tt('Palti gayi')}</Badge>}
                 </td>
-                <td className="px-3 py-3 text-ink">{e.member_id ? names.get(e.member_id) ?? '' : 'Samooh'}</td>
+                <td className="px-3 py-3 text-ink">{e.member_id ? names.get(e.member_id) ?? '' : tt('Samooh')}</td>
                 <td className="px-3 py-3 text-right font-semibold tabular-nums text-ink">{rupees(e.amount)}</td>
                 <td className="px-5 py-2.5 text-right">
                   {meetingOpen && !e.reversed_by && e.kind !== 'reversal' && e.kind !== 'opening' && (
                     fixing === e.id ? (
                       <form className="flex items-center justify-end gap-2" onSubmit={(ev) => { ev.preventDefault(); if (reason.trim()) void propose(e.id) }}>
-                        <input value={reason} onChange={(ev) => setReason(ev.target.value)} placeholder="Kya galat hai?" className={`${inputClass} max-w-52 py-2`} />
-                        <Button type="submit" kind="danger" disabled={!reason.trim()}>Prastaav</Button>
+                        <input value={reason} onChange={(ev) => setReason(ev.target.value)} placeholder={tt('Kya galat hai?')} className={`${inputClass} max-w-52 py-2`} />
+                        <Button type="submit" kind="danger" disabled={!reason.trim()}>{tt('Prastaav')}</Button>
                       </form>
                     ) : (
                       <Button kind="ghost" icon={Flag} onClick={() => { setFixing(e.id); setReason('') }}>
-                        Sudhaar maangiye
+                        {tt('Sudhaar maangiye')}
                       </Button>
                     )
                   )}
@@ -137,12 +138,12 @@ export function Journal({ group, speaker, meetingOpen }: { group: Group; speaker
             ))}
           </tbody>
         </table>
-        {rows.length === 0 && <p className="p-6 text-center text-ink-soft">Abhi koi entry nahi.</p>}
+        {rows.length === 0 && <p className="p-6 text-center text-ink-soft">{tt('Abhi koi entry nahi.')}</p>}
       </Card>
 
       {!meetingOpen && (
         <p className="text-[0.9375rem] text-ink-soft">
-          Galti ka sudhaar khuli baithak mein, do padadhikari ke angoothe se hota hai.
+          {tt('Galti ka sudhaar khuli baithak mein, do padadhikari ke angoothe se hota hai.')}
         </p>
       )}
     </section>

@@ -10,6 +10,7 @@ import { canInstallVoice, installHindiVoice } from '../../store/speech'
 import type { Config, Group, GroupIn, Line } from '../../store/types'
 import type { Capabilities } from '../../voice/capabilities'
 import type { Speaker } from '../../voice/types'
+import { t as tt } from '../../i18n'
 
 const NAMES: Record<string, string> = {
   browser: 'Browser (Chrome / Edge)',
@@ -100,42 +101,42 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speak
 
   return (
     <AppShell groupName={group?.name} active="settings" onNav={group ? onNav : undefined}>
-      <PageTitle title="Settings" subtitle={config ? `Version ${config.version}` : undefined} />
+      <PageTitle title={tt('Settings')} subtitle={config ? tt('Version {0}', config.version) : undefined} />
       <ErrorNote>{error}</ErrorNote>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {group && (
           <Card className="space-y-4">
             <h2 className="flex items-center gap-2 text-[1.25rem] font-semibold text-ink">
-              <Users className="size-5 text-primary" aria-hidden /> Samooh
+              <Users className="size-5 text-primary" aria-hidden /> {tt('Samooh')}
             </h2>
-            <Field label="Naam">
+            <Field label={tt('Naam')}>
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputClass} />
             </Field>
             <div className="grid grid-cols-1 items-end gap-3.5 sm:grid-cols-2">
-              <Field label="Har meeting ki bachat (₹)">
+              <Field label={tt('Har meeting ki bachat (₹)')}>
                 <input inputMode="numeric" value={form.savings} onChange={(e) => setForm({ ...form, savings: e.target.value })} className={`${inputClass} tabular-nums`} />
               </Field>
-              <Field label="Byaaj (% mahina)">
+              <Field label={tt('Byaaj (% mahina)')}>
                 <input inputMode="numeric" value={form.rate} onChange={(e) => setForm({ ...form, rate: e.target.value })} className={`${inputClass} tabular-nums`} />
               </Field>
             </div>
             <Field
-              label="Pehle ki kamaai: byaaj + jurmana (₹)"
-              hint="App se pehle samooh ne byaaj aur jurmane se jo kamaaya. Khaata = kul bachat + kamaai − baaki loan; yeh apne aap ginta hai."
+              label={tt('Pehle ki kamaai: byaaj + jurmana (₹)')}
+              hint={tt('App se pehle samooh ne byaaj aur jurmane se jo kamaaya. Khaata = kul bachat + kamaai − baaki loan; yeh apne aap ginta hai.')}
             >
               <input inputMode="numeric" value={form.fund} onChange={(e) => setForm({ ...form, fund: e.target.value })} className={`${inputClass} tabular-nums`} />
             </Field>
             <div className="flex flex-wrap items-center gap-3">
-              <Button icon={Save} disabled={!valid || busy} onClick={() => void save()}>Save</Button>
-              {saved && <Badge tone="green">Save ho gaya</Badge>}
+              <Button icon={Save} disabled={!valid || busy} onClick={() => void save()}>{tt('Save')}</Button>
+              {saved && <Badge tone="green">{tt('Save ho gaya')}</Badge>}
             </div>
           </Card>
         )}
 
         <Card className="space-y-3">
           <h2 className="flex items-center gap-2 text-[1.25rem] font-semibold text-ink">
-            <MonitorSmartphone className="size-5 text-primary" aria-hidden /> Is browser mein
+            <MonitorSmartphone className="size-5 text-primary" aria-hidden /> {tt('Is browser mein')}
           </h2>
           <ul className="divide-y divide-line">
             {checks.map(([label, value]) => (
@@ -149,21 +150,21 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speak
 
         {group && (onProfile || onCutoff || onQrTransfer) && (
           <Card className="space-y-3 lg:col-span-2">
-            <h2 className="text-[1.125rem] font-semibold text-ink">Samooh aur purana hisaab</h2>
+            <h2 className="text-[1.125rem] font-semibold text-ink">{tt('Samooh aur purana hisaab')}</h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {onProfile && (
                 <Button kind="secondary" icon={Building2} className="w-full justify-start" onClick={onProfile}>
-                  Samooh profile: bank khaata, niyam, VO se jodiye
+                  {tt('Samooh profile: bank khaata, niyam, VO se jodiye')}
                 </Button>
               )}
               {onCutoff && (
                 <Button kind="secondary" icon={FileSpreadsheet} className="w-full justify-start" onClick={onCutoff}>
-                  Cut-off sheet: purani kitaab ka hisaab
+                  {tt('Cut-off sheet: purani kitaab ka hisaab')}
                 </Button>
               )}
               {onQrTransfer && (
                 <Button kind="secondary" icon={QrCode} className="w-full justify-start" onClick={onQrTransfer}>
-                  QR se data: bina internet meeting ka hisaab bhejiye ya lijiye
+                  {tt('QR se data: bina internet meeting ka hisaab bhejiye ya lijiye')}
                 </Button>
               )}
             </div>
@@ -186,7 +187,7 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speak
                 <KeyRound className="size-5 text-primary" aria-hidden /> {title}
               </h2>
               <p className="text-[0.9375rem] text-ink-soft">
-                Abhi chal raha hai: <b className="text-ink">{NAMES[p.active] ?? p.active}</b>
+                {tt('Abhi chal raha hai:')} <b className="text-ink">{NAMES[p.active] ?? p.active}</b>
               </p>
               <ul className="divide-y divide-line">
                 {Object.entries(p.options).map(([name, value]) => (
@@ -202,20 +203,20 @@ export function Settings({ group, caps, busy, onSaveGroup, onReset, onNav, speak
 
         <Card className="space-y-3 border-out/30 lg:col-span-2">
           <h2 className="flex items-center gap-2 text-[1.125rem] font-semibold text-out">
-            <RotateCcw className="size-5" aria-hidden /> Shuru se
+            <RotateCcw className="size-5" aria-hidden /> {tt('Shuru se')}
           </h2>
           <p className="text-[0.9375rem] text-ink-soft">
-            Sab mita dega: samooh, sadasya, meetings aur itihaas. Yeh wapas nahi aayega.
+            {tt('Sab mita dega: samooh, sadasya, meetings aur itihaas. Yeh wapas nahi aayega.')}
           </p>
           <div className="flex flex-wrap gap-3">
-            <Button kind="danger" icon={Trash2} disabled={busy} onClick={() => onReset(false)}>Sab mitaakar shuru karein</Button>
-            <Button kind="secondary" icon={Sparkles} disabled={busy} onClick={() => onReset(true)}>Demo samooh load karein</Button>
+            <Button kind="danger" icon={Trash2} disabled={busy} onClick={() => onReset(false)}>{tt('Sab mitaakar shuru karein')}</Button>
+            <Button kind="secondary" icon={Sparkles} disabled={busy} onClick={() => onReset(true)}>{tt('Demo samooh load karein')}</Button>
           </div>
         </Card>
       </div>
 
       <p className="text-[0.875rem] text-ink-soft">
-        Keys sirf server ke .env mein rehti hain, kabhi browser mein nahi. Paisa hamesha hamara apna code ginta hai, AI nahi.
+        {tt('Keys sirf server ke .env mein rehti hain, kabhi browser mein nahi. Paisa hamesha hamara apna code ginta hai, AI nahi.')}
       </p>
     </AppShell>
   )

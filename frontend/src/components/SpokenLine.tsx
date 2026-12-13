@@ -2,6 +2,7 @@
 // with Devanagari under Roman Hindi and a clear active speaker badge when speaking.
 import { Volume2 } from 'lucide-react'
 import type { Line } from '../store/types'
+import { i18n, lineText, t as tt } from '../i18n'
 
 export function SpokenLine({ line, speaking }: { line: Line | null; speaking: boolean }) {
   if (!line || (!line.show && !line.speak)) return null
@@ -20,11 +21,11 @@ export function SpokenLine({ line, speaking }: { line: Line | null; speaking: bo
           }`}
         >
           <Volume2 className={`size-4 ${speaking ? 'animate-pulse text-primary' : 'text-ink-soft'}`} aria-hidden />
-          <span>{speaking ? 'Bol rahi hai…' : 'Sakhi ne kaha'}</span>
+          <span>{speaking ? tt('Bol rahi hai…') : tt('Sakhi ne kaha')}</span>
         </span>
       </div>
-      <p className="text-[1.5rem] font-semibold leading-snug text-ink sm:text-[1.875rem]">{line.show}</p>
-      {line.speak && line.speak !== line.show && (
+      <p className="text-[1.5rem] font-semibold leading-snug text-ink sm:text-[1.875rem]">{lineText(line)}</p>
+      {i18n.language !== 'hi' && line.speak && line.speak !== line.show && (
         <p lang="hi" className="mt-2.5 text-[1.125rem] leading-relaxed text-ink-soft">{line.speak}</p>
       )}
     </div>

@@ -13,6 +13,7 @@ import { shown } from '../../store/types'
 import { dateLine, say } from '../../voice/readback'
 import type { Listener, Speaker } from '../../voice/types'
 import { LoanAsk } from './LoanAsk'
+import { t as tt } from '../../i18n'
 
 export function Loan({ me, speaker, listener, ask, onBack, onPay }: {
   me: Me
@@ -48,7 +49,7 @@ export function Loan({ me, speaker, listener, ask, onBack, onPay }: {
 
   return (
     <PhoneFrame
-      title="Mera loan"
+      title={tt('Mera loan')}
       who={me.name}
       online={loans ? !stale : null}
       speaker={speaker}
@@ -66,12 +67,12 @@ export function Loan({ me, speaker, listener, ask, onBack, onPay }: {
         <LoanAsk me={me} speaker={speaker} listener={listener} amount={ask?.amount ?? null} onClose={() => setAsking(false)} />
       ) : (
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <Button icon={HandCoins} className="w-full" onClick={() => setAsking(true)}>Loan maangiye</Button>
-          {onPay && <Button kind="secondary" icon={IndianRupee} className="w-full" onClick={onPay}>UPI se bhariye</Button>}
+          <Button icon={HandCoins} className="w-full" onClick={() => setAsking(true)}>{tt('Loan maangiye')}</Button>
+          {onPay && <Button kind="secondary" icon={IndianRupee} className="w-full" onClick={onPay}>{tt('UPI se bhariye')}</Button>}
         </div>
       )}
 
-      {loading && <LoadingState label="Loan ki jaankaari load ho rahi hai…" />}
+      {loading && <LoadingState label={tt('Loan ki jaankaari load ho rahi hai…')} />}
       {!loading && error && !loans && (
         <ErrorState
           message={error}
@@ -87,20 +88,20 @@ export function Loan({ me, speaker, listener, ask, onBack, onPay }: {
           className="space-y-1.5 rounded-[1.125rem] border border-line bg-surface p-5 text-left shadow-[var(--shadow-card)] transition hover:border-primary/40"
         >
           <p className="flex items-center justify-between text-[0.9375rem] font-medium text-ink-soft">
-            <span>Purane hisaab ka loan</span>
+            <span>{tt('Purane hisaab ka loan')}</span>
             <Volume2 className="size-5 text-primary" aria-hidden />
           </p>
           <p className="text-[2rem] font-bold tabular-nums text-ink">
-            {rupees(opening.amount)} <span className="text-[1rem] font-normal text-ink-soft">baaki</span>
+            {rupees(opening.amount)} <span className="text-[1rem] font-normal text-ink-soft">{tt('baaki')}</span>
           </p>
-          <p className="text-[0.9375rem] text-ink-soft">Iski kishtein abhi app mein nahi hain.</p>
+          <p className="text-[0.9375rem] text-ink-soft">{tt('Iski kishtein abhi app mein nahi hain.')}</p>
         </button>
       )}
 
       {!loading && loans && active.length === 0 && !opening && (
         <EmptyState
           icon={HandCoins}
-          title="Abhi koi loan nahi chal raha"
+          title={tt('Abhi koi loan nahi chal raha')}
           message={say('sakhi_no_loan').show}
           line={say('sakhi_no_loan')}
           speaker={speaker}
@@ -121,26 +122,26 @@ export function Loan({ me, speaker, listener, ask, onBack, onPay }: {
             >
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[0.9375rem] text-ink-soft">
-                  Loan {rupees(loan.amount)} · {dateLine(loan.disbursed_on).show}
+                  {tt('Loan')} {rupees(loan.amount)} · {dateLine(loan.disbursed_on).show}
                 </p>
                 <Volume2 className="size-5 shrink-0 text-primary" aria-hidden />
               </div>
               <p className="text-[2rem] font-bold leading-tight tabular-nums text-ink">
                 {rupees(loan.outstanding)}{' '}
-                <span className="text-[1rem] font-normal text-ink-soft">baaki</span>
+                <span className="text-[1rem] font-normal text-ink-soft">{tt('baaki')}</span>
               </p>
               {next && (
                 <div className="flex items-center gap-2 rounded-2xl bg-sage/55 px-3.5 py-2.5 text-[1rem] text-ink">
                   <CalendarClock className="size-5 shrink-0 text-primary" aria-hidden />
                   <span>
-                    Agli kisht <b>{dateLine(next.dueOn).show}</b> ko,{' '}
+                    {tt('Agli kisht')} <b>{dateLine(next.dueOn).show}</b> {tt('ko,')}{' '}
                     <b className="tabular-nums">{rupees(next.amount)}</b>
                   </span>
                 </div>
               )}
               {loan.overdue.days_late > 0 && (
                 <Badge tone="rose">
-                  {loan.overdue.days_late} din der · {rupees(loan.overdue.amount)} bakaaya
+                  {loan.overdue.days_late} {tt('din der ·')} {rupees(loan.overdue.amount)} {tt('bakaaya')}
                 </Badge>
               )}
             </button>
@@ -151,7 +152,7 @@ export function Loan({ me, speaker, listener, ask, onBack, onPay }: {
               aria-expanded={expanded}
               className="flex min-h-12 w-full items-center justify-between rounded-xl border border-line bg-ivory px-3.5 text-[0.9375rem] font-semibold text-primary hover:bg-sage/40"
             >
-              <span>{expanded ? 'Kishtein band karein' : 'Saari kishtein dekhiye'}</span>
+              <span>{expanded ? tt('Kishtein band karein') : tt('Saari kishtein dekhiye')}</span>
               {expanded ? <ChevronUp className="size-5" aria-hidden /> : <ChevronDown className="size-5" aria-hidden />}
             </button>
 
@@ -161,9 +162,9 @@ export function Loan({ me, speaker, listener, ask, onBack, onPay }: {
                   <thead className="bg-ivory text-left text-[0.875rem] text-ink-soft">
                     <tr>
                       <th className="px-3 py-2.5">#</th>
-                      <th className="px-3 py-2.5">Tareekh</th>
-                      <th className="px-3 py-2.5 text-right">Kisht</th>
-                      <th className="px-3 py-2.5 text-right">Diya</th>
+                      <th className="px-3 py-2.5">{tt('Tareekh')}</th>
+                      <th className="px-3 py-2.5 text-right">{tt('Kisht')}</th>
+                      <th className="px-3 py-2.5 text-right">{tt('Diya')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">

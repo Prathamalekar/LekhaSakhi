@@ -10,6 +10,7 @@ import type { Consents, Me } from '../../store/types'
 import { shown } from '../../store/types'
 import { say } from '../../voice/readback'
 import type { Speaker } from '../../voice/types'
+import { t as tt } from '../../i18n'
 
 const PURPOSES = [
   'keep_records',
@@ -53,7 +54,7 @@ export function Privacy({ me, speaker, onBack }: { me: Me; speaker: Speaker; onB
 
   return (
     <PhoneFrame
-      title="Meri jaankaari"
+      title={tt('Meri jaankaari')}
       who={me.name}
       online={consents ? true : null}
       speaker={speaker}
@@ -65,7 +66,7 @@ export function Privacy({ me, speaker, onBack }: { me: Me; speaker: Speaker; onB
         <p className="text-[1rem] text-ink">{say('me_help_privacy').show}</p>
       </Card>
 
-      {loading && <LoadingState label="Aapki sahmati load ho rahi hai…" />}
+      {loading && <LoadingState label={tt('Aapki sahmati load ho rahi hai…')} />}
       {!loading && error && !consents && (
         <ErrorState
           message={error}
@@ -92,20 +93,20 @@ export function Privacy({ me, speaker, onBack }: { me: Me; speaker: Speaker; onB
                   </button>
                   <div className="flex flex-wrap items-center gap-2.5">
                     <Badge tone={given ? 'green' : 'stone'}>
-                      {given ? 'Sahmati di hai' : 'Sahmati nahi'}
+                      {given ? tt('Sahmati di hai') : tt('Sahmati nahi')}
                     </Badge>
                     {given && asking !== purpose && (
                       <Button kind="ghost" icon={ShieldOff} onClick={() => setAsking(purpose)}>
-                        Wapas lijiye
+                        {tt('Wapas lijiye')}
                       </Button>
                     )}
                     {given && asking === purpose && (
                       <div className="flex w-full flex-wrap gap-2 pt-1">
                         <Button kind="no" icon={ShieldOff} onClick={() => void withdraw(purpose)}>
-                          Haan, wapas lijiye
+                          {tt('Haan, wapas lijiye')}
                         </Button>
                         <Button kind="secondary" onClick={() => setAsking(null)}>
-                          Rehne dijiye
+                          {tt('Rehne dijiye')}
                         </Button>
                       </div>
                     )}

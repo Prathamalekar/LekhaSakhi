@@ -13,6 +13,7 @@ import { canAskByQr } from '../../store/offlineApproval'
 import type { Group, Meeting, OfficeBearers, Proposal } from '../../store/types'
 import { ApiError } from '../../store/types'
 import type { Listener, Speaker } from '../../voice/types'
+import { t as tt } from '../../i18n'
 
 function message(err: unknown): string {
   return err instanceof ApiError ? err.show : 'Kuch gadbad hui. Dobara koshish kijiye.'
@@ -83,22 +84,22 @@ export function Quorum({ group, meeting, speaker, listener, onOpened, onBack, on
   const stopped = proposal && phaseOf(proposal) === 'stopped'
 
   return (
-    <AppShell groupName={group.name} meetingBar={{ back: { label: 'Home', onClick: onBack } }}>
+    <AppShell groupName={group.name} meetingBar={{ back: { label: tt('Home'), onClick: onBack } }}>
       <PageTitle
-        title={`Baithak ${meeting.number} kholiye`}
-        subtitle="Teenon padadhikari apna angootha lagayein"
+        title={tt('Baithak {0} kholiye', meeting.number)}
+        subtitle={tt('Teenon padadhikari apna angootha lagayein')}
       />
 
-      {!loaded && <LoadingState label="Manzoori ki sthiti load ho rahi hai…" />}
+      {!loaded && <LoadingState label={tt('Manzoori ki sthiti load ho rahi hai…')} />}
 
       {missing && (
         <Card className="space-y-3 border-turmeric/60 bg-turmeric-soft/70">
           <p className="text-[1.0625rem] font-medium text-ink">
             {bearers!.office_bearers.length < 3
-              ? 'Pehle Adhyaksh, Sachiv aur Koshadhyaksh chuniye.'
-              : `In padadhikari ka phone abhi juda nahi: ${bearers!.office_bearers.filter((b) => !b.has_passkey).map((b) => b.name).join(', ')}.`}
+              ? tt('Pehle Adhyaksh, Sachiv aur Koshadhyaksh chuniye.')
+              : tt('In padadhikari ka phone abhi juda nahi: {0}.', bearers!.office_bearers.filter((b) => !b.has_passkey).map((b) => b.name).join(', '))}
           </p>
-          <Button icon={UserCog} onClick={onOfficeBearers}>Padadhikari aur angootha</Button>
+          <Button icon={UserCog} onClick={onOfficeBearers}>{tt('Padadhikari aur angootha')}</Button>
         </Card>
       )}
 
@@ -111,27 +112,27 @@ export function Quorum({ group, meeting, speaker, listener, onOpened, onBack, on
       {(stopped || (!proposal && bearers)) && (
         <Card className="space-y-3">
           <p className="text-[1.0625rem] text-ink">
-            Kholne ki manzoori ab nahi chal rahi{proposal ? ` (${proposal.status_line.show})` : ''}. Nayi baithak shuru kijiye.
+            {tt('Kholne ki manzoori ab nahi chal rahi')}{proposal ? ` (${proposal.status_line.show})` : ''}{tt('. Nayi baithak shuru kijiye.')}
           </p>
-          <Button icon={Plus} onClick={onRestart}>Nayi baithak</Button>
+          <Button icon={Plus} onClick={onRestart}>{tt('Nayi baithak')}</Button>
         </Card>
       )}
 
       {canOpenWithTwo(proposal) && (
         <Card className="space-y-3 border-turmeric/60">
-          <h2 className="text-[1.25rem] font-semibold text-ink">Sirf do padadhikari aayi hain?</h2>
-          <p className="text-[0.9375rem] text-ink-soft">Kaaran boliye ya likhiye. Baithak khulegi, par “do se khuli” likhi jaayegi.</p>
+          <h2 className="text-[1.25rem] font-semibold text-ink">{tt('Sirf do padadhikari aayi hain?')}</h2>
+          <p className="text-[0.9375rem] text-ink-soft">{tt('Kaaran boliye ya likhiye. Baithak khulegi, par “do se khuli” likhi jaayegi.')}</p>
           <form className="flex flex-col gap-2.5 sm:flex-row" onSubmit={(e) => { e.preventDefault(); void openWithTwo() }}>
             <input
               lang="hi"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Jaise: Rekha ji bimaar hain"
+              placeholder={tt('Jaise: Rekha ji bimaar hain')}
               className={`${inputClass} min-w-0 flex-1`}
             />
-            {listener && <Button kind="secondary" icon={Mic} onClick={() => void sayReason()}>Boliye</Button>}
+            {listener && <Button kind="secondary" icon={Mic} onClick={() => void sayReason()}>{tt('Boliye')}</Button>}
             <Button kind="accent" type="submit" icon={DoorOpen} disabled={busy || !reason.trim()}>
-              Kaaran ke saath kholiye
+              {tt('Kaaran ke saath kholiye')}
             </Button>
           </form>
         </Card>

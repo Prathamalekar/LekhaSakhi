@@ -6,6 +6,7 @@ import { Button, Card, ErrorNote, Field, inputClass } from '../../components/ui'
 import { APP_VERSION } from '../../store/device'
 import * as session from '../../store/session'
 import { shown } from '../../store/types'
+import { t as tt } from '../../i18n'
 
 type Kind = 'personal' | 'group_phone'
 
@@ -43,23 +44,23 @@ export function Enrol({ onDone }: { onDone: () => void }) {
     <AppShell micDisabled>
       <div className="mx-auto w-full max-w-xl space-y-5">
         <PageTitle
-          title="Phone jodiye"
-          subtitle="CRP ya padadhikari se mila 8 ankon ka code daaliye."
+          title={tt('Phone jodiye')}
+          subtitle={tt('CRP ya padadhikari se mila 8 ankon ka code daaliye.')}
         />
 
         <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-5">
           <Card className="space-y-4">
             <p className="inline-flex items-center gap-2 text-[0.875rem] font-semibold uppercase tracking-wide text-primary">
-              Kadam 1 · 8 ankon ka code
+              {tt('Kadam 1 · 8 ankon ka code')}
             </p>
-            <Field label="Code" hint="Code 15 minute tak, ek hi baar chalta hai.">
+            <Field label={tt('Code')} hint={tt('Code 15 minute tak, ek hi baar chalta hai.')}>
               <input
                 className={`${inputClass} text-center font-mono text-[2rem] font-bold tracking-[0.3em] tabular-nums`}
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 maxLength={8}
                 value={code}
-                aria-label="Code"
+                aria-label={tt('Code')}
                 placeholder="00000000"
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
               />
@@ -68,9 +69,9 @@ export function Enrol({ onDone }: { onDone: () => void }) {
 
           <Card className="space-y-3">
             <p className="text-[0.875rem] font-semibold uppercase tracking-wide text-primary">
-              Kadam 2 · Yeh kiska phone hai?
+              {tt('Kadam 2 · Yeh kiska phone hai?')}
             </p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Kiska phone">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label={tt('Kiska phone')}>
               {KINDS.map(([value, title, line, Icon]) => {
                 const selected = kind === value
                 return (
@@ -98,14 +99,14 @@ export function Enrol({ onDone }: { onDone: () => void }) {
               })}
             </div>
             <p className="text-[0.875rem] text-ink-soft">
-              Is phone par ek key banegi taaki aapki entries aur hastakshar aap hi ke phone se pakke hon. Mic aur camera ki ijaazat tabhi maangi jaayegi jab aap bolengi ya QR scan karengi.
+              {tt('Is phone par ek key banegi taaki aapki entries aur hastakshar aap hi ke phone se pakke hon. Mic aur camera ki ijaazat tabhi maangi jaayegi jab aap bolengi ya QR scan karengi.')}
             </p>
           </Card>
 
           <ErrorNote>{error}</ErrorNote>
 
           <Button type="submit" icon={KeyRound} disabled={busy || code.length !== 8} className="min-h-[3.5rem] text-[1.125rem]">
-            {busy ? 'Jod rahe hain…' : 'Phone jodiye'}
+            {busy ? tt('Jod rahe hain…') : tt('Phone jodiye')}
           </Button>
         </form>
       </div>

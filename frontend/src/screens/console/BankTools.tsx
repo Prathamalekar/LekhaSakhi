@@ -11,6 +11,7 @@ import * as bank from '../../store/console/bank'
 import type { BankAccount, BankRow, Id, Reconciliation } from '../../store/types'
 import { shown } from '../../store/types'
 import type { Speaker } from '../../voice/types'
+import { t as tt } from '../../i18n'
 
 const FILE_BUTTON =
   'inline-flex min-h-[3.25rem] items-center gap-2 rounded-2xl border border-line bg-surface px-4 py-3 text-[1rem] font-semibold text-primary shadow-[var(--shadow-card)] transition hover:bg-sage/45 disabled:opacity-50'
@@ -61,19 +62,19 @@ function RowToConfirm({ row, speaker, onDone }: { row: BankRow; speaker: Speaker
         <p className="min-w-0 text-[0.9375rem] text-ink">{row.line?.show ?? `${row.value_date} · ${rupees(row.amount)}`}</p>
         {row.line && (
           <Button kind="ghost" icon={Volume2} className="min-h-10 shrink-0 px-3" ariaLabel={row.line.speak}
-            onClick={() => { speaker.cancel(); void speaker.speak(row.line!) }}>Suniye</Button>
+            onClick={() => { speaker.cancel(); void speaker.speak(row.line!) }}>{tt('Suniye')}</Button>
         )}
       </div>
       <div className="flex flex-wrap gap-2">
         {needsSide ? (
           <>
-            <Button className="flex-1" onClick={() => void answer('haan', 'in')}>Haan, jama hua</Button>
-            <Button className="flex-1" onClick={() => void answer('haan', 'out')}>Haan, nikla</Button>
+            <Button className="flex-1" onClick={() => void answer('haan', 'in')}>{tt('Haan, jama hua')}</Button>
+            <Button className="flex-1" onClick={() => void answer('haan', 'out')}>{tt('Haan, nikla')}</Button>
           </>
         ) : (
-          <Button className="flex-1" onClick={() => void answer('haan')}>Haan, sahi hai</Button>
+          <Button className="flex-1" onClick={() => void answer('haan')}>{tt('Haan, sahi hai')}</Button>
         )}
-        <Button kind="secondary" onClick={() => void answer('nahi')}>Nahi</Button>
+        <Button kind="secondary" onClick={() => void answer('nahi')}>{tt('Nahi')}</Button>
       </div>
       <ErrorNote>{error}</ErrorNote>
     </li>
@@ -126,36 +127,36 @@ export function BankTools({ speaker, meetingId }: { speaker: Speaker; meetingId:
 
   return (
     <section className="space-y-3">
-      <h2 className="text-[1.125rem] font-semibold text-ink">Bank aur LokOS</h2>
+      <h2 className="text-[1.125rem] font-semibold text-ink">{tt('Bank aur LokOS')}</h2>
 
       <Card className="space-y-3.5">
         {noAccount ? (
-          <p className="text-[0.9375rem] text-ink-soft">Abhi koi bank khaata nahi. Settings mein “Samooh profile” se bank khaata jodiye.</p>
+          <p className="text-[0.9375rem] text-ink-soft">{tt('Abhi koi bank khaata nahi. Settings mein “Samooh profile” se bank khaata jodiye.')}</p>
         ) : accounts && accounts.length > 1 ? (
-          <Field label="Bank khaata">
+          <Field label={tt('Bank khaata')}>
             <select value={accountId ?? ''} onChange={(e) => { setAccountId(e.target.value); setResult(null) }} className={inputClass}>
-              {accounts.map((a) => <option key={a.id} value={a.id}>{a.bank_name} {a.masked_number}{a.is_primary ? ' (mukhya)' : ''}</option>)}
+              {accounts.map((a) => <option key={a.id} value={a.id}>{a.bank_name} {a.masked_number}{a.is_primary ? tt(' (mukhya)') : ''}</option>)}
             </select>
           </Field>
         ) : accounts?.[0] && (
-          <p className="text-[0.9375rem] text-ink-soft">{accounts[0].bank_name} {accounts[0].masked_number} · bahi mein {rupees(accounts[0].book_balance)}</p>
+          <p className="text-[0.9375rem] text-ink-soft">{accounts[0].bank_name} {accounts[0].masked_number} {tt('· bahi mein')} {rupees(accounts[0].book_balance)}</p>
         )}
 
         <div className="flex flex-wrap gap-2.5">
-          <Picker label={busy ? 'Padh rahe hain…' : 'Passbook ki photo'} accept="image/*" capture icon={Camera}
+          <Picker label={busy ? tt('Padh rahe hain…') : tt('Passbook ki photo')} accept="image/*" capture icon={Camera}
             disabled={!accountId || busy}
             onFile={(f) => void run(async () => {
               const r = await bank.passbookPhoto(accountId!, f)
               setNote(`${r.rows.length} nayi entry mili${r.known ? `, ${r.known} pehle se thi` : ''}. Har ek suniye aur “haan” kahiye.`)
               setVersion((v) => v + 1)
             })} />
-          <Picker label="Bank statement (CSV)" accept=".csv,text/csv" icon={FileUp} disabled={!accountId || busy}
+          <Picker label={tt('Bank statement (CSV)')} accept=".csv,text/csv" icon={FileUp} disabled={!accountId || busy}
             onFile={(f) => void run(async () => { say((await bank.importStatement(accountId!, f)).line); setVersion((v) => v + 1) })} />
         </div>
 
         {waiting.length > 0 && (
           <div className="space-y-2">
-            <p className="flex items-center gap-2 font-semibold text-ink">Passbook ki entries <Badge tone="amber">{waiting.length} baaki</Badge></p>
+            <p className="flex items-center gap-2 font-semibold text-ink">{tt('Passbook ki entries')} <Badge tone="amber">{waiting.length} {tt('baaki')}</Badge></p>
             <ul className="space-y-2">
               {waiting.map((r) => <RowToConfirm key={r.id} row={r} speaker={speaker} onDone={() => setVersion((v) => v + 1)} />)}
             </ul>
@@ -164,14 +165,14 @@ export function BankTools({ speaker, meetingId }: { speaker: Speaker; meetingId:
       </Card>
 
       <Card className="space-y-3">
-        <p className="flex items-center gap-2 font-semibold text-ink"><Scale className="size-5 text-primary" aria-hidden /> Bank milan</p>
+        <p className="flex items-center gap-2 font-semibold text-ink"><Scale className="size-5 text-primary" aria-hidden /> {tt('Bank milan')}</p>
         <div className="grid grid-cols-2 gap-2.5">
-          <Field label="Se"><input type="date" value={period.start} onChange={(e) => setPeriod({ ...period, start: e.target.value })} className={inputClass} /></Field>
-          <Field label="Tak"><input type="date" value={period.end} onChange={(e) => setPeriod({ ...period, end: e.target.value })} className={inputClass} /></Field>
+          <Field label={tt('Se')}><input type="date" value={period.start} onChange={(e) => setPeriod({ ...period, start: e.target.value })} className={inputClass} /></Field>
+          <Field label={tt('Tak')}><input type="date" value={period.end} onChange={(e) => setPeriod({ ...period, end: e.target.value })} className={inputClass} /></Field>
         </div>
         <Button icon={Scale} className="w-full" disabled={!accountId || busy}
           onClick={() => void run(async () => { const r = await bank.reconcile(accountId!, period.start, period.end); setResult(r); say(r.line) })}>
-          Milaan kijiye
+          {tt('Milaan kijiye')}
         </Button>
         {result && (
           <dl className="divide-y divide-line text-[0.9375rem]">
@@ -190,15 +191,15 @@ export function BankTools({ speaker, meetingId }: { speaker: Speaker; meetingId:
       </Card>
 
       <Card className="space-y-2.5">
-        <p className="flex items-center gap-2 font-semibold text-ink"><Download className="size-5 text-primary" aria-hidden /> LokOS ki files</p>
+        <p className="flex items-center gap-2 font-semibold text-ink"><Download className="size-5 text-primary" aria-hidden /> {tt('LokOS ki files')}</p>
         <div className="flex flex-wrap gap-2.5">
-          <SaveFile load={bank.lokosCutoff} name="lokos-cutoff.xlsx" className={FILE_BUTTON}>Cut-off</SaveFile>
-          <SaveFile load={bank.lokosProfiles} name="lokos-profiles.xlsx" className={FILE_BUTTON}>Profiles</SaveFile>
+          <SaveFile load={bank.lokosCutoff} name="lokos-cutoff.xlsx" className={FILE_BUTTON}>{tt('Cut-off')}</SaveFile>
+          <SaveFile load={bank.lokosProfiles} name="lokos-profiles.xlsx" className={FILE_BUTTON}>{tt('Profiles')}</SaveFile>
           {meetingId && (
-            <SaveFile load={() => bank.lokosMeeting(meetingId)} name="lokos-meeting.xlsx" className={FILE_BUTTON}>Is meeting ki</SaveFile>
+            <SaveFile load={() => bank.lokosMeeting(meetingId)} name="lokos-meeting.xlsx" className={FILE_BUTTON}>{tt('Is meeting ki')}</SaveFile>
           )}
         </div>
-        <p className="text-[0.875rem] text-ink-soft">Khaata number chhupe rehte hain. LokOS mein khud upload kijiye.</p>
+        <p className="text-[0.875rem] text-ink-soft">{tt('Khaata number chhupe rehte hain. LokOS mein khud upload kijiye.')}</p>
       </Card>
 
       {note && <p className="rounded-xl bg-in-soft px-3 py-2 text-[0.9375rem] font-medium text-in">{note}</p>}

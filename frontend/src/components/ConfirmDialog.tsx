@@ -1,6 +1,7 @@
 // Accessible confirmation modal (for leaving with unsaved words or non-money actions — NEVER for deleting money).
 import { AlertTriangle, X } from 'lucide-react'
 import { Button } from './ui'
+import { t as tt } from '../i18n'
 
 export function ConfirmDialog({
   open,
@@ -45,7 +46,7 @@ export function ConfirmDialog({
           <button
             type="button"
             onClick={onCancel}
-            aria-label="Band karein"
+            aria-label={tt('Band karein')}
             className="flex size-10 shrink-0 items-center justify-center rounded-full text-ink-soft hover:bg-sage/50"
           >
             <X className="size-5" aria-hidden />

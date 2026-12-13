@@ -11,6 +11,7 @@ import type { Bylaws, Group, GroupBankAccount, GroupProfile as Profile, Line } f
 import { shown } from '../../store/types'
 import type { Listener, Speaker } from '../../voice/types'
 import { HaanCard } from '../me/HaanCard'
+import { t as tt } from '../../i18n'
 
 const FIELD: Record<string, string> = {
   name: 'Naam', shg_type: 'Prakaar', formation_date: 'Banne ki tareekh', promoted_by: 'Kisne banaya',
@@ -61,20 +62,19 @@ function VoLink({ groupId, linkedTo, speaker, listener, onLinked }: {
   return (
     <Card className="space-y-3">
       <h2 className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink">
-        <Link2 className="size-5 text-primary" aria-hidden /> Gram sangathan (VO) se jodiye
+        <Link2 className="size-5 text-primary" aria-hidden /> {tt('Gram sangathan (VO) se jodiye')}
       </h2>
-      {linkedTo && <p className="text-[0.9375rem] text-ink-soft">Abhi juda hai: <Badge tone="green">VO {linkedTo.slice(-6)}</Badge></p>}
+      {linkedTo && <p className="text-[0.9375rem] text-ink-soft">{tt('Abhi juda hai:')} <Badge tone="green">{tt('VO')} {linkedTo.slice(-6)}</Badge></p>}
       <p className="text-[0.9375rem] text-ink-soft">
-        VO ke padadhikari apne phone par “Samooh jodne ka code” banate hain. Woh 8 ank ka code yahan daaliye.
-        Judne ke baad VO samooh ka kul hisaab dekh sakta hai, kisi didi ka naam ya jama nahi.
+        {tt('VO ke padadhikari apne phone par “Samooh jodne ka code” banate hain. Woh 8 ank ka code yahan daaliye. Judne ke baad VO samooh ka kul hisaab dekh sakta hai, kisi didi ka naam ya jama nahi.')}
       </p>
       {asking ? (
         <HaanCard line={asking} speaker={speaker} listener={listener} onAnswer={answer} onEdit={() => setAsking(null)} />
       ) : (
         <div className="flex gap-2.5">
           <input inputMode="numeric" value={code} placeholder="1234 5678" maxLength={12}
-            onChange={(e) => setCode(e.target.value)} className={`${inputClass} tabular-nums tracking-widest`} aria-label="VO ka code" />
-          <Button disabled={digits.length !== 8} onClick={() => void check()}>Aage</Button>
+            onChange={(e) => setCode(e.target.value)} className={`${inputClass} tabular-nums tracking-widest`} aria-label={tt('VO ka code')} />
+          <Button disabled={digits.length !== 8} onClick={() => void check()}>{tt('Aage')}</Button>
         </div>
       )}
       {note && <p className="rounded-xl bg-in-soft px-3 py-2 text-[0.9375rem] font-medium text-in">{note}</p>}
@@ -127,8 +127,8 @@ export function GroupProfile({ group, speaker, listener, onNav }: {
 
   return (
     <AppShell groupName={group.name} active="settings" onNav={onNav}>
-      <PageTitle title="Samooh profile" subtitle="LokOS ke jaisa: naam, gaon, bank khaata, niyam aur VO" />
-      {!profile && !error && <LoadingState label="Profile aa rahi hai…" />}
+      <PageTitle title={tt('Samooh profile')} subtitle={tt('LokOS ke jaisa: naam, gaon, bank khaata, niyam aur VO')} />
+      {!profile && !error && <LoadingState label={tt('Profile aa rahi hai…')} />}
       <ErrorNote>{error}</ErrorNote>
       {note && <p className="rounded-xl bg-in-soft px-3 py-2 text-[0.9375rem] font-medium text-in">{note}</p>}
 
@@ -147,25 +147,25 @@ export function GroupProfile({ group, speaker, listener, onNav }: {
               ))}
               {profile.place.length > 0 && (
                 <div className="flex justify-between gap-4 py-2">
-                  <dt className="text-ink-soft">Jagah</dt>
+                  <dt className="text-ink-soft">{tt('Jagah')}</dt>
                   <dd className="min-w-0 text-right font-semibold text-ink">{profile.place.map((x) => x.name).join(', ')}</dd>
                 </div>
               )}
             </dl>
             {profile.missing.length > 0 && (
               <p className="rounded-xl bg-turmeric-soft px-3 py-2 text-[0.9375rem] text-ink">
-                LokOS ke liye abhi baaki: {profile.missing.map((m) => FIELD[m] ?? m).join(', ')}
+                {tt('LokOS ke liye abhi baaki:')} {profile.missing.map((m) => FIELD[m] ?? m).join(', ')}
               </p>
             )}
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <Field label="Pata"><input value={edit.address} maxLength={300} onChange={(e) => setEdit({ ...edit, address: e.target.value })} className={inputClass} /></Field>
-              <Field label="Banne ki tareekh"><input type="date" value={edit.formation_date} onChange={(e) => setEdit({ ...edit, formation_date: e.target.value })} className={inputClass} /></Field>
+              <Field label={tt('Pata')}><input value={edit.address} maxLength={300} onChange={(e) => setEdit({ ...edit, address: e.target.value })} className={inputClass} /></Field>
+              <Field label={tt('Banne ki tareekh')}><input type="date" value={edit.formation_date} onChange={(e) => setEdit({ ...edit, formation_date: e.target.value })} className={inputClass} /></Field>
             </div>
             <Button kind="secondary" icon={Save} onClick={() => void run(async () => {
               await registry.updateProfile(group.id, { address: edit.address.trim() || undefined, formation_date: edit.formation_date || undefined,
                 reason: 'Console se badla' })
               return 'Profile save ho gayi. Har badlaav itihaas mein rehta hai.'
-            })}>Save kijiye</Button>
+            })}>{tt('Save kijiye')}</Button>
           </Card>
 
           <VoLink groupId={group.id} linkedTo={(p.parent_id as string | null) ?? null} speaker={speaker} listener={listener}
@@ -173,7 +173,7 @@ export function GroupProfile({ group, speaker, listener, onNav }: {
 
           <Card className="space-y-3">
             <h2 className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink">
-              <ScrollText className="size-5 text-primary" aria-hidden /> Niyam (abhi laagu)
+              <ScrollText className="size-5 text-primary" aria-hidden /> {tt('Niyam (abhi laagu)')}
             </h2>
             {bylaws ? (
               <>
@@ -185,42 +185,42 @@ export function GroupProfile({ group, speaker, listener, onNav }: {
                     </div>
                   ))}
                 </dl>
-                <p className="text-[0.875rem] text-ink-soft">{bylaws.effective_from} se · {bylaws.resolution}</p>
+                <p className="text-[0.875rem] text-ink-soft">{bylaws.effective_from} {tt('se ·')} {bylaws.resolution}</p>
               </>
-            ) : <p className="text-[0.9375rem] text-ink-soft">Abhi niyam nahi likhe gaye.</p>}
+            ) : <p className="text-[0.9375rem] text-ink-soft">{tt('Abhi niyam nahi likhe gaye.')}</p>}
           </Card>
 
           <Card className="space-y-3">
             <h2 className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink">
-              <Landmark className="size-5 text-primary" aria-hidden /> Bank khaate
+              <Landmark className="size-5 text-primary" aria-hidden /> {tt('Bank khaate')}
             </h2>
-            {accounts.length === 0 && <p className="text-[0.9375rem] text-ink-soft">Abhi koi khaata nahi.</p>}
+            {accounts.length === 0 && <p className="text-[0.9375rem] text-ink-soft">{tt('Abhi koi khaata nahi.')}</p>}
             <ul className="space-y-2">
               {accounts.map((a) => (
                 <li key={a.id} className="flex items-center justify-between gap-2 rounded-xl border border-line bg-ivory px-3 py-2">
                   <span className="min-w-0 text-[0.9375rem] text-ink">{a.bank_name}, {a.branch} · {a.masked_number}</span>
-                  {a.is_primary && <Badge tone="green">Mukhya</Badge>}
+                  {a.is_primary && <Badge tone="green">{tt('Mukhya')}</Badge>}
                 </li>
               ))}
             </ul>
             {account ? (
               <div className="space-y-2.5">
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <Field label="Bank"><input value={account.bank_name} onChange={(e) => setAccount({ ...account, bank_name: e.target.value })} className={inputClass} /></Field>
-                  <Field label="Shaakha"><input value={account.branch} onChange={(e) => setAccount({ ...account, branch: e.target.value })} className={inputClass} /></Field>
-                  <Field label="IFSC"><input value={account.ifsc} maxLength={11} onChange={(e) => setAccount({ ...account, ifsc: e.target.value.toUpperCase() })} className={`${inputClass} uppercase`} /></Field>
-                  <Field label="Khaata number"><input inputMode="numeric" value={account.number} maxLength={24} onChange={(e) => setAccount({ ...account, number: e.target.value.replace(/\D/g, '') })} className={`${inputClass} tabular-nums`} /></Field>
+                  <Field label={tt('Bank')}><input value={account.bank_name} onChange={(e) => setAccount({ ...account, bank_name: e.target.value })} className={inputClass} /></Field>
+                  <Field label={tt('Shaakha')}><input value={account.branch} onChange={(e) => setAccount({ ...account, branch: e.target.value })} className={inputClass} /></Field>
+                  <Field label={tt('IFSC')}><input value={account.ifsc} maxLength={11} onChange={(e) => setAccount({ ...account, ifsc: e.target.value.toUpperCase() })} className={`${inputClass} uppercase`} /></Field>
+                  <Field label={tt('Khaata number')}><input inputMode="numeric" value={account.number} maxLength={24} onChange={(e) => setAccount({ ...account, number: e.target.value.replace(/\D/g, '') })} className={`${inputClass} tabular-nums`} /></Field>
                 </div>
                 <div className="flex gap-2.5">
                   <Button className="flex-1" disabled={!account.bank_name || !account.branch || account.ifsc.length !== 11 || account.number.length < 9}
                     onClick={() => void run(async () => { await registry.addBankAccount(group.id, account); setAccount(null); return 'Khaata jud gaya.' })}>
-                    Jodiye
+                    {tt('Jodiye')}
                   </Button>
-                  <Button kind="ghost" onClick={() => setAccount(null)}>Band</Button>
+                  <Button kind="ghost" onClick={() => setAccount(null)}>{tt('Band')}</Button>
                 </div>
               </div>
             ) : (
-              <Button kind="secondary" icon={Plus} onClick={() => setAccount(EMPTY_ACCOUNT)}>Bank khaata jodiye</Button>
+              <Button kind="secondary" icon={Plus} onClick={() => setAccount(EMPTY_ACCOUNT)}>{tt('Bank khaata jodiye')}</Button>
             )}
           </Card>
         </div>

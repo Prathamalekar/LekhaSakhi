@@ -177,6 +177,9 @@ class Settings:
     # development user; the browser screens have no sign-in yet, so docker-compose turns it on for
     # the local run. The app refuses to start with it on unless the site is localhost.
     dev_sign_in: bool = False
+    # Office bearers' thumbs that open a meeting (MEETING_OPEN_SIGNATURES): 3 by the rules; 1 or 2
+    # only for a demonstration. It never changes what moves money or seals a meeting.
+    meeting_open_signatures: int = 3
     # AES-256-GCM key for sensitive fields (a voiceprint), 32 bytes as base64url. Unset: the
     # functions that need it refuse with "key not set".
     field_encryption_key: str = field(default="", repr=False)
@@ -222,6 +225,7 @@ class Settings:
             app_origins=tuple(o.strip().rstrip("/") for o in _env("APP_ORIGINS", "").split(",")
                               if o.strip()) or DEFAULT_APP_ORIGINS,
             dev_sign_in=_flag(os.getenv("DEV_SIGN_IN"), False),
+            meeting_open_signatures=_int("MEETING_OPEN_SIGNATURES", 3, 1, 3),
             field_encryption_key=secrets["FIELD_ENCRYPTION_KEY"],
         )
 

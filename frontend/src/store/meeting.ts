@@ -76,6 +76,12 @@ export async function needsAttention(): Promise<import('../offline/types').Atten
   return p ? p.storage.attention() : []
 }
 
+/** She has read a refused entry's reason: take it off "needs attention" (the log keeps the event). */
+export async function dismissAttention(eventId: string): Promise<void> {
+  const p = local.groupPhone()
+  if (p) await p.storage.dismiss(eventId)
+}
+
 export function agenda(meetingId: Id): Promise<Agenda> {
   return call('get', '/meetings/{meeting_id}/agenda', { path: { meeting_id: meetingId } })
 }

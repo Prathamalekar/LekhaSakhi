@@ -47,6 +47,7 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
   onBack: () => void
   onProposed: () => void
 }) {
+  const [fromSakhi, setFromSakhi] = useState(said)
   const [list, setList] = useState<LoanRequest[]>([])
   const [draft, setDraft] = useState<Draft>(EMPTY)
   const [asking, setAsking] = useState<{ line: Line; requestId: Id | null } | null>(null)
@@ -82,6 +83,7 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
 
   /** "Sunita ko das hazaar, chhe mahine, bhains ke liye": the form filled, then read back at once. */
   function heard(texts: string[]): Line | null {
+    setFromSakhi(undefined)          // her sentence is read once: after "haan" the step starts fresh
     const people = members.map((m) => personOf(m))
     const all = texts.map((t) => loanHeard(t, people))
     const got = all.find((h) => h.member && h.amount) ?? all[0]
@@ -132,6 +134,13 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
     await reload()
   })
 
+  /** A request read back but never answered (she left the screen): "nahi" takes it off the list. */
+  const cancel = (r: LoanRequest) => run(async () => {
+    await loans.answer(r.id, 'nahi')
+    setNote('Arzi radd ki.')
+    await reload()
+  })
+
   const check = (r: LoanRequest) => run(async () => {
     setOpen(r)
     const a = await loans.appraise(r.id)
@@ -167,7 +176,7 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
       <PageTitle title={tt('Loan aur nikaasi ki arzi')} subtitle={tt('Padh kar sunaya jaata hai; samooh faisla karta hai')} />
       {note && (
         <Card className="border-in/40 bg-in-soft">
-          <p className="text-[1.0625rem] font-semibold text-in">{note}</p>
+          <p className="text-[1.0625rem] font-semibold text-in">{tt(note)}</p>
         </Card>
       )}
       <ErrorNote>{error}</ErrorNote>
@@ -177,8 +186,8 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
           <h2 className="flex items-center gap-2 text-[1.25rem] font-semibold text-ink">
             <HandCoins className="size-5 text-primary" aria-hidden /> {tt('Nayi arzi')}
           </h2>
-          {(listener || said) && !asking && (
-            <VoiceAsk prompt={say('vm_loan_ask')} speaker={speaker} listener={listener} onHeard={heard} said={said} label={tt('Bolkar arzi dijiye')} />
+          {(listener || fromSakhi) && !asking && (
+            <VoiceAsk prompt={say('vm_loan_ask')} speaker={speaker} listener={listener} onHeard={heard} said={fromSakhi} label={tt('Bolkar arzi dijiye')} />
           )}
           <Field label={tt('Kaun si didi')}>
             <select value={draft.member} onChange={(e) => { setDraft({ ...draft, member: e.target.value }); setAsking(null) }} className={inputClass}>
@@ -244,7 +253,7 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
 
         <div className="space-y-3">
           {list.length === 0 && (
-            <EmptyState icon={HandCoins} title={tt('Abhi koi khuli arzi nahi')} message="Nayi arzi baayein form se darj karein." />
+            <EmptyState icon={HandCoins} title={tt('Abhi koi khuli arzi nahi')} message={tt('Nayi arzi upar ke form se, ya bolkar darj karein.')} />
           )}
           {list.map((r) => {
             const [label, tone] = STATUS[r.status] ?? [r.status, 'stone' as const]
@@ -304,6 +313,11 @@ export function Requests({ groupName, meetingId, members, speaker, listener = nu
                       <Button kind="danger" icon={ThumbsDown} disabled={busy} onClick={() => void decide('declined')}>{tt('Naamanzoor')}</Button>
                     </div>
                   </div>
+                )}
+                {r.status === 'draft' && asking?.requestId !== r.id && (
+                  <Button kind="secondary" icon={X} className="w-full" disabled={busy} onClick={() => void cancel(r)}>
+                    {tt('Yeh arzi radd kijiye')}
+                  </Button>
                 )}
                 {r.status === 'approved' && (
                   <Button icon={Send} className="w-full" disabled={busy} onClick={() => void sendOn(r)}>

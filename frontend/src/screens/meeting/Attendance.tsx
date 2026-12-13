@@ -29,11 +29,13 @@ export function Attendance({ groupName, members, initial, line, busy, onDone, on
   /** What she told Sakhi ("Geeta aur Rekha nahi aayi"): read at once, then her "haan". */
   said?: string
 }) {
+  const [fromSakhi, setFromSakhi] = useState(said)
   const [present, setPresent] = useState<Set<Id>>(new Set(initial))
   const [check, setCheck] = useState<Line | null>(null)
   const people = members.map((m) => personOf(m))
 
   function heard(texts: string[]): Line | null {
+    setFromSakhi(undefined)          // her sentence is read once: after "haan" the step starts fresh
     const got = texts.map((t) => attendanceHeard(t, people)).find(Boolean)
     if (!got) {         // no name of this group: say who is in it, never mark someone she did not name
       const names = { speak: members.map((m) => m.name_devanagari || m.name_roman).join(', '), show: members.map((m) => m.name_roman).join(', ') }
@@ -81,7 +83,7 @@ export function Attendance({ groupName, members, initial, line, busy, onDone, on
           <HaanCard key={check.show} line={check} speaker={speaker} listener={listener ?? null}
             onAnswer={async ({ decision }) => { if (decision === 'yes') onDone([...present]); else setCheck(null) }} />
         ) : (
-          <VoiceAsk prompt={say('vm_attendance_ask')} speaker={speaker} listener={listener ?? null} onHeard={heard} autoStart said={said} />
+          <VoiceAsk prompt={say('vm_attendance_ask')} speaker={speaker} listener={listener ?? null} onHeard={heard} autoStart said={fromSakhi} />
         )
       ) : (
         <SpokenLine line={line} speaking={false} />

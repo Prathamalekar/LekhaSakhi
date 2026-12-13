@@ -3,13 +3,13 @@
 // - Small screens (< 768px) with navigation: fixed BottomBar with side tabs + raised centre mic.
 // - During meetings (meetingBar or no onNav): side tabs disappear; BottomBar shows Back · [Centre Mic] · Next.
 // - Help ("Madad") always reachable in top right of the header.
-import { BookOpen, CircleHelp, House, Settings, Users, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, BookOpen, CircleHelp, House, Settings, Users, type LucideIcon } from 'lucide-react'
 import { useContext, type ReactNode } from 'react'
 import type { Line } from '../store/types'
 import { askSakhi } from '../voice/sakhiBus'
 import type { Speaker } from '../voice/types'
 import { BottomBar, type BarTab, type MeetingBarActions } from './BottomBar'
-import { NavTargets, type NavTarget } from './navTargets'
+import { BackToMine, NavTargets, type NavTarget } from './navTargets'
 import { t as tt } from '../i18n'
 import { LanguageSwitch } from './LanguageSwitch'
 
@@ -49,6 +49,7 @@ export function AppShell({
   speaker?: Speaker
 }) {
   const allowed = useContext(NavTargets)
+  const backToMine = useContext(BackToMine)
   const nav = NAV.filter(([target]) => allowed.includes(target))
   const showSidebar = Boolean(onNav && nav.length > 0 && !meetingBar)
 
@@ -125,21 +126,35 @@ export function AppShell({
       <div className={showSidebar ? 'md:pl-64' : ''}>
         <header className="sticky top-0 z-20 border-b border-line bg-ivory/95 backdrop-blur-sm">
           <div className={`mx-auto flex items-center gap-3 px-4 py-2.5 sm:px-6 ${wide ? 'max-w-6xl' : 'max-w-4xl'}`}>
-            <span
-              aria-hidden
-              className={`flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-[1.25rem] font-bold text-surface shadow-[var(--shadow-card)] ${
-                showSidebar ? 'md:hidden' : ''
-              }`}
-            >
-              ले
-            </span>
+            {backToMine ? (
+              <button type="button" onClick={backToMine} aria-label={tt('Mera khata')}
+                className="flex min-h-11 shrink-0 items-center gap-1 rounded-2xl bg-primary px-2.5 text-[0.875rem] font-semibold text-surface shadow-[var(--shadow-card)] hover:bg-primary-deep">
+                <ArrowLeft className="size-4" aria-hidden />
+                <span>{tt('Mera khata')}</span>
+              </button>
+            ) : (
+              <span
+                aria-hidden
+                className={`flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-[1.25rem] font-bold text-surface shadow-[var(--shadow-card)] ${
+                  showSidebar ? 'md:hidden' : ''
+                }`}
+              >
+                ले
+              </span>
+            )}
             <div className="min-w-0 flex-1 leading-tight">
-              <p className={`truncate text-[1.125rem] font-bold text-ink ${showSidebar ? 'md:hidden' : ''}`}>
-                {tt('Lekha Sakhi')}
-              </p>
-              <p className="truncate text-[0.875rem] text-ink-soft md:text-[1rem] md:font-semibold md:text-ink">
-                {groupName ?? tt('Samooh ka hisaab')}
-              </p>
+              {backToMine ? (                 // little room beside the back button: the group's name alone
+                <p className="line-clamp-2 text-[1rem] font-bold text-ink">{groupName ?? tt('Samooh ka hisaab')}</p>
+              ) : (
+                <>
+                  <p className={`truncate text-[1.125rem] font-bold text-ink ${showSidebar ? 'md:hidden' : ''}`}>
+                    {tt('Lekha Sakhi')}
+                  </p>
+                  <p className="truncate text-[0.875rem] text-ink-soft md:text-[1rem] md:font-semibold md:text-ink">
+                    {groupName ?? tt('Samooh ka hisaab')}
+                  </p>
+                </>
+              )}
             </div>
             <LanguageSwitch />
             <button
@@ -149,7 +164,7 @@ export function AppShell({
               className="flex min-h-12 shrink-0 items-center gap-1.5 rounded-2xl border border-line bg-surface px-3.5 text-[0.9375rem] font-semibold text-primary shadow-[var(--shadow-card)] transition hover:bg-sage/45"
             >
               <CircleHelp className="size-5 shrink-0" aria-hidden />
-              <span>{tt('Madad')}</span>
+              <span className={backToMine ? 'hidden sm:inline' : ''}>{tt('Madad')}</span>
             </button>
           </div>
         </header>

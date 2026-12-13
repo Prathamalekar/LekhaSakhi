@@ -71,6 +71,18 @@ async function meetingEvents(p: Phone, meetingId: Id): Promise<StoredEvent[]> {
   return (await p.storage.events(meetingId)).filter((e) => e.status !== 'refused')
 }
 
+/** Her turn still open on this phone, as the server's start_turn resumes it: the phone's last turn
+ *  started (one open turn per device), hers in this meeting with the same payer, not yet confirmed. */
+async function openTurnFor(p: Phone, meetingId: Id, memberId: Id, paidBy?: Id): Promise<Id | null> {
+  const live = (await p.storage.events()).filter((e) => e.status !== 'refused')
+  const last = live.filter((e) => e.type === 'turn.started').at(-1)
+  if (!last || last.meeting_id !== meetingId) return null
+  const b = last.body as Json
+  if (String(b.member_id) !== memberId || (b.paid_by_member_id ?? null) !== (paidBy ?? null)) return null
+  const id = String(b.turn_id)
+  return turnsOf(live.filter((e) => e.meeting_id === meetingId)).find((t) => t.turn_id === id)?.confirmed ? null : id
+}
+
 /** Her turn's member, from its turn.started event. */
 async function turnStart(p: Phone, turnId: Id): Promise<StoredEvent> {
   const started = (await p.storage.events()).find((e) => e.type === 'turn.started' && (e.body as Json).turn_id === turnId)
@@ -188,8 +200,9 @@ export async function startTurn(p: Phone, meetingId: Id, memberId: Id, paidBy?: 
   const snap = await snapshot(p)
   const d = snap.dues.find((x) => x.member_id === memberId)
   if (!d) throw new ApiError(409, 'member_not_active', 'member not active', null, 'Inki baari nahi hai.')
-  const turnId = newId()
-  await write(p, 'turn.started', { turn_id: turnId, member_id: memberId, paid_by_member_id: paidBy ?? null }, meetingId)
+  const open = await openTurnFor(p, meetingId, memberId, paidBy)
+  const turnId = open ?? newId()
+  if (!open) await write(p, 'turn.started', { turn_id: turnId, member_id: memberId, paid_by_member_id: paidBy ?? null }, meetingId)
   const before = d.paid ?? {}
   const here = await paidHere(p, meetingId, memberId)
   const paid = { savings: (before.savings ?? 0) + here.savings, repayment: (before.repayment ?? 0) + here.repayment, fine: (before.fine ?? 0) + here.fine }

@@ -61,7 +61,14 @@ export async function sqlStorage(db: Db): Promise<OfflineStorage> {
         { ...outboxSql, params: outboxParams(outbox) },
       ])
     },
-    setOutbox: async (outbox) => { await db.run([{ ...outboxSql, params: outboxParams(outbox) }]) },
+    setRetry: async (r) => {
+      await db.run([{ sql: 'UPDATE outbox_state SET next_try_at = ?, backoff_ms = ?, blocked = ? WHERE one = 1',
+        params: [r.next_try_at, r.backoff_ms, r.blocked] }])
+    },
+    lastEvent: async () => {
+      const [r] = await db.all('SELECT * FROM event ORDER BY seq DESC LIMIT 1')
+      return r ? eventOf(r) : null
+    },
     waiting: async (limit) =>
       (await db.all("SELECT * FROM event WHERE status = 'waiting' ORDER BY seq LIMIT ?", [limit])).map(eventOf),
     markSent: async (ids, at) => {
@@ -91,6 +98,7 @@ export async function sqlStorage(db: Db): Promise<OfflineStorage> {
       event_id: String(r.event_id), type: String(r.type) as EventType, meeting_id: text(r.meeting_id),
       code: String(r.code), speak: text(r.speak), show: text(r.show), at: String(r.at),
     })),
+    dismiss: async (eventId) => { await db.run([{ sql: 'DELETE FROM attention WHERE event_id = ?', params: [eventId] }]) },
     sync: async () => {
       const [r] = await db.all('SELECT * FROM sync_state WHERE one = 1')
       if (!r) return { ...FRESH_SYNC }

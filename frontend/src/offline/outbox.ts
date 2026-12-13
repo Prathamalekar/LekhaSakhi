@@ -4,7 +4,7 @@ import { call } from '../api/client'
 import { ApiError } from '../api/errors'
 import { localTime } from './ids'
 import { envelopeOf, type Phone } from './log'
-import type { Answer } from './storage'
+import type { Answer, Retry } from './storage'
 import type { Attention, Json, OutboxState, StoredEvent } from './types'
 
 export const MAX_EVENTS = 50
@@ -71,6 +71,11 @@ function answerOf(a: ServerAnswer, at: string): Answer {
 }
 
 /** Send what is waiting. Call it after every append when online, and again on a timer. */
+async function retryOf(phone: Phone): Promise<Retry> {
+  const { next_try_at, backoff_ms, blocked } = (await phone.storage.outbox())!
+  return { next_try_at, backoff_ms, blocked }
+}
+
 export async function flushOutbox(phone: Phone, now = Date.now()): Promise<FlushResult> {
   const result: FlushResult = { sent: 0, accepted: 0, duplicate: 0, refused: 0, waiting: 0, stopped: null }
   const outbox: OutboxState | null = await phone.storage.outbox()
@@ -93,11 +98,11 @@ export async function flushOutbox(phone: Phone, now = Date.now()): Promise<Flush
       const status = err instanceof ApiError ? err.status : 0
       if (status === 0 || status >= 500) {
         const { backoff, wait } = nextBackoff(outbox.backoff_ms)
-        await phone.storage.setOutbox({ ...(await phone.storage.outbox())!, backoff_ms: backoff, next_try_at: now + wait })
+        await phone.storage.setRetry({ blocked: outbox.blocked, backoff_ms: backoff, next_try_at: now + wait })
         return { ...(await done()), stopped: 'offline' }
       }
       const code = err instanceof ApiError ? err.code : 'sync_failed'
-      await phone.storage.setOutbox({ ...(await phone.storage.outbox())!, blocked: code })
+      await phone.storage.setRetry({ ...(await retryOf(phone)), blocked: code })
       return { ...(await done()), stopped: 'blocked' }
     }
     result.sent += batch.length
@@ -119,12 +124,12 @@ export async function flushOutbox(phone: Phone, now = Date.now()): Promise<Flush
       }
       await phone.storage.answer(event.id, answer, item)
       if (answer.status === 'refused' && NOT_STORED.has(answer.error_code ?? '')) {
-        await phone.storage.setOutbox({ ...(await phone.storage.outbox())!, blocked: answer.error_code })
+        await phone.storage.setRetry({ ...(await retryOf(phone)), blocked: answer.error_code })
         stop = true
       }
     }
     if (stop) return { ...(await done()), stopped: 'blocked' }
   }
-  await phone.storage.setOutbox({ ...(await phone.storage.outbox())!, backoff_ms: 0, next_try_at: 0 })
+  await phone.storage.setRetry({ ...(await retryOf(phone)), backoff_ms: 0, next_try_at: 0 })
   return done()
 }

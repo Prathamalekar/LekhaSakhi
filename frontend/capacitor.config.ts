@@ -19,6 +19,11 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: 'https',
   },
+  plugins: {
+    // The page is light: dark clock and icons on it, even when the phone is in dark mode
+    // (Capacitor's default follows the phone, and white icons on ivory cannot be read).
+    SystemBars: { style: 'LIGHT' },
+  },
 }
 
 export default config

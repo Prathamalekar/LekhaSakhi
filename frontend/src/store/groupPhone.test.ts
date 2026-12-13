@@ -131,6 +131,20 @@ describe.each(STORAGES)('the meeting on the group phone, with no network (%s)', 
     expect((await meetingStore.startTurn(m.id, MEENA)).dues.left).toBe(0)
   })
 
+  it('her turn left open (she said "baad mein") is picked up again, as the server resumes it', async () => {
+    const p = await groupPhone(make)
+    useGroupPhone(p)
+    down()
+    const m = await meetingStore.startMeeting({ date: '2026-12-11' })
+    const first = await meetingStore.startTurn(m.id, MEENA)
+    const again = await meetingStore.startTurn(m.id, MEENA)
+    expect(again.id).toBe(first.id)
+    const other = await meetingStore.startTurn(m.id, SUNITA)          // another member's turn leaves hers
+    expect(other.id).not.toBe(first.id)
+    expect((await meetingStore.startTurn(m.id, MEENA)).id).not.toBe(first.id)
+    expect((await p.storage.events()).filter((e) => e.type === 'turn.started')).toHaveLength(3)
+  })
+
   it('a reachable server that refuses: the screen hears its reason at once', async () => {
     const p = await groupPhone(make)
     useGroupPhone(p)

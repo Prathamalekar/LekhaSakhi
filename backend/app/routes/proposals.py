@@ -17,12 +17,18 @@ from ..core.audit import audit
 from ..core.settings import Settings
 from ..identity import Person, current_person
 from ..identity.models import PersonRecord
+from ..models import Member
 from ..identity.roles import OFFICE_BEARER_ROLES, office_bearers_locked, require
 from ..identity.schemas import OfficeBearersIn
 from ..schemas import MoneyStatusOut, PhraseOut
 from .common import get_session, get_settings, phrase, the_group
 
 router = APIRouter()
+
+
+def _devanagari(session: Session, member_id: str | None) -> str | None:
+    member = session.get(Member, member_id) if member_id else None
+    return member.name_devanagari if member else None
 
 
 def proposal_out(session: Session, p: Proposal) -> ProposalOut:
@@ -34,7 +40,8 @@ def proposal_out(session: Session, p: Proposal) -> ProposalOut:
         approvals=sum(s.decision == APPROVE for s in signed),
         signed=[SignedOut(person_id=s.person_id, name=names[s.person_id], role=s.role, decision=s.decision,
                           reason=s.reason, signed_at=s.signed_at) for s in signed],
-        signers=[SignerOut(person_id=ob.person_id, name=ob.name, role=ob.role, member_id=ob.member_id,
+        signers=[SignerOut(person_id=ob.person_id, name=ob.name, name_devanagari=_devanagari(session, ob.member_id),
+                           role=ob.role, member_id=ob.member_id,
                            can_sign=why is None, why_not=why) for ob, why in who_can_sign(session, p)],
         read_back=phrase(describe(session, p)), status_line=phrase(status_line(session, p)), reason=p.reason,
         result=json.loads(p.result or "{}"), expires_at=p.expires_at, rules_version=p.rules_version,

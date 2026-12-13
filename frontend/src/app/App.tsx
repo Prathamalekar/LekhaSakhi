@@ -3,9 +3,9 @@
 // development user, and the console runs, meeting included. Inside the Android app the phone's
 // own key signs in, and a phone that runs meetings (the group phone, or her own when she may run
 // them) opens its encrypted event log (store/device), so a meeting runs offline and syncs later.
-import { ArrowLeft, LoaderCircle } from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { NavTargets } from '../components/navTargets'
+import { BackToMine, NavTargets } from '../components/navTargets'
 import { SakhiButton } from '../components/SakhiButton'
 import type { Place } from '../flow/route'
 import { applyTextSize } from '../voice/preferences'
@@ -126,12 +126,10 @@ export default function App() {
     // she may run meetings, the meeting goes through this phone's own event log, offline too.
     return (
       <NavTargets.Provider value={navFor('console')}>
-        <button type="button" onClick={() => setManaging(false)}
-          className="fixed bottom-24 left-4 z-40 flex min-h-12 items-center gap-2 rounded-full bg-primary-deep px-4 text-[0.9375rem] font-semibold text-surface shadow-lg hover:bg-primary md:left-72">
-          <ArrowLeft className="size-5" aria-hidden /> {tt('Mera khata')}
-        </button>
-        <GroupApp mode="console" phrases={phrases} />
-        <Sakhi places={mePlaces(me, true)} memberId={me.member_id ?? null} raised={false} />
+        <BackToMine.Provider value={() => setManaging(false)}>
+          <GroupApp mode="console" phrases={phrases} />
+          <Sakhi places={mePlaces(me, true)} memberId={me.member_id ?? null} raised={false} />
+        </BackToMine.Provider>
       </NavTargets.Provider>
     )
   }

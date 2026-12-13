@@ -9336,6 +9336,8 @@ export interface components {
             member_id: string | null;
             /** Name */
             name: string;
+            /** Name Devanagari */
+            name_devanagari?: string | null;
             /** Person Id */
             person_id: string;
             /** Role */

@@ -12550,6 +12550,17 @@
             "title": "Name",
             "type": "string"
           },
+          "name_devanagari": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Devanagari"
+          },
           "person_id": {
             "title": "Person Id",
             "type": "string"

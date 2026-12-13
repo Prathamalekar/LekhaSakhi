@@ -49,7 +49,7 @@ export function MessagesLog({ group, onNav }: { group: Group; onNav: (target: Na
       {error && <ErrorState message={error} />}
       {rows && rows.length === 0 && (
         <EmptyState icon={MessageCircle} title={tt('Abhi koi sandesh nahi')}
-          message="Sadasya mein didi ka mobile aur WhatsApp ki “haan” likhiye; agli “haan” par raseed jaayegi." />
+          message={tt('Sadasya mein didi ka mobile aur WhatsApp ki “haan” likhiye; agli “haan” par raseed jaayegi.')} />
       )}
       {rows && rows.length > 0 && (
         <ul className="space-y-2">
@@ -61,10 +61,10 @@ export function MessagesLog({ group, onNav }: { group: Group; onNav: (target: Na
                 <Card className="flex items-center gap-3 py-3">
                   <Icon className={`size-5 shrink-0 ${tone === 'green' ? 'text-in' : tone === 'rose' ? 'text-out' : 'text-ink-soft'}`} aria-hidden />
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-ink">{name(r.member_id)} · {KIND[r.kind] ?? r.kind}</p>
+                    <p className="font-semibold text-ink">{name(r.member_id)} · {tt(KIND[r.kind] ?? r.kind)}</p>
                     <p className="text-[0.875rem] text-ink-soft">
-                      {CHANNEL[r.channel] ?? r.channel} · {new Date(r.created_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                      {r.error ? ` · ${WHY[r.error] ?? r.error}` : ''}
+                      {tt(CHANNEL[r.channel] ?? r.channel)} · {new Date(r.created_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                      {r.error ? ` · ${tt(WHY[r.error] ?? r.error)}` : ''}
                     </p>
                   </div>
                   <Badge tone={tone}>{tt(label)}</Badge>

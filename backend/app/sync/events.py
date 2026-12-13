@@ -293,7 +293,8 @@ def _meeting_started(ctx: Context, body: MeetingStarted) -> dict[str, Any]:
     if body.date > ctx.today:
         fail("meeting_future", "meeting_future", 422)
     meeting, resumed = open_meeting(ctx.session, ctx.envelope.group_id, body.date, requested_by=ctx.person.id,
-                                    today=ctx.today, device_id=ctx.envelope.device_id, id=body.meeting_id)
+                                    today=ctx.today, device_id=ctx.envelope.device_id, id=body.meeting_id,
+                                    open_signatures=ctx.settings.meeting_open_signatures)
     if resumed and meeting.id != body.meeting_id:
         fail("meeting_in_progress", "sync_meeting_in_progress", 409)
     opening = proposal_for(ctx.session, meeting, "meeting_open")

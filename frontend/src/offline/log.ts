@@ -73,8 +73,11 @@ export function appendEvent(phone: Phone, type: EventType, body: Json, opts: { m
     }
     const outbox = await phone.storage.outbox()
       ?? { device_id: phone.deviceId, last_seq: 0, last_hash: FIRST_PREV_HASH, next_try_at: 0, backoff_ms: 0, blocked: null }
+    // The stored events are the chain: if the outbox row fell behind them, they win.
+    const last = await phone.storage.lastEvent()
+    const head = last && last.seq > outbox.last_seq ? { seq: last.seq, hash: last.hash } : { seq: outbox.last_seq, hash: outbox.last_hash }
     const unsigned = {
-      id: opts.id ?? newId(), device_id: phone.deviceId, seq: outbox.last_seq + 1, prev_hash: outbox.last_hash,
+      id: opts.id ?? newId(), device_id: phone.deviceId, seq: head.seq + 1, prev_hash: head.hash,
       type, group_id: phone.groupId, meeting_id: meetingId, at: localTime(), body,
     }
     const hash = await envelopeHash(unsigned)

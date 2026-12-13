@@ -22,6 +22,7 @@ class SignedOut(BaseModel):
 class SignerOut(BaseModel):
     person_id: str
     name: str
+    name_devanagari: str | None = None   # for the spoken ask ("अनीता जी, ...")
     role: str
     member_id: str | None
     can_sign: bool

@@ -72,6 +72,27 @@ describe('appendEvent', () => {
     expect(events[2].prev_hash).toBe(events[1].hash)
   })
 
+  it('an outbox row that fell behind the events never breaks the chain: the events win', async () => {
+    const p = await phone()
+    const a = await appendEvent(p, 'meeting.started', { meeting_id: MEETING, date: '2026-12-10' }, { meetingId: MEETING })
+    const stale = await p.storage.outbox()
+    const b = await appendEvent(p, 'attendance.marked', { marks: [] }, { meetingId: MEETING })
+    const behind = { ...p, storage: { ...p.storage, outbox: async () => stale } }     // as a racing flush once left it
+    const c = await appendEvent(behind, 'utterance.recorded', { n: 1 }, { meetingId: MEETING })
+    expect([a.seq, b.seq, c.seq]).toEqual([1, 2, 3])
+    expect(c.prev_hash).toBe(b.hash)
+  })
+
+  it('a flush only touches the retry fields, so it cannot wind seq back', async () => {
+    const p = await phone()
+    await appendEvent(p, 'meeting.started', { meeting_id: MEETING, date: '2026-12-10' }, { meetingId: MEETING })
+    serve(all('accepted'))
+    const flushing = flushOutbox(p)
+    const b = await appendEvent(p, 'attendance.marked', { marks: [] }, { meetingId: MEETING })
+    await flushing
+    expect(await p.storage.outbox()).toMatchObject({ last_seq: 2, last_hash: b.hash, backoff_ms: 0 })
+  })
+
   it('refuses money that is not whole rupees, and a meeting another phone holds', async () => {
     const p = await phone()
     await expect(appendEvent(p, 'turn.recorded', { savings: 12.5 })).rejects.toBeInstanceOf(OfflineError)

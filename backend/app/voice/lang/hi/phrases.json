@@ -3643,5 +3643,9 @@
   "vm_meeting_open_first": {
     "speak": "पहले मीटिंग खुलेगी: पदाधिकारी अंगूठा लगाएँ। फिर आपकी बात पढ़कर सुनाऊँगी।",
     "show": "Pehle meeting khulegi: padadhikari angootha lagayein. Phir aapki baat padh kar sunaungi."
+  },
+  "approval_why_fewer_free": {
+    "speak": "लोन एक पदाधिकारी का है, वह खुद मंज़ूरी नहीं देतीं, इसलिए बाकी {count} की मंज़ूरी काफ़ी है।",
+    "show": "Loan ek padadhikari ka hai, woh khud manzoori nahi detin, isliye baaki {count} ki manzoori kaafi hai."
   }
 }

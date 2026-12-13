@@ -1,17 +1,19 @@
-// The switch between the languages there are files for (i18n/*.json): English | हिंदी, and
-// Marathi too once mr.json is added.
+// The switch between the languages there are files for (i18n/*.json): one small button that names
+// the next language (हिंदी while English shows, EN while Hindi shows), so the header keeps room for
+// the screen's title. With Marathi too (mr.json) it goes round: English, हिंदी, मराठी.
+import { Languages } from 'lucide-react'
 import { i18n, setLanguage, useLanguage } from '../i18n'
 
 export function LanguageSwitch() {
   const now = useLanguage()
+  const all = i18n.available
+  if (all.length < 2) return null
+  const next = all[(all.findIndex((l) => l.code === now) + 1) % all.length]
   return (
-    <div role="group" aria-label="Language" className="flex shrink-0 overflow-hidden rounded-full border border-line bg-surface text-[0.875rem] font-semibold">
-      {i18n.available.map((l) => (
-        <button key={l.code} type="button" aria-pressed={now === l.code} onClick={() => setLanguage(l.code)}
-          className={`min-h-10 px-3 transition ${now === l.code ? 'bg-primary text-surface' : 'text-ink hover:bg-sage/30'}`}>
-          {l.code === 'en' ? 'EN' : l.name}
-        </button>
-      ))}
-    </div>
+    <button type="button" onClick={() => setLanguage(next.code)} aria-label={`Language: ${next.name}`}
+      className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[0.875rem] font-semibold text-ink transition hover:bg-sage/30">
+      <Languages className="size-4 text-primary" aria-hidden />
+      <span lang={next.code}>{next.code === 'en' ? 'EN' : next.name}</span>
+    </button>
   )
 }

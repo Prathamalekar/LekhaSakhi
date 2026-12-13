@@ -92,6 +92,16 @@ def test_a_full_meeting_runs_with_three_fingerprints_and_the_books_check_passes(
     assert c.post("/api/members", json={**WITH_CONSENT, "name_roman": "Gauri"}).status_code == 200     # a new member, no money
 
 
+def test_a_demonstration_can_open_with_one_thumb_and_nothing_else_changes(fresh_db):
+    settings = Settings(database_url=fresh_db, dev_sign_in=True, seed_on_start=True, meeting_open_signatures=1)
+    with TestClient(create_app(settings)) as c:
+        c.bearers = Bearers(c)
+        m = c.post("/api/meetings", json={}).json()
+        assert c.get(f"/api/proposals/{m['opening_proposal_id']}").json()["required_count"] == 1
+        c.bearers.approve(m["opening_proposal_id"], "president")
+        assert meeting(c, m["id"])["status"] == "open"
+
+
 def test_two_office_bearers_open_it_only_with_a_spoken_reason(c):
     m = c.post("/api/meetings", json={}).json()
     c.bearers.sign(m["opening_proposal_id"], "president")

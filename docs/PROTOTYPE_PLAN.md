@@ -62,6 +62,10 @@ saves it in `~/LekhaSakhi/.env`, and restarts the app:
 bash ~/LekhaSakhi/deploy/set-key.sh GOOGLE_VISION_API_KEY
 ```
 
+For a demonstration with one phone, one office bearer's thumb can open a meeting:
+`bash ~/LekhaSakhi/deploy/set-key.sh MEETING_OPEN_SIGNATURES` and answer `1`. Answer `3` (the rules)
+before a real pilot. Money and the seal keep their full number of signatures either way.
+
 Never paste a key into a chat, a document or a commit. If one leaks, delete it in its
 dashboard and make a new one.
 

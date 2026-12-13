@@ -237,7 +237,12 @@ def spoken(text: str) -> str:
     return _SPOKEN.sub(word, text)
 
 
+_RUPEE_WORD = re.compile(r"(?<![₹\d,])(\d[\d,]*)\s*(?:rupaye|rupaya|rupay|rupees|rupee|rs\.?)(?![a-z])", re.IGNORECASE)
+
+
 def shown(text: str) -> str:
+    """Rupees on the screen look the same everywhere: "₹41,300", whether the model wrote ₹ or "rupaye"."""
+    text = _RUPEE_WORD.sub(lambda m: f"₹{m.group(1)}", text)
     return re.sub(r"₹\s?(\d[\d,]*)", lambda m: format_rupees(int(m.group(1).replace(",", ""))), text)
 
 

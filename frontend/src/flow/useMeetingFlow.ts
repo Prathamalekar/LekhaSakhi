@@ -30,6 +30,7 @@ interface Options {
 
 function apiFailure(seq: number, err: unknown): TurnEvent {
   if (err instanceof ApiError) return { type: 'API_ERROR', seq, message: err.show, line: err.line() }
+  console.error('turn step failed', err)        // not the server's answer: a fault on this phone
   return { type: 'API_ERROR', seq, message: 'Kuch gadbad hui. Dobara koshish kijiye.', line: null }
 }
 

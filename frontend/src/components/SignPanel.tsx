@@ -99,7 +99,7 @@ export function SignPanel({ proposal, speaker, listener = null, onChange, speakF
     asked.current = nextReady.personId
     let live = true
     void (async () => {
-      const ask = phrase('vm_approve_ask', { name: [nextReady.name, nextReady.name] })
+      const ask = phrase('vm_approve_ask', { name: [nextReady.nameHi, nextReady.name] })
       await say(ask)
       if (!live || !alive.current) return
       const release = claimLocalMic()

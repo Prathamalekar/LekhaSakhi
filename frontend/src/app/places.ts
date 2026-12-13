@@ -16,7 +16,7 @@ export const GROUP_PLACES: readonly Place[] = ['group', 'members', 'ledger', 'me
 /** What Sakhi may open for her on her own phone. */
 export function mePlaces(me: Me, manages: boolean): Place[] {
   const own: Place[] = me.member_id ? ['loan_request', 'goals', 'schemes', 'income', 'call', 'passbook'] : []
-  return ['khata', 'loan', ...own, 'approvals', 'privacy', 'settings', 'help', ...(canScanQr() ? ['scan' as const] : []),
+  return [...(me.member_id ? ['khata', 'loan'] as const : []), ...own, 'approvals', 'privacy', 'settings', 'help', ...(canScanQr() ? ['scan' as const] : []),
     ...(manages ? ['group', 'members', 'ledger', 'meeting', ...MEETING_STEPS] as const : []),
     ...(me.federations?.length ? ['federation' as const] : [])]
 }

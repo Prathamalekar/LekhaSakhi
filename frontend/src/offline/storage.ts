@@ -4,12 +4,16 @@
 import type { Attention, OutboxState, StoredEvent, SyncState } from './types'
 
 export type Answer = Pick<StoredEvent, 'status' | 'result' | 'error_code' | 'speak' | 'show' | 'answered_at'>
+export type Retry = Pick<OutboxState, 'next_try_at' | 'backoff_ms' | 'blocked'>
 
 export interface OfflineStorage {
   outbox(): Promise<OutboxState | null>
   /** Write the event and move the outbox on, in one transaction. */
   append(event: StoredEvent, outbox: OutboxState): Promise<void>
-  setOutbox(outbox: OutboxState): Promise<void>
+  /** The retry fields only: seq and hash move with `append` alone, so a flush never winds them back. */
+  setRetry(retry: Retry): Promise<void>
+  /** The newest event by seq: the chain's head, whatever the outbox row says. */
+  lastEvent(): Promise<StoredEvent | null>
   /** Events still waiting for an answer, in seq order. */
   waiting(limit: number): Promise<StoredEvent[]>
   markSent(ids: string[], at: string): Promise<void>
@@ -18,6 +22,8 @@ export interface OfflineStorage {
   /** Every event, in seq order; with a meeting, only that meeting's. */
   events(meetingId?: string): Promise<StoredEvent[]>
   attention(): Promise<Attention[]>
+  /** An office bearer has read this notice: it leaves the list. The refused event stays in the log. */
+  dismiss(eventId: string): Promise<void>
   sync(): Promise<SyncState>
   setSync(state: SyncState): Promise<void>
   /** Named copies of what the server sent (snapshot, directory, phrases, positions). */
@@ -44,7 +50,13 @@ export function memoryStorage(): OfflineStorage {
       events.push(copy(event))
       outbox = copy(next)
     },
-    setOutbox: async (next) => { outbox = copy(next) },
+    setRetry: async ({ next_try_at, backoff_ms, blocked }) => {
+      if (outbox) outbox = { ...outbox, next_try_at, backoff_ms, blocked }
+    },
+    lastEvent: async () => {
+      const last = events.reduce<StoredEvent | null>((top, e) => (top && top.seq > e.seq ? top : e), null)
+      return last ? copy(last) : null
+    },
     waiting: async (limit) => events.filter((e) => e.status === 'waiting').slice(0, limit).map(copy),
     markSent: async (ids, at) => {
       for (const e of events) if (ids.includes(e.id)) e.sent_at = at
@@ -58,6 +70,10 @@ export function memoryStorage(): OfflineStorage {
     },
     events: async (meetingId) => events.filter((e) => meetingId === undefined || e.meeting_id === meetingId).map(copy),
     attention: async () => attention.map(copy),
+    dismiss: async (eventId) => {
+      const at = attention.findIndex((a) => a.event_id === eventId)
+      if (at >= 0) attention.splice(at, 1)
+    },
     sync: async () => copy(sync),
     setSync: async (next) => { sync = copy(next) },
     cache: async <T>(name: string) => (caches.has(name) ? copy(caches.get(name)) as T : null),

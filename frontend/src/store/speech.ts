@@ -29,6 +29,9 @@ export function createSpeaker(): Speaker {
 
 export const canInstallVoice = (): boolean => onAndroid()
 
+/** The Android app (not a browser): her mic and permissions live in the phone's settings. */
+export const onPhone = (): boolean => onAndroid()
+
 /** No Hindi voice on the phone: open the engine's screen to download one (it works offline after). */
 export function installHindiVoice(): Promise<void> {
   return onAndroid() ? SpeechNative.installVoice() : Promise.resolve()

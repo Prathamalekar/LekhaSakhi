@@ -218,7 +218,7 @@ export function Summary({
                     <td className="text-right tabular-nums text-ink">{rupees(m.repayment)}</td>
                     <td className="text-right tabular-nums text-ink">{rupees(m.fine)}</td>
                     <td className="pl-3">
-                      <Badge tone={flagged ? 'amber' : tone}>{flagged ? tt('Dobara dekhein') : label}</Badge>
+                      <Badge tone={flagged ? 'amber' : tone}>{flagged ? tt('Dobara dekhein') : tt(label)}</Badge>
                     </td>
                   </tr>
                 )

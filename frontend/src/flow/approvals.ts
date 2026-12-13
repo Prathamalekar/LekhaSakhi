@@ -7,7 +7,7 @@ export const KIND_TITLE: Record<ProposalKind, string> & Record<string, string | 
   meeting_open: 'Baithak kholna', meeting_seal: 'Baithak ki muhar', loan: 'Loan', withdrawal: 'Bachat nikaalna',
   deposit: 'Jama', correction: 'Galti ka sudhaar', office_bearers: 'Padadhikari badalna',
   pause_money: 'Paisa rokna', resume_money: 'Paisa phir chalu karna', revoke_device: 'Phone hataana',
-  recovery: 'Khoya phone badalna', group_payment: 'Samooh ka kharcha',
+  recovery: 'Khoya phone badalna', group_payment: 'Samooh ka paisa',
 }
 
 export const ROLE_LABEL: Record<SignerRole, string> & Record<string, string | undefined> = {
@@ -29,6 +29,7 @@ export type RingState = 'signed' | 'refused' | 'ready' | 'blocked'
 export interface Ring {
   personId: string
   name: string
+  nameHi: string             // her name in Devanagari, for what Sakhi says
   role: SignerRole | string
   state: RingState
   note: string | null
@@ -39,9 +40,10 @@ export function rings(p: Proposal): Ring[] {
   const signed = new Map(p.signed.map((s) => [s.person_id, s]))
   return p.signers.map((s) => {
     const done = signed.get(s.person_id)
-    if (done) return { personId: s.person_id, name: s.name, role: s.role, state: done.decision === 'approve' ? 'signed' : 'refused', note: done.reason || null }
-    if (s.can_sign && p.status === 'waiting') return { personId: s.person_id, name: s.name, role: s.role, state: 'ready', note: null }
-    return { personId: s.person_id, name: s.name, role: s.role, state: 'blocked', note: WHY_NOT[s.why_not ?? ''] ?? s.why_not }
+    const nameHi = s.name_devanagari || s.name
+    if (done) return { personId: s.person_id, name: s.name, nameHi, role: s.role, state: done.decision === 'approve' ? 'signed' : 'refused', note: done.reason || null }
+    if (s.can_sign && p.status === 'waiting') return { personId: s.person_id, name: s.name, nameHi, role: s.role, state: 'ready', note: null }
+    return { personId: s.person_id, name: s.name, nameHi, role: s.role, state: 'blocked', note: WHY_NOT[s.why_not ?? ''] ?? s.why_not }
   })
 }
 

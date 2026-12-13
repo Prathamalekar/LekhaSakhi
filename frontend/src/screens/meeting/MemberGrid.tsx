@@ -101,9 +101,9 @@ export function MemberGrid({
           </div>
         </div>
         <div className="sm:text-right">
-          <p className="text-[0.875rem] font-medium text-ink-soft">{tt('Aaj ka pakka jama')}</p>
+          <p className="text-[0.875rem] font-medium text-ink-soft">{tt('Is baithak ka pakka jama')}</p>
           <p className="text-[2rem] font-bold leading-tight tabular-nums text-in">
-            {rupees(summary?.expected_cash)}
+            {rupees(summary ? summary.members.reduce((sum, m) => sum + m.savings + m.repayment + m.fine, 0) : null)}
           </p>
         </div>
       </Card>
@@ -163,7 +163,7 @@ export function MemberGrid({
           {tt('Meeting band karein · nakad giniye')}
         </Button>
         <Button kind={isRecording ? 'no' : 'secondary'} icon={Mic} disabled={!canRecord && !isRecording} onClick={onToggleRecording}>
-          <span lang="hi">{isRecording ? 'रिकॉर्डिंग बंद करें' : 'बातचीत रिकॉर्ड करें'}</span>
+          <span>{isRecording ? tt('Recording band karein') : tt('Baatcheet record karein')}</span>
         </Button>
         <Button kind="secondary" icon={FileText} onClick={onNotes}>{tt('Baithak ke notes')}</Button>
         <Button kind={demoHelper ? 'primary' : 'secondary'} icon={Sparkles} onClick={onToggleDemoHelper}>

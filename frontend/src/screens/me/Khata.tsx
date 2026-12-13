@@ -201,7 +201,8 @@ export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
             {tt('Namaste,')} {me.name}!
           </h2>
           <p className="mt-0.5 text-[0.9375rem] text-ink-soft">
-            {tt('Kisi bhi rakam ko chhookar suniye — yeh sirf aapka khata hai.')}
+            {me.member_id ? tt('Kisi bhi rakam ko chhookar suniye — yeh sirf aapka khata hai.')
+              : tt('Aap samooh ka kaam sambhalti hain. Meeting, sadasya aur bahi “Samooh sambhaliye” mein hain.')}
           </p>
         </div>
         <Avatar name={me.name} size="md" />
@@ -308,7 +309,8 @@ export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
         <span className="space-y-1">
           <span className="block text-[1.25rem] font-semibold">{tt('Bolkar puchhiye')}</span>
           <span className="block text-[0.9375rem] text-sage">
-            {tt('Boliye: “meri bachat batao”, “loan chahiye”, “aaj 1200 sabzi bechkar mile”')}
+            {me.member_id ? tt('Boliye: “meri bachat batao”, “loan chahiye”, “aaj 1200 sabzi bechkar mile”')
+              : tt('Boliye: “meeting shuru karo”, “sab aayi hain, sirf Deepa nahi aayi”, “do hazaar bank mein jama kiye”')}
           </span>
         </span>
         <span className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-5 py-2 text-[0.9375rem] font-semibold text-primary">
@@ -364,7 +366,7 @@ export function Khata({ me, speaker, onGo, onManage, onPendingCount }: {
       <section className="space-y-2.5">
         <h3 className="text-[1.125rem] font-semibold text-ink">{tt('Aapki suvidhaayein')}</h3>
         <div className="grid grid-cols-2 gap-3">
-          <ActionTile icon={HandCoins} label={tt('Mera loan')} onClick={() => onGo('loan')} />
+          {me.member_id && <ActionTile icon={HandCoins} label={tt('Mera loan')} onClick={() => onGo('loan')} />}
           <ActionTile
             icon={CircleCheck}
             label={tt('Manzoori')}

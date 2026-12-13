@@ -23,7 +23,7 @@ from app.identity.models import Passkey
 from app.identity.passkeys import recheck_signature
 from app.ledger.models import JournalEntry
 from app.main import create_app
-from tests.helpers import Bearers, member_ids, start_meeting
+from tests.helpers import OFFICE_BEARERS, Bearers, member_ids, start_meeting
 
 
 @pytest.fixture
@@ -83,6 +83,25 @@ def test_a_large_loan_needs_all_three(c):
     with scoped_session(c.app.state.engine, SYSTEM) as s:      # 12,000: more than the fund has, but the rule shows
         from app.approvals.policy import required_approvals
         assert required_approvals("loan", {"amount": 12000}).count == 3
+
+
+def test_a_large_loan_to_an_office_bearer_needs_the_other_two(c):
+    """All three must sign a large loan, but the treasurer never signs her own: the other two are
+    enough, and "kyun?" says so. Never fewer than a loan's two."""
+    treasurer = member_ids(c)[OFFICE_BEARERS["treasurer"]]
+    with scoped_session(c.app.state.engine, SYSTEM) as s:
+        group_id = c.get("/api/group").json()["id"]
+        own = proposals_module.create_proposal(s, group_id, "loan", {"amount": 12000}, requested_by="dev-local",
+                                               meeting_id=c.meeting_id, for_member_id=treasurer, consent="haan")
+        hers = proposals_module.create_proposal(s, group_id, "loan", {"amount": 12000}, requested_by="dev-local",
+                                                meeting_id=c.meeting_id, for_member_id=member_ids(c)["Anita"],
+                                                consent="haan")
+        s.commit()
+        own_id, counts = own.id, (own.required_count, hers.required_count)
+    assert counts == (2, 3)
+    why = c.get(f"/api/proposals/{own_id}/why").json()
+    assert "बाकी दो की मंज़ूरी काफ़ी है" in why["speak"]
+    assert c.bearers.sign(own_id, "treasurer", expect=403)["error"]["code"] == "own_request"
 
 
 def test_the_requester_cannot_sign(c):

@@ -21,9 +21,11 @@ import type { Place } from '../flow/route'
 import { MIC_DELAY_MS } from '../flow/states'
 import { meetingCommand } from '../flow/voiceMeeting'
 import * as sakhi from '../store/sakhi'
+import { onPhone } from '../store/speech'
 import type { Id, Line } from '../store/types'
 import { ApiError } from '../store/types'
 import { getAssistant, useAssistant } from '../voice/assistantStore'
+import { micProblem } from '../voice/micProblem'
 import { yesNo } from '../voice/parse/intents'
 import { say } from '../voice/readback'
 import { closeSakhi, openPlace, useSakhiBus } from '../voice/sakhiBus'
@@ -232,14 +234,7 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
     if (heard.kind === 'heard' && heard.alternatives[0]?.text) {
       await ask(heard.alternatives[0].text)
     } else if (heard.kind === 'error') {
-      const msg =
-        heard.error === 'not-allowed' || heard.error === 'service-not-allowed'
-          ? 'Mic ki ijaazat nahi mili. Chrome/Edge mein http://localhost:5173 kholkar mic allow karein, ya neeche likh kar poochhiye.'
-          : heard.error === 'not-supported'
-            ? 'Is browser mein bolkar sunne ki suvidha nahi hai. Chrome ya Edge mein kholiye, ya neeche likh kar poochhiye.'
-            : heard.error === 'network'
-              ? 'Browser ki speech service se sampark nahi hua. Chrome mein http://localhost:5173 kholiye, ya neeche likh kar poochhiye.'
-              : `Mic nahi chala (${heard.error}). Neeche likh kar poochhiye.`
+      const msg = micProblem(heard.error, onPhone())
       setMicIssue(msg)
       push({ role: 'sakhi', line: { speak: '', show: msg } })
     }
@@ -320,7 +315,9 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
             <div className="space-y-3 rounded-[1.125rem] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
               <p className="text-[1.125rem] font-semibold text-ink">{tt('Namaste! Main Sakhi hoon.')}</p>
               <p className="text-[1rem] text-ink-soft">
-                {tt('Neeche mic dabakar boliye, jaise: “meri bachat kitni hai”, “mera loan dikhao”, ya “aaj 1200 sabzi bechkar mile”.')}
+                {places.includes('attendance')
+                  ? tt('Neeche mic dabakar boliye, jaise: “meeting shuru karo”, “sab aayi hain, sirf Deepa nahi aayi”, ya “Sunita ko das hazaar ka loan chahiye”.')
+                  : tt('Neeche mic dabakar boliye, jaise: “meri bachat kitni hai”, “mera loan dikhao”, ya “aaj 1200 sabzi bechkar mile”.')}
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
                 {(places.includes('attendance') ? ['Sab aayi hain', 'Do hazaar bank mein jama kiye', 'Meri bachat batao']
@@ -355,7 +352,7 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
                 key={m.id}
                 className="max-w-[92%] space-y-3 rounded-[1.25rem] rounded-tl-md border border-line bg-surface px-4 py-3.5 shadow-[var(--shadow-card)]"
               >
-                <p className="text-[1.0625rem] font-semibold leading-snug text-ink">{m.line.show}</p>
+                <p className="text-[1.0625rem] font-semibold leading-snug text-ink">{tt(m.line.show)}</p>
 
                 {m.pending && (
                   <div className="space-y-3 rounded-2xl border-2 border-turmeric bg-turmeric-soft/60 p-4">

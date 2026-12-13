@@ -1,5 +1,5 @@
 // Needs attention (docs/ANDROID_APP.md section 11.1): refused offline events with spoken "kyun?".
-import { CircleCheck, CircleHelp } from 'lucide-react'
+import { Check, CircleCheck, CircleHelp } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AppShell, PageTitle } from '../../components/AppShell'
 import { EmptyState, LoadingState } from '../../components/States'
@@ -41,6 +41,10 @@ export function Attention({ groupName, speaker, onBack }: { groupName: string; s
     void meetingStore.needsAttention().then((a) => { if (alive) setItems(a) })
     return () => { alive = false }
   }, [])
+  const dismiss = async (eventId: string) => {
+    await meetingStore.dismissAttention(eventId)
+    setItems((now) => now?.filter((a) => a.event_id !== eventId) ?? null)
+  }
 
   return (
     <AppShell groupName={groupName} meetingBar={{ back: { label: tt('Wapas'), onClick: onBack } }}>
@@ -55,7 +59,7 @@ export function Attention({ groupName, speaker, onBack }: { groupName: string; s
         <EmptyState
           icon={CircleCheck}
           title={tt('Sab theek hai')}
-          message="Kuch bhi nahi ruka — saari entries sync ho chuki hain."
+          message={tt('Kuch bhi nahi ruka — saari entries sync ho chuki hain.')}
         />
       )}
 
@@ -69,15 +73,20 @@ export function Attention({ groupName, speaker, onBack }: { groupName: string; s
               </div>
               <p className="text-[0.875rem] text-ink-soft">{new Date(a.at).toLocaleString('en-IN')}</p>
               <p className="text-[1rem] text-ink">{a.show ?? tt('Server ne mana kiya.')}</p>
-              {a.speak && (
-                <Button
-                  kind="secondary"
-                  icon={CircleHelp}
-                  onClick={() => { speaker.cancel(); void speaker.speak({ speak: a.speak!, show: a.show ?? '' }) }}
-                >
-                  {tt('Kyun?')}
+              <div className="flex flex-wrap gap-2">
+                {a.speak && (
+                  <Button
+                    kind="secondary"
+                    icon={CircleHelp}
+                    onClick={() => { speaker.cancel(); void speaker.speak({ speak: a.speak!, show: a.show ?? '' }) }}
+                  >
+                    {tt('Kyun?')}
+                  </Button>
+                )}
+                <Button kind="secondary" icon={Check} onClick={() => void dismiss(a.event_id)}>
+                  {tt('Samajh gayi, hataiye')}
                 </Button>
-              )}
+              </div>
             </Card>
           </li>
         ))}

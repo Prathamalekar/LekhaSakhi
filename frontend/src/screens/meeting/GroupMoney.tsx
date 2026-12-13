@@ -34,6 +34,7 @@ export function GroupMoney({ groupName, meetingId, speaker, listener = null, sai
   onBack: () => void
   onDone: () => void
 }) {
+  const [fromSakhi, setFromSakhi] = useState(said)
   const [kind, setKind] = useState<GroupMoneyKind | null>(null)
   const [amount, setAmount] = useState('')
   const [purpose, setPurpose] = useState('')
@@ -52,11 +53,12 @@ export function GroupMoney({ groupName, meetingId, speaker, listener = null, sai
 
   /** "Do hazaar bank mein jama kiye": the kind and amount filled, then read back for her "haan". */
   function heard(texts: string[]): Line | null {
+    setFromSakhi(undefined)          // her sentence is read once: after "haan" the step starts fresh
     const all = texts.map(moneyHeard)
     const got = all.find((h) => h.kind && h.amount) ?? all.find((h) => h.kind) ?? all[0]
     if (!got.kind) return say('vm_money_no_kind')
     if (!got.amount) return say('vm_money_no_amount')
-    const why = got.purpose || (got.kind === 'expense' ? 'samooh ka kharcha' : got.kind === 'grant' ? 'anudaan' : '')
+    const why = got.purpose || (got.kind === 'expense' ? 'समूह का खर्चा' : got.kind === 'grant' ? 'अनुदान' : '')
     const b = groupMoneyBody(got.kind, String(got.amount), why, institution, '')
     if (!b) return say('vm_not_heard')
     setSaved(null)
@@ -104,8 +106,8 @@ export function GroupMoney({ groupName, meetingId, speaker, listener = null, sai
         </Card>
       )}
 
-      {!kind && (listener || said) && (
-        <Card><VoiceAsk prompt={say('vm_money_ask')} speaker={speaker} listener={listener} onHeard={heard} autoStart said={said} /></Card>
+      {!kind && (listener || fromSakhi) && (
+        <Card><VoiceAsk prompt={say('vm_money_ask')} speaker={speaker} listener={listener} onHeard={heard} autoStart said={fromSakhi} /></Card>
       )}
 
       {!kind ? (

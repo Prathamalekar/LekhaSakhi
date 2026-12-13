@@ -65,6 +65,7 @@ def start_meeting(body: MeetingCreate | None = None, session: Session = Depends(
     require(session, person, "run_meeting", group.id)
     day = body.date if body and body.date else today(settings)
     meeting, resumed = open_meeting(session, group.id, day, requested_by=person.id, today=today(settings),
+                                    open_signatures=settings.meeting_open_signatures,
                                     device_id=person.device_id, start_new=bool(body and body.start_new))
     session.commit()
     return meeting_out(session, meeting, resumed=resumed)

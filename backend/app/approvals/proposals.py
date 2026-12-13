@@ -24,7 +24,7 @@ import base64
 import binascii
 import json
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -122,10 +122,12 @@ def requirement_of(session: Session, p: Proposal) -> Requirement:
 
 def create_proposal(session: Session, group_id: str, kind: str, payload: dict[str, Any], *, requested_by: str,
                     meeting_id: str | None = None, for_member_id: str | None = None,
-                    submit: bool = True, consent: str | None = None, id: str | None = None) -> Proposal:
+                    submit: bool = True, consent: str | None = None, id: str | None = None,
+                    count: int | None = None) -> Proposal:
     """`create_proposal`: ask for approval. Money needs an open meeting, and a group whose money is
     not paused. A rule needing her consent leaves it a draft until she says "haan", unless `consent`
-    says how she already did (a loan request she confirmed)."""
+    says how she already did (a loan request she confirmed). `count` lowers the signatures a rule needs
+    where a setting allows it (MEETING_OPEN_SIGNATURES); it never raises one."""
     from ..models import Meeting
 
     rule = rule_for(kind)
@@ -141,6 +143,12 @@ def create_proposal(session: Session, group_id: str, kind: str, payload: dict[st
         check_amount(session, group_id, payload["amount"], day=day)
     rules, version = bylaws_in_force(session, group_id, day)
     requirement = required_approvals(kind, payload, rules, version)
+    if count is not None and 1 <= count < requirement.count:
+        requirement = replace(requirement, count=count)
+    if requirement.count > rule.count and not requirement.must_include:
+        free = _free_signers(session, group_id, requirement.roles, requested_by, payload, for_member_id)
+        if free < requirement.count:      # a large loan to an office bearer: those who may sign, never fewer than the rule
+            requirement = replace(requirement, count=max(rule.count, free))
     if requirement.resolution and not " ".join(str(payload.get("resolution", "")).split()):
         fail("resolution_required", "bylaws_resolution_required", 422)
     needs_consent = requirement.member_consent and for_member_id is not None
@@ -157,6 +165,17 @@ def create_proposal(session: Session, group_id: str, kind: str, payload: dict[st
     session.add(proposal)
     session.flush()
     return proposal
+
+
+def _free_signers(session: Session, group_id: str, roles: tuple[str, ...], requested_by: str,
+                  payload: dict[str, Any], for_member_id: str | None) -> int:
+    """How many people hold a signing role and may sign this: not its requester, not the person it
+    is about, not the member it is for (the same people `_signer_role` refuses)."""
+    from ..identity.roles import signers
+
+    return len({ob.person_id for ob in signers(session, group_id, roles)
+                if ob.person_id not in (requested_by, payload.get("person_id"))
+                and (for_member_id is None or ob.member_id != for_member_id)})
 
 
 def get_proposal(session: Session, proposal_id: str) -> Proposal:
@@ -556,6 +575,8 @@ def explain(session: Session, p: Proposal) -> Line:
     if requirement.large_loan_from is not None:
         key = "approval_why_bylaws" if p.bylaws_version is not None else "approval_why_default_limit"
         lines.append(say(key, amount=requirement.large_loan_from))
+        if p.required_count < requirement.count:
+            lines.append(say("approval_why_fewer_free", count=_count(p.required_count)))
     if p.needs_consent:
         lines.append(say("approval_why_consent", name=_member_name(session, p.for_member_id)))
     if requirement.resolution:

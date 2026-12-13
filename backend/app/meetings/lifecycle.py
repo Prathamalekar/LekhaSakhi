@@ -54,7 +54,8 @@ def proposal_for(session: Session, meeting: Meeting, kind: str) -> Proposal | No
 
 def open_meeting(session: Session, group_id: str, day: date, *, requested_by: str, today: date,
                  device_id: str | None = None, start_new: bool = False,
-                 meeting_type: str = REGULAR, id: str | None = None) -> tuple[Meeting, bool]:
+                 meeting_type: str = REGULAR, id: str | None = None,
+                 open_signatures: int | None = None) -> tuple[Meeting, bool]:
     """Start a meeting: it waits for the office bearers' opening signatures. Returns (meeting, resumed).
     The next number is automatic; the date cannot be in the future or before the last meeting."""
     if meeting_type not in (REGULAR, CUTOFF):
@@ -78,7 +79,7 @@ def open_meeting(session: Session, group_id: str, day: date, *, requested_by: st
     session.flush()
     create_proposal(session, group_id, "meeting_open", {"meeting_id": meeting.id, "number": meeting.number,
                                                         "date": day.isoformat(), "type": meeting_type},
-                    requested_by=requested_by, meeting_id=meeting.id)
+                    requested_by=requested_by, meeting_id=meeting.id, count=open_signatures)
     return meeting, False
 
 

@@ -258,11 +258,10 @@ export function SakhiButton({ speaker, listener, places, memberId }: {
       aria-modal="true"
       aria-label={tt('Sakhi se boliye')}
       className="fixed inset-0 z-40 flex items-end justify-end bg-ink/45 sm:items-stretch"
-      onClick={close}
     >
+      <button type="button" tabIndex={-1} aria-label={tt('Band')} className="absolute inset-0 cursor-default" onClick={close} />
       <aside
-        onClick={(e) => e.stopPropagation()}
-        className="flex h-[88vh] w-full flex-col overflow-hidden rounded-t-[1.5rem] bg-ivory shadow-2xl sm:h-full sm:w-[440px] sm:rounded-none sm:rounded-l-[1.5rem]"
+        className="relative flex h-[88vh] w-full flex-col overflow-hidden rounded-t-[1.5rem] bg-ivory shadow-2xl sm:h-full sm:w-[440px] sm:rounded-none sm:rounded-l-[1.5rem]"
       >
         <header className="flex items-center gap-3 bg-primary px-5 py-4 text-surface">
           <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-deep text-[1.25rem] font-bold">

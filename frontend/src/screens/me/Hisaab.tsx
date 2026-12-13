@@ -86,7 +86,7 @@ export function Hisaab({ me, speaker, listener = null, onGo }: {
   useEffect(() => {
     let alive = true
     if (!me.member_id) return
-    Promise.allSettled([
+    void Promise.allSettled([
       diary.income(me.member_id),
       mine.loans(me.member_id),
       mine.khata(me.member_id),
@@ -289,11 +289,10 @@ export function Hisaab({ me, speaker, listener = null, onGo }: {
           aria-modal="true"
           aria-labelledby="entry-detail-title"
           className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 sm:items-center sm:p-4"
-          onClick={() => setSelected(null)}
         >
+          <button type="button" tabIndex={-1} aria-label={tt('Band')} className="absolute inset-0 cursor-default" onClick={() => setSelected(null)} />
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg animate-fade-up space-y-4 rounded-t-[1.5rem] border border-line bg-surface p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[1.5rem]"
+            className="relative w-full max-w-lg animate-fade-up space-y-4 rounded-t-[1.5rem] border border-line bg-surface p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[1.5rem]"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">

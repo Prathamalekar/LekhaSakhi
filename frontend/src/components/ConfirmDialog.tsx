@@ -29,11 +29,10 @@ export function ConfirmDialog({
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
       className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-4 sm:items-center"
-      onClick={onCancel}
     >
+      <button type="button" tabIndex={-1} aria-label={tt('Band')} className="absolute inset-0 cursor-default" onClick={onCancel} />
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md animate-pop space-y-4 rounded-[1.25rem] border border-line bg-surface p-5 shadow-xl"
+        className="relative w-full max-w-md animate-pop space-y-4 rounded-[1.25rem] border border-line bg-surface p-5 shadow-xl"
       >
         <div className="flex items-start gap-3">
           <span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${tone === 'danger' ? 'bg-out-soft text-out' : 'bg-turmeric-soft text-ink'}`}>

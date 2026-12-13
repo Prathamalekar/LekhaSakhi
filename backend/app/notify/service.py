@@ -25,7 +25,7 @@ from datetime import date, datetime, timedelta
 import httpx
 from sqlmodel import Session, select
 
-from ..core.errors import fail
+from ..core.errors import api_error, fail
 from ..core.ids import new_id
 from ..core.language import speaking
 from ..core.phrases import Line, say
@@ -275,11 +275,11 @@ def voice_note_audio(session: Session, token: str, speaker):
     message = session.exec(select(Message).where(Message.media_hash == media_hash(token),
                                                  Message.channel == VOICE_NOTE)).first()
     if message is None or message.status not in (QUEUED, SENT) or now() - message.created_at > MEDIA_FOR:
-        fail("not_found", "notify_voice_note_gone", 404)
+        raise api_error("not_found", "notify_voice_note_gone", 404)
     language = preferences_of(session, session.get(Member, message.member_id)).language
     line = message_line(session, message, heard=True)
     if line is None:
-        fail("not_found", "notify_voice_note_gone", 404)
+        raise api_error("not_found", "notify_voice_note_gone", 404)
     return speak(line.speak, language, speaker=speaker, codec="mp3")
 
 

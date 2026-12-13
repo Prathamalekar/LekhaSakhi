@@ -52,7 +52,7 @@ export function Reports({ me, speaker, onGo }: {
   useEffect(() => {
     let alive = true
     if (!me.member_id) return
-    Promise.allSettled([
+    void Promise.allSettled([
       reports.passbook(me.member_id),
       diary.income(me.member_id),
       planner.goals(me.member_id),

@@ -44,7 +44,7 @@ def _items(notes: MeetingNotes, key: str, names: dict[str, tuple[str, str]],
            tr: Translate | None = None) -> list[tuple[str, Line]]:
     def words(text: str | None, show: str | None = None) -> Line:
         """An item's own words: in her language when a translator is given, else as written."""
-        return tr(text or "") if tr and text else _hindi(text or "", show)
+        return tr(text) if tr and text else _hindi(text or "", show)
 
     def name(roman: str | None) -> tuple[str, str]:
         if not roman:

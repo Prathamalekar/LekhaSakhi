@@ -131,6 +131,18 @@ describe.each(STORAGES)('the meeting on the group phone, with no network (%s)', 
     expect((await meetingStore.startTurn(m.id, MEENA)).dues.left).toBe(0)
   })
 
+  it('with no network, Home still lists the open meeting, so it says "continue" and not "start"', async () => {
+    const p = await groupPhone(make)
+    useGroupPhone(p)
+    down()
+    expect(await meetingStore.meetings()).toEqual([])
+    const m = await meetingStore.startMeeting({ date: '2026-12-11' })
+    const turn = await meetingStore.startTurn(m.id, MEENA)
+    await meetingStore.recordTurn(turn.id, { savings: 100 }, { source: 'keypad' })
+    await meetingStore.confirmTurn(turn.id, 'हाँ')
+    expect(await meetingStore.meetings()).toMatchObject([{ id: m.id, members_paid: 1, confirmed_total: 100 }])
+  })
+
   it('her turn left open (she said "baad mein") is picked up again, as the server resumes it', async () => {
     const p = await groupPhone(make)
     useGroupPhone(p)

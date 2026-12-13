@@ -30,7 +30,7 @@ export function group(): Promise<Group> {
 }
 
 export function meetings(): Promise<MeetingListItem[]> {
-  return orLocal(() => call('get', '/meetings'), () => Promise.resolve([]))   // offline: today's meeting only
+  return orLocal(() => call('get', '/meetings'), (p) => local.localMeetings(p))   // offline: the open meeting only
 }
 
 /** The calendar from the bylaws, from `start` to `end` (YYYY-MM-DD). */

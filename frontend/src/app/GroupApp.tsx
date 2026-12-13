@@ -159,6 +159,14 @@ export function GroupApp({ mode, phrases }: { mode: 'meeting' | 'console'; phras
       .catch((err) => { setError(message(err)); setScreen('setup') })
   }, [loadAll])
 
+  // Back online: Home shows the server's books again, not what the phone knew while offline.
+  useEffect(() => {
+    if (screen !== 'home') return
+    const again = () => { void loadAll().catch(() => undefined) }
+    window.addEventListener('online', again)
+    return () => window.removeEventListener('online', again)
+  }, [screen, loadAll])
+
   useEffect(() => {
     if (screen !== 'grid' && !(screen === 'summary' && closing.active)) {
       recorder.stop()

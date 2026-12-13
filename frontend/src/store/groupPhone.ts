@@ -8,7 +8,7 @@
 import { serverUnreachable } from '../api/client'
 import { ApiError } from '../api/errors'
 import type {
-  Alternative, Amounts, CashCount, Confirmed, CorrectTurnOut, Expect, Field, Group, Id, Mark, Meeting, Member,
+  Alternative, Amounts, CashCount, Confirmed, CorrectTurnOut, Expect, Field, Group, Id, Mark, Meeting, MeetingListItem, Member,
   Proposal, Source, Summary, Transaction, Turn, Understood, Utterance, UtteranceKind,
 } from '../api/types'
 import type { components } from '../api/schema'
@@ -314,6 +314,23 @@ export async function countCash(p: Phone, meetingId: Id, body: { counted?: numbe
   if (waiting && !closed && (difference === 0 || explained)) line = say('meeting_proposals_waiting')
   return { matches: difference === 0, expected: exp, counted, difference, explained, closed, waiting_proposals: waiting,
     recheck_member_ids: [], line }
+}
+
+/** With no network, the meeting this phone knows is open (from the snapshot or its own start), so
+ *  Home shows "continue" and not "start" while one is running. */
+export async function localMeetings(p: Phone): Promise<MeetingListItem[]> {
+  const snap = await snapshot(p)
+  const mine = (await p.storage.events()).filter((e) => e.type === 'meeting.started' && e.status !== 'refused').at(-1)
+  const id = mine?.meeting_id ?? snap.meeting?.id
+  if (!id) return []
+  const s = await summary(p, id).catch(() => null)
+  if (!s || s.meeting.status === 'closed') return []
+  const paid = s.members.filter((m) => m.status === 'confirmed')
+  return [{
+    id, number: s.meeting.number, date: s.meeting.date, status: s.meeting.status, verified: s.meeting.verified,
+    expected_cash: s.meeting.expected_cash ?? null, counted_cash: s.meeting.counted_cash ?? null,
+    confirmed_total: s.members.reduce((t, m) => t + m.savings + m.repayment + m.fine, 0), members_paid: paid.length,
+  }]
 }
 
 export async function summary(p: Phone, meetingId: Id): Promise<Summary> {

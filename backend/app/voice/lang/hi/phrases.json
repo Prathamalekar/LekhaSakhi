@@ -3647,5 +3647,9 @@
   "approval_why_fewer_free": {
     "speak": "लोन एक पदाधिकारी का है, वह खुद मंज़ूरी नहीं देतीं, इसलिए बाकी {count} की मंज़ूरी काफ़ी है।",
     "show": "Loan ek padadhikari ka hai, woh khud manzoori nahi detin, isliye baaki {count} ki manzoori kaafi hai."
+  },
+  "approval_why_demonstration": {
+    "speak": "प्रदर्शन के लिए अभी {count} पदाधिकारी की मंज़ूरी काफ़ी रखी गई है।",
+    "show": "Pradarshan ke liye abhi {count} padadhikari ki manzoori kaafi rakhi gayi hai."
   }
 }

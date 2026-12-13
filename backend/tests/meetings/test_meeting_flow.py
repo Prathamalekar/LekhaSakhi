@@ -98,6 +98,8 @@ def test_a_demonstration_can_open_with_one_thumb_and_nothing_else_changes(fresh_
         c.bearers = Bearers(c)
         m = c.post("/api/meetings", json={}).json()
         assert c.get(f"/api/proposals/{m['opening_proposal_id']}").json()["required_count"] == 1
+        why = c.get(f"/api/proposals/{m['opening_proposal_id']}/why").json()["speak"]
+        assert "प्रदर्शन के लिए अभी एक पदाधिकारी" in why        # "kyun?" never says three when one is asked
         c.bearers.approve(m["opening_proposal_id"], "president")
         assert meeting(c, m["id"])["status"] == "open"
 

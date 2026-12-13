@@ -577,6 +577,8 @@ def explain(session: Session, p: Proposal) -> Line:
         lines.append(say(key, amount=requirement.large_loan_from))
         if p.required_count < requirement.count:
             lines.append(say("approval_why_fewer_free", count=_count(p.required_count)))
+    elif p.required_count < requirement.count:      # MEETING_OPEN_SIGNATURES, for a demonstration
+        lines.append(say("approval_why_demonstration", count=_count(p.required_count)))
     if p.needs_consent:
         lines.append(say("approval_why_consent", name=_member_name(session, p.for_member_id)))
     if requirement.resolution:

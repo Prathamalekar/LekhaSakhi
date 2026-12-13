@@ -15,7 +15,8 @@ const KINDS: Array<[Kind, string, string, typeof Smartphone]> = [
   ['group_phone', 'Samooh ka phone', 'Baithak isi phone par chalegi', Users],
 ]
 
-export function Enrol({ onDone }: { onDone: () => void }) {
+/** `browser`: a laptop's browser, bound to her own account only (a VO's office bearers, say). */
+export function Enrol({ onDone, browser = false }: { onDone: () => void; browser?: boolean }) {
   const [code, setCode] = useState('')
   const [kind, setKind] = useState<Kind>('personal')
   const [busy, setBusy] = useState(false)
@@ -44,7 +45,7 @@ export function Enrol({ onDone }: { onDone: () => void }) {
     <AppShell micDisabled>
       <div className="mx-auto w-full max-w-xl space-y-5">
         <PageTitle
-          title={tt('Phone jodiye')}
+          title={tt(browser ? 'Yeh browser jodiye' : 'Phone jodiye')}
           subtitle={tt('CRP ya padadhikari se mila 8 ankon ka code daaliye.')}
         />
 
@@ -67,6 +68,13 @@ export function Enrol({ onDone }: { onDone: () => void }) {
             </Field>
           </Card>
 
+          {browser ? (
+            <Card>
+              <p className="text-[0.875rem] text-ink-soft">
+                {tt('Is browser par ek key banegi taaki aapke hastakshar isi browser se pakke hon. Yahan sirf aapka apna khata aur aapke kaam khulte hain.')}
+              </p>
+            </Card>
+          ) : (
           <Card className="space-y-3">
             <p className="text-[0.875rem] font-semibold uppercase tracking-wide text-primary">
               {tt('Kadam 2 · Yeh kiska phone hai?')}
@@ -102,11 +110,12 @@ export function Enrol({ onDone }: { onDone: () => void }) {
               {tt('Is phone par ek key banegi taaki aapki entries aur hastakshar aap hi ke phone se pakke hon. Mic aur camera ki ijaazat tabhi maangi jaayegi jab aap bolengi ya QR scan karengi.')}
             </p>
           </Card>
+          )}
 
           <ErrorNote>{error}</ErrorNote>
 
           <Button type="submit" icon={KeyRound} disabled={busy || code.length !== 8} className="min-h-[3.5rem] text-[1.125rem]">
-            {busy ? tt('Jod rahe hain…') : tt('Phone jodiye')}
+            {busy ? tt('Jod rahe hain…') : tt(browser ? 'Yeh browser jodiye' : 'Phone jodiye')}
           </Button>
         </form>
       </div>

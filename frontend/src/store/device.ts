@@ -3,9 +3,10 @@
 // which then syncs while the app is open. app/ calls these; only store/ reaches native/.
 import { ApiError } from '../api/errors'
 import { androidDeviceKey } from '../native/androidDeviceKey'
+import { browserDeviceKey, indexedDbShelf } from '../native/browserDeviceKey'
 import type { DeviceKey } from '../native/deviceKey'
 import { phoneDatabase, type Db } from '../native/db'
-import { phoneSecureStore, type SecureStore } from '../native/secureStore'
+import { browserSecureStore, phoneSecureStore, type SecureStore } from '../native/secureStore'
 import type { Phone } from '../offline/log'
 import { flushOutbox } from '../offline/outbox'
 import { pullChanges } from '../offline/pull'
@@ -41,6 +42,18 @@ export function keptIn(store: SecureStore): session.Keep {
 export function useThisPhone(deviceKey: DeviceKey = androidDeviceKey(), store: SecureStore = phoneSecureStore): void {
   key = deviceKey
   session.useDevice(deviceKey, keptIn(store))
+}
+
+/** In a browser: its own key in IndexedDB and the session in its storage, once a code binds it. */
+export function useThisBrowser(deviceKey: DeviceKey = browserDeviceKey(), store: SecureStore = browserSecureStore()): void {
+  key = deviceKey
+  session.useDevice(deviceKey, keptIn(store))
+}
+
+/** A browser that can no longer sign in forgets its binding and key; a new code binds it again. */
+export async function forgetThisBrowser(store: SecureStore = browserSecureStore()): Promise<void> {
+  await store.remove('session')
+  await indexedDbShelf.remove()
 }
 
 const offline = (err: unknown) => err instanceof ApiError && err.status === 0

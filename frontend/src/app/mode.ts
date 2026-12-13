@@ -4,23 +4,24 @@ import type { NavTarget } from '../components/navTargets'
 import type { Me } from '../store/types'
 
 /**
- * enrol    - a phone not yet bound: it needs an enrolment code (S4, screens/shared/Enrol)
+ * enrol    - a phone, or a browser no one is signed in on, not yet bound: it needs an enrolment
+ *            code (S4, screens/shared/Enrol)
  * sign_in  - bound, but signing in failed and nothing was kept from before
  * meeting  - the group phone: the meeting screens
- * me       - her own phone: her space, and approvals for office bearers
- * console  - a browser: the bookkeeper's and the CRP's screens, and the meeting
+ * me       - her own phone, or a browser bound to her: her space, and approvals for office bearers
+ * console  - a browser on DEV_SIGN_IN: the bookkeeper's and the CRP's screens, and the meeting
  */
 export type Mode = 'enrol' | 'sign_in' | 'meeting' | 'me' | 'console'
 
 export interface Known {
   native: boolean        // running inside the Android app (Capacitor), not a browser
-  bound: boolean         // this phone has redeemed an enrolment code
+  bound: boolean         // this phone (or browser) has redeemed an enrolment code
   me: Me | null          // who is signed in, from GET /me or its kept copy
 }
 
 export function modeFor({ native, bound, me }: Known): Mode {
   if (native && !bound) return 'enrol'
-  if (!me) return native ? 'sign_in' : 'console'
+  if (!me) return bound ? 'sign_in' : 'enrol'
   if (me.device?.kind === 'group_phone') return 'meeting'
   if (me.device?.kind === 'personal') return 'me'
   return native ? 'sign_in' : 'console'

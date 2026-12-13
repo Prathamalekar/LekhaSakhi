@@ -19,9 +19,14 @@ describe('the mode switch', () => {
     expect(modeFor({ native: true, bound: true, me: person({ id: 'D2', kind: 'personal' }) })).toBe('me')
   })
 
-  it('a browser is the console, signed in or not', () => {
+  it('a browser on the development sign-in is the console', () => {
     expect(modeFor({ native: false, bound: false, me: person(null) })).toBe('console')
-    expect(modeFor({ native: false, bound: false, me: null })).toBe('console')
+  })
+
+  it('a browser no one signed in on asks for a code; once bound it is her own space', () => {
+    expect(modeFor({ native: false, bound: false, me: null })).toBe('enrol')
+    expect(modeFor({ native: false, bound: true, me: null })).toBe('sign_in')
+    expect(modeFor({ native: false, bound: true, me: person({ id: 'D3', kind: 'personal' }) })).toBe('me')
   })
 
   it('the group phone has no console screens', () => {

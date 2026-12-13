@@ -119,6 +119,9 @@ commit both: a test and a CI step fail otherwise. When the lexicon, the phrases 
 `cd backend && python -m app.voice.phone_fixtures` and commit what it writes: the phone's parser (`src/voice/parse/`)
 is checked word for word against those fixtures.
 Passkeys use the browser's WebAuthn directly (`api/passkey.ts`, no library).
+A browser binds with a code too (a VO's office bearers on a laptop): with no one signed in it shows Enrol, its key is
+`native/browserDeviceKey.ts` (WebCrypto, not extractable, kept in IndexedDB) and its session sits in its own storage;
+then her own screens run as on her phone. On localhost, DEV_SIGN_IN still answers and the console runs.
 
 ## Tests (run both before calling a task done)
 

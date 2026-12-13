@@ -1170,5 +1170,8 @@
  "VO ne manzoor kiya": "VO approved",
  "Paisa mila": "Money received",
  "Chuk gaya": "Repaid",
- "VO mein dastakhat": "VO is signing"
+ "VO mein dastakhat": "VO is signing",
+ "Yeh browser jodiye": "Connect this browser",
+ "Is browser par ek key banegi taaki aapke hastakshar isi browser se pakke hon. Yahan sirf aapka apna khata aur aapke kaam khulte hain.": "A key is made in this browser so that your signatures are confirmed as coming from it. Only your own account and your own tasks open here.",
+ "Is browser ko hataiye, naya code daaliye": "Disconnect this browser and enter a new code"
 }

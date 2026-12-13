@@ -1,6 +1,7 @@
 // The app's start: learn who this phone is, pick the mode (app/mode.ts), and show its screens.
-// In a browser there is no device key; on localhost the server's DEV_SIGN_IN answers for the
-// development user, and the console runs, meeting included. Inside the Android app the phone's
+// In a browser, on localhost the server's DEV_SIGN_IN answers for the development user, and the
+// console runs, meeting included; elsewhere a code binds the browser to her with its own key
+// (native/browserDeviceKey.ts), and her own screens run, a VO's among them. Inside the Android app the phone's
 // own key signs in, and a phone that runs meetings (the group phone, or her own when she may run
 // them) opens its encrypted event log (store/device), so a meeting runs offline and syncs later.
 import { LoaderCircle } from 'lucide-react'
@@ -35,12 +36,13 @@ const offline = (err: unknown) => err instanceof ApiError && err.status === 0
 async function start(): Promise<Started> {
   const native = isNative()
   if (native) device.useThisPhone()
-  const bound = native ? await session.bound() : false
+  else device.useThisBrowser()
+  const bound = await session.bound()
   let me: Me | null = null
   let problem: string | null = null
   if (!native || bound) {
     try {
-      if (native) await session.signIn()
+      if (bound) await session.signIn()
     } catch (err) {
       if (!offline(err)) problem = shown(err)   // offline, the kept "me" still says who this phone is
     }
@@ -54,8 +56,8 @@ async function start(): Promise<Started> {
       try {
         me = await session.me()
       } catch (err) {
-        me = null                       // the browser still runs (its calls say what is wrong)
-        problem ??= native ? shown(err) : null
+        me = null                       // a browser no one signed in on asks for a code
+        problem ??= bound ? shown(err) : null
       }
     }
   }
@@ -141,6 +143,8 @@ export default function App() {
       </>
     )
   }
-  if (mode === 'enrol') return <Enrol onDone={again} />
-  return <SignIn reason={problem} onRetry={again} />
+  const browser = !isNative()
+  if (mode === 'enrol') return <Enrol onDone={again} browser={browser} />
+  return <SignIn reason={problem} onRetry={again}
+    onForget={browser ? () => void device.forgetThisBrowser().finally(again) : undefined} />
 }

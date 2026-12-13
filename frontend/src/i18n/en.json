@@ -1161,5 +1161,14 @@
  "Sadasya mein didi ka mobile aur WhatsApp ki “haan” likhiye; agli “haan” par raseed jaayegi.": "Add the member's mobile number and her WhatsApp “yes” under Members; the receipt goes with her next “yes”.",
  "Twilio ne mana kiya (code {0})": "Twilio refused it (code {0})",
  "Twilio ne mana kiya": "Twilio refused it",
- "{0} padadhikari ka angootha kaafi hai": "Thumbprints needed: {0}"
+ "{0} padadhikari ka angootha kaafi hai": "Thumbprints needed: {0}",
+ "VO se CIF loan maangiye": "Ask the VO for a CIF loan",
+ "Samudayik nivesh nidhi (CIF): VO ke padadhikari apne phone par angoothe se faisla karte hain.": "Community Investment Fund (CIF): the VO's office bearers decide with their thumbprints on their own phones.",
+ "Kitne mahine": "How many months",
+ "Jaise: dairy ka kaam": "For example: dairy work",
+ "VO ke paas": "With the VO",
+ "VO ne manzoor kiya": "VO approved",
+ "Paisa mila": "Money received",
+ "Chuk gaya": "Repaid",
+ "VO mein dastakhat": "VO is signing"
 }

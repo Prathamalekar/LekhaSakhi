@@ -1,13 +1,14 @@
 // "Samooh profile" (registry, federation.linking): the group's LokOS-shaped profile and what LokOS
 // still needs, its bylaws in force, its bank accounts (add one: the number is shown masked), and
 // linking it to its VO with the code the VO's people give: read back, then linked after "haan".
-import { Building2, Landmark, Link2, Plus, Save, ScrollText } from 'lucide-react'
+import { Building2, HandCoins, Landmark, Link2, Plus, Save, ScrollText } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AppShell, PageTitle, type NavTarget } from '../../components/AppShell'
 import { LoadingState } from '../../components/States'
 import { Badge, Button, Card, ErrorNote, Field, inputClass } from '../../components/ui'
 import * as registry from '../../store/console/registry'
-import type { Bylaws, Group, GroupBankAccount, GroupProfile as Profile, Line } from '../../store/types'
+import * as fed from '../../store/federation'
+import type { Bylaws, CifLoan, Group, GroupBankAccount, GroupProfile as Profile, Line } from '../../store/types'
 import { shown } from '../../store/types'
 import type { Listener, Speaker } from '../../voice/types'
 import { HaanCard } from '../me/HaanCard'
@@ -79,6 +80,79 @@ function VoLink({ groupId, linkedTo, speaker, listener, onLinked }: {
       )}
       {note && <p className="rounded-xl bg-in-soft px-3 py-2 text-[0.9375rem] font-medium text-in">{note}</p>}
       <ErrorNote>{error}</ErrorNote>
+    </Card>
+  )
+}
+
+const CIF_STATUS: Record<string, [string, 'green' | 'amber' | 'rose' | 'stone']> = {
+  requested: ['VO ke paas', 'amber'], proposed: ['VO mein dastakhat', 'amber'], active: ['Paisa mila', 'green'],
+  declined: ['Naamanzoor', 'rose'], closed: ['Chuk gaya', 'stone'],
+}
+
+/** CIF (federation.cif): the group asks its VO; the VO's office bearers decide on their own phones. */
+function CifAsk({ groupId }: { groupId: string }) {
+  const [loans, setLoans] = useState<CifLoan[] | null>(null)
+  const [form, setForm] = useState({ amount: '', months: '12', purpose: '' })
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [version, setVersion] = useState(0)
+
+  useEffect(() => {
+    let alive = true
+    fed.shgCif(groupId).then((r) => { if (alive) setLoans(r.loans) }, (e) => { if (alive) setError(shown(e)) })
+    return () => { alive = false }
+  }, [groupId, version])
+
+  const amount = /^\d+$/.test(form.amount) ? Number(form.amount) : 0
+  const months = /^\d+$/.test(form.months) ? Number(form.months) : 0
+
+  async function ask() {
+    setBusy(true)
+    setError(null)
+    try {
+      await fed.askCif(groupId, amount, months, form.purpose.trim())
+      setForm({ amount: '', months: '12', purpose: '' })
+      setVersion((v) => v + 1)
+    } catch (err) {
+      setError(shown(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card className="space-y-3">
+      <h2 className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink">
+        <HandCoins className="size-5 text-primary" aria-hidden /> {tt('VO se CIF loan maangiye')}
+      </h2>
+      <p className="text-[0.9375rem] text-ink-soft">{tt('Samudayik nivesh nidhi (CIF): VO ke padadhikari apne phone par angoothe se faisla karte hain.')}</p>
+      <div className="grid grid-cols-2 gap-2.5">
+        <Field label={tt('Kitne rupaye (₹)')}>
+          <input inputMode="numeric" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className={`${inputClass} tabular-nums`} />
+        </Field>
+        <Field label={tt('Kitne mahine')}>
+          <input inputMode="numeric" value={form.months} onChange={(e) => setForm({ ...form, months: e.target.value })} className={`${inputClass} tabular-nums`} />
+        </Field>
+      </div>
+      <Field label={tt('Kis kaam ke liye')}>
+        <input value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} className={inputClass} placeholder={tt('Jaise: dairy ka kaam')} />
+      </Field>
+      <Button icon={HandCoins} className="w-full" disabled={busy || !amount || !months || !form.purpose.trim()} onClick={() => void ask()}>
+        {tt('VO ko bhejiye')}
+      </Button>
+      <ErrorNote>{error}</ErrorNote>
+      {loans?.map((l) => {
+        const [label, tone] = CIF_STATUS[l.status] ?? [l.status, 'stone' as const]
+        return (
+          <div key={l.cif_id} className="flex items-start justify-between gap-3 rounded-xl border border-line bg-ivory px-3.5 py-2.5">
+            <div>
+              <p className="font-semibold tabular-nums text-ink">₹{l.amount.toLocaleString('en-IN')} · {l.period_months} {tt('mahine')}</p>
+              <p className="text-[0.875rem] text-ink-soft">{l.line.show}</p>
+            </div>
+            <Badge tone={tone}>{tt(label)}</Badge>
+          </div>
+        )
+      })}
     </Card>
   )
 }
@@ -170,6 +244,7 @@ export function GroupProfile({ group, speaker, listener, onNav }: {
 
           <VoLink groupId={group.id} linkedTo={(p.parent_id as string | null) ?? null} speaker={speaker} listener={listener}
             onLinked={() => setVersion((v) => v + 1)} />
+          {p.parent_id ? <CifAsk groupId={group.id} /> : null}
 
           <Card className="space-y-3">
             <h2 className="flex items-center gap-2 text-[1.125rem] font-semibold text-ink">

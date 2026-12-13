@@ -184,10 +184,17 @@ export function close(meetingId: Id): Promise<CloseOut> {
 }
 
 /** The seal is a proposal: three office bearers sign it. */
-export function requestSeal(meetingId: Id): Promise<Proposal> {
+export async function requestSeal(meetingId: Id): Promise<Proposal> {
   const p = local.groupPhone()
-  if (p) return local.requestSeal(p, meetingId)
-  return call('post', '/meetings/{meeting_id}/seal', { path: { meeting_id: meetingId } })
+  if (!p) return call('post', '/meetings/{meeting_id}/seal', { path: { meeting_id: meetingId } })
+  const asked = await local.requestSeal(p, meetingId)
+  if (asked.status === 'pending') return asked          // not yet with the server: the office bearers answer by QR
+  try {
+    // Online, the server's own proposal: read aloud and signed with thumbs on this phone, as a loan is.
+    return await call('get', '/proposals/{proposal_id}', { path: { proposal_id: asked.id } })
+  } catch {
+    return asked
+  }
 }
 
 export function exportCsv(meetingId: Id): Promise<Blob> {
